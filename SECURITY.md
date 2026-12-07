@@ -2,10 +2,9 @@
 
 ## Schwachstelle vertraulich melden
 
-Melden Sie Sicherheitslücken per E-Mail an [security@saschaschmidt.tech](mailto:security@saschaschmidt.tech). Sobald das
-Repository öffentlich und GitHub Private Vulnerability Reporting aktiviert ist,
-können Sie auch im Bereich **Security and quality** des Repositories
-**Report a vulnerability** wählen. Details zum Formular finden Sie in der
+Melden Sie Sicherheitslücken vertraulich über
+[GitHub: Report a vulnerability](https://github.com/saschabschmidt/vermetris/security/advisories/new)
+oder per E-Mail an [security@saschaschmidt.tech](mailto:security@saschaschmidt.tech). Details zum Formular finden Sie in der
 [GitHub-Anleitung zur privaten Meldung](https://docs.github.com/en/code-security/how-tos/report-and-fix-vulnerabilities/report-privately).
 
 Veröffentlichen Sie Schwachstellen und Belege weder in Issues noch in Pull

@@ -1,8 +1,8 @@
 ---
 name: "Funktionswunsch"
-description: "Eine Idee für eine neue oder verbesserte Funktion"
+about: "Eine Idee für eine neue oder verbesserte Funktion"
 title: "Funktion: "
-labels: ["funktion"]
+labels: ["enhancement"]
 ---
 
 **Bitte keine echten Mieter-, Vertrags- oder Bankdaten einfügen** – Beispiele bitte anonymisieren.
