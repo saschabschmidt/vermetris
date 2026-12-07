@@ -1,0 +1,236 @@
+"""Vom WEG-Beleg über die Berechnung und die PDFs bis zum Mietkonto."""
+
+from copy import deepcopy
+from decimal import Decimal
+import hashlib
+import json
+from pathlib import Path
+
+import pytest
+
+from test_betriebskosten import BIS, VON, _beleg, _daten, _konto, _uebernahme, stamm  # noqa: F401
+
+REFERENZ = Path(__file__).parents[1] / "docs/testdaten/b7-referenz-2025.json"
+
+
+def _eingabe(einheit, beleg, **felder):
+    return {
+        "von": VON, "bis": BIS, "heizung": "kein_vermieteraufwand",
+        "waerme_pruefung": "Eigener Liefervertrag des Mieters.",
+        "umlagegrundlage": "Gesamtwohnfläche nach Mietvertrag, Zeitanteil nach Nutzung.",
+        "zahlungsabgleich": "Mit Konto und Belegen abgeglichen.",
+        "absender": "Musterverwaltung\nWeg 1\n12345 Musterstadt",
+        "empfaengeranschrift": "Weg 1\n12345 Musterstadt",
+        "positionen": [{
+            "einheit_id": einheit, "beleg_id": beleg, "belegzeile": "S. 2, Z. 1", "bezeichnung": "Grundsteuer",
+            "kategorie": "grundsteuer", "quelle": "weg", "gesamt": "600.00", "umlagefaehig": True,
+            "schluessel": "Wohnfläche", "zaehler": "70", "nenner": "200",
+        }],
+        **felder,
+    }
+
+
+def _vorschau(client, vid, daten):
+    return client.post(f"/betriebskosten/vertraege/{vid}/vorschau", json=daten)
+
+
+def _erstellen(client, vid, daten, vorschau=None, *, a=None):
+    vorschau = vorschau or _daten(_vorschau(client, vid, daten))
+    url = f"/betriebskosten/{a['id']}/neu-berechnen" if a else f"/betriebskosten/vertraege/{vid}/erstellen"
+    return client.post(url, json={
+        "eingabe": daten, "pruefsumme": vorschau["pruefsumme"],
+        "erwartete_fassung_id": a["fassungen"][-1]["id"] if a else None,
+    })
+
+
+def _vertrag(client, vid):
+    return _daten(client.get(f"/miete/vertraege/{vid}"))
+
+
+def _zahlung(client, vid, f, betrag, *, datum="2024-01-06"):
+    return _daten(client.post("/miete/zahlungen", json={
+        "mietvertrag_id": vid, "datum": datum, "betrag": betrag, "art": "miete",
+        "zuordnungen": [{"forderung_id": f["id"], "betrag": betrag}],
+    }), 201)
+
+
+def _quittieren(client, a, **aenderungen):
+    letzte = a["fassungen"][-1]
+    fassung = {k: v for k, v in letzte.items() if k not in {
+        "id", "nummer", "erstellt_am", "uebernommen_am", "kondition_id", "abloesungen", "berechnung",
+    }}
+    fassung.update(zugegangen_am=letzte["abrechnungsdatum"], korrekturgrund="Zugang bestätigt",
+                  verspaetungsgrund="Belegter Ausnahmefall des Beispiels.")
+    fassung.update(aenderungen)
+    return client.post(f"/betriebskosten/{a['id']}/fassungen", json=fassung)
+
+
+def test_belegte_weg_abdeckung_pdf_fassungen_und_mietkonto(client, stamm):
+    _, vid = stamm
+    eid = _vertrag(client, vid)["einheit_id"]
+    quelle = _beleg(client, vid, "WEG-Einzelabrechnung")
+    rechnung = _beleg(client, vid, "Direktrechnung")
+    daten = _eingabe(eid, quelle)
+    daten["positionen"][0].update(gesamt="1200", zaehler="70", nenner="200")
+    daten["positionen"].extend([
+        {**daten["positionen"][0], "quelle": "direkt", "beleg_id": rechnung, "belegzeile": "1",
+         "gesamt": "110", "abdeckung_weg_zeile": 1, "abdeckung_betrag": "60"},
+        {**daten["positionen"][0], "belegzeile": "2", "bezeichnung": "Dachreparatur", "kategorie": "instandhaltung",
+         "gesamt": "600", "umlagefaehig": False, "fachvermerk": "Erwerbsbezogene 15-%-Prüfung offen."},
+    ])
+    f = next(f for f in _konto(client, vid)["forderungen"] if f["typ"] == "nk_vorauszahlung" and f["monat"] == "2023-12-01")
+    _zahlung(client, vid, f, 30)
+    vorschau = _daten(_vorschau(client, vid, daten))
+    e = vorschau["ergebnis"]
+    assert (e["kosten"], e["voraus_ist"], e["saldo"]) == ("470.00", "30.00", "440.00")
+    assert [(p["abgedeckt"], p["mieteranteil"]) for p in e["positionen"]] == [
+        ("0.00", "420.00"), ("60", "50.00"), ("0.00", "0.00"),
+    ]
+    assert _daten(client.get(f"/betriebskosten/vertraege/{vid}")) == []
+    a = _daten(_erstellen(client, vid, daten, vorschau), 201)
+    assert (a["herkunft"], a["offen"], a["forderung_id"]) == ("vermetris", None, None)
+    beleganzahl = len(_daten(client.get("/dokumente", params={"objekt_typ": "mietvertrag", "objekt_id": vid})))
+    assert _erstellen(client, vid, daten, vorschau).status_code == 409
+    assert len(_daten(client.get("/dokumente", params={"objekt_typ": "mietvertrag", "objekt_id": vid}))) == beleganzahl
+    letzte = a["fassungen"][-1]
+    for feld, sha in (("anschreiben_id", "anschreiben_sha256"), ("abrechnung_dokument_id", "abrechnungs_sha256")):
+        antwort = client.get(f"/dokumente/{letzte[feld]}/datei")
+        assert antwort.status_code == 200 and antwort.content.startswith(b"%PDF-")
+        assert hashlib.sha256(antwort.content).hexdigest() == letzte["berechnung"][sha]
+    assert client.delete(f"/dokumente/{quelle}").status_code == 409
+    assert _quittieren(client, a, saldo=441, kosten=471).status_code == 422
+    a = _daten(_quittieren(client, a), 201)
+    assert a["fassungen"][-1]["berechnung"] == letzte["berechnung"]
+    assert a["fassungen"][-1]["anschreiben_id"] == letzte["anschreiben_id"]
+    with_saldo = _daten(_uebernahme(client, a))
+    assert with_saldo["offen"] == 440
+    assert [x["abgeloest"] for x in _konto(client, vid)["forderungen"] if x["id"] == f["id"]] == [70]
+
+    korrektur = deepcopy(daten)
+    korrektur["korrekturgrund"] = "Zusätzliche Gutschrift zur Grundsteuer."
+    korrektur["positionen"][0]["gesamt"] = "1000"
+    korrigiert = _daten(_erstellen(client, vid, korrektur, a=with_saldo), 201)
+    assert korrigiert["offen"] == 440
+    assert korrigiert["fassungen"][0]["berechnung"] == letzte["berechnung"]
+    assert korrigiert["fassungen"][-1]["saldo"] == 370
+
+
+def test_heizkosten_nur_mit_passender_anlage_und_belegter_vorauszahlung(client, stamm):
+    _, vid = stamm
+    eid = _vertrag(client, vid)["einheit_id"]
+    beleg = _beleg(client, vid, "Verwaltung")
+    heiz = _beleg(client, vid, "Messdienst")
+    daten = _eingabe(eid, beleg, heizung="messdienst")
+    assert _vorschau(client, vid, daten).status_code == 422
+    zeile = {**daten["positionen"][0], "beleg_id": heiz, "belegzeile": "S. 3", "gesamt": "135.60",
+             "quelle": "messdienst", "kategorie": "heizung_warmwasser", "bezeichnung": "Heizkosten",
+             "zeitraum_von": VON, "zeitraum_bis": BIS, "schluessel": None, "nenner": None, "zaehler": None}
+    daten["positionen"].append(zeile)
+    daten["waerme_pruefung"] = "Messdienstanlage und CO₂-Ausweis geprüft."
+    assert _vorschau(client, vid, {**daten, "gezahlt_extern": 150}).status_code == 422
+    daten.update(gezahlt_extern=150, zahlungsnachweis_id=_beleg(client, vid, "Altzahlungen"))
+    a = _daten(_erstellen(client, vid, daten), 201)
+    assert a["fassungen"][0]["heizkosten_id"] == heiz
+    assert a["fassungen"][0]["saldo"] == 195.60
+
+
+def test_vorschau_und_uebernahme_erkennen_neu_zugeordnete_zahlungen(client, stamm):
+    _, vid = stamm
+    f = next(f for f in _konto(client, vid)["forderungen"] if f["typ"] == "nk_vorauszahlung" and f["monat"] == "2023-12-01")
+    daten = _eingabe(_vertrag(client, vid)["einheit_id"], _beleg(client, vid, "WEG"))
+    v = _daten(_vorschau(client, vid, daten))
+    _zahlung(client, vid, f, 25)
+    assert _erstellen(client, vid, daten, v).status_code == 409
+    a = _daten(_erstellen(client, vid, daten), 201)
+    a = _daten(_quittieren(client, a), 201)
+    _zahlung(client, vid, f, 25)
+    assert _uebernahme(client, a).status_code == 409
+
+
+@pytest.mark.parametrize(("seg_von", "seg_bis", "anteil", "tage"), [
+    ("2025-01-01", "2025-06-30", "104.14", 181), ("2025-07-01", "2025-12-31", "105.86", 184),
+    ("2025-04-01", "2025-06-30", "52.36", 91),
+])
+def test_referenzdatensatz_zeitanteil_und_centgenaue_verteilung(seg_von, seg_bis, anteil, tage):
+    from datetime import date
+
+    from app.services.betriebskosten_berechnung import _anteil
+
+    daten = json.loads(REFERENZ.read_bytes())
+    periode = daten["abrechnungszeitraum"]
+    gesamt = Decimal(daten["kosten"]["betrag_eur"])
+    nenner = Decimal(daten["gesamt_flaeche_qm"])
+    einheitenkosten = [gesamt * Decimal(e["flaeche_qm"]) / nenner for e in daten["einheiten"]]
+    assert einheitenkosten == [Decimal("150"), Decimal("210"), Decimal("240")]
+    assert _anteil(einheitenkosten[1], *map(date.fromisoformat, (periode["von"], periode["bis"], seg_von, seg_bis))) == (
+        Decimal(anteil), tage,
+    )
+
+
+def test_nk03_mieterwechsel_mit_sechs_gezahlten_vorauszahlungen_je_vertrag(client):
+    referenz = json.loads(REFERENZ.read_bytes())
+    periode = referenz["abrechnungszeitraum"]
+    wohnung = referenz["einheiten"][1]
+    objekt = _daten(client.post("/immobilien/", json={"name": "WEG NK-03", "adresse": "Weg 3"}), 201)
+    einheit = _daten(client.post("/einheiten/", json={
+        "immobilie_id": objekt["id"], "typ": "Wohnung", "bezeichnung": wohnung["bezeichnung"],
+    }), 201)
+    beleg = _beleg(client, einheit["id"], "WEG-NK-03", objekt_typ="einheit")
+    eingabe = _eingabe(einheit["id"], beleg, von=periode["von"], bis=periode["bis"])
+    eingabe["positionen"][0].update(
+        gesamt=referenz["kosten"]["betrag_eur"],
+        zaehler=wohnung["flaeche_qm"],
+        nenner=referenz["gesamt_flaeche_qm"],
+    )
+
+    for segment in referenz["we2_mieterwechsel"]["segmente"]:
+        mieter = _daten(client.post("/miete/mieter", json={"vorname": segment["mieter"], "nachname": "NK-03"}), 201)
+        vertrag = _daten(client.post("/miete/vertraege", json={
+            "einheit_id": einheit["id"], "mieter_id": mieter["id"],
+            "startdatum": segment["von"], "enddatum": segment["bis"],
+            "nebenkosten_art": "vorauszahlung", "erste_kondition": {"kaltmiete": 800, "nk_vorauszahlung": 25},
+        }), 201)
+        vid = vertrag["id"]
+        vorauszahlungen = [f for f in _konto(client, vid)["forderungen"] if f["typ"] == "nk_vorauszahlung"]
+        assert len(vorauszahlungen) == 6
+        for f in vorauszahlungen:
+            _zahlung(client, vid, f, 25, datum=f["monat"])
+
+        vorschau = _daten(_vorschau(client, vid, eingabe))
+        ergebnis = vorschau["ergebnis"]
+        ist = segment["nachweislich_gezahlte_nk_vorauszahlungen_eur"]
+        assert (ergebnis["nutzung_von"], ergebnis["nutzung_bis"]) == (segment["von"], segment["bis"])
+        assert ergebnis["positionen"][0]["tage"] == segment["tage"]
+        assert ergebnis["kosten"] == segment["kosten_eur"]
+        assert ergebnis["voraus_soll"] == ergebnis["voraus_ist"] == ergebnis["anrechnung"] == ist
+        assert len(ergebnis["zahlungszuordnungen"]) == 6
+        saldo = -Decimal(segment["guthaben_eur"])
+        assert Decimal(ergebnis["saldo"]) == saldo
+
+        entwurf = _daten(_erstellen(client, vid, eingabe, vorschau), 201)
+        zugestellt = _daten(_quittieren(client, entwurf), 201)
+        bestaetigt = _daten(_uebernahme(client, zugestellt))
+        assert bestaetigt["forderung_id"] is None
+        assert bestaetigt["abloesbar"] == []
+        assert Decimal(str(bestaetigt["offen"])) == saldo
+
+
+def test_glasfaser_deckel_und_kabel_uebergangsfrist(client, stamm):
+    _, vid = stamm
+    daten = _eingabe(_vertrag(client, vid)["einheit_id"], _beleg(client, vid, "Glasfaser"))
+    p = daten["positionen"][0]
+    p.update(
+        kategorie="glasfaser_bereitstellung", quelle="direkt", gesamt=72, fachvermerk="Betreiberrechnung geprüft.",
+        telekommunikation={
+            "errichtet_am": "2023-01-01", "erhebung_von": "2023-01-01", "erhebung_bis": "2027-12-31",
+            "betrag_jahr": 72, "betrag_gesamt": 300, "faser_und_anbieterwahl": True,
+        },
+    )
+    assert _vorschau(client, vid, daten).status_code == 422
+    p["gesamt"], p["telekommunikation"]["betrag_jahr"] = 60, 60
+    assert _daten(_vorschau(client, vid, daten))["ergebnis"]["kosten"] == "60.00"
+    p["telekommunikation"]["modernisierungserhoehung"] = True
+    assert _vorschau(client, vid, daten).status_code == 422
+
+    daten["positionen"][0].update(kategorie="kabel_grundgebuehren")
+    assert _vorschau(client, vid, daten).status_code == 422

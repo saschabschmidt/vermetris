@@ -1,0 +1,52 @@
+import { expect, tabellenzellen, test } from "./fixtures";
+
+for (const thema of ["hell", "dunkel"] as const) {
+  test(`Cashflow: optionaler Planersatz (${thema})`, async ({ page, request }) => {
+    const heute = new Date();
+    const monat = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+    const ist = monat(new Date(heute.getFullYear(), heute.getMonth() - 1, 1));
+    const start = monat(new Date(heute.getFullYear(), heute.getMonth() - 2, 1)) + "-01";
+    const datum = ist + "-01";
+    const o = await request.post("/api/immobilien/", { data: { name: `Planersatz ${thema}`, adresse: "Testweg" } });
+    expect(o.ok()).toBeTruthy();
+    const immo = await o.json();
+    const er = await request.post("/api/einheiten/", { data: { immobilie_id: immo.id, typ: "Wohnung", bezeichnung: "Test WE" } });
+    expect(er.ok()).toBeTruthy();
+    const e = await er.json();
+    const m = await request.post("/api/miete/mieter", { data: { vorname: "Test", nachname: thema } });
+    expect(m.ok()).toBeTruthy();
+    const v = await request.post("/api/miete/vertraege", { data: { einheit_id: e.id, mieter_id: (await m.json()).id, startdatum: datum, erste_kondition: { kaltmiete: 1000 } } });
+    expect(v.ok()).toBeTruthy();
+    const z = await request.post("/api/miete/zahlungen", { data: { mietvertrag_id: (await v.json()).id, datum, betrag: 1000, art: "miete", status: "bezahlt" } });
+    expect(z.ok()).toBeTruthy();
+    const d = await request.post("/api/finanzierung/darlehen", { data: { immobilie_id: immo.id, einheit_ids: [e.id], kreditgeber: "Testbank", ursprungsbetrag: 50000, zinssatz: 3, rate: 400, art: "annuitaet", laufzeit_beginn: start } });
+    expect(d.ok()).toBeTruthy();
+    await page.addInitScript((t) => localStorage.setItem("vermetris.thema", t), thema);
+    await page.goto("/");
+    await page.getByRole("link", { name: "Analysen" }).first().click();
+    await expect(page.locator(`[data-theme="${thema}"]`).first()).toBeVisible();
+    await page.getByLabel("Cashflow-Ebene").selectOption("einheit");
+    await page.getByLabel("Cashflow-Einheit").selectOption(String(e.id));
+    await page.getByLabel("Ist-Beginn").fill(ist);
+    await page.getByLabel("Prognose (Jahre)").fill("0");
+    const schalter = page.getByRole("checkbox", { name: "Fehlende Ist-Raten durch Planwerte ersetzen" });
+    await expect(schalter).not.toBeChecked();
+    await page.getByRole("button", { name: "Cashflow-Tabelle anzeigen", exact: true }).click();
+    const tabelle = page.getByRole("table").filter({ has: page.getByRole("columnheader", { name: "Netto", exact: true }) });
+    const zelle = await tabellenzellen(tabelle);
+    const zeile = tabelle.getByRole("row").filter({ has: page.getByRole("cell", { name: "Einheit", exact: true }) }).first();
+    await expect(zelle(zeile, "Netto")).toHaveText("–");
+    await expect(zelle(zeile, "Quelle")).toHaveText("Ist");
+    await schalter.check();
+    await expect(zelle(zeile, "Netto")).toContainText("600,00");
+    await expect(zelle(zeile, "Quelle")).toHaveText("Ist mit Planwerten");
+    await page.getByRole("button", { name: "Cashflow-Diagramme anzeigen", exact: true }).click();
+    await expect(page.getByRole("figure", { name: "Netto-Cashflow je Periode" }).locator('pattern[id^="cashflow-planersatz-"]')).toBeAttached();
+    await expect(page.getByRole("figure", { name: "Netto-Cashflow je Periode" }).locator('.recharts-bar-rectangle [fill^="url(#cashflow-planersatz-"]').first()).toBeVisible();
+    await expect(page.getByText("Ist mit Planwerten: schraffiert", { exact: false })).toBeVisible();
+    await schalter.uncheck();
+    await page.getByRole("button", { name: "Cashflow-Tabelle anzeigen", exact: true }).click();
+    await expect(zelle(zeile, "Netto")).toHaveText("–");
+    await expect(zelle(zeile, "Quelle")).toHaveText("Ist");
+  });
+}

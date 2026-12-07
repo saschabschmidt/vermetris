@@ -1,0 +1,83 @@
+{
+  "hinweis": "Reine synthetische Referenzwerte. Keine produktiven Portfoliodaten, keine abschließend geprüften steuerlichen Werte.",
+  "definition_version": "analytics-v1-entwurf",
+  "zeitraum": {
+    "von": "2026-01-01",
+    "bis": "2026-03-31",
+    "waehrung": "EUR"
+  },
+  "mietserien": [
+    {
+      "monat": "2026-01",
+      "soll_kalt": "1200.00",
+      "tatsaechlicher_zufluss_kalt": "1200.00",
+      "forderung_januar_erfuellt_zum_2026_03_31": "1200.00"
+    },
+    {
+      "monat": "2026-02",
+      "soll_kalt": "1200.00",
+      "tatsaechlicher_zufluss_kalt": "800.00",
+      "forderung_februar_erfuellt_zum_2026_03_31": "1200.00"
+    },
+    {
+      "monat": "2026-03",
+      "soll_kalt": "1200.00",
+      "tatsaechlicher_zufluss_kalt": "1600.00",
+      "forderung_maerz_erfuellt_zum_2026_03_31": "1200.00"
+    }
+  ],
+  "maerz_zahlung_kontext": {
+    "maerz_miete": "1200.00",
+    "nachzahlung_februar": "400.00",
+    "hinweis": "März-Cashflow enthält 1600 €; Februar-Forderung wird später erfüllt, aber Februar-Cashflow bleibt bei 800 €."
+  },
+  "cashflow_serien": [
+    {
+      "monat": "2026-01",
+      "einnahmen": "1200.00",
+      "betriebsausgaben_ist": "300.00",
+      "kapitaldienst_ist_zinsen": "200.00",
+      "kapitaldienst_ist_tilgung": "350.00",
+      "capex_ist": "0.00",
+      "cashflow_erfasst": "350.00"
+    },
+    {
+      "monat": "2026-02",
+      "einnahmen": "800.00",
+      "betriebsausgaben_ist": "100.00",
+      "kapitaldienst_ist_zinsen": "200.00",
+      "kapitaldienst_ist_tilgung": "350.00",
+      "capex_ist": "600.00",
+      "cashflow_erfasst": "-450.00"
+    },
+    {
+      "monat": "2026-03",
+      "einnahmen": "1600.00",
+      "betriebsausgaben_ist": "400.00",
+      "kapitaldienst_ist_zinsen": "190.00",
+      "kapitaldienst_ist_tilgung": "360.00",
+      "capex_ist": "0.00",
+      "cashflow_erfasst": "650.00"
+    }
+  ],
+  "gesamt": {
+    "miet_soll_kalt": "3600.00",
+    "miet_ist_zufluss_kalt": "3600.00",
+    "cashflow_erfasst": "550.00",
+    "komponentencheck": "3600.00 - 800.00 - 590.00 - 1060.00 - 600.00 = 550.00"
+  },
+  "datenqualitaet": {
+    "cashflow": "erfasst_nicht_bankgeprueft",
+    "bewertung": "nicht_erfasst",
+    "restschuld": "nicht_erfasst"
+  },
+  "steuerlicher_modellfall": {
+    "einnahmen": "3600.00",
+    "laufende_abziehbare_ausgaben": "800.00",
+    "schuldzinsen": "590.00",
+    "afa": "450.00",
+    "ueberschuss_vor_sonderfaellen": "1760.00",
+    "capex_steuerstatus": "unbekannt_nicht_automatisch_abgezogen",
+    "hinweis": "Nur vorgegebene Testannahmen, keine Bewertung tatsächlicher Steuerpflicht; keine Steuerberechnung aus dem Dashboard ableiten."
+  }
+}

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-labelledby="titel">
+  <title id="titel">Vermetris</title>
+  <rect width="96" height="96" fill="#15171c"/>
+  <g transform="translate(7.68 7.68) scale(.84)">
+    <path fill="#e7e9ee" d="M13 20h19l16 44 16-44h19L57 87H39Z"/>
+    <path fill="#f2b54a" d="M37 20h9l9 25-6 17Z"/>
+    <rect fill="#f2b54a" x="42" y="8" width="12" height="7" rx="3.5"/>
+  </g>
+</svg>

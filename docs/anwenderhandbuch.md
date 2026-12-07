@@ -1,0 +1,364 @@
+# Vermetris – Anwenderhandbuch
+
+## Erste Anmeldung
+
+Im Profil **Lokal im eigenen Netz** ist Vermetris auf dem Pi standardmäßig nur unter `127.0.0.1:8080` erreichbar. Von einem anderen Rechner aus verwenden Sie einen SSH-Tunnel.
+
+```bash
+ssh -L 8080:127.0.0.1:8080 pi@<pi-ip>
+```
+
+Öffnen Sie dann im Browser `http://127.0.0.1:8080` und melden Sie sich mit dem in `.env` konfigurierten Administratorkonto an. **Abmelden** beendet die Sitzung serverseitig. Fehlende Anmeldeeinstellungen verhindern den Backend-Start.
+
+Wenn Sie Vermetris im Internet bereitstellen, folgen Sie der Anleitung für [Öffentlich erreichbar, selbst betrieben](betrieb-hosting.md). Dort finden Sie auch die [Erstanmeldung mit Einmalcode](betrieb-hosting.md#erstanmeldung-und-faktorersatz).
+
+### Sitzung abgelaufen
+
+Zwei Minuten vor Ende der Leerlaufzeit erscheint im sichtbaren Tab ein Hinweis. Mit **Angemeldet bleiben** starten Sie die Leerlaufzeit neu. Spätestens 12 Stunden nach der Anmeldung endet die Sitzung. Der Hinweis nennt dann die Uhrzeit für die nächste Anmeldung.
+
+Wenn Ihre Sitzung bei einer Aktion bereits abgelaufen ist, öffnet sich die Anmeldung über der aktuellen Seite. Melden Sie sich mit Ihrem Passwort und, falls eingerichtet, Ihrem zweiten Faktor erneut an. Ihre Eingaben bleiben auf der Seite stehen. Führen Sie die letzte Aktion, etwa **Erwerb speichern**, danach erneut aus. Melden Sie sich mit einem anderen Konto an, lädt Vermetris die Seite neu.
+
+Der Erwerbsassistent legt einen Entwurf für Ihr Konto im aktuellen Tab ab. Nach einem Neuladen stellt **Fortsetzen** die Eingaben und den zuletzt geöffneten Schritt wieder her. Mit **Verwerfen** beginnen Sie mit einem leeren Entwurf. Speichern, explizites Abmelden und Schließen des Tabs beenden den Entwurf.
+
+Standardmäßig beträgt die Leerlaufzeit 30 Minuten. Beim selbst gehosteten Betrieb lässt sich die [Leerlaufzeit konfigurieren](pi-betrieb.md#konfiguration).
+
+## Navigation und Darstellung
+
+Das Menü links ist in Gruppen gegliedert: **Übersicht** sowie die Gruppen **Bestand** (Objekte, Einheiten, Verträge), **Laufend** (Mieten, Ausgaben, Bankumsätze) und **Auswertung** (Finanzierung, Steuer, Analysen). In der schmalen Leiste und auf dem Handy erscheinen die Gruppen als Trennstrich. Untergeordnete Seiten sitzen als **Reiter** auf ihrer Hauptseite: **Instandhaltung** neben **Ausgaben** (`/ausgaben`), **Steuer je Beteiligtem** neben **Steuer** (`/steuer`) – die Adressen bleiben gleich, Lesezeichen gelten weiter. In der **Fußzeile** der Leiste liegen Befehlspalette (Strg K bzw. ⌘K), **Änderungen** (mit Zähler offener Bestätigungen), **Einstellungen** und **Mein Konto**.
+
+Über den schmalen Griff auf der Trennlinie zwischen Leiste und Inhalt (ab Tablet-Breite, bei Tastaturfokus sichtbar) klappt die Seitenleiste ein und aus. **Thema** (hell/dunkel), **Dichte** (Standard/kompakt) und **Seitenleiste** (breit/schmal) stellen Sie unter **Einstellungen → Darstellung** ein, dazu den Link **Design-System ansehen** (`/design`); dieselben Wechsel bietet die Befehlspalette. Die Einstellungen gelten für den jeweiligen Browser.
+
+## Stammdaten und Mietverwaltung
+
+### Erwerb Schritt für Schritt erfassen
+
+Öffnen Sie unter **Objekte** den Assistenten **Erwerb erfassen**. Tragen Sie zuerst den Übergang von Nutzen und Lasten, den Kaufpreis und mindestens ein Objekt mit einer Einheit ein. Wenn der Übergang noch nicht feststeht, verwenden Sie das voraussichtliche Datum und markieren Sie **Übergang noch nicht sicher (voraussichtlich)**. Vermetris rechnet mit dem eingetragenen Datum und kennzeichnet es am Erwerb und in der Steueransicht.
+
+Nach **Objekte und Einheiten** legen **Weiter** und **Erwerb anlegen und später fortsetzen** den Erwerb mit seinen Einheiten an. Sie können sofort Mietverträge anlegen und das Objekt bei Mieten und Bankumsätzen nutzen. Auf der Objektseite gelangen Sie unter **Erwerbe → Im Assistenten fortsetzen** zum gespeicherten Stand zurück.
+
+Mit **Zwischenspeichern** speichern Sie den aktuellen Schritt und bleiben dort. **Weiter** speichert ihn ebenfalls und öffnet den nächsten Schritt. Sie können weitere Einheiten aufnehmen. Wenn Sie bereits gespeicherte Zuordnungen ändern oder entfernen möchten, öffnen Sie die Objektseite.
+
+Im Schritt **Eigentümer** speichern Sie als Admin die Anteile zum eingetragenen Übergang. Sie können auch Miteigentümer ohne Benutzerkonto erfassen. Bereits erfasste Anteile lassen sich im Assistenten korrigieren, solange keine spätere Eigentumshistorie vorliegt. Beendete Anteile und Eigentümerwechsel verwalten Sie auf der Objektseite.
+
+Die **Übersicht** und der Block **Erwerbe** auf der Objektseite zeigen die offenen Punkte. Klicken Sie einen Punkt an, um zum passenden Schritt zu springen. Die Startseite zählt Erwerbe mit offenen Punkten in der Kachel **Hinweise** mit.
+
+Bei einem Kauf erscheint der fehlende Kaufvertrag als offener Punkt. Unterlagen zu einer Erbschaft oder Schenkung können Sie im Schritt **Vertrag** unter **Unterlagen zum Erwerb** ablegen.
+
+### Mietverwaltung
+
+1. Unter **Objekte** eine Immobilie mit Adresse anlegen.
+2. Zum Objekt eine oder mehrere **Einheiten** (z. B. Wohnung, Garage/Stellplatz) anlegen.
+3. Unter **Verträge** die Mieter und Mietverträge erfassen, mit gültigen Mietkonditionen. Weitere Einheiten zum Vertrag – etwa ein Stellplatz in einem anderen Objekt – lassen sich beim Anlegen und später über „Vertrag bearbeiten“ zuordnen.
+4. Unter **Mieten** Monat auswählen und Soll, zugeordnete Zahlungen und offene Beträge prüfen.
+5. Zahlungen erfassen und dem passenden Zeitraum bzw. den passenden Forderungen zuordnen. Eine Zahlungsverbindung ist nicht automatisch eine bestätigte Zuordnung.
+6. Im **Mietkonto** nicht zugeordnete Guthaben, Fälligkeiten und Kautionszahlungen gesondert prüfen.
+
+**Zielmonat und Mietguthaben (06.12.2026).** Jeder Mieteingang wird in voller Höhe als Zahlung erfasst und deckt den **Zielmonat**: 1. den im Dialog gewählten Mietmonat, 2. sonst einen im Verwendungszweck genannten Monat (z. B. „Miete März 2026“), 3. sonst den **laufenden Monat** – die offene Mietforderung (kein Anfangssaldo, keine Betriebskostennachforderung), deren Fälligkeit dem Zahlungsdatum am nächsten liegt (höchstens 31 Tage entfernt); eine regelmäßige Zahlung in Höhe der Monatsmiete gilt nach verbreiteter Auffassung als stillschweigende Tilgungsbestimmung für den laufenden Monat (§ 366 Abs. 1 BGB), 4. sonst bleibt der ganze Betrag Guthaben. Ein **Überschuss bleibt standardmäßig als offenes Guthaben** stehen; ist der Zielmonat schon bezahlt (zweite Zahlung), bleibt der Eingang vollständig als Guthaben zur Prüfung. Mit offenen Rückständen wird nur **verrechnet, wenn Sie das ausdrücklich wählen** und nach einer Vorschau bestätigen: Der Zuordnungsdialog zeigt „Deckt <Monat>: X € · Überschuss: Y €“ und bietet „Als Guthaben offen lassen“ (voreingestellt) sowie – nur bei fälligen offenen Forderungen – „Mit offenen Rückständen verrechnen“ mit einer Tabelle je Forderung (Monat, Art, Betrag) und dem verbleibenden Guthaben. Die Verrechnung folgt § 366 Abs. 2 BGB: fällige Forderungen anderer Monate, älteste zuerst. Dieselbe Regel gilt in der **Sammelprüfung** und bei der **manuellen Zahlungserfassung** („nach Vorschlag zuordnen“): dort wird nur der Zielmonat gebucht, nie automatisch verrechnet. Auch die Bankvorschläge nennen weiterhin den ermittelten Monat (genannter Monat, sonst laufender Monat) und buchen bei „Übernehmen“ bzw. in der Sammelprüfung in genau diesen Monat – den Rest lassen sie als Guthaben.
+
+### Angemietete Einheiten untervermieten
+
+Wer eine Wohnung (auch mit Garage oder Stellplatz) selbst mietet und weitervermietet, legt Objekt und Einheiten ohne Erwerb an und klickt auf der Einheitsseite bei den Stammdaten auf **Angemietet erfassen**. Dort stehen der Hauptvermieter, Beginn und Ende sowie die Einheiten, die zum Hauptmietvertrag gehören. Die Kaution an den Hauptvermieter und die ortsübliche Miete sind optional. Die Untermiete wird als gewöhnlicher Mietvertrag erfasst. Die Miete an den Hauptvermieter wird als Ausgabe der Einheit mit der Kategorie **Miete an Hauptvermieter (Untervermietung)** gebucht; die Kategorie erscheint erst, wenn eine Anmietung erfasst ist. Steuerlich gehört die Untervermietung in die Anlage V-Sonstige, nicht in die Anlage V; eine Abschreibung gibt es nicht. Die Seite **Steuer** zeigt dafür in Jahren mit Anmietung die **Aufstellung Untervermietung** je Hauptmietvertrag mit Einnahmen, Werbungskosten und Ergebnis. Die Anlage V des Objekts enthält diese Beträge nicht. Maßgeblich ist der Monat, für den gezahlt wird; das Steuerjahr bleibt das Jahr der Zahlung. Rein angemietete Objekte fehlen in den Portfolio-Renditen. Wird eine Einheit später gekauft, endet ihre Anmietung automatisch mit dem Mietübergang des Erwerbs, und der Mietvertrag läuft weiter.
+
+### Betriebskostenabrechnung erstellen
+
+Am Mietvertrag öffnet **Abrechnung erstellen** einen vorbelegten Entwurf:
+
+- **Abrechnungszeitraum** ist der Zeitraum der Kosten, meist das Kalenderjahr, auch wenn der Mietvertrag erst später beginnt oder früher endet. Vermetris zeigt die Mietzeit in diesem Zeitraum und berechnet den Mieteranteil je Position nur für diese Tage. Wer den Zeitraum auf den Mietbeginn verkürzt, legt dem Mieter dagegen die Kosten des ganzen Jahres auf.
+- **Anschrift des Mieters** ist mit den Namen der Mietparteien und der Anschrift des Objekts vorbelegt. Die interne Bezeichnung der Einheit erscheint dort nicht. Der **Absender** übernimmt den der letzten Abrechnung, bei der ersten Abrechnung die Namen der Eigentümer der Einheit; die Anschrift ergänzt du.
+- **Kostenzeilen** stehen in einer Tabelle, eine Zeile je Position: Quelle, Kostenart, Bezeichnung, Beleg, Seite/Zeile, Gesamtbetrag, Umlegen und bei WEG-Kosten Schlüssel mit Zähler und Nenner. Seltene Angaben wie Leistungszeitraum, verknüpfte Ausgabe, WEG-Abdeckung, Grundsteuerbescheid, Telekommunikation und Fachvermerk stehen unter **Details**. Ein Beleg, etwa die WEG-Einzelabrechnung, lässt sich oben einmal für alle Zeilen ohne Beleg wählen oder hochladen. Neue Zeilen übernehmen Quelle und Schlüssel der vorigen.
+- **Heizkosten** sind eine Kostenzeile mit der Quelle **Messdienst**. Als Betrag gilt der Anteil des Mieters laut Heizkostenabrechnung des Messdienstes, nach Abzug des Vermieteranteils an den CO₂-Kosten. Die Messdienstabrechnung ist der Beleg und wird als Anlage beigefügt. Ohne Messdienstzeile enthält die Abrechnung keine Heizkosten.
+- Gibt es für die Einheit schon eine Abrechnung, auch eines früheren Mieters, übernimmt Vermetris deren Zeilen als Vorschlag. Beleg, Beträge und Zeiträume trägst du neu ein.
+
+### Historische Daten nachpflegen – Reihenfolge egal
+
+Beim Nachpflegen historischer Zeiträume spielt die Erfassungsreihenfolge von Mietzahlungen und Betriebskostenabrechnungen **keine Rolle mehr**: Abgelöst werden nur Vorauszahlungen, die bis zum Zugang der Abrechnung tatsächlich nicht gezahlt waren. Eine Zahlung mit Zahlungsdatum vor dem Zugang ist eine echte Vorauszahlung – egal, ob sie vor oder nach der Übernahme der Abrechnung erfasst wird. Sie lässt sich jederzeit per **„Mietmonat ändern“** im Mietkonto (Abschnitt **Mietkonto** der Vertragsansicht) bzw. im Bankdialog in ihren Monat legen; Kaltmiete und Nebenkosten landen gemeinsam in diesem Monat. Ein Rest, der in den Monat nicht hineinpasst, bleibt unzuordnet und wird als Guthaben angezeigt – **„Mietmonat ändern“ setzt also auch einen früher (z. B. vor 12/2026 automatisch verteilten) Überschuss wieder auf Guthaben** und ist damit die gezielte Korrektur für Altbestände.
+
+Wird eine Zahlung mit Datum nach dem Zugang der Abrechnung einem Monat zugeordnet, dessen NK-Vorauszahlung bereits abgelöst ist, weist Vermetris mit einem Hinweis darauf hin („… ist durch die Betriebskostenabrechnung … abgelöst“); der Betrag wird nicht still in andere Monate umgeleitet.
+
+Werden Vorauszahlungen erst **nach** der Übernahme zugeordnet, erscheint an der Abrechnung, im Mietkonto und in der Startseiten-Kachel **Hinweise**: „Betriebskostenabrechnung 2025: Seit der Übernahme wurden Vorauszahlungen von x € nachträglich zugeordnet – Saldo veraltet, bitte neu berechnen.“ Klicken Sie dann auf **„Neu berechnen“** und übernehmen Sie die neue Fassung; damit sind die verbleibenden offenen Vorauszahlungen wieder korrekt abgelöst. Empfehlung trotzdem: Beim Nachpflegen zuerst die Zahlungen und dann die Abrechnungen erfassen – dann entfällt der Zwischenschritt.
+
+### Mehrere Mieter und Kautionsanteile je Vertrag
+
+Ein Mietvertrag kann mehrere **Parteien** haben, z. B. ein Ehepaar oder eine WG.
+
+- Beim Anlegen unter **Verträge → Mietvertrag anlegen** lassen sich mehrere Mieter zur Liste hinzufügen (bestehend oder neu); die Reihenfolge der Liste ist die Reihenfolge im Vertrag und lässt sich über die Pfeile ändern.
+- In der **Vertragsansicht** steht der Abschnitt **Mieter**: alle Parteien mit Reihenfolge, Eintritt und Austritt sowie Beleg oder Notiz je Ereignis.
+- Über **Mieter tritt ein**, **Austritt erfassen** und **Korrigieren** ändern Sie die Parteien im laufenden Vertrag. Vertrag, Mietkonto und Konditionen laufen weiter. Beim Eintritt über **Mieter tritt ein** können Sie wahlweise einen bestehenden Mieter auswählen oder direkt einen **neuen Mieter** mit Vor- und Nachname (optional Kontakt) anlegen.
+- Über **Mieterdaten bearbeiten** je Partei ändern Sie Vorname, Nachname und Kontakt eines Mieters (z. B. bei Tippfehlern oder Namensänderung) direkt in der Vertragsansicht; Vor- und Nachname sind Pflicht. Die Änderung wirkt sich überall aus, auch in künftig neu erzeugten Schreiben für frühere Zeiträume; bereits abgelegte Dokumente bleiben unverändert. Ist der Mieter Partei in weiteren Verträgen, nennt der Dialog diese („auch in Vertrag …“). Namensänderungen werden als Sicherheitsereignis im Audit-Protokoll vermerkt (alter und neuer Name).
+- Ohne Beleg ist zu jedem Ein- oder Austritt eine **Notiz mit mindestens 5 Zeichen** erforderlich.
+- Überall, wo ein Mietername steht, zeigt Vermetris die am jeweiligen Tag beteiligten Parteien in Reihenfolge mit vollen Namen, z. B. „Anna Muster / Ben Beispiel“. Bei historischen Ansichten mit Stichtag gelten die Parteien an diesem Tag.
+
+**Kautionsanteile.** Die Kaution kann je Vertrag in mehrere Anteile aufgeteilt werden, z. B. einer je Partei oder „gemeinsam“.
+
+- In der **Vertragsansicht** im Abschnitt **Kaution** sehen Sie bei mehreren Anteilen die Liste mit Betrag, Partei bzw. „gemeinsam“, Zahler, Rückzahlung an, Abtretung (Datum und Beleg), Anlage sowie Einzahlungen und Bestand je Anteil.
+- Über **Kautionsanteil anlegen**, **Ändern** und **Auflösen** verwalten Sie die Anteile. Eine Übernahme durch eine andere Partei (Wechsel der Partei) ist eine ausdrückliche Änderung – ohne Beleg nur mit Notiz (mindestens 5 Zeichen), ohne Geldbewegung.
+- Buchungen (Einzahlung, Zinsen, Einbehalt, Rückzahlung) ordnen Sie bei mehreren Anteilen jeweils einem Anteil zu.
+- Rückzahlungs- und Verrechnungsvorschläge (z. B. an ein abtretendes Jobcenter, bei Vertragsende anteilig nach Anteilshöhe) werden nur angezeigt und nie automatisch gebucht.
+- Der Hinweis zur Höchstgrenze (§ 551 Abs. 1 BGB: Summe der Anteile über drei Nettokaltmieten) erscheint als Warnung, sperrt aber nicht.
+- Bei der **Bankzuordnung** der Ziele „Kaution“ und „Kautionsrückzahlung“ sowie bei der manuellen Zahlungserfassung mit Art „Kaution“ wählen Sie den Anteil – Pflicht, wenn der Vertrag mehrere Anteile hat, sonst wird automatisch der einzige Anteil verwendet.
+
+**Abgleich und Ablage.**
+
+- Der **Bankvorschlag** vergleicht die Gegenseite mit den Nachnamen **aller Vertragsparteien**, deren Zeitraum das Buchungsfenster berührt (auch kürzlich ausgetretene Parteien); es gibt einen Vorschlag je Vertrag, nicht je Partei.
+- Der **Dokumentordner** eines Vertrags im Ablageverzeichnis heißt nur noch `<Vertrags-ID>-<Einheitsbezeichnung>` – ohne Personennamen. Bereits abgelegte Dokumente behalten ihren Pfad.
+
+## Stellplätze auf eigenen Flurstücken
+
+Mehrere WEG-Gebäude auf eigenen Flurstücken können sich Stellplätze auf einem separaten Flurstück teilen; dazu kann eine Tiefgarage auf einem weiteren Flurstück kommen. Die Stellplätze sind in der Regel ein Miteigentumsanteil am Flurstück mit Sondernutzungsrecht.
+
+- Jedes Flurstück bzw. jede WEG ist ein eigenes **Objekt**.
+- Der Stellplatz ist eine **Einheit vom Typ Stellplatz** in dem Objekt des Stellplatz-Flurstücks (bzw. der Tiefgarage).
+- Der Miteigentumsanteil am Flurstück (z. B. 1/40) steht in den Feldern **Anteil am Objekt (MEA bzw. Miteigentumsanteil)** der Einheit.
+- Die Stellplatznummer laut Sondernutzungsrecht steht in der **Bezeichnung** der Einheit.
+
+**Erwerb** und **Mietvertrag** dürfen Einheiten aus mehreren Objekten umfassen, also z. B. die Wohnung und den zugehörigen Stellplatz aus dem Stellplatz-Objekt. Beziehen sich **Grundsteuer oder Hausgeld** auf eine einzelne Einheit, wählen Sie diese Einheit bei der Erfassung aus. Objektkosten verteilt die Steueraufstellung nach dem gewählten Schlüssel auf die Einheiten des Objekts.
+
+Kosten des Stellplatz-Flurstücks (z. B. Rechnungen der Gemeinschaft der Miteigentümer) erfassen Sie nur mit Ihrem eigenen Anteil. Vermetris kennt nur Ihre Einheiten in diesem Objekt und ordnet Kosten ohne Einheitsbezug vollständig ihnen zu.
+
+## Bewirtschaftung
+
+- Unter **Ausgaben** Rechnungen mit Kategorie, Datum, Zahlungsdatum und ggf. Leistungszeitraum erfassen. Unbezahlte Rechnungen nicht als tatsächlichen Abfluss behandeln. Hat der Lieferant **Skonto** gewährt, tragen Sie optional das Skonto ein (Einheit % oder € wählbar direkt am Feld, Standard Prozent; gespeichert wird der Betrag): Vermetris kürzt die Positionen centgenau, sodass die Summe der Kürzungen exakt dem Skonto entspricht. Gespeichert werden der Rechnungsbetrag je Position und der tatsächlich gezahlte Zahlbetrag; Nebenkosten, Steuer und Berichte rechnen weiter mit dem Zahlbetrag. Während Sie das Formular ausfüllen, schlägt Vermetris unter **Passende Bankumsätze** bereits importierte, noch offene Ausgänge vor (Buchungstag im Fenster von 7 Tagen vor bis 120 Tagen nach dem Rechnungsdatum; dieselben Regeln wie im Bankabgleich: Betrag, Lieferant in der Gegenseite, Rechnungsnummer im Verwendungszweck). Wenn Sie einen Umsatz wählen, wird die Ausgabe beim Speichern in einem Schritt diesem Umsatz zugeordnet und „bezahlt am“ auf den Buchungstag gesetzt. Ist der Umsatz größer als der Zahlbetrag, erfolgt eine Teilzuordnung; bei passendem Lieferant/Rechnungsnummer und höchstens 5 % Differenz bietet der Dialog an, die Differenz als Skonto zu übernehmen.
+- **Ausgaben → Instandhaltung** (Reiter neben Ausgaben), **Rücklagen** und die Objektübersichten für Maßnahmen, geplante bzw. tatsächlich erfasste Kosten nutzen.
+- **Dokumente** am jeweiligen Objekt, Vertrag oder der Einheit hochladen. Die Ablage enthält auch einen Papierkorb, der im Backup gesichert wird.
+- Unter **Finanzierung** Darlehen und verfügbare Konditionen pflegen. Planwerte und echte Ist-Raten nicht verwechseln. Im Panel **Beleihung** wechseln Sie zwischen **Objekt** und **Einheit**. Die Einheitenansicht kennzeichnet anteilig aufgeteilte Darlehen oder Objektbewertungen mit **anteilig (Vorschlag)**. Der Objektbericht für Admins zeigt die Beleihung unter **Bewertung & Verschuldung** ebenfalls je Einheit.
+- Bei **Eigentümer- und Steueransichten** die Methodik-Hinweise beachten: zeitgewichtete Jahresmodelle sind keine abschließende individuelle Steuerzuordnung.
+
+Mit **Ausgaben → Beleg auf Einheiten aufteilen** erfassen Sie einen gemeinsamen Bescheid für mehrere Einheiten, auch in verschiedenen Objekten. Wählen Sie die Einheiten und den Beleg. Geben Sie je Einheit einen festen Betrag oder Prozentsatz sowie die Kategorie und Umlagefähigkeit an. Maßgeblich ist der Beleg. Fläche und Miteigentumsanteile liefern auf Wunsch einen Vorschlag. Bei einer Schätzung ist eine Begründung erforderlich. Die Teilausgaben ergeben zusammen den Gesamtbetrag und werden über die Gruppe bearbeitet. Wählen Sie bei einer Abbuchung die Gruppe als Bankziel. Vermetris verteilt den Betrag centgenau. Über **Vorlagengruppe anlegen** planen Sie einen wiederkehrenden Beleg und erfassen alle Teile eines Termins gemeinsam. Eigentümer sehen im eigenen Zeitraum nur ihre Teilausgaben mit einem Gruppenhinweis. Jede Teilausgabe hat genau eine Kategorie; Hausgeld mit umlagefähigem und nicht umlagefähigem Anteil sowie Rücklage erfassen Sie deshalb weiter je Einheit über eine Vorlage. Sobald eine Abbuchung zugeordnet ist, lässt sich die Gruppe erst nach dem Storno der Bankzuordnung ändern. Keine Steuerberatung. Ergebnisse vor Abgabe steuerlich prüfen lassen.
+
+### Grundsteuerbescheide mit Raten erfassen
+
+1. Öffnen Sie **Ausgaben → Grundsteuerbescheide → Bescheid erfassen**. Wählen Sie das Objekt und als Kostenbezug die betroffene Einheit oder **Gesamtes Objekt**. Tragen Sie die erhebende Stelle, den Jahresbetrag und den Leistungszeitraum laut Bescheid ein. Wählen Sie für den Bankabgleich hier das zugeordnete Konto. Bei Bedarf ergänzen Sie die Bescheidreferenz oder wählen einen bereits hinterlegten Beleg.
+2. Erfassen Sie je Rate die Fälligkeit und den Betrag. Ein Bescheid über 1.000,00 € kann zum Beispiel Raten von 490,00 € und 510,00 € haben. Die Raten müssen sich centgenau zum Jahresbetrag addieren. Öffnen Sie **Raten und Altbelege prüfen** und wählen Sie je Treffer ausdrücklich die vorhandene Ausgabe oder **Rate neu anlegen**. Bei einem Konflikt mit einem bereits erfassten Gesamtbeleg prüfen Sie den Altbeleg vor dem Speichern.
+3. Unter **Raten ansehen** sehen Sie alle Beträge, Fälligkeiten und offenen Restbeträge. Wählen Sie den passenden importierten Umsatz und klicken Sie auf **Zahlung bestätigen**. Teilzahlungen mindern den Restbetrag. Sobald die volle Rate gedeckt ist, steht sie auf **Bezahlt**. Wenn Sie eine Zuordnung unter **Bankumsätze** stornieren, ist der entsprechende Betrag wieder offen. **Serientermine** zeigt die bisherigen Fälligkeiten und den nächsten Termin.
+
+**Folgejahr übernehmen:** Ein Grundsteuerbescheid gilt in der Regel fort, bis die Gemeinde einen neuen Bescheid erlässt. Mit **Folgejahr übernehmen** in der Liste öffnen Sie die Erfassung mit denselben Angaben, jedoch mit Leistungszeitraum und Fälligkeiten ein Jahr später. Prüfen Sie die Werte, speichern Sie den Bescheid und ordnen Sie anschließend die neuen Bankbuchungen den Raten zu. Der Knopf erscheint nur, solange für denselben Kostenbezug noch kein späterer Bescheid erfasst ist.
+
+Die wirtschaftliche Jahresabrechnung verwendet den Jahresbetrag im Leistungszeitraum. Für die Betriebskostenabrechnung wählen Sie **Direkte Ausgabe** als Quelle und **Grundsteuer** als Kostenart. Wählen Sie den verknüpften Kostenbeleg und anschließend den **Gespeicherten Grundsteuerbescheid**. Cashflow und Einnahmen-/Ausgabenanalyse erfassen jede bestätigte Zahlung am Bankbuchungstag, auch bei einer Abbuchung im Folgejahr.
+
+### Rücklagen und Zuführungsarten
+
+Unter **Rücklagen** am Objekt legen Sie rechnerische Töpfe an (z. B. Instandhaltung, Mietausfall, Steuern). Der Bestand ergibt sich aus Anfangsbestand, der geplanten Zuführung ab Beginn und den Buchungen (Einlagen, Entnahmen, Korrekturen). Für die Zuführung wählen Sie die Art:
+
+- **€ je Monat**: fester Betrag, z. B. 100,00 €/Monat.
+- **% der Soll-Kaltmiete**: Prozent der Soll-Kaltmiete des Objekts im jeweiligen Monat (maximal 100 %).
+- **€ je m² und Jahr**: Betrag je Quadratmeter Wohnfläche und Jahr (0 bis 1.000 €). Der Monatsbetrag ist `Wohnfläche × Betrag ÷ 12`, auf Cent gerundet. Maßgeblich ist die Summe der Wohnflächen der Einheiten des Objekts, die im jeweiligen Monat zum Bestand gehören (ab dem Monat des Erwerbs; Einheiten ohne Erwerb zählen immer). Einheiten ohne erfasste Wohnfläche zählen mit 0 und erzeugen einen Hinweis („n Einheiten ohne Wohnfläche – bitte erfassen“); ist gar keine Wohnfläche erfasst, lautet der Hinweis „Keine Wohnfläche erfasst – Zuführung 0“. Im Formular zeigt eine Vorschau die Rechnung direkt an, z. B. „412,5 m² × 12,00 € ÷ 12 = 412,50 € je Monat“; in der Liste steht der Wert mit Einheit, z. B. „12,00 €/m²/Jahr“.
+
+### Skonto bei Ausgaben und Bankabgleich
+
+Beim Erfassen oder Bearbeiten einer Ausgabe können Sie ein **Skonto** erfassen (Feld „Skonto“, mit wählbarer Einheit % oder € direkt am Feld (Standard: Prozent; Umschalten rechnet den Wert in die andere Einheit um); gespeichert wird immer der Betrag auf Cent gerundet). Die eingegebenen Positionen sind dann die Rechnungsbeträge; der Dialog zeigt Rechnung, Skonto und Zahlbetrag. Skonto ist nur bei ausschließlich positiven Positionen und nur, wenn es kleiner als die Rechnungssumme ist; bei Teilausgaben einer Ausgabengruppe und bei Ausgaben einer Darlehensbelastung ist kein Skonto möglich. Beim Bearbeiten werden die Rechnungsbeträge angezeigt; entfernen Sie das Skonto (Betrag 0), stehen die Positionen wieder auf dem vollen Rechnungsbetrag. Ändern Sie nur die Positionen, bleibt ein bestehendes Skonto erhalten und wird neu auf die Positionen verteilt. Bereits einer Bankzuordnung zugewiesene Ausgaben lassen sich nicht mehr unter den zugeordneten Betrag drücken; zuerst die Zuordnung stornieren.
+
+Beim **Bankabgleich** (Zuordnung eines Ausgangs zu einer bestehenden offenen Ausgabe) bietet Vermetris an, die Differenz zwischen Umsatz und offener Ausgabe als **Skonto zu buchen** („Differenz als Skonto buchen (x €, y %)“), sofern die Ausgabe noch keine bestätigte Bankzuordnung und noch kein Skonto hat. Dann ist das Skonto die Positionssumme abzüglich des gebuchten Anteils, die Positionen werden entsprechend gekürzt und „bezahlt am“ wird auf den Bankbuchungstag gesetzt. Stornieren Sie die Bankzuordnung, wird das so übernommene Skonto zurückgesetzt und die Positionen stehen wieder auf dem Rechnungsbetrag. Umgekehrt sehen Sie beim Erfassen einer Ausgabe passende Bankumsätze schon im Formular und können sie direkt mit zuordnen (siehe oben).
+
+Beim Erfassen oder Bearbeiten einer Ausgabe können Sie ein **Skonto** erfassen (Feld „Skonto“, mit wählbarer Einheit % oder € direkt am Feld (Standard: Prozent; Umschalten rechnet den Wert in die andere Einheit um); gespeichert wird immer der Betrag auf Cent gerundet). Die eingegebenen Positionen sind dann die Rechnungsbeträge; der Dialog zeigt Rechnung, Skonto und Zahlbetrag. Skonto ist nur bei ausschließlich positiven Positionen und nur, wenn es kleiner als die Rechnungssumme ist; bei Teilausgaben einer Ausgabengruppe und bei Ausgaben einer Darlehensbelastung ist kein Skonto möglich. Beim Bearbeiten werden die Rechnungsbeträge angezeigt; entfernen Sie das Skonto (Betrag 0), stehen die Positionen wieder auf dem vollen Rechnungsbetrag. Ändern Sie nur die Positionen, bleibt ein bestehendes Skonto erhalten und wird neu auf die Positionen verteilt.
+
+Beim **Bankabgleich** (Zuordnung eines Ausgangs zu einer bestehenden offenen Ausgabe) bietet Vermetris an, die Differenz zwischen Umsatz und offener Ausgabe als **Skonto zu buchen** („Differenz als Skonto buchen (x €, y %)“), sofern die Ausgabe noch keine bestätigte Bankzuordnung und noch kein Skonto hat. Dann ist das Skonto die Positionssumme abzüglich des gebuchten Anteils, die Positionen werden entsprechend gekürzt und „bezahlt am“ wird auf den Bankbuchungstag gesetzt. Stornieren Sie die Bankzuordnung, wird das so übernommene Skonto zurückgesetzt und die Positionen stehen wieder auf dem Rechnungsbetrag.
+
+### Doppelte Umsätze beim Import
+
+Die Vorschau zeigt mögliche Dubletten, bevor etwas importiert wird. Vermetris erkennt sie an der Transaktions-ID der Bank, sonst am gleichen Umsatz mit gleichem Saldo oder bei überlappenden Auszügen. Wechselst du das Dateiformat, etwa von CSV zu MT940 oder CAMT, schreibt die Bank Namen und Verwendungszweck oft anders. Dann gilt ein Umsatz mit gleichem Buchungstag und Betrag als mögliche Dublette, so oft wie solche Umsätze schon vorhanden sind. Ein abweichender Saldo schließt das aus. Echte gleiche Umsätze kannst du in der Vorschau ausdrücklich übernehmen.
+
+### Bankumsätze filtern, suchen und umblättern
+
+Unter **Bankumsätze** zeigt das Panel **Umsätze** die importierten Umsätze des gewählten Kontos in **Seiten à 100** (neueste zuerst). Unter der Tabelle blättern Sie mit **Zurück** und **Weiter** (z. B. „Umsätze 101–200“). Oberhalb der Tabelle wählen Sie die Filter **Status** (Standard: „nicht oder teilweise zugeordnet“, außerdem „alle“, „nicht zugeordnet“, „teilweise zugeordnet“, „zugeordnet“), **Suche** (verzögert um 300 ms; Teiltreffer ohne Groß-/Kleinschreibung in Gegenseite, Verwendungszweck und IBAN der Gegenseite – ist die Eingabe als Betrag lesbar, z. B. „1.234,56“ oder „-89,90“, werden außerdem Umsätze mit genau diesem Betrag bzw. seinem Absolutbetrag gefunden) sowie **Von**/**Bis** (Buchungstag, leer = ohne Grenze). Jede Filteränderung setzt auf die erste Seite zurück. Seite, Status, Suche und Zeitraum stehen in der URL (`?seite=…&status=…&suche=…&von=…&bis=…`) – Neuladen und Zurück-Taste behalten den Stand. Die Anzeige **Vorschläge prüfen (n)** und der Hinweis „n Umsätze nicht oder teilweise zugeordnet“ gelten für das ganze Konto, nicht nur die angezeigte Seite. Im Zuordnungsdialog führt **Bestätigen und weiter** zum nächsten nicht zugeordneten Umsatz – auch über die Seitengrenze hinaus; nach dem Zuordnen bleibt die aktuelle Seite stehen, und wird die letzte Seite dadurch leer, springt die Anzeige eine Seite zurück.
+
+### Sammelprüfung der Bankvorschläge
+
+Nach jedem Import öffnet sich unter **Bankumsätze** automatisch die **Sammelprüfung** für den importierten Lauf; über **Vorschläge prüfen (n)** lässt sie sich jederzeit für alle offenen Umsätze des Kontos öffnen. Dort sehen Sie jeden offenen Umsatz mit seinem besten Vorschlag und den Gründen dafür. Nichts wird ohne Bestätigung gebucht: Mit **Markierte übernehmen (n)** buchen Sie alle markierten Vorschläge auf einmal. Der Server prüft jeden Vorschlag beim Buchen erneut – hat sich inzwischen etwas geändert, meldet er den Umsatz als „veraltet, bitte einzeln prüfen“; ein Fehler bei einem Umsatz bricht die übrigen nicht ab. Umsätze ohne Vorschlag lassen sich über **einzeln zuordnen** wie gewohnt im Dialog zuordnen.
+
+Ein Vorschlag ist **sicher**, wenn er den ganzen offenen Betrag abdeckt und entweder die Wiederholung einer früheren Buchung ist oder stark ist (Stufe „hoch“ mit mindestens zwei Gründen). Sichere Vorschläge sind in der Sammelprüfung vorab markiert, mittlere nicht.
+
+**Wie zuletzt mit vollständiger Aufteilung:** Hat dieselbe Gegenseite (gleiche Gegen-IBAN, sonst gleicher Name) früher schon einmal einen Umsatz bestätigt gebucht und stimmt dessen Gesamtbetrag mit dem offenen Rest des neuen Umsatzes überein, schlägt Vermetris die damalige Aufteilung als Ganzes vor – zum Beispiel „Miete Vertrag WE 3 · 850,00 € + Kaution · 100,00 €“ mit dem Grund „IBAN wie bei der Buchung vom 05.01.2026 (gleiche Aufteilung)“. Dabei werden Miete/Nebenkosten/Kaution an denselben Vertrag, Darlehensraten an dasselbe Darlehen und neu angelegte Ausgaben mit Objekt, Einheit und Kategorie wie damals übernommen; Zuordnungen zu Ausgaben oder Ausgabengruppen aus einer Vorlage landen auf der noch offenen Vorlagen-Ausgabe bzw. -Gruppe mit gleichem Betrag, deren Termin dem Buchungstag am nächsten liegt (höchstens ±45 Tage). Lässt sich ein Anteil nicht übertragen (zum Beispiel eine bestimmte Einzelrechnung ohne Vorlage), gibt es für dieses Muster keinen Gesamtvorschlag – dann gelten die bisherigen Einzelziele. Auch im Einzeldialog übernimmt **Übernehmen** bei einem solchen Vorschlag alle Anteile auf einmal. Mietanteile zeigen dabei den ermittelten Monat (z. B. „Miete Dez. 2026 · 850,00 €“): genannter Monat im Verwendungszweck, sonst der laufende Monat (§ 366 Abs. 1 BGB, 03.12.2026) – nicht der Monat der früheren Buchung.
+
+### Kauf über das Bankkonto verbuchen
+
+Kaufpreis und Erwerbsnebenkosten (Grunderwerbsteuer, Notar, Grundbuch, Makler …) werden **nicht als Ausgabe** gebucht – sonst würden sie doppelt zählen: Die Anschaffungsnebenkosten laufen über die AfA (Kaufpreis + Anschaffungsnebenkosten als Bemessungsgrundlage), Finanzierungskosten und sofort abziehbare Kosten zählen im Jahr der Zahlung als Werbungskosten. Ordne die entsprechenden Bankumsätze deshalb dem Ziel **Kauf / Erwerbsnebenkosten** zu:
+
+1. Im Dialog zum Bankumsatz wählen Sie als Ziel **Kauf / Erwerbsnebenkosten**, dann den Erwerb und die Position (Kaufpreis oder eine Nebenkostenposition des Käufers).
+2. Deckt die Zahlung die Position vollständig, setzt Vermetris automatisch **bezahlt am** auf den Buchungstag des letzten Umsatzes. Ein Eingang (z. B. eine Notar-Rückerstattung oder Kaufpreisminderung) wird als Erstattung gegen gerechnet.
+3. Ist die Position eine Schätzung oder weicht der Betrag ab, bietet der Dialog an, den **Betrag laut Bank als Rechnungsbetrag zu übernehmen** (Checkbox, Standard an). Dadurch ändert sich die AfA-Bemessungsgrundlage; der Übernahme-Eintrag steht im Audit.
+4. In der Erwerbsansicht sehen Sie je Position **bezahlt am** und **über Bank** sowie zum Kaufpreis „über Bankkonten gezahlt: x € von y €“ mit der Liste der Zahlungen. Der Rest wurde ggf. direkt aus dem Darlehen an den Verkäufer oder über ein Notaranderkonto gezahlt – es gibt keinen Zwang zur vollen Deckung.
+
+Die **Darlehensauszahlung** (Valuta aufs eigene Konto) ordnen Sie als Eingang dem Ziel **Darlehensauszahlung** zu. Das ist eine reine Ist-Buchung; der Tilgungsplan wird nicht verändert. Im Darlehensdetail erscheinen die **Auszahlungen laut Bank** neben den geplanten Auszahlungen; weicht die Summe ab, gibt es einen Hinweis.
+
+Ein Erwerb oder eine Nebenkostenposition mit aktiver Bankzuordnung können Sie nicht löschen. Stornieren Sie zuerst die Zuordnung („Bitte zuerst die Bankzuordnung stornieren“).
+
+### Bankentgelte und Zinsen
+
+Kontogebühren, Buchungsposten, Kartenentgelte und Dispozinsen ordnen Sie als **Bankentgelt** zu. Wählen Sie die Unterart Kontoführung, Sollzinsen oder sonstiges Entgelt. Vermetris erfasst die Ausgabe am Buchungstag und markiert sie als bezahlt. Als Lieferant übernimmt es die Bank des Kontos, falls sie hinterlegt ist. Kontoführung fällt in die Kategorie „Kontoführung“, Sollzinsen in die Kategorie „Schuldzinsen“.
+
+Unter **Kontogebühren und Zinsen dieses Kontos buchen auf** wählen Sie die Einheiten für das Konto aus. Die Auswahl ist nach Objekt gruppiert. Mit **ganzes Objekt** markieren Sie alle vorhandenen Einheiten des Objekts. Sie können Einheiten aus mehreren Objekten wählen. Bei mehreren Einheiten entsteht eine Ausgabengruppe mit einer Teilausgabe pro Einheit. Vermetris verteilt den Betrag centgenau zu gleichen Teilen, nach Fläche oder nach Miteigentumsanteilen (MEA). Für Fläche und MEA müssen die Werte bei jeder beteiligten Einheit hinterlegt sein.
+
+Ohne hinterlegte Einheiten treffen Sie die Auswahl im Zuordnungsdialog. **Für dieses Konto merken** speichert sie beim Bestätigen. Der Dialog prüft die Eigentumsanteile am Buchungstag gegen die Kontoinhaber. Im Kontoformular gilt der heutige Stand. Bei einer Abweichung erscheint ein Hinweis, und Sie können die Zuordnung trotzdem bestätigen.
+
+Die Kontoeinstellung gilt für Bankentgelte. Kaufpreise, Rechnungen und Mieten ordnen Sie je Umsatz zu. Ist das Konto als **gemischt** markiert, können Sie einen privaten Anteil gesondert zuordnen. Beim Storno einer Bankentgeltgruppe werden ihre Teilausgaben und die Gruppe entfernt.
+
+**Habenzinsen oder Prämien** (Eingang) ordnen Sie als **Kapitalertrag – nicht Anlage V** zu; das ist eine reine Einordnung ohne Buchung.
+
+In der Sammelprüfung sind Bankentgelt- und Kapitalertrag-Vorschläge erst ab zwei früheren bestätigten Zuordnungen mit gleichem Muster auf demselben Konto **sicher**. Bei Bankentgelten müssen dabei auch die Einheiten übereinstimmen. Kauf- und Darlehensauszahlungs-Vorschläge bestätigen Sie einzeln.
+
+### Teilauszahlungen eines Darlehens nachpflegen
+
+1. Öffnen Sie **Finanzierung**, wählen Sie das Darlehen und wechseln Sie zum Abschnitt **Auszahlungen**.
+2. Wählen Sie **Auszahlung erfassen**. Tragen Sie je Tranche das Valutadatum laut Bankbeleg und den Betrag ein. Der Ursprungsbetrag bleibt die vereinbarte Darlehenssumme. Die Maske zeigt den erfassten Betrag im Verhältnis zum Ursprungsbetrag. Die Summe der Tranchen darf den Ursprungsbetrag nicht überschreiten.
+3. Im berechneten Tilgungsplan stehen Tranchen separat von Zins und Tilgung. In der Monatsansicht sehen Sie die Valutatermine. Ohne erfasste Auszahlung rechnet der Plan mit der einmaligen Vollauszahlung zum Laufzeitbeginn. Das gilt auch nach dem Löschen der letzten Tranche.
+
+Bei einem bestätigungspflichtigen gemeinsamen Darlehen wähle **Auszahlungen vorschlagen**, ergänze oder korrigiere die Tranchen und wähle einen freigegebenen Objektbeleg. Plan und Berichte übernehmen den Vorschlag mit der letzten erforderlichen Bestätigung. Eigentümer sehen freigegebene Auszahlungen unter **Finanzierung → Auszahlungen ansehen** und können bei entsprechender Berechtigung von dort einen Vorschlag beginnen.
+
+Bei einem Altdarlehen ohne ausdrücklich gespeicherte Einheitszuordnung wähle als Admin **Einheiten und Auszahlungen vorschlagen**. Markiere die tatsächlich finanzierten Einheiten und ergänze die Tranchen. Das kann eine einzelne Einheit aus einem Erwerb mit mehreren Einheiten sein. Die Auswahl ist auf das Objekt des Darlehens und einen vorhandenen Erwerbsbezug begrenzt. Die Einheiten und Auszahlungen werden gemeinsam anhand eines freigegebenen Belegs bestätigt. Erwerbsbezug, Ist-Raten und Bankzuordnungen bleiben am bestehenden Darlehen erhalten.
+
+Bei einem vor Eigentumsbeginn datierten Finanzierungsbeleg kann der Admin **Originalbeleg nur für diesen Vorschlag freigeben** wählen. Prüfen Sie den vollständigen Originalbeleg und die angezeigte Personengruppe, bevor Sie die Freigabe begründen und den Vorschlag erfassen. Die bestätigenden Personen öffnen den Originalbeleg direkt im offenen Vorschlag. Für einen bestehenden offenen Auszahlungsvorschlag können Sie **Mit Originalbeleg erneut vorlegen** wählen. Die neue Version übernimmt Einheiten und Auszahlungen. Alle Beteiligten bestätigen sie erneut. Mit Wirksamkeit, Widerruf oder Veraltung endet der Zugriff über den Vorschlag.
+
+### Ein Darlehen für mehrere Objekte
+
+Finanziert ein Bankdarlehen mehrere Objekte, zum Beispiel Renovierungen in zwei Häusern, legen Sie je Objekt ein eigenes Darlehen an. Teilen Sie Darlehensbetrag und Rate nach der Mittelverwendung auf: Gingen 30.000 € in Haus A und 70.000 € in Haus B, erhält A 30 % und B 70 %. Belegen Sie die Aufteilung mit Rechnungen oder Überweisungen. Steuerlich werden Zinsen dem Objekt zugerechnet, für das das Geld verwendet wurde.
+
+Im Bankabgleich teilen Sie jede Abbuchung der Bank auf die Darlehen auf, je Darlehen eine Darlehensrate. Sondertilgungen und Restschuld rechnen Sie ebenfalls anteilig. Eine Darlehensgruppe, die diese Aufteilung automatisch übernimmt, ist geplant.
+
+### Belastung am Darlehenskonto erfassen
+
+Manche Banken buchen Bereitstellungszinsen oder Gebühren direkt auf das Darlehenskonto. Die Restschuld steigt dann, ohne dass Geld vom Girokonto abfließt.
+
+1. Öffnen Sie **Finanzierung**, wählen Sie das Darlehen und wechseln Sie zum Abschnitt **Belastungen am Darlehenskonto**.
+2. Tragen Sie Datum laut Kontoauszug, Betrag und Art ein und wählen Sie **Hinzufügen**.
+3. Der Plan erhöht die Restschuld zum Datum und verzinst den Betrag ab dem Folgetag. Am Ratentag steht die Belastung nach der Rate.
+
+Rechnet Vermetris den Plan aus den Konditionen, erhöht die Belastung dessen Restschuld; ein importierter Tilgungsplan der Bank dient dann nur zum Abgleich. Fehlen Angaben für die Berechnung und verwendet Vermetris deshalb den Tilgungsplan der Bank als Plan, bleibt dessen Restschuld maßgeblich. Die Belastung erscheint dann nur als Ausgabe.
+
+Vermetris legt dazu eine Ausgabe als Finanzierungskosten an: Bereitstellungszinsen unter Schuldzinsen, Gebühren unter Geldbeschaffung. Diese Ausgabe ändern oder löschen Sie nur über die Belastung. Sie zählt nicht als Zahlung im Zahlungsfluss oder Cashflow. Keine Steuerberatung.
+
+### Raten ändern, Tilgung oder Raten aussetzen
+
+Zwischenzeitliche Änderungen der Darlehensrate pflegen Sie im Darlehensdetail (**Finanzierung** → Darlehen → Abschnitt **Ratenänderungen**). Es gibt drei Arten:
+
+- **Rate ändern:** Ab dem ersten Ratentermin nach dem Datum **ab** gilt die neue Rate. Eine höhere Rate verkürzt die Laufzeit, eine niedrigere verlängert sie. Trifft die Änderung mit einer Zinsperiode zusammen, gilt die mit dem späteren Wirksamkeitsdatum; bei gleichem Datum die Ratenänderung.
+- **Tilgung aussetzen:** Zwischen **ab** und **bis** zahlen Sie nur die Zinsen (Tilgung 0); danach die im Feld **Rate danach** eingetragene Rate oder sonst die vorher gültige. Bei einem endfälligen Darlehen bewirkt eine Tilgungsaussetzung nichts (Hinweis im Plan).
+- **Raten aussetzen:** Zwischen **ab** und **bis** ist keine Zahlung fällig; die Zinsen des Zeitraums werden der Restschuld zugeschlagen und ab dem Folgemonat mitverzinst (Zinseszins). Danach gilt die Rate danach bzw. die vorherige.
+
+**ab** muss kein Ratentermin sein – es gilt der erste Ratentermin ≥ ab bzw. der letzte ≤ bis. Aussetzungen dürfen sich nicht überlappen. Vor dem Speichern zeigt **Vorschau** die Rate danach, das Laufzeitende neu und die zugeschlagenen Zinsen (der Plan wird dafür berechnet, aber nicht gespeichert). Im Tilgungsplan sind die betroffenen Monate als **Tilgungsaussetzung** bzw. **Ratenaussetzung** markiert, und der Plan weist z. B. „Tilgungsaussetzung 03/2027–08/2027“ bzw. „Ratenaussetzung …: x € Zinsen zugeschlagen“ aus. Eine Vereinbarung (z. B. das Schreiben der Bank) können Sie als Dokument am Darlehen ablegen und in der Ratenänderung verknüpfen.
+
+Sondertilgungen, Belastungen und Auszahlungen innerhalb eines Aussetzungszeitraums wirken unverändert. Bankvorschläge erkennen die Rate laut Plan zum jeweiligen Buchungsdatum – in einer Ratenaussetzung ist die erwartete Rate 0, in einer Tilgungsaussetzung nur der Zins. In der Steueraufstellung des Jahres erscheint bei zugeschlagenen Zinsen der Hinweis, dass diese erst bei Zahlung als Werbungskosten abziehbar sind; in der Zinsbescheinigung (Oberfläche, nicht im PDF) der Hinweis auf zugeschlagene, nicht gezahlte Zinsen. Keine Steuerberatung.
+
+### Ratenmonat einer gezahlten Rate (06.12.2026)
+
+Wird eine Rate über den Bankabgleich als **Darlehensrate** zugeordnet (oder von Hand erfasst), rechnet Vermetris sie zunächst dem Monat des **Buchungstags** zu. Bucht die Bank die Dezemberrate erst am 02.01., können Sie im Zuordnungsdialog über **Ratenmonat** (z. B. per Klick auf **Vormonat**) einen anderen Monat wählen; nachträglich geht das im Darlehensdetail unter **Gezahlte Raten (Ist)** über **Ratenmonat ändern**. Leer bedeutet: Monat des Zahlungsdatums. Bankreferenz, Betrag und Zahlungsdatum bleiben unverändert; die Änderung steht im Änderungsprotokoll.
+
+Der **Ratenmonat** steuert nur den Soll/Ist-Vergleich (Abschnitt **Gezahlte Raten**), die Übernahme der Zins-/Tilgungsaufteilung aus dem Plan und die Ratenabdeckung im DSCR der Finanzierungsübersicht: Dort deckt die Rate den gewählten Monat, auch wenn sie später abgebucht wurde. Eine aus dem Plan übernommene Aufteilung wird beim Wechsel des Ratenmonats neu aus dem Plan des neuen Monats übernommen; eine manuell eingetragene Aufteilung bleibt unverändert (mit Hinweis). Bankabgleich, Zahlungsfluss/Cashflow, Analysen, Steuer, Zinsbescheinigung und datumsbezogene Zugriffsrechte bleiben am tatsächlichen **Zahlungsdatum**.
+
+### Einnahmen und Ausgaben (Analysen)
+
+Das Diagramm zeigt den Zahlungsfluss je Monat oder Jahr. Über der Nulllinie stehen die Einnahmen, darunter die Ausgaben in fünf Gruppen: laufende Kosten (Grundsteuer, Betriebskosten, Versicherungen), Hausgeld und Verwaltung (einschließlich WEG-Rücklage), Instandhaltung, Finanzierung (Schuldzinsen, Geldbeschaffung) und Sonstiges. Die Linie zeigt den Saldo. Die einzelnen Kategorien stehen in der Tabelle.
+
+- **Tilgung zeigen** blendet die Tilgung blass unter den Ausgaben ein, dazu eine gestrichelte Linie **Saldo nach Tilgung**. Gezählt werden Ist-Raten mit Zins-/Tilgungsaufteilung und Sondertilgungen. Die Tilgung ist keine Ausgabe und bleibt aus dem Saldo heraus. Raten ohne Aufteilung nennt ein Hinweis.
+- **Mieteinnahmen je Vertrag** teilt die Mieteinnahmen auf. Bis zu fünf Verträge erscheinen einzeln; bei mehr Verträgen die vier mit den höchsten Einnahmen im Zeitraum, der Rest gesammelt als **Weitere Verträge**. Mietzahlungen ohne Vertragsbezug zählen ebenfalls dorthin.
+
+## Steuer
+
+Unter **Steuer → Aktenzeichen** finden Sie im **Gesamten Bestand** die erfassten Aktenzeichen laut Grundsteuermessbescheid zusammen mit den beteiligten Objekten. Wählen Sie ein Aktenzeichen, um die Einheiten auch über Objektgrenzen hinweg in einer Aufstellung für das gewählte Jahr zusammenzufassen und als CSV oder PDF zu exportieren. Kosten ohne Einheitsbezug werden je Objekt nach dem gewählten Schlüssel anteilig berücksichtigt. Die gemeinsame Aufstellung ist ein Vorschlag. Bitte mit der Steuerberatung prüfen, besonders wenn mehrere Objekte enthalten sind.
+
+### Steuer je Beteiligtem
+
+**Keine Steuerberatung; Ergebnisse vor Abgabe steuerlich prüfen lassen.** Die steuerliche Zuordnung je Beteiligtem ist eine belegorientierte Aufstellung für vermögensverwaltende Vermietung, keine Steuererklärung und keine automatische Entscheidung über die richtige steuerliche Behandlung. Die Bestandsaufstellung je Objekt bleibt eine eigene Ansicht.
+
+Öffnen Sie **Steuer → Steuer je Beteiligtem** (Reiter neben Steuer) und wählen Sie das Steuerjahr und den Zurechnungskreis. Die Navigationsleiste empfiehlt den nächsten Schritt. Die Zähler beziehen sich auf die Einzelposten der aktuellen Prüfliste: „offen“ bedeutet, dass mindestens ein Betrag unbestimmt ist; „zugeordnet“ bedeutet nicht automatisch fachlich bestätigt. Auch ohne offene Einzelposten können ungeklärte Stammdaten, AfA oder Bestätigungen das Ergebnis verhindern.
+
+1. **Kreis & Beteiligte:** Einheiten, Rechtsform, Personen, Beteiligungsquoten und Zeiträume prüfen. Bei einfachen, vollständigen Eigentumsverhältnissen kann der Schnellweg einen Kreis vorschlagen; nur bestätigen, wenn alle Voraussetzungen tatsächlich vorliegen. Bei unterschiedlichen Anteilen, Wechseln oder Sonderfällen manuell anlegen. Änderungen am Kreis können abhängige Bestätigungen zurücksetzen.
+2. **Verfahren & Verteilung:** Feststellung, bestätigte Entbehrlichkeit oder Einzelverfahren ausdrücklich auswählen. Beteiligungsquote ist der normale Schlüssel; eine abweichende Vereinbarung benötigt vollständige Quoten, Beleg, Begründung und Vereinbarung **vor** Jahresbeginn. Bei vermögensverwaltenden Personengesellschaften mit Wechsel ist der bestätigte Jahrespool nötig; er enthält alle Beteiligten einschließlich Ausscheidender (Nullquote möglich). Die Einzelposten im Pool sind nur rechnerische Darstellung, keine individuellen Zuflüsse. Objektkosten ohne Einheitsbezug benötigen einen bestätigten Kostenschlüssel; objektweite Reste bleiben unbestimmt.
+3. **Prüfliste:** Alle Einnahmen, Ausgaben und Zuordnungen mit den Belegen abgleichen. Offene Zeilen zeigen den Grund und eine primäre nächste Handlung. Soweit der Grund nicht eindeutig je Quelle ermittelt werden kann, den allgemeinen Hinweis und Kreis/Regeln prüfen. Die übrigen Hinweise gelten für das gesamte Kreisjahr. Bei einem Wechsel keine Tagesquote verwenden: Abschnittsvorschläge nur gemeinsam bestätigen, wenn Zahlung und Leistung tatsächlich den jeweils Berechtigten zugeflossen bzw. von ihnen getragen wurden. Abweichende Zeiträume oder Nachzahlungen einzeln zuordnen; wenn unklar, offen lassen. § 11 EStG nur für regelmäßig wiederkehrende Posten mit Zahlung und Fälligkeit im selben Fenster 22.12.–10.01. und fachlich bestätigtem wirtschaftlichem Zieljahr anwenden. Ein Vorschlag ist noch keine Bestätigung. Negative Korrekturen mit einem bestätigten Originalabschluss verknüpfen oder ausdrücklich die zulässige aktuelle Verteilung wählen. Bei § 82b EStDV Verteilung über 2–5 Jahre nur bei den bestätigten Voraussetzungen erfassen. Restabzug bei Ende/Veräußerung und Erbfall separat mit Beleg bestätigen. Beim Erbfall wird BFH IX R 31/19 (Rest beim Erblasser im Todesjahr) vorgeschlagen; die historische Fortführung ist eine als überholt gekennzeichnete Auffassung und nur bei eindeutig vollständiger Rechtsnachfolge in getrennte Kreise abbildbar.
+4. **AfA & Sonderposten:** Gemeinsame AfA nur bei bestätigtem Erwerb; Null-AfA ausdrücklich bestätigen, sofern zutreffend. Individuelle AfA über Tranchen je Person und Einheit, bei Teilentgeltlichkeit beide Komponenten erfassen. Ergänzungs-AfA bei Gesellschaften getrennt von der gemeinsamen AfA. Den Abgangsmonat ausdrücklich bestätigen; Erwerbsmonat zählt voll, bei Abgang am Monatsersten bis zum Vormonat, sonst fachliche Einzelfallwahl. Sonderwerbungskosten und Sondereinnahmen nur tatsächlich bezahlt bzw. zugeflossen und belegt; dieselbe Quelle nicht doppelt erfassen. Bereits erfasste Teilbeträge einer Person zuordnen statt erneut als Sonderposten buchen.
+5. **Abweichungen:** Differenzen zum zuletzt bestätigten Abschluss prüfen. Änderungen der Quellen können die Bestätigung entwerten. Die Jahresabschluss-Historie bewahrt den bisherigen Stand; erneutes Bestätigen ersetzt ihn nicht durch stilles Überschreiben.
+6. **Jahr bestätigen:** Erst nach Prüfung sämtlicher Einnahmen, Kosten, AfA, Beteiligungs- und Verteilregeln bestätigen. Bei offenen Voraussetzungen gibt es keine fertige Ergebnissumme. Nach Änderungen erneut prüfen und bestätigen.
+7. **Export:** Bei vollständiger Bestätigung stehen die Aufstellung der Gemeinschaft und die Ergebnisse je Person sowie CSV/PDF zur Verfügung. Bei unvollständigem Stand gibt es nur die Prüfliste, bei gesperrten Konstellationen keinen fertigen Export. Die Anlage-V-/Feststellungshinweise dienen der Orientierung; keine ELSTER-Übertragung.
+
+### Grenzen und offene Fachfragen
+
+Unterstützt werden Alleineigentum natürlicher Personen, Bruchteilsgemeinschaften einschließlich Ehegatten, Erbengemeinschaften sowie vermögensverwaltende GbR/eGbR/OHG/KG. Bei der KG muss die Nichtrelevanz der §§ 15a/15b EStG ausdrücklich bestätigt sein. GmbH, gewerbliche oder mehrstufige Beteiligungen, unbekannte Rechtsformen und Nießbrauch werden nicht automatisch steuerlich ausgewertet. Selbstnutzung und fehlende Zuordnung bleiben zu prüfen; nicht nachgewiesene Planzinsen sind kein Ist-Abzug. Degressive und Sonder-AfA sind nicht freigegeben.
+
+Konservativ unverändert gesperrt bleiben insbesondere Sonderzuordnung und § 82b derselben Quelle, § 11 und § 82b derselben Quelle, Vereinbarungen erst am 01.01., nicht eindeutig abbildbare kumulative Restcent-Fälle bei Teilstornos und Anteilsveräußerungen im § 82b-Restabzug. Die Behandlung des AfA-Übergangsmonats und die historische Erbfall-Fortführung sind keine allgemeinen Empfehlungen; die dokumentierte Einzelfallentscheidung ist steuerlich prüfen zu lassen. Nießbrauch ist ein gesondertes, noch nicht umgesetztes Fachkonzept. Hinweise sind keine Freigabe.
+
+### Synthetisches Beispiel
+
+TEST-GbR: 10.000 € Einnahmen und 2.000 € gemeinsame Werbungskosten. Eine vor Jahresbeginn bestätigte Verteilung 60/40 ergibt 4.800 € bzw. 3.200 € vor Sonderposten. 500 € belegte Sonderwerbungskosten bei TEST-PERSON-A vermindern ausschließlich deren Ergebnis auf 4.300 €. Nach Vollständigkeitsbestätigung beträgt die gemeinsame Summe 7.500 €. Das Beispiel dient der Bedienung, nicht der steuerlichen Beratung.
+
+## Banktabellen
+
+Als Admin unter **Finanzierung → Banktabellen** einen Berichtsstichtag wählen. Die Seite zeigt drei Tabellen je Einheit: Finanzierung und Marktwert, Eigentum und Mietkonditionen sowie Adressen und Mieter. Das Kürzel ist die Bezeichnung der Einheit. Fehlt sie oder kommt sie doppelt vor, sperrt die Seite den Download, bis die Bezeichnung korrigiert ist.
+
+Einheiten lassen sich abwählen. Ein ganz erworbenes Haus kann für Tabelle 1 als eine Position zusammengefasst werden. Ein mitvermieteter Stellplatz erscheint bei seiner Wohnung. Der Marktwert folgt dem Bewertungsansatz der Einheit, sonst des Objekts, sonst des Bewertungsorts. Leerstand fließt mit der geschätzten Marktmiete ein und ist gekennzeichnet. Gemeinsame Darlehen werden nach dem Aufteilungsvorschlag verteilt und als anteilig markiert. Die IBAN des Empfangskontos aus dem Mietvertrag erscheint gekürzt, vollständig nur auf ausdrückliche Wahl.
+
+Fehlt ein Wert, bleibt das Feld leer statt 0, und ein Hinweis nennt den Grund. Eine Restschuld, die nur ohne Standdatum gepflegt ist, gilt für einen früheren Stichtag als unbekannt; Restschuld und Verschuldungsgrad bleiben dann leer.
+
+Der Download liefert alle drei Tabellen als Excel-Datei oder jede einzeln als CSV. Der Portfoliobericht (PDF) enthält die Tabellen für alle Einheiten mit gekürzter IBAN. Die Schätzung ist eine interne Orientierung, keine Wertermittlung.
+
+## Beleihung (LTV) und Wertbasis
+
+Der LTV (Loan-to-Value, Beleihungsgrad) ist die Restschuld zum Stichtag geteilt durch eine Wertbasis. Welche Wertbasis verwendet wird, legt als Admin unter **Einstellungen → Kennzahlen** die Auswahl „Wertbasis für den LTV“ fest (Standard: „Bewertung bzw. Kaufpreis“).
+
+- **Bewertung bzw. Kaufpreis (Standard):** neueste Bewertung bis zum Stichtag (Objektbewertung, sonst Summe der Einheitenwerte), sonst der Kaufpreis aus den Erwerben.
+- **Ertragswert:** ein Gutachten, das am Stichtag höchstens 2 Jahre alt ist, hat Vorrang; sonst der Ertragswert = Jahresnettokaltmiete × Faktor (bzw. ÷ Rendite) aus dem Mietwert, objektweise nur, wenn alle Einheiten einen Ertragswert haben; sonst Bewertung, sonst Kaufpreis.
+
+Jede LTV-Zahl zeigt ihre Grundlage direkt an der Zeile als Kürzel: **E** = Ertragswert, **G** = Gutachten, **B** = Bewertung, **K** = Kaufpreis (Details per Tooltip; unter Tabellen mit LTV steht die Legende). Die Startseiten-Kachel nennt die eingestellte Variante. Berichte und Exporte (Objekt- und Portfoliobericht, Banktabellen) zeigen das Kürzel am LTV und erklären in einer Fußnote die eingestellte Variante, die Rangfolge und die verwendeten Faktoren. Rendite und Kaufpreisfaktor rechnen unabhängig davon weiter mit Bewertung bzw. Kaufpreis.
+
+## Zinsbescheinigung für private Darlehen
+
+Für Darlehen mit **Kreditgeber-Art „privat“** kann Vermetris eine Jahresbescheinigung erstellen, die Sie als Darlehensnehmer (Eigentümer) dem privaten Darlehensgeber für dessen Steuererklärung ausstellen. Die Bescheinigung bescheinigt Fakten (gezahlte Zinsen und Tilgung, Restschuld); sie trifft **keine Aussage zum anzuwendenden Steuersatz** und ist keine Steuerberatung.
+
+1. **Stammdaten:** Im Darlehensformular (Finanzierung → Darlehen) bei „Bank oder privat“ **privat** wählen. Dann erscheinen die optionalen Felder **Anschrift des Gläubigers** und **Vertragsdatum**; beide landen auf der Bescheinigung.
+2. **Zahlungen erfassen:** Die gezahlten Raten tragen Sie im Darlehensdetail unter **Gezahlte Raten (Ist)** ein (oder sie entstehen aus Bankumsätzen). Zins und Tilgung je Zahlung entweder von Hand eintragen oder mit **„Aufteilung laut Plan übernehmen“** — es wird nie eine Aufteilung geschätzt. Zinsen zählen nach **Zahlungsdatum** (Zuflussprinzip): eine Zahlung am 02.01. zählt ins neue Jahr.
+3. **Bescheinigung erstellen:** Im Darlehensdetail des privaten Darlehens im Block **Zinsbescheinigung** das Jahr wählen. Die Vorschau zeigt Darlehensgeber, Darlehensnehmer (Eigentümer laut Darlehenszuordnung zum 31.12. des Jahres bzw. am letzten Tag des Darlehens — im Feld prüfbar und änderbar), Objekt, Vertragsdatum, Darlehensbetrag, Zinssatz, die Summen (Zinsen, Tilgung, Zahlungen gesamt), die Restschuld zum 01.01. und 31.12. (mit Quelle „laut Plan“ bzw. „gepflegt“) und die Liste der Zahlungen.
+4. **Hinweise:** Prüfungen wie „Zahlungen ohne Aufteilung – Zinsen unvollständig“, „keine Zahlungen erfasst“ oder eine Abweichung der Ist-Zinsen von den Planzinsen um mehr als 1 € erscheinen als Hinweise in der Vorschau und blockieren nicht. Sie erscheinen **nicht** im PDF; vor dem Erstellen fragt die Oberfläche „Trotzdem erstellen?“.
+5. **PDF und Ablage:** Mit **„PDF herunterladen“** erhalten Sie die Bescheinigung als PDF (Titel „Bescheinigung über gezahlte Darlehenszinsen &lt;Jahr&gt;“, mit Darlehensdaten, Summen, Zahlungsliste, dem Hinweis, dass kein Steuerabzug vorgenommen wurde, und einem Unterschriftsfeld). Mit **„Als Dokument ablegen“** wird das PDF als Dokument (Kategorie „Zinsbescheinigung“) am Darlehen abgelegt und im Audit-Protokoll vermerkt.
+
+## DATEV-Buchungsstapel
+
+Als Admin unter **Bankumsätze → DATEV-Export** ein Bankkonto und einen Monat wählen. Die Vorschau verwendet bestätigte Zuordnungen zum Bankbuchungstag. Sie zeigt die Buchungszeilen, die erfassten EUR-Bankbewegungen und separat die ausgelassenen Anteile. Mehrdeutige Ausgabenteilzahlungen und Rücklastschriften mit ungeklärtem Gegenkonto erscheinen unter den ausgelassenen Anteilen. Ein Beispielstapel mit synthetischen Mietzahlungen, Betriebskosten, einer Reparatur und einer Rücklastschrift ist direkt auf der Seite verfügbar.
+
+Berater- und Mandantennummer, Sachkontenlänge und Bank-Sachkonto aus dem DATEV-Bestand eintragen. Die Gegenkonten je Buchungsgruppe ergänzen und eventuelle Auslassungen prüfen. Der Download liefert den angezeigten Monatsstapel als `EXTF_*.csv` für **DATEV Rechnungswesen → Stapelverarbeitung**. Die Datei ist für EUR und ein kalendergleiches Wirtschaftsjahr ausgelegt. Der Export liefert die optionalen Header-Felder für Diktatkürzel (18) und Sachkontenrahmen (27) leer. Vor dem ersten Import den Kontenrahmen, die Kontenfunktionen und die Kontenzuordnung im DATEV-Zielbestand prüfen. Ein erneuter Download enthält den ganzen angezeigten Stapel. Beim erneuten Import auf Doppelbuchungen achten. [DATEV-Import](https://developer.datev.de/de/file-format/details/datev-format/importexport)
+
+## Datensicherung
+
+Unter **Einstellungen → Datensicherung** richtet der Admin die verschlüsselte Sicherung ein (restic): Sicherungspasswort erzeugen,
+**Notfallblatt herunterladen und ausdrucken**, dann ein Ziel hinzufügen und „Verbinden“. Ohne das Passwort vom Notfallblatt ist keine
+Wiederherstellung möglich.
+
+Mögliche Ziele:
+
+- **Lokaler Ordner** (USB-Platte, eingehängtes NAS): absoluter Pfad, wie ihn das Backend sieht – bei Docker nur `/sicherung`
+  (= `VERMETRIS_SICHERUNG_ORDNER` in der `.env`), sonst sieht der Container den Mount nicht.
+- **WebDAV / Nextcloud**: Adresse, Benutzer, App-Passwort, Ordner auf dem Server.
+- **Netzwerkfreigabe (SMB/NAS)**: Server (Hostname oder IP), Port (Standard 445), Freigabe, Unterordner, Benutzer, optional Domäne,
+  Passwort. Vermetris spricht das NAS direkt über SMB an – kein Einhängen auf dem Rechner nötig, daher auch im Docker-Container
+  komfortabel nutzbar. SMB nur im eigenen Netz verwenden; die Sicherung selbst ist verschlüsselt.
+
+Danach Zeitplan einschalten, „Jetzt sichern“ und „Sicherung prüfen“ ausführen. „Prüfen“ kontrolliert jedes Ziel inklusive
+Probe-Wiederherstellung. Die echte Wiederherstellung geht nur per Kommandozeile (Notfallblatt nötig):
+[Backup und Wiederherstellung](backup-restore.md).
+
+**Fehlersuche SMB/NAS:** Erreichbar vom Mac, aber nicht aus Vermetris? Unter Docker am besten die **IP-Adresse** des NAS
+als Server eintragen (z. B. `192.168.1.10`) – Namen wie `nas.local` oder NetBIOS-Namen löst der Container meist nicht auf.
+Prüfung im Container: `docker compose exec backend getent hosts <Name>` und
+`docker compose exec backend python -c "import socket; socket.create_connection(('<IP>', 445), 5); print('ok')"`.
+„Kein SMB2/SMB3“: SMB2/SMB3 auf dem NAS aktivieren. Details: [Datensicherung und Wiederherstellung](backup-restore.md).
+
+## Seiten anpassen
+
+Die Hauptseiten – Startseite, Objekt, Einheit, Vertrag, Bank und Finanzierung – bestehen aus Blöcken (z. B. „Einheiten“, „Erwerbe“, „Darlehen“). Jeder Block lässt sich **einklappen**: Über die Pfeil-Schaltfläche rechts in der Titelzeile bleibt nur die Überschrift stehen, ein erneuter Klick klappt den Block wieder auf.
+
+Über den Knopf **„Anordnen“** oben rechts im Seitenkopf wechseln die Blöcke in den Anordnen-Modus: Jeder Block bekommt einen Griff (⠿). Damit lässt sich der Block mit der Maus, per Touch oder per Tastatur verschieben (Griff fokussieren, Leertaste zum Anheben, Pfeiltasten zum Verschieben, Leertaste zum Ablegen). **„Fertig“** beendet den Modus, **„Standard wiederherstellen“** setzt die Reihenfolge auf den Auslieferungszustand zurück. Außerhalb des Modus ist nichts verschiebbar.
+
+Reihenfolge und eingeklappte Blöcke werden **pro Benutzer auf dem Server gespeichert** und gelten damit an jedem Gerät gleich. Neu hinzugekommene Blöcke erscheinen an ihrer üblichen Position; Blöcke, die es nicht mehr gibt, werden ignoriert. Mehrspaltige Bereiche (z. B. Kachelreihen) sind jeweils ein einzelner Block.
+
+## Vor dem ersten echten Datenimport
+
+- Prüfen Sie die Anmeldung, die Abmeldung und den erneuten Aufruf geschützter Seiten.
+- Erstellen Sie eine vollständige restic-Sicherung auf einem externen Sicherungsziel und prüfen Sie sie.
+- Stellen Sie die Daten auf einem getrennten Testsystem wieder her und dokumentieren Sie die Wiederherstellung.
+
+## Was tun bei einem Problem?
+
+- Weboberfläche nicht erreichbar: `docker compose ps` und `docker compose logs --tail=100 web backend` prüfen.
+- Backend verweigert Start: `.env`-Login-Schlüssel und Alembic-Migrationsstand prüfen; nie durch Abschalten des Login-Schutzes umgehen.
+- Dokumente nicht abrufbar: Bind-Mount und `VERMETRIS_DOCUMENTS_DIR` prüfen, insbesondere bei NAS.
+- Zustand vor fehlerhaftem Update wiederherstellen: [Backup/Restore](backup-restore.md); nie Datenbank alleine austauschen.
+- Wiederholte 401/403-Antworten: neu anmelden; bei 403 zusätzlich Cookie/CSRF-/HTTPS-Konfiguration prüfen.
+
+Weiterführend: [Pi-Installation und Update](pi-betrieb.md), [Backup und Wiederherstellung](backup-restore.md), [Systemdiagnose](betrieb-diagnose.md).

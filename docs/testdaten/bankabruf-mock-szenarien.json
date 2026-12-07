@@ -1,0 +1,107 @@
+{
+  "hinweis": "Ausschließlich synthetische Szenarien, keine Bankkommunikation und keine realen Konto-/Anmeldedaten.",
+  "quelle": "Konzept BA-1 / Adapter-Abnahmetests",
+  "bank": "Demo-FinTS-Mock",
+  "konten": [
+    {
+      "ref": "K-A",
+      "maske": "DE** **** **01",
+      "waehrung": "EUR"
+    },
+    {
+      "ref": "K-B",
+      "maske": "DE** **** **02",
+      "waehrung": "EUR"
+    }
+  ],
+  "szenarien": [
+    {
+      "id": "BA-01",
+      "abruf": "booked_plus_pending",
+      "booked": [
+        {
+          "ref": "REF-1",
+          "datum": "2026-01-05",
+          "betrag": "850.00",
+          "waehrung": "EUR"
+        },
+        {
+          "ref": "REF-2",
+          "datum": "2026-01-06",
+          "betrag": "-79.50",
+          "waehrung": "EUR"
+        }
+      ],
+      "pending": [
+        {
+          "ref": null,
+          "datum": null,
+          "betrag": "120.00"
+        }
+      ],
+      "erwartet": {
+        "importierte_gebuchte": 2,
+        "importierte_vormerkungen_als_ist": 0
+      }
+    },
+    {
+      "id": "BA-02",
+      "abruf": "wiederholung",
+      "wiederholungen": 3,
+      "zusaetzlicher_csv_import": "gleiches Konto, identische Transaktions-IDs",
+      "erwartet": {
+        "eindeutige_gebuchte": 2,
+        "neue_duplikate": 0
+      }
+    },
+    {
+      "id": "BA-03",
+      "abruf": "tan_bei_dialogbeginn",
+      "ereignis": "NeedTANResponse",
+      "erwartet": {
+        "state": "SCA_REQUIRED",
+        "bankbuchungen_vor_freigabe": 0
+      }
+    },
+    {
+      "id": "BA-04",
+      "abruf": "pin_falsch",
+      "ereignis": "AUTH_INVALID",
+      "erwartet": {
+        "state": "CREDENTIALS_INVALID",
+        "sofortiger_retry": false
+      }
+    },
+    {
+      "id": "BA-05",
+      "abruf": "mehrere_konten",
+      "konto_a": "SYNCED",
+      "konto_b": "TIMEOUT",
+      "erwartet": {
+        "gesamtstatus": "PARTIAL",
+        "konto_b_abdeckung": "UNVOLLSTAENDIG"
+      }
+    },
+    {
+      "id": "BA-07",
+      "abruf": "bankendpoint",
+      "endpunkte": [
+        "http://bank.example",
+        "https://127.0.0.1/",
+        "https://192.168.1.1/"
+      ],
+      "erwartet": {
+        "zugriff": "BLOCKIERT"
+      }
+    },
+    {
+      "id": "BA-12",
+      "abruf": "unsupported",
+      "ereignis": "FINtS_READ_UNSUPPORTED",
+      "erwartet": {
+        "csv_fallback": true,
+        "bankbuchungen_automatisch": 0
+      }
+    }
+  ]
+}

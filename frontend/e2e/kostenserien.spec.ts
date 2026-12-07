@@ -1,0 +1,68 @@
+import { expect, sammelpruefungSchliessen, test } from "./fixtures";
+
+test("Hausgeldserie anlegen, fällige Monate erfassen und importierte Zahlungen bestätigen", async ({ page, request }) => {
+  const name = "TEST-Serienhaus";
+  const empfaenger = "TEST-Serienverwaltung";
+  const objekt = await request.post("/api/immobilien/", { data: { name, adresse: "TEST-Serienstraße" } });
+  expect(objekt.ok()).toBe(true);
+  const einheit = await request.post("/api/einheiten/", { data: {
+    immobilie_id: (await objekt.json()).id, typ: "Wohnung", bezeichnung: "TEST-Serienwohnung",
+  } });
+  expect(einheit.ok()).toBe(true);
+  const konto = await request.post("/api/bankkonten", { data: {
+    name: "TEST-Serienkonto", einheit_ids: [(await einheit.json()).id],
+  } });
+  expect(konto.ok()).toBe(true);
+
+  await page.goto("/bank");
+  const tage = await page.evaluate(() => {
+    const heute = new Date();
+    return [-2, -1, 0, 1, 2].map((delta) => {
+      const d = new Date(heute.getFullYear(), heute.getMonth() + delta, 1);
+      const monat = String(d.getMonth() + 1).padStart(2, "0");
+      return { iso: `${d.getFullYear()}-${monat}-01`, csv: `01.${monat}.${d.getFullYear()}` };
+    });
+  });
+  await page.getByRole("button", { name: /TEST-Serienkonto/ }).click();
+  await page.getByLabel("Kontoauszüge auswählen").setInputFiles({
+    name: "TEST-Serienkonto.csv", mimeType: "text/csv", buffer: Buffer.from([
+      "Buchungstag;Betrag;Name;Transaktions-ID",
+      ...tage.slice(0, 2).map((tag, i) => `${tag.csv};-137,00;${empfaenger};TEST-Serie-${i}`),
+    ].join("\n")),
+  });
+  await page.getByRole("button", { name: "2 Umsätze importieren", exact: true }).click();
+  await sammelpruefungSchliessen(page);
+
+  await page.goto("/ausgaben");
+  await page.getByRole("button", { name: "Vorlage anlegen", exact: true }).click();
+  const vorlage = page.getByRole("dialog", { name: "Vorlage anlegen", exact: true });
+  await vorlage.getByLabel("Bezeichnung", { exact: true }).fill("TEST-Hausgeld");
+  await vorlage.getByLabel("Objekt", { exact: true }).selectOption({ label: name });
+  await vorlage.getByLabel("Einheit", { exact: true }).selectOption({ label: "TEST-Serienwohnung (Wohnung)" });
+  await expect(vorlage.getByLabel("Bankkonto", { exact: true }).locator("option:checked")).toHaveText("TEST-Serienkonto");
+  await vorlage.getByLabel("Lieferant", { exact: true }).fill(empfaenger);
+  await vorlage.getByLabel("Erster Termin", { exact: true }).fill(tage[0].iso);
+  await vorlage.getByLabel("Letzter Termin", { exact: true }).fill(tage[4].iso);
+  await vorlage.getByLabel("Betrag (€)", { exact: true }).fill("137");
+  await vorlage.getByRole("button", { name: "Speichern", exact: true }).click();
+
+  const termine = page.getByRole("dialog", { name: "Termine · TEST-Hausgeld", exact: true });
+  await expect(termine.getByRole("row")).toHaveCount(5);
+  await expect(termine.getByText("Geplant", { exact: true })).toHaveCount(1);
+  await expect(termine.getByText(/Betrag entspricht der Rechnung/)).toHaveCount(2);
+  expect(await (await request.get("/api/ausgaben")).json()).toEqual(expect.not.arrayContaining([
+    expect.objectContaining({ lieferant: empfaenger }),
+  ]));
+
+  await termine.getByRole("button", { name: "Ausgewählte Termine erfassen (3)", exact: true }).click();
+  await expect(termine.getByText("Offen", { exact: true })).toHaveCount(3);
+  await termine.getByRole("button", { name: "Eindeutige Treffer auswählen", exact: true }).click();
+  await termine.getByRole("button", { name: "Zahlungen bestätigen (2)", exact: true }).click();
+  await expect(termine.getByText("Bezahlt", { exact: true })).toHaveCount(2);
+  await expect(termine.getByText("Offen", { exact: true })).toHaveCount(1);
+  await termine.getByRole("button", { name: "Schließen", exact: true }).last().click();
+
+  const ausgaben = (await (await request.get("/api/ausgaben")).json()).filter((a: { lieferant: string }) => a.lieferant === empfaenger);
+  expect(ausgaben).toHaveLength(3);
+  expect(ausgaben.filter((a: { bankzugeordnet: boolean }) => a.bankzugeordnet)).toHaveLength(2);
+});

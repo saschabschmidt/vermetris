@@ -1,0 +1,92 @@
+// Rücklagen: Zuführungsart „€ je m² und Jahr“ mit Live-Vorschau im Formular (04.12.2026).
+import { expect, test } from "./fixtures";
+
+test("Instandhaltungsrücklage mit 12 €/m²/Jahr anlegen: Vorschau und Bestand stimmen", async ({ page, request }) => {
+  const o = await (await request.post("/api/immobilien/", { data: { name: "Ruecklagenhaus", adresse: "Weg 5" } })).json();
+  await request.post("/api/einheiten/", { data: { immobilie_id: o.id, typ: "Wohnung", bezeichnung: "WE 1", flaeche: 250 } });
+  await request.post("/api/einheiten/", { data: { immobilie_id: o.id, typ: "Wohnung", bezeichnung: "WE 2", flaeche: 162.5 } });
+
+  await page.goto(`/objekte/${o.id}`);
+  const anlegen = page.getByRole("button", { name: "Rücklage anlegen" });
+  await expect(anlegen).toBeVisible();
+  await anlegen.click();
+  const dialog = page.getByRole("dialog", { name: "Rücklage anlegen" });
+  await dialog.getByLabel("Name").fill("Instandhaltung");
+  await dialog.getByLabel("Zuführung").selectOption("flaeche");
+  await dialog.getByLabel("€ je m² und Jahr", { exact: true }).fill("12,00");
+  await expect(dialog.getByLabel("Zuführungsvorschau")).toHaveText("412,5 m² × 12,00 € ÷ 12 = 412,50 € je Monat");
+  await dialog.getByRole("button", { name: "Speichern" }).click();
+  await expect(dialog).toBeHidden();
+
+  const liste = page.getByRole("list", { name: "Rücklagen" });
+  await expect(liste).toContainText("Instandhaltung");
+  await expect(liste).toContainText("12,00 €/m²/Jahr (derzeit 412,50 €/Monat)");
+  await expect(liste).toContainText("412,50 €");
+
+  const api = await request.get(`/api/ruecklagen?immobilie_id=${o.id}`);
+  expect(api.ok()).toBeTruthy();
+  const topf = (await api.json())[0];
+  expect(topf.zufuehrung_art).toBe("flaeche");
+  expect(topf.flaeche_aktuell).toBeCloseTo(412.5);
+  expect(topf.zufuehrung_aktuell).toBeCloseTo(412.5);
+  expect(topf.bestand).toBeCloseTo(412.5);
+});
+
+test("Rücklage an der Admin-Einheit anlegen: vorbelegte Einheit, Bestand je m²", async ({ page, request }) => {
+  const o = await (await request.post("/api/immobilien/", { data: { name: "Einheitenhaus", adresse: "Weg 9" } })).json();
+  const we1 = await (await request.post("/api/einheiten/", { data: { immobilie_id: o.id, typ: "Wohnung", bezeichnung: "WE 1", flaeche: 50 } })).json();
+  await request.post("/api/einheiten/", { data: { immobilie_id: o.id, typ: "Wohnung", bezeichnung: "WE 2", flaeche: 75 } });
+
+  await page.goto(`/einheiten/${we1.id}`);
+  const anlegen = page.getByRole("button", { name: "Rücklage anlegen" });
+  await expect(anlegen).toBeVisible();
+  await anlegen.click();
+  const dialog = page.getByRole("dialog", { name: "Rücklage anlegen" });
+  await dialog.getByLabel("Name").fill("Instandhaltung WE 1");
+  await dialog.getByLabel("Zuführung").selectOption("flaeche");
+  await dialog.getByLabel("€ je m² und Jahr", { exact: true }).fill("12,00");
+  await expect(dialog.getByLabel("Zuführungsvorschau")).toHaveText("50 m² × 12,00 € ÷ 12 = 50,00 € je Monat");
+  await dialog.getByRole("button", { name: "Speichern" }).click();
+  await expect(dialog).toBeHidden();
+
+  const liste = page.getByRole("list", { name: "Rücklagen" });
+  await expect(liste).toContainText("Instandhaltung WE 1");
+  await expect(liste).toContainText("50,00 €");
+  const api = await request.get(`/api/ruecklagen?einheit_id=${we1.id}`);
+  expect(api.ok()).toBeTruthy();
+  const toepfe = await api.json();
+  expect(toepfe).toHaveLength(1);
+  expect(toepfe[0].einheit_id).toBe(we1.id);
+  expect(toepfe[0].flaeche_aktuell).toBeCloseTo(50);
+  expect(toepfe[0].bestand).toBeCloseTo(50);
+
+  // Objektseite: Beim Bearbeiten des Einheitstopfs zeigt die Vorschau nur dessen Fläche (50 m², nicht 125 m²)
+  await page.goto(`/objekte/${o.id}`);
+  const ruecklagenListe = page.getByRole("list", { name: "Rücklagen" });
+  await ruecklagenListe.getByRole("button", { name: /Instandhaltung WE 1/ }).click();
+  await ruecklagenListe.getByRole("button", { name: "Bearbeiten" }).click();
+  const bearbeiten = page.getByRole("dialog", { name: "Rücklage bearbeiten" });
+  await expect(bearbeiten.getByLabel("Zuführungsvorschau")).toHaveText("50 m² × 12,00 € ÷ 12 = 50,00 € je Monat");
+  await bearbeiten.getByRole("button", { name: "Abbrechen" }).click();
+});
+
+test("Startseite Bewirtschaftung: Einheiten als Hauptzeilen mit Link, gemeinsame Werte je Objekt", async ({ page, request }) => {
+  const o = await (await request.post("/api/immobilien/", { data: { name: "StartHaus", adresse: "Weg 11" } })).json();
+  const we1 = await (await request.post("/api/einheiten/", { data: { immobilie_id: o.id, typ: "Wohnung", bezeichnung: "WE 1", flaeche: 50 } })).json();
+  await request.post("/api/einheiten/", { data: { immobilie_id: o.id, typ: "Wohnung", bezeichnung: "WE 2", flaeche: 75 } });
+  const jahr = new Date().getFullYear(); // gemeinsame Ausgabe im Jahr der Jahreswahl auf der Startseite
+  await request.post("/api/ausgaben", { data: { datum: `${jahr}-01-10`, bezahlt_am: `${jahr}-01-10`, immobilie_id: o.id,
+    positionen: [{ kategorie: "grundsteuer", betrag: 60 }] } });
+
+  await page.goto("/");
+  // Bewirtschaftungstabelle: Einheiten als Hauptzeilen, darunter je Objekt die gemeinsamen Werte
+  const tabelle = page.getByRole("table").filter({ has: page.getByRole("columnheader", { name: "Einheit" }) })
+    .filter({ has: page.getByRole("columnheader", { name: "Kapitaldienst" }) });
+  const we1Zeile = tabelle.getByRole("row").filter({ hasText: "StartHaus" }).filter({ hasText: "WE 1" });
+  await expect(we1Zeile).toBeVisible();
+  await expect(we1Zeile.getByRole("link", { name: "WE 1" })).toHaveAttribute("href", `/einheiten/${we1.id}`);
+  await expect(tabelle.getByRole("row").filter({ hasText: "StartHaus" }).filter({ hasText: "WE 2" })).toBeVisible();
+  const gemeinsam = tabelle.getByRole("row").filter({ hasText: "StartHaus" }).filter({ hasText: "Gemeinsam" });
+  await expect(gemeinsam).toBeVisible();
+  await expect(gemeinsam).toContainText("60,00");
+});

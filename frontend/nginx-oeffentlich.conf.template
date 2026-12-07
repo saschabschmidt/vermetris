@@ -1,0 +1,68 @@
+server {
+    listen 80;
+    server_name ${VERMETRIS_TLS_HOSTNAME};
+    server_tokens off;
+    access_log off;
+
+    location ~ ^/(api(/|$)|health$) {
+        return 404;
+    }
+
+    location / {
+        # Die veröffentlichte Origin stammt aus der Instanzkonfiguration.
+        return 308 https://${VERMETRIS_TLS_HOSTNAME}$request_uri;
+    }
+}
+
+server {
+    listen 443 ssl;
+    server_name ${VERMETRIS_TLS_HOSTNAME};
+    server_tokens off;
+    access_log off;
+
+    ssl_certificate /etc/nginx/tls/fullchain.pem;
+    ssl_certificate_key /etc/nginx/tls/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+
+    root /usr/share/nginx/html;
+    index index.html;
+
+    add_header Strict-Transport-Security "max-age=31536000" always;
+    add_header Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'" always;
+    add_header X-Content-Type-Options nosniff always;
+    add_header Referrer-Policy no-referrer always;
+    add_header X-Frame-Options DENY always;
+
+    if ($host != ${VERMETRIS_TLS_HOSTNAME}) {
+        return 421;
+    }
+
+    # Die HTML-API-Dokumentation und das Schema bleiben im lokalen Betrieb abrufbar.
+    location ~ ^/api/(docs|redoc|openapi\.json)(/|$) {
+        return 404;
+    }
+
+    location /api/ {
+        proxy_pass http://backend:8000/;
+        proxy_http_version 1.1;
+        proxy_redirect http://${VERMETRIS_TLS_HOSTNAME}/ https://${VERMETRIS_TLS_HOSTNAME}/api/;
+        proxy_set_header Host ${VERMETRIS_TLS_HOSTNAME};
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-Host ${VERMETRIS_TLS_HOSTNAME};
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_set_header X-Forwarded-Port 443;
+        proxy_set_header X-Forwarded-For "";
+        proxy_set_header Forwarded "";
+        client_max_body_size 26m;
+        proxy_read_timeout 120s;
+    }
+
+    # Der Backend-Healthcheck läuft intern. Die öffentliche Antwort bleibt neutral.
+    location = /health {
+        return 404;
+    }
+
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+}

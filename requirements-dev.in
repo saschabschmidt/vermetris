@@ -1,0 +1,9 @@
+# Zusätzliche Abhängigkeiten für die lokale Entwicklung und die CI.
+# requirements-dev.txt wird daraus mit pip-compile erzeugt.
+-c requirements.txt
+-c constraints.txt
+
+pytest>=9.0.3
+pytest-xdist  # parallele Testausführung (python -m pytest -n auto); MIT
+httpx  # für fastapi.testclient
+pip-licenses  # Lizenzübersicht der Python-Abhängigkeiten als CI-Artefakt; BSD-3-Clause

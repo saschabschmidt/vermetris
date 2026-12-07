@@ -1,0 +1,1726 @@
+{
+  "basis": "c20963c3d5f9c1792bf358f975a91e90641de6dd",
+  "checkpoints": [
+    {
+      "anfrage": "PUT /steuer/q5/kreise/1/jahr",
+      "auswertung": {
+        "kreis_id": 1,
+        "jahr": 2025,
+        "methode": "steuerlich_zugeordnet",
+        "status": "unvollstaendig",
+        "hinweise": [
+          "Keine Steuerberatung; Ergebnisse vor Abgabe steuerlich prüfen lassen.",
+          "Wechsel im Jahr: keine Verteilung nach Tagesquote.",
+          "Abschnittsvorschläge noch nicht gemeinsam bestätigt.",
+          "Gemeinsamer Posten im Wechseljahr nicht individuell zugeordnet.",
+          "Mindestens ein Einzelposten ist nicht vollständig zugeordnet.",
+          "Jahresvollständigkeit noch nicht bestätigt oder Daten seit Bestätigung geändert."
+        ],
+        "verfahren": "feststellung",
+        "version": "<VERSION>",
+        "bestaetigt_am": null,
+        "bestaetigbar": false,
+        "pruefliste": [
+          {
+            "quelle": "zahlung_zuordnung",
+            "quelle_id": 1,
+            "datum": "2025-01-10",
+            "art": "einnahmen",
+            "kategorie": "miete",
+            "einheit_id": 1,
+            "betrag": "1000.00",
+            "objektweiter_rest": false,
+            "zuordnungen": [
+              {
+                "eigentuemer_id": null,
+                "betrag": "1000.00"
+              }
+            ],
+            "zahlung_id": 1
+          },
+          {
+            "quelle": "zahlung_zuordnung",
+            "quelle_id": 2,
+            "datum": "2025-02-10",
+            "art": "einnahmen",
+            "kategorie": "miete",
+            "einheit_id": 1,
+            "betrag": "1000.00",
+            "objektweiter_rest": false,
+            "zuordnungen": [
+              {
+                "eigentuemer_id": null,
+                "betrag": "1000.00"
+              }
+            ],
+            "zahlung_id": 2
+          },
+          {
+            "quelle": "zahlung_zuordnung",
+            "quelle_id": 3,
+            "datum": "2025-03-10",
+            "art": "einnahmen",
+            "kategorie": "miete",
+            "einheit_id": 1,
+            "betrag": "1000.00",
+            "objektweiter_rest": false,
+            "zuordnungen": [
+              {
+                "eigentuemer_id": null,
+                "betrag": "1000.00"
+              }
+            ],
+            "zahlung_id": 3
+          },
+          {
+            "quelle": "zahlung_zuordnung",
+            "quelle_id": 4,
+            "datum": "2025-04-10",
+            "art": "einnahmen",
+            "kategorie": "miete",
+            "einheit_id": 1,
+            "betrag": "1000.00",
+            "objektweiter_rest": false,
+            "zuordnungen": [
+              {
+                "eigentuemer_id": null,
+                "betrag": "1000.00"
+              }
+            ],
+            "zahlung_id": 4
+          },
+          {
+            "quelle": "zahlung_zuordnung",
+            "quelle_id": 5,
+            "datum": "2025-05-10",
+            "art": "einnahmen",
+            "kategorie": "miete",
+            "einheit_id": 1,
+            "betrag": "1000.00",
+            "objektweiter_rest": false,
+            "zuordnungen": [
+              {
+                "eigentuemer_id": null,
+                "betrag": "1000.00"
+              }
+            ],
+            "zahlung_id": 5
+          },
+          {
+            "quelle": "zahlung_zuordnung",
+            "quelle_id": 6,
+            "datum": "2025-06-10",
+            "art": "einnahmen",
+            "kategorie": "miete",
+            "einheit_id": 1,
+            "betrag": "1000.00",
+            "objektweiter_rest": false,
+            "zuordnungen": [
+              {
+                "eigentuemer_id": null,
+                "betrag": "1000.00"
+              }
+            ],
+            "zahlung_id": 6
+          },
+          {
+            "quelle": "zahlung_zuordnung",
+            "quelle_id": 7,
+            "datum": "2025-07-10",
+            "art": "einnahmen",
+            "kategorie": "miete",
+            "einheit_id": 1,
+            "betrag": "1000.00",
+            "objektweiter_rest": false,
+            "zuordnungen": [
+              {
+                "eigentuemer_id": null,
+                "betrag": "1000.00"
+              }
+            ],
+            "zahlung_id": 7
+          },
+          {
+            "quelle": "zahlung_zuordnung",
+            "quelle_id": 8,
+            "datum": "2025-08-10",
+            "art": "einnahmen",
+            "kategorie": "miete",
+            "einheit_id": 1,
+            "betrag": "1000.00",
+            "objektweiter_rest": false,
+            "zuordnungen": [
+              {
+                "eigentuemer_id": null,
+                "betrag": "1000.00"
+              }
+            ],
+            "zahlung_id": 8
+          },
+          {
+            "quelle": "zahlung_zuordnung",
+            "quelle_id": 9,
+            "datum": "2025-09-10",
+            "art": "einnahmen",
+            "kategorie": "miete",
+            "einheit_id": 1,
+            "betrag": "1000.00",
+            "objektweiter_rest": false,
+            "zuordnungen": [
+              {
+                "eigentuemer_id": null,
+                "betrag": "1000.00"
+              }
+            ],
+            "zahlung_id": 9
+          },
+          {
+            "quelle": "zahlung_zuordnung",
+            "quelle_id": 10,
+            "datum": "2025-10-10",
+            "art": "einnahmen",
+            "kategorie": "miete",
+            "einheit_id": 1,
+            "betrag": "1000.00",
+            "objektweiter_rest": false,
+            "zuordnungen": [
+              {
+                "eigentuemer_id": null,
+                "betrag": "1000.00"
+              }
+            ],
+            "zahlung_id": 10
+          },
+          {
+            "quelle": "zahlung_zuordnung",
+            "quelle_id": 11,
+            "datum": "2025-11-10",
+            "art": "einnahmen",
+            "kategorie": "miete",
+            "einheit_id": 1,
+            "betrag": "1000.00",
+            "objektweiter_rest": false,
+            "zuordnungen": [
+              {
+                "eigentuemer_id": null,
+                "betrag": "1000.00"
+              }
+            ],
+            "zahlung_id": 11
+          },
+          {
+            "quelle": "zahlung_zuordnung",
+            "quelle_id": 12,
+            "datum": "2025-12-10",
+            "art": "einnahmen",
+            "kategorie": "miete",
+            "einheit_id": 1,
+            "betrag": "1000.00",
+            "objektweiter_rest": false,
+            "zuordnungen": [
+              {
+                "eigentuemer_id": null,
+                "betrag": "1000.00"
+              }
+            ],
+            "zahlung_id": 12
+          }
+        ],
+        "beteiligte": [],
+        "gemeinsam": null,
+        "ergebnis": null,
+        "abweichungen": [],
+        "abschnitte": [
+          {
+            "beginn": "2025-01-01",
+            "ende": "2025-06-30",
+            "quoten": [
+              {
+                "eigentuemer_id": 1,
+                "zaehler": 1,
+                "nenner": 1
+              }
+            ]
+          },
+          {
+            "beginn": "2025-07-01",
+            "ende": "2025-12-31",
+            "quoten": [
+              {
+                "eigentuemer_id": 2,
+                "zaehler": 1,
+                "nenner": 1
+              }
+            ]
+          }
+        ],
+        "abschnittspruefung": {
+          "posten": [
+            {
+              "quellart": "zahlung_zuordnung",
+              "quell_id": 1,
+              "datum": "2025-01-10",
+              "betrag": "1000.00",
+              "kategorie": "miete",
+              "einheit_id": 1,
+              "leistung_von": "2025-01-01",
+              "leistung_bis": "2025-01-31",
+              "abschnitt_vorschlag": "2025-01-01",
+              "zurechnung_id": null
+            },
+            {
+              "quellart": "zahlung_zuordnung",
+              "quell_id": 2,
+              "datum": "2025-02-10",
+              "betrag": "1000.00",
+              "kategorie": "miete",
+              "einheit_id": 1,
+              "leistung_von": "2025-02-01",
+              "leistung_bis": "2025-02-28",
+              "abschnitt_vorschlag": "2025-01-01",
+              "zurechnung_id": null
+            },
+            {
+              "quellart": "zahlung_zuordnung",
+              "quell_id": 3,
+              "datum": "2025-03-10",
+              "betrag": "1000.00",
+              "kategorie": "miete",
+              "einheit_id": 1,
+              "leistung_von": "2025-03-01",
+              "leistung_bis": "2025-03-31",
+              "abschnitt_vorschlag": "2025-01-01",
+              "zurechnung_id": null
+            },
+            {
+              "quellart": "zahlung_zuordnung",
+              "quell_id": 4,
+              "datum": "2025-04-10",
+              "betrag": "1000.00",
+              "kategorie": "miete",
+              "einheit_id": 1,
+              "leistung_von": "2025-04-01",
+              "leistung_bis": "2025-04-30",
+              "abschnitt_vorschlag": "2025-01-01",
+              "zurechnung_id": null
+            },
+            {
+              "quellart": "zahlung_zuordnung",
+              "quell_id": 5,
+              "datum": "2025-05-10",
+              "betrag": "1000.00",
+              "kategorie": "miete",
+              "einheit_id": 1,
+              "leistung_von": "2025-05-01",
+              "leistung_bis": "2025-05-31",
+              "abschnitt_vorschlag": "2025-01-01",
+              "zurechnung_id": null
+            },
+            {
+              "quellart": "zahlung_zuordnung",
+              "quell_id": 6,
+              "datum": "2025-06-10",
+              "betrag": "1000.00",
+              "kategorie": "miete",
+              "einheit_id": 1,
+              "leistung_von": "2025-06-01",
+              "leistung_bis": "2025-06-30",
+              "abschnitt_vorschlag": "2025-01-01",
+              "zurechnung_id": null
+            },
+            {
+              "quellart": "zahlung_zuordnung",
+              "quell_id": 7,
+              "datum": "2025-07-10",
+              "betrag": "1000.00",
+              "kategorie": "miete",
+              "einheit_id": 1,
+              "leistung_von": "2025-07-01",
+              "leistung_bis": "2025-07-31",
+              "abschnitt_vorschlag": "2025-07-01",
+              "zurechnung_id": null
+            },
+            {
+              "quellart": "zahlung_zuordnung",
+              "quell_id": 8,
+              "datum": "2025-08-10",
+              "betrag": "1000.00",
+              "kategorie": "miete",
+              "einheit_id": 1,
+              "leistung_von": "2025-08-01",
+              "leistung_bis": "2025-08-31",
+              "abschnitt_vorschlag": "2025-07-01",
+              "zurechnung_id": null
+            },
+            {
+              "quellart": "zahlung_zuordnung",
+              "quell_id": 9,
+              "datum": "2025-09-10",
+              "betrag": "1000.00",
+              "kategorie": "miete",
+              "einheit_id": 1,
+              "leistung_von": "2025-09-01",
+              "leistung_bis": "2025-09-30",
+              "abschnitt_vorschlag": "2025-07-01",
+              "zurechnung_id": null
+            },
+            {
+              "quellart": "zahlung_zuordnung",
+              "quell_id": 10,
+              "datum": "2025-10-10",
+              "betrag": "1000.00",
+              "kategorie": "miete",
+              "einheit_id": 1,
+              "leistung_von": "2025-10-01",
+              "leistung_bis": "2025-10-31",
+              "abschnitt_vorschlag": "2025-07-01",
+              "zurechnung_id": null
+            },
+            {
+              "quellart": "zahlung_zuordnung",
+              "quell_id": 11,
+              "datum": "2025-11-10",
+              "betrag": "1000.00",
+              "kategorie": "miete",
+              "einheit_id": 1,
+              "leistung_von": "2025-11-01",
+              "leistung_bis": "2025-11-30",
+              "abschnitt_vorschlag": "2025-07-01",
+              "zurechnung_id": null
+            },
+            {
+              "quellart": "zahlung_zuordnung",
+              "quell_id": 12,
+              "datum": "2025-12-10",
+              "betrag": "1000.00",
+              "kategorie": "miete",
+              "einheit_id": 1,
+              "leistung_von": "2025-12-01",
+              "leistung_bis": "2025-12-31",
+              "abschnitt_vorschlag": "2025-07-01",
+              "zurechnung_id": null
+            }
+          ],
+          "version": "<VERSION>",
+          "bestaetigt": false,
+          "anzahl_vorschlaege": 12
+        }
+      },
+      "csv_status": 200,
+      "csv_base64": "77u/QmVyZWljaDtQZXJzb247UXVlbGxlO1F1ZWxsZS1JRDtEYXR1bSBJU087QXJ0O0thdGVnb3JpZTtCZXRyYWcNCk1ldGFkYXRlbjs7Ozs7TWV0aG9kZTtzdGV1ZXJsaWNoX3p1Z2VvcmRuZXQ7DQpNZXRhZGF0ZW47Ozs7O1N0YXR1czt1bnZvbGxzdGFlbmRpZzsNCk1ldGFkYXRlbjs7Ozs7SmFocjsyMDI1Ow0KTWV0YWRhdGVuOzs7OztLcmVpcztURVNULUtSRUlTOw0KTWV0YWRhdGVuOzs7OztWZXJzaW9uOzxWRVJTSU9OPjsNCk1ldGFkYXRlbjs7Ozs7QmVzdMOkdGlndCBhbTs7DQpNZXRhZGF0ZW47Ozs7O1Byw7xmbGlzdGU7UHLDvGZsaXN0ZSDigJMga2VpbmUgZmVydGlnZSBzdGV1ZXJsaWNoZSBFcmdlYm5pc3N1bW1lOw0KUHLDvGZsaXN0ZTtVbmJlc3RpbW10O3phaGx1bmdfenVvcmRudW5nOzE7MjAyNS0wMS0xMDtlaW5uYWhtZW47bWlldGU7MTAwMCwwMA0KUHLDvGZsaXN0ZTtVbmJlc3RpbW10O3phaGx1bmdfenVvcmRudW5nOzI7MjAyNS0wMi0xMDtlaW5uYWhtZW47bWlldGU7MTAwMCwwMA0KUHLDvGZsaXN0ZTtVbmJlc3RpbW10O3phaGx1bmdfenVvcmRudW5nOzM7MjAyNS0wMy0xMDtlaW5uYWhtZW47bWlldGU7MTAwMCwwMA0KUHLDvGZsaXN0ZTtVbmJlc3RpbW10O3phaGx1bmdfenVvcmRudW5nOzQ7MjAyNS0wNC0xMDtlaW5uYWhtZW47bWlldGU7MTAwMCwwMA0KUHLDvGZsaXN0ZTtVbmJlc3RpbW10O3phaGx1bmdfenVvcmRudW5nOzU7MjAyNS0wNS0xMDtlaW5uYWhtZW47bWlldGU7MTAwMCwwMA0KUHLDvGZsaXN0ZTtVbmJlc3RpbW10O3phaGx1bmdfenVvcmRudW5nOzY7MjAyNS0wNi0xMDtlaW5uYWhtZW47bWlldGU7MTAwMCwwMA0KUHLDvGZsaXN0ZTtVbmJlc3RpbW10O3phaGx1bmdfenVvcmRudW5nOzc7MjAyNS0wNy0xMDtlaW5uYWhtZW47bWlldGU7MTAwMCwwMA0KUHLDvGZsaXN0ZTtVbmJlc3RpbW10O3phaGx1bmdfenVvcmRudW5nOzg7MjAyNS0wOC0xMDtlaW5uYWhtZW47bWlldGU7MTAwMCwwMA0KUHLDvGZsaXN0ZTtVbmJlc3RpbW10O3phaGx1bmdfenVvcmRudW5nOzk7MjAyNS0wOS0xMDtlaW5uYWhtZW47bWlldGU7MTAwMCwwMA0KUHLDvGZsaXN0ZTtVbmJlc3RpbW10O3phaGx1bmdfenVvcmRudW5nOzEwOzIwMjUtMTAtMTA7ZWlubmFobWVuO21pZXRlOzEwMDAsMDANClByw7xmbGlzdGU7VW5iZXN0aW1tdDt6YWhsdW5nX3p1b3JkbnVuZzsxMTsyMDI1LTExLTEwO2Vpbm5haG1lbjttaWV0ZTsxMDAwLDAwDQpQcsO8Zmxpc3RlO1VuYmVzdGltbXQ7emFobHVuZ196dW9yZG51bmc7MTI7MjAyNS0xMi0xMDtlaW5uYWhtZW47bWlldGU7MTAwMCwwMA0KSGlud2Vpczs7Ozs7OyJLZWluZSBTdGV1ZXJiZXJhdHVuZzsgRXJnZWJuaXNzZSB2b3IgQWJnYWJlIHN0ZXVlcmxpY2ggcHLDvGZlbiBsYXNzZW4uIjsNCkhpbndlaXM7Ozs7OztXZWNoc2VsIGltIEphaHI6IGtlaW5lIFZlcnRlaWx1bmcgbmFjaCBUYWdlc3F1b3RlLjsNCkhpbndlaXM7Ozs7OztBYnNjaG5pdHRzdm9yc2NobMOkZ2Ugbm9jaCBuaWNodCBnZW1laW5zYW0gYmVzdMOkdGlndC47DQpIaW53ZWlzOzs7Ozs7R2VtZWluc2FtZXIgUG9zdGVuIGltIFdlY2hzZWxqYWhyIG5pY2h0IGluZGl2aWR1ZWxsIHp1Z2VvcmRuZXQuOw0KSGlud2Vpczs7Ozs7O01pbmRlc3RlbnMgZWluIEVpbnplbHBvc3RlbiBpc3QgbmljaHQgdm9sbHN0w6RuZGlnIHp1Z2VvcmRuZXQuOw0KSGlud2Vpczs7Ozs7O0phaHJlc3ZvbGxzdMOkbmRpZ2tlaXQgbm9jaCBuaWNodCBiZXN0w6R0aWd0IG9kZXIgRGF0ZW4gc2VpdCBCZXN0w6R0aWd1bmcgZ2XDpG5kZXJ0LjsNCg=="
+    },
+    {
+      "anfrage": "GET /steuer/q5/aufstellung",
+      "auswertung": {
+        "kreis_id": 1,
+        "jahr": 2025,
+        "methode": "steuerlich_zugeordnet",
+        "status": "unvollstaendig",
+        "hinweise": [
+          "Keine Steuerberatung; Ergebnisse vor Abgabe steuerlich prüfen lassen.",
+          "Wechsel im Jahr: keine Verteilung nach Tagesquote.",
+          "Jahresvollständigkeit noch nicht bestätigt oder Daten seit Bestätigung geändert."
+        ],
+        "verfahren": "feststellung",
+        "version": "<VERSION>",
+        "bestaetigt_am": null,
+        "bestaetigbar": true,
+        "pruefliste": [
+          {
+            "quelle": "zahlung_zuordnung",
+            "quelle_id": 1,
+            "datum": "2025-01-10",
+            "art": "einnahmen",
+            "kategorie": "miete",
+            "einheit_id": 1,
+            "betrag": "1000.00",
+            "objektweiter_rest": false,
+            "zuordnungen": [
+              {
+                "eigentuemer_id": 1,
+                "betrag": "1000.00"
+              }
+            ],
+            "zahlung_id": 1
+          },
+          {
+            "quelle": "zahlung_zuordnung",
+            "quelle_id": 2,
+            "datum": "2025-02-10",
+            "art": "einnahmen",
+            "kategorie": "miete",
+            "einheit_id": 1,
+            "betrag": "1000.00",
+            "objektweiter_rest": false,
+            "zuordnungen": [
+              {
+                "eigentuemer_id": 1,
+                "betrag": "1000.00"
+              }
+            ],
+            "zahlung_id": 2
+          },
+          {
+            "quelle": "zahlung_zuordnung",
+            "quelle_id": 3,
+            "datum": "2025-03-10",
+            "art": "einnahmen",
+            "kategorie": "miete",
+            "einheit_id": 1,
+            "betrag": "1000.00",
+            "objektweiter_rest": false,
+            "zuordnungen": [
+              {
+                "eigentuemer_id": 1,
+                "betrag": "1000.00"
+              }
+            ],
+            "zahlung_id": 3
+          },
+          {
+            "quelle": "zahlung_zuordnung",
+            "quelle_id": 4,
+            "datum": "2025-04-10",
+            "art": "einnahmen",
+            "kategorie": "miete",
+            "einheit_id": 1,
+            "betrag": "1000.00",
+            "objektweiter_rest": false,
+            "zuordnungen": [
+              {
+                "eigentuemer_id": 1,
+                "betrag": "1000.00"
+              }
+            ],
+            "zahlung_id": 4
+          },
+          {
+            "quelle": "zahlung_zuordnung",
+            "quelle_id": 5,
+            "datum": "2025-05-10",
+            "art": "einnahmen",
+            "kategorie": "miete",
+            "einheit_id": 1,
+            "betrag": "1000.00",
+            "objektweiter_rest": false,
+            "zuordnungen": [
+              {
+                "eigentuemer_id": 1,
+                "betrag": "1000.00"
+              }
+            ],
+            "zahlung_id": 5
+          },
+          {
+            "quelle": "zahlung_zuordnung",
+            "quelle_id": 6,
+            "datum": "2025-06-10",
+            "art": "einnahmen",
+            "kategorie": "miete",
+            "einheit_id": 1,
+            "betrag": "1000.00",
+            "objektweiter_rest": false,
+            "zuordnungen": [
+              {
+                "eigentuemer_id": 1,
+                "betrag": "1000.00"
+              }
+            ],
+            "zahlung_id": 6
+          },
+          {
+            "quelle": "zahlung_zuordnung",
+            "quelle_id": 7,
+            "datum": "2025-07-10",
+            "art": "einnahmen",
+            "kategorie": "miete",
+            "einheit_id": 1,
+            "betrag": "1000.00",
+            "objektweiter_rest": false,
+            "zuordnungen": [
+              {
+                "eigentuemer_id": 2,
+                "betrag": "1000.00"
+              }
+            ],
+            "zahlung_id": 7
+          },
+          {
+            "quelle": "zahlung_zuordnung",
+            "quelle_id": 8,
+            "datum": "2025-08-10",
+            "art": "einnahmen",
+            "kategorie": "miete",
+            "einheit_id": 1,
+            "betrag": "1000.00",
+            "objektweiter_rest": false,
+            "zuordnungen": [
+              {
+                "eigentuemer_id": 2,
+                "betrag": "1000.00"
+              }
+            ],
+            "zahlung_id": 8
+          },
+          {
+            "quelle": "zahlung_zuordnung",
+            "quelle_id": 9,
+            "datum": "2025-09-10",
+            "art": "einnahmen",
+            "kategorie": "miete",
+            "einheit_id": 1,
+            "betrag": "1000.00",
+            "objektweiter_rest": false,
+            "zuordnungen": [
+              {
+                "eigentuemer_id": 2,
+                "betrag": "1000.00"
+              }
+            ],
+            "zahlung_id": 9
+          },
+          {
+            "quelle": "zahlung_zuordnung",
+            "quelle_id": 10,
+            "datum": "2025-10-10",
+            "art": "einnahmen",
+            "kategorie": "miete",
+            "einheit_id": 1,
+            "betrag": "1000.00",
+            "objektweiter_rest": false,
+            "zuordnungen": [
+              {
+                "eigentuemer_id": 2,
+                "betrag": "1000.00"
+              }
+            ],
+            "zahlung_id": 10
+          },
+          {
+            "quelle": "zahlung_zuordnung",
+            "quelle_id": 11,
+            "datum": "2025-11-10",
+            "art": "einnahmen",
+            "kategorie": "miete",
+            "einheit_id": 1,
+            "betrag": "1000.00",
+            "objektweiter_rest": false,
+            "zuordnungen": [
+              {
+                "eigentuemer_id": 2,
+                "betrag": "1000.00"
+              }
+            ],
+            "zahlung_id": 11
+          },
+          {
+            "quelle": "zahlung_zuordnung",
+            "quelle_id": 12,
+            "datum": "2025-12-10",
+            "art": "einnahmen",
+            "kategorie": "miete",
+            "einheit_id": 1,
+            "betrag": "1000.00",
+            "objektweiter_rest": false,
+            "zuordnungen": [
+              {
+                "eigentuemer_id": 2,
+                "betrag": "1000.00"
+              }
+            ],
+            "zahlung_id": 12
+          }
+        ],
+        "beteiligte": [],
+        "gemeinsam": null,
+        "ergebnis": null,
+        "abweichungen": [],
+        "abschnitte": [
+          {
+            "beginn": "2025-01-01",
+            "ende": "2025-06-30",
+            "quoten": [
+              {
+                "eigentuemer_id": 1,
+                "zaehler": 1,
+                "nenner": 1
+              }
+            ]
+          },
+          {
+            "beginn": "2025-07-01",
+            "ende": "2025-12-31",
+            "quoten": [
+              {
+                "eigentuemer_id": 2,
+                "zaehler": 1,
+                "nenner": 1
+              }
+            ]
+          }
+        ],
+        "abschnittspruefung": {
+          "posten": [
+            {
+              "quellart": "zahlung_zuordnung",
+              "quell_id": 1,
+              "datum": "2025-01-10",
+              "betrag": "1000.00",
+              "kategorie": "miete",
+              "einheit_id": 1,
+              "leistung_von": "2025-01-01",
+              "leistung_bis": "2025-01-31",
+              "abschnitt_vorschlag": "2025-01-01",
+              "zurechnung_id": null
+            },
+            {
+              "quellart": "zahlung_zuordnung",
+              "quell_id": 2,
+              "datum": "2025-02-10",
+              "betrag": "1000.00",
+              "kategorie": "miete",
+              "einheit_id": 1,
+              "leistung_von": "2025-02-01",
+              "leistung_bis": "2025-02-28",
+              "abschnitt_vorschlag": "2025-01-01",
+              "zurechnung_id": null
+            },
+            {
+              "quellart": "zahlung_zuordnung",
+              "quell_id": 3,
+              "datum": "2025-03-10",
+              "betrag": "1000.00",
+              "kategorie": "miete",
+              "einheit_id": 1,
+              "leistung_von": "2025-03-01",
+              "leistung_bis": "2025-03-31",
+              "abschnitt_vorschlag": "2025-01-01",
+              "zurechnung_id": null
+            },
+            {
+              "quellart": "zahlung_zuordnung",
+              "quell_id": 4,
+              "datum": "2025-04-10",
+              "betrag": "1000.00",
+              "kategorie": "miete",
+              "einheit_id": 1,
+              "leistung_von": "2025-04-01",
+              "leistung_bis": "2025-04-30",
+              "abschnitt_vorschlag": "2025-01-01",
+              "zurechnung_id": null
+            },
+            {
+              "quellart": "zahlung_zuordnung",
+              "quell_id": 5,
+              "datum": "2025-05-10",
+              "betrag": "1000.00",
+              "kategorie": "miete",
+              "einheit_id": 1,
+              "leistung_von": "2025-05-01",
+              "leistung_bis": "2025-05-31",
+              "abschnitt_vorschlag": "2025-01-01",
+              "zurechnung_id": null
+            },
+            {
+              "quellart": "zahlung_zuordnung",
+              "quell_id": 6,
+              "datum": "2025-06-10",
+              "betrag": "1000.00",
+              "kategorie": "miete",
+              "einheit_id": 1,
+              "leistung_von": "2025-06-01",
+              "leistung_bis": "2025-06-30",
+              "abschnitt_vorschlag": "2025-01-01",
+              "zurechnung_id": null
+            },
+            {
+              "quellart": "zahlung_zuordnung",
+              "quell_id": 7,
+              "datum": "2025-07-10",
+              "betrag": "1000.00",
+              "kategorie": "miete",
+              "einheit_id": 1,
+              "leistung_von": "2025-07-01",
+              "leistung_bis": "2025-07-31",
+              "abschnitt_vorschlag": "2025-07-01",
+              "zurechnung_id": null
+            },
+            {
+              "quellart": "zahlung_zuordnung",
+              "quell_id": 8,
+              "datum": "2025-08-10",
+              "betrag": "1000.00",
+              "kategorie": "miete",
+              "einheit_id": 1,
+              "leistung_von": "2025-08-01",
+              "leistung_bis": "2025-08-31",
+              "abschnitt_vorschlag": "2025-07-01",
+              "zurechnung_id": null
+            },
+            {
+              "quellart": "zahlung_zuordnung",
+              "quell_id": 9,
+              "datum": "2025-09-10",
+              "betrag": "1000.00",
+              "kategorie": "miete",
+              "einheit_id": 1,
+              "leistung_von": "2025-09-01",
+              "leistung_bis": "2025-09-30",
+              "abschnitt_vorschlag": "2025-07-01",
+              "zurechnung_id": null
+            },
+            {
+              "quellart": "zahlung_zuordnung",
+              "quell_id": 10,
+              "datum": "2025-10-10",
+              "betrag": "1000.00",
+              "kategorie": "miete",
+              "einheit_id": 1,
+              "leistung_von": "2025-10-01",
+              "leistung_bis": "2025-10-31",
+              "abschnitt_vorschlag": "2025-07-01",
+              "zurechnung_id": null
+            },
+            {
+              "quellart": "zahlung_zuordnung",
+              "quell_id": 11,
+              "datum": "2025-11-10",
+              "betrag": "1000.00",
+              "kategorie": "miete",
+              "einheit_id": 1,
+              "leistung_von": "2025-11-01",
+              "leistung_bis": "2025-11-30",
+              "abschnitt_vorschlag": "2025-07-01",
+              "zurechnung_id": null
+            },
+            {
+              "quellart": "zahlung_zuordnung",
+              "quell_id": 12,
+              "datum": "2025-12-10",
+              "betrag": "1000.00",
+              "kategorie": "miete",
+              "einheit_id": 1,
+              "leistung_von": "2025-12-01",
+              "leistung_bis": "2025-12-31",
+              "abschnitt_vorschlag": "2025-07-01",
+              "zurechnung_id": null
+            }
+          ],
+          "version": "<VERSION>",
+          "bestaetigt": true,
+          "anzahl_vorschlaege": 12
+        }
+      },
+      "csv_status": 200,
+      "csv_base64": "77u/QmVyZWljaDtQZXJzb247UXVlbGxlO1F1ZWxsZS1JRDtEYXR1bSBJU087QXJ0O0thdGVnb3JpZTtCZXRyYWcNCk1ldGFkYXRlbjs7Ozs7TWV0aG9kZTtzdGV1ZXJsaWNoX3p1Z2VvcmRuZXQ7DQpNZXRhZGF0ZW47Ozs7O1N0YXR1czt1bnZvbGxzdGFlbmRpZzsNCk1ldGFkYXRlbjs7Ozs7SmFocjsyMDI1Ow0KTWV0YWRhdGVuOzs7OztLcmVpcztURVNULUtSRUlTOw0KTWV0YWRhdGVuOzs7OztWZXJzaW9uOzxWRVJTSU9OPjsNCk1ldGFkYXRlbjs7Ozs7QmVzdMOkdGlndCBhbTs7DQpNZXRhZGF0ZW47Ozs7O1Byw7xmbGlzdGU7UHLDvGZsaXN0ZSDigJMga2VpbmUgZmVydGlnZSBzdGV1ZXJsaWNoZSBFcmdlYm5pc3N1bW1lOw0KUHLDvGZsaXN0ZTtURVNULVBFUlNPTi0wO3phaGx1bmdfenVvcmRudW5nOzE7MjAyNS0wMS0xMDtlaW5uYWhtZW47bWlldGU7MTAwMCwwMA0KUHLDvGZsaXN0ZTtURVNULVBFUlNPTi0wO3phaGx1bmdfenVvcmRudW5nOzI7MjAyNS0wMi0xMDtlaW5uYWhtZW47bWlldGU7MTAwMCwwMA0KUHLDvGZsaXN0ZTtURVNULVBFUlNPTi0wO3phaGx1bmdfenVvcmRudW5nOzM7MjAyNS0wMy0xMDtlaW5uYWhtZW47bWlldGU7MTAwMCwwMA0KUHLDvGZsaXN0ZTtURVNULVBFUlNPTi0wO3phaGx1bmdfenVvcmRudW5nOzQ7MjAyNS0wNC0xMDtlaW5uYWhtZW47bWlldGU7MTAwMCwwMA0KUHLDvGZsaXN0ZTtURVNULVBFUlNPTi0wO3phaGx1bmdfenVvcmRudW5nOzU7MjAyNS0wNS0xMDtlaW5uYWhtZW47bWlldGU7MTAwMCwwMA0KUHLDvGZsaXN0ZTtURVNULVBFUlNPTi0wO3phaGx1bmdfenVvcmRudW5nOzY7MjAyNS0wNi0xMDtlaW5uYWhtZW47bWlldGU7MTAwMCwwMA0KUHLDvGZsaXN0ZTtURVNULVBFUlNPTi0xO3phaGx1bmdfenVvcmRudW5nOzc7MjAyNS0wNy0xMDtlaW5uYWhtZW47bWlldGU7MTAwMCwwMA0KUHLDvGZsaXN0ZTtURVNULVBFUlNPTi0xO3phaGx1bmdfenVvcmRudW5nOzg7MjAyNS0wOC0xMDtlaW5uYWhtZW47bWlldGU7MTAwMCwwMA0KUHLDvGZsaXN0ZTtURVNULVBFUlNPTi0xO3phaGx1bmdfenVvcmRudW5nOzk7MjAyNS0wOS0xMDtlaW5uYWhtZW47bWlldGU7MTAwMCwwMA0KUHLDvGZsaXN0ZTtURVNULVBFUlNPTi0xO3phaGx1bmdfenVvcmRudW5nOzEwOzIwMjUtMTAtMTA7ZWlubmFobWVuO21pZXRlOzEwMDAsMDANClByw7xmbGlzdGU7VEVTVC1QRVJTT04tMTt6YWhsdW5nX3p1b3JkbnVuZzsxMTsyMDI1LTExLTEwO2Vpbm5haG1lbjttaWV0ZTsxMDAwLDAwDQpQcsO8Zmxpc3RlO1RFU1QtUEVSU09OLTE7emFobHVuZ196dW9yZG51bmc7MTI7MjAyNS0xMi0xMDtlaW5uYWhtZW47bWlldGU7MTAwMCwwMA0KSGlud2Vpczs7Ozs7OyJLZWluZSBTdGV1ZXJiZXJhdHVuZzsgRXJnZWJuaXNzZSB2b3IgQWJnYWJlIHN0ZXVlcmxpY2ggcHLDvGZlbiBsYXNzZW4uIjsNCkhpbndlaXM7Ozs7OztXZWNoc2VsIGltIEphaHI6IGtlaW5lIFZlcnRlaWx1bmcgbmFjaCBUYWdlc3F1b3RlLjsNCkhpbndlaXM7Ozs7OztKYWhyZXN2b2xsc3TDpG5kaWdrZWl0IG5vY2ggbmljaHQgYmVzdMOkdGlndCBvZGVyIERhdGVuIHNlaXQgQmVzdMOkdGlndW5nIGdlw6RuZGVydC47DQo="
+    },
+    {
+      "anfrage": "POST /steuer/q5/kreise/1/bestaetigen",
+      "auswertung": {
+        "kreis_id": 1,
+        "jahr": 2025,
+        "methode": "steuerlich_zugeordnet",
+        "status": "vollstaendig_zur_pruefung",
+        "hinweise": [
+          "Keine Steuerberatung; Ergebnisse vor Abgabe steuerlich prüfen lassen.",
+          "Wechsel im Jahr: keine Verteilung nach Tagesquote."
+        ],
+        "verfahren": "feststellung",
+        "version": "<VERSION>",
+        "bestaetigt_am": "<ZEITSTEMPEL>",
+        "bestaetigbar": true,
+        "pruefliste": [
+          {
+            "quelle": "zahlung_zuordnung",
+            "quelle_id": 1,
+            "datum": "2025-01-10",
+            "art": "einnahmen",
+            "kategorie": "miete",
+            "einheit_id": 1,
+            "betrag": "1000.00",
+            "objektweiter_rest": false,
+            "zuordnungen": [
+              {
+                "eigentuemer_id": 1,
+                "betrag": "1000.00"
+              }
+            ],
+            "zahlung_id": 1
+          },
+          {
+            "quelle": "zahlung_zuordnung",
+            "quelle_id": 2,
+            "datum": "2025-02-10",
+            "art": "einnahmen",
+            "kategorie": "miete",
+            "einheit_id": 1,
+            "betrag": "1000.00",
+            "objektweiter_rest": false,
+            "zuordnungen": [
+              {
+                "eigentuemer_id": 1,
+                "betrag": "1000.00"
+              }
+            ],
+            "zahlung_id": 2
+          },
+          {
+            "quelle": "zahlung_zuordnung",
+            "quelle_id": 3,
+            "datum": "2025-03-10",
+            "art": "einnahmen",
+            "kategorie": "miete",
+            "einheit_id": 1,
+            "betrag": "1000.00",
+            "objektweiter_rest": false,
+            "zuordnungen": [
+              {
+                "eigentuemer_id": 1,
+                "betrag": "1000.00"
+              }
+            ],
+            "zahlung_id": 3
+          },
+          {
+            "quelle": "zahlung_zuordnung",
+            "quelle_id": 4,
+            "datum": "2025-04-10",
+            "art": "einnahmen",
+            "kategorie": "miete",
+            "einheit_id": 1,
+            "betrag": "1000.00",
+            "objektweiter_rest": false,
+            "zuordnungen": [
+              {
+                "eigentuemer_id": 1,
+                "betrag": "1000.00"
+              }
+            ],
+            "zahlung_id": 4
+          },
+          {
+            "quelle": "zahlung_zuordnung",
+            "quelle_id": 5,
+            "datum": "2025-05-10",
+            "art": "einnahmen",
+            "kategorie": "miete",
+            "einheit_id": 1,
+            "betrag": "1000.00",
+            "objektweiter_rest": false,
+            "zuordnungen": [
+              {
+                "eigentuemer_id": 1,
+                "betrag": "1000.00"
+              }
+            ],
+            "zahlung_id": 5
+          },
+          {
+            "quelle": "zahlung_zuordnung",
+            "quelle_id": 6,
+            "datum": "2025-06-10",
+            "art": "einnahmen",
+            "kategorie": "miete",
+            "einheit_id": 1,
+            "betrag": "1000.00",
+            "objektweiter_rest": false,
+            "zuordnungen": [
+              {
+                "eigentuemer_id": 1,
+                "betrag": "1000.00"
+              }
+            ],
+            "zahlung_id": 6
+          },
+          {
+            "quelle": "zahlung_zuordnung",
+            "quelle_id": 7,
+            "datum": "2025-07-10",
+            "art": "einnahmen",
+            "kategorie": "miete",
+            "einheit_id": 1,
+            "betrag": "1000.00",
+            "objektweiter_rest": false,
+            "zuordnungen": [
+              {
+                "eigentuemer_id": 2,
+                "betrag": "1000.00"
+              }
+            ],
+            "zahlung_id": 7
+          },
+          {
+            "quelle": "zahlung_zuordnung",
+            "quelle_id": 8,
+            "datum": "2025-08-10",
+            "art": "einnahmen",
+            "kategorie": "miete",
+            "einheit_id": 1,
+            "betrag": "1000.00",
+            "objektweiter_rest": false,
+            "zuordnungen": [
+              {
+                "eigentuemer_id": 2,
+                "betrag": "1000.00"
+              }
+            ],
+            "zahlung_id": 8
+          },
+          {
+            "quelle": "zahlung_zuordnung",
+            "quelle_id": 9,
+            "datum": "2025-09-10",
+            "art": "einnahmen",
+            "kategorie": "miete",
+            "einheit_id": 1,
+            "betrag": "1000.00",
+            "objektweiter_rest": false,
+            "zuordnungen": [
+              {
+                "eigentuemer_id": 2,
+                "betrag": "1000.00"
+              }
+            ],
+            "zahlung_id": 9
+          },
+          {
+            "quelle": "zahlung_zuordnung",
+            "quelle_id": 10,
+            "datum": "2025-10-10",
+            "art": "einnahmen",
+            "kategorie": "miete",
+            "einheit_id": 1,
+            "betrag": "1000.00",
+            "objektweiter_rest": false,
+            "zuordnungen": [
+              {
+                "eigentuemer_id": 2,
+                "betrag": "1000.00"
+              }
+            ],
+            "zahlung_id": 10
+          },
+          {
+            "quelle": "zahlung_zuordnung",
+            "quelle_id": 11,
+            "datum": "2025-11-10",
+            "art": "einnahmen",
+            "kategorie": "miete",
+            "einheit_id": 1,
+            "betrag": "1000.00",
+            "objektweiter_rest": false,
+            "zuordnungen": [
+              {
+                "eigentuemer_id": 2,
+                "betrag": "1000.00"
+              }
+            ],
+            "zahlung_id": 11
+          },
+          {
+            "quelle": "zahlung_zuordnung",
+            "quelle_id": 12,
+            "datum": "2025-12-10",
+            "art": "einnahmen",
+            "kategorie": "miete",
+            "einheit_id": 1,
+            "betrag": "1000.00",
+            "objektweiter_rest": false,
+            "zuordnungen": [
+              {
+                "eigentuemer_id": 2,
+                "betrag": "1000.00"
+              }
+            ],
+            "zahlung_id": 12
+          }
+        ],
+        "beteiligte": [
+          {
+            "eigentuemer_id": 1,
+            "name": "TEST-PERSON-0",
+            "orientierung": "Anteil für Anlage V-Sonstige",
+            "einnahmen": "6000.00",
+            "werbungskosten": "0.00",
+            "nicht_abziehbar": "0.00",
+            "afa": "0.00",
+            "sondereinnahmen": "0.00",
+            "sonderwerbungskosten": "0.00",
+            "afa_individuell": "0.00",
+            "ergaenzung": "0.00",
+            "ergebnis": "6000.00"
+          },
+          {
+            "eigentuemer_id": 2,
+            "name": "TEST-PERSON-1",
+            "orientierung": "Anteil für Anlage V-Sonstige",
+            "einnahmen": "6000.00",
+            "werbungskosten": "0.00",
+            "nicht_abziehbar": "0.00",
+            "afa": "0.00",
+            "sondereinnahmen": "0.00",
+            "sonderwerbungskosten": "0.00",
+            "afa_individuell": "0.00",
+            "ergaenzung": "0.00",
+            "ergebnis": "6000.00"
+          }
+        ],
+        "gemeinsam": {
+          "einnahmen": "12000.00",
+          "werbungskosten": "0.00",
+          "nicht_abziehbar": "0.00",
+          "afa": "0.00",
+          "sondereinnahmen": "0.00",
+          "sonderwerbungskosten": "0.00",
+          "afa_individuell": "0.00",
+          "ergaenzung": "0.00",
+          "ergebnis": "12000.00"
+        },
+        "ergebnis": "12000.00",
+        "abweichungen": [],
+        "abschnitte": [
+          {
+            "beginn": "2025-01-01",
+            "ende": "2025-06-30",
+            "quoten": [
+              {
+                "eigentuemer_id": 1,
+                "zaehler": 1,
+                "nenner": 1
+              }
+            ]
+          },
+          {
+            "beginn": "2025-07-01",
+            "ende": "2025-12-31",
+            "quoten": [
+              {
+                "eigentuemer_id": 2,
+                "zaehler": 1,
+                "nenner": 1
+              }
+            ]
+          }
+        ],
+        "abschnittspruefung": {
+          "posten": [
+            {
+              "quellart": "zahlung_zuordnung",
+              "quell_id": 1,
+              "datum": "2025-01-10",
+              "betrag": "1000.00",
+              "kategorie": "miete",
+              "einheit_id": 1,
+              "leistung_von": "2025-01-01",
+              "leistung_bis": "2025-01-31",
+              "abschnitt_vorschlag": "2025-01-01",
+              "zurechnung_id": null
+            },
+            {
+              "quellart": "zahlung_zuordnung",
+              "quell_id": 2,
+              "datum": "2025-02-10",
+              "betrag": "1000.00",
+              "kategorie": "miete",
+              "einheit_id": 1,
+              "leistung_von": "2025-02-01",
+              "leistung_bis": "2025-02-28",
+              "abschnitt_vorschlag": "2025-01-01",
+              "zurechnung_id": null
+            },
+            {
+              "quellart": "zahlung_zuordnung",
+              "quell_id": 3,
+              "datum": "2025-03-10",
+              "betrag": "1000.00",
+              "kategorie": "miete",
+              "einheit_id": 1,
+              "leistung_von": "2025-03-01",
+              "leistung_bis": "2025-03-31",
+              "abschnitt_vorschlag": "2025-01-01",
+              "zurechnung_id": null
+            },
+            {
+              "quellart": "zahlung_zuordnung",
+              "quell_id": 4,
+              "datum": "2025-04-10",
+              "betrag": "1000.00",
+              "kategorie": "miete",
+              "einheit_id": 1,
+              "leistung_von": "2025-04-01",
+              "leistung_bis": "2025-04-30",
+              "abschnitt_vorschlag": "2025-01-01",
+              "zurechnung_id": null
+            },
+            {
+              "quellart": "zahlung_zuordnung",
+              "quell_id": 5,
+              "datum": "2025-05-10",
+              "betrag": "1000.00",
+              "kategorie": "miete",
+              "einheit_id": 1,
+              "leistung_von": "2025-05-01",
+              "leistung_bis": "2025-05-31",
+              "abschnitt_vorschlag": "2025-01-01",
+              "zurechnung_id": null
+            },
+            {
+              "quellart": "zahlung_zuordnung",
+              "quell_id": 6,
+              "datum": "2025-06-10",
+              "betrag": "1000.00",
+              "kategorie": "miete",
+              "einheit_id": 1,
+              "leistung_von": "2025-06-01",
+              "leistung_bis": "2025-06-30",
+              "abschnitt_vorschlag": "2025-01-01",
+              "zurechnung_id": null
+            },
+            {
+              "quellart": "zahlung_zuordnung",
+              "quell_id": 7,
+              "datum": "2025-07-10",
+              "betrag": "1000.00",
+              "kategorie": "miete",
+              "einheit_id": 1,
+              "leistung_von": "2025-07-01",
+              "leistung_bis": "2025-07-31",
+              "abschnitt_vorschlag": "2025-07-01",
+              "zurechnung_id": null
+            },
+            {
+              "quellart": "zahlung_zuordnung",
+              "quell_id": 8,
+              "datum": "2025-08-10",
+              "betrag": "1000.00",
+              "kategorie": "miete",
+              "einheit_id": 1,
+              "leistung_von": "2025-08-01",
+              "leistung_bis": "2025-08-31",
+              "abschnitt_vorschlag": "2025-07-01",
+              "zurechnung_id": null
+            },
+            {
+              "quellart": "zahlung_zuordnung",
+              "quell_id": 9,
+              "datum": "2025-09-10",
+              "betrag": "1000.00",
+              "kategorie": "miete",
+              "einheit_id": 1,
+              "leistung_von": "2025-09-01",
+              "leistung_bis": "2025-09-30",
+              "abschnitt_vorschlag": "2025-07-01",
+              "zurechnung_id": null
+            },
+            {
+              "quellart": "zahlung_zuordnung",
+              "quell_id": 10,
+              "datum": "2025-10-10",
+              "betrag": "1000.00",
+              "kategorie": "miete",
+              "einheit_id": 1,
+              "leistung_von": "2025-10-01",
+              "leistung_bis": "2025-10-31",
+              "abschnitt_vorschlag": "2025-07-01",
+              "zurechnung_id": null
+            },
+            {
+              "quellart": "zahlung_zuordnung",
+              "quell_id": 11,
+              "datum": "2025-11-10",
+              "betrag": "1000.00",
+              "kategorie": "miete",
+              "einheit_id": 1,
+              "leistung_von": "2025-11-01",
+              "leistung_bis": "2025-11-30",
+              "abschnitt_vorschlag": "2025-07-01",
+              "zurechnung_id": null
+            },
+            {
+              "quellart": "zahlung_zuordnung",
+              "quell_id": 12,
+              "datum": "2025-12-10",
+              "betrag": "1000.00",
+              "kategorie": "miete",
+              "einheit_id": 1,
+              "leistung_von": "2025-12-01",
+              "leistung_bis": "2025-12-31",
+              "abschnitt_vorschlag": "2025-07-01",
+              "zurechnung_id": null
+            }
+          ],
+          "version": "<VERSION>",
+          "bestaetigt": true,
+          "anzahl_vorschlaege": 12
+        }
+      },
+      "csv_status": 200,
+      "csv_base64": "77u/QmVyZWljaDtQZXJzb247UXVlbGxlO1F1ZWxsZS1JRDtEYXR1bSBJU087QXJ0O0thdGVnb3JpZTtCZXRyYWcNCk1ldGFkYXRlbjs7Ozs7TWV0aG9kZTtzdGV1ZXJsaWNoX3p1Z2VvcmRuZXQ7DQpNZXRhZGF0ZW47Ozs7O1N0YXR1czt2b2xsc3RhZW5kaWdfenVyX3BydWVmdW5nOw0KTWV0YWRhdGVuOzs7OztKYWhyOzIwMjU7DQpNZXRhZGF0ZW47Ozs7O0tyZWlzO1RFU1QtS1JFSVM7DQpNZXRhZGF0ZW47Ozs7O1ZlcnNpb247PFZFUlNJT04+Ow0KTWV0YWRhdGVuOzs7OztCZXN0w6R0aWd0IGFtOzxaRUlUU1RFTVBFTD47DQpPcmllbnRpZXJ1bmc7R2VtZWluc2NoYWZ0IGdlc2FtdDs7Ozs7RkUtViAvIEZFLVYtT2JqZWt0Ow0KQXVmc3RlbGx1bmc7R2VtZWluc2NoYWZ0IGdlc2FtdDs7OztHZW1laW5zYW1lIEVpbm5haG1lbjs7MTIwMDAsMDANCkF1ZnN0ZWxsdW5nO0dlbWVpbnNjaGFmdCBnZXNhbXQ7Ozs7R2VtZWluc2FtZSBXZXJidW5nc2tvc3Rlbjs7MCwwMA0KQXVmc3RlbGx1bmc7R2VtZWluc2NoYWZ0IGdlc2FtdDs7OztHZW1laW5zYW1lIEFmQTs7MCwwMA0KQXVmc3RlbGx1bmc7R2VtZWluc2NoYWZ0IGdlc2FtdDs7OztTb25kZXJlaW5uYWhtZW47OzAsMDANCkF1ZnN0ZWxsdW5nO0dlbWVpbnNjaGFmdCBnZXNhbXQ7Ozs7U29uZGVyd2VyYnVuZ3Nrb3N0ZW47OzAsMDANCkF1ZnN0ZWxsdW5nO0dlbWVpbnNjaGFmdCBnZXNhbXQ7Ozs7SW5kaXZpZHVlbGxlIEFmQTs7MCwwMA0KQXVmc3RlbGx1bmc7R2VtZWluc2NoYWZ0IGdlc2FtdDs7OztFcmfDpG56dW5nIChBYnp1Zyk7OzAsMDANCkF1ZnN0ZWxsdW5nO0dlbWVpbnNjaGFmdCBnZXNhbXQ7Ozs7TmljaHQgYWJ6aWVoYmFyOzswLDAwDQpFcmdlYm5pcztHZW1laW5zY2hhZnQgZ2VzYW10Ozs7O0VyZ2VibmlzOzsxMjAwMCwwMA0KT3JpZW50aWVydW5nO1RFU1QtUEVSU09OLTA7Ozs7O0FudGVpbCBmw7xyIEFubGFnZSBWLVNvbnN0aWdlOw0KQXVmc3RlbGx1bmc7VEVTVC1QRVJTT04tMDs7OztHZW1laW5zYW1lIEVpbm5haG1lbjs7NjAwMCwwMA0KQXVmc3RlbGx1bmc7VEVTVC1QRVJTT04tMDs7OztHZW1laW5zYW1lIFdlcmJ1bmdza29zdGVuOzswLDAwDQpBdWZzdGVsbHVuZztURVNULVBFUlNPTi0wOzs7O0dlbWVpbnNhbWUgQWZBOzswLDAwDQpBdWZzdGVsbHVuZztURVNULVBFUlNPTi0wOzs7O1NvbmRlcmVpbm5haG1lbjs7MCwwMA0KQXVmc3RlbGx1bmc7VEVTVC1QRVJTT04tMDs7OztTb25kZXJ3ZXJidW5nc2tvc3Rlbjs7MCwwMA0KQXVmc3RlbGx1bmc7VEVTVC1QRVJTT04tMDs7OztJbmRpdmlkdWVsbGUgQWZBOzswLDAwDQpBdWZzdGVsbHVuZztURVNULVBFUlNPTi0wOzs7O0VyZ8Okbnp1bmcgKEFienVnKTs7MCwwMA0KQXVmc3RlbGx1bmc7VEVTVC1QRVJTT04tMDs7OztOaWNodCBhYnppZWhiYXI7OzAsMDANCkVyZ2VibmlzO1RFU1QtUEVSU09OLTA7Ozs7RXJnZWJuaXM7OzYwMDAsMDANCk9yaWVudGllcnVuZztURVNULVBFUlNPTi0xOzs7OztBbnRlaWwgZsO8ciBBbmxhZ2UgVi1Tb25zdGlnZTsNCkF1ZnN0ZWxsdW5nO1RFU1QtUEVSU09OLTE7Ozs7R2VtZWluc2FtZSBFaW5uYWhtZW47OzYwMDAsMDANCkF1ZnN0ZWxsdW5nO1RFU1QtUEVSU09OLTE7Ozs7R2VtZWluc2FtZSBXZXJidW5nc2tvc3Rlbjs7MCwwMA0KQXVmc3RlbGx1bmc7VEVTVC1QRVJTT04tMTs7OztHZW1laW5zYW1lIEFmQTs7MCwwMA0KQXVmc3RlbGx1bmc7VEVTVC1QRVJTT04tMTs7OztTb25kZXJlaW5uYWhtZW47OzAsMDANCkF1ZnN0ZWxsdW5nO1RFU1QtUEVSU09OLTE7Ozs7U29uZGVyd2VyYnVuZ3Nrb3N0ZW47OzAsMDANCkF1ZnN0ZWxsdW5nO1RFU1QtUEVSU09OLTE7Ozs7SW5kaXZpZHVlbGxlIEFmQTs7MCwwMA0KQXVmc3RlbGx1bmc7VEVTVC1QRVJTT04tMTs7OztFcmfDpG56dW5nIChBYnp1Zyk7OzAsMDANCkF1ZnN0ZWxsdW5nO1RFU1QtUEVSU09OLTE7Ozs7TmljaHQgYWJ6aWVoYmFyOzswLDAwDQpFcmdlYm5pcztURVNULVBFUlNPTi0xOzs7O0VyZ2VibmlzOzs2MDAwLDAwDQpQcsO8Zmxpc3RlO1RFU1QtUEVSU09OLTA7emFobHVuZ196dW9yZG51bmc7MTsyMDI1LTAxLTEwO2Vpbm5haG1lbjttaWV0ZTsxMDAwLDAwDQpQcsO8Zmxpc3RlO1RFU1QtUEVSU09OLTA7emFobHVuZ196dW9yZG51bmc7MjsyMDI1LTAyLTEwO2Vpbm5haG1lbjttaWV0ZTsxMDAwLDAwDQpQcsO8Zmxpc3RlO1RFU1QtUEVSU09OLTA7emFobHVuZ196dW9yZG51bmc7MzsyMDI1LTAzLTEwO2Vpbm5haG1lbjttaWV0ZTsxMDAwLDAwDQpQcsO8Zmxpc3RlO1RFU1QtUEVSU09OLTA7emFobHVuZ196dW9yZG51bmc7NDsyMDI1LTA0LTEwO2Vpbm5haG1lbjttaWV0ZTsxMDAwLDAwDQpQcsO8Zmxpc3RlO1RFU1QtUEVSU09OLTA7emFobHVuZ196dW9yZG51bmc7NTsyMDI1LTA1LTEwO2Vpbm5haG1lbjttaWV0ZTsxMDAwLDAwDQpQcsO8Zmxpc3RlO1RFU1QtUEVSU09OLTA7emFobHVuZ196dW9yZG51bmc7NjsyMDI1LTA2LTEwO2Vpbm5haG1lbjttaWV0ZTsxMDAwLDAwDQpQcsO8Zmxpc3RlO1RFU1QtUEVSU09OLTE7emFobHVuZ196dW9yZG51bmc7NzsyMDI1LTA3LTEwO2Vpbm5haG1lbjttaWV0ZTsxMDAwLDAwDQpQcsO8Zmxpc3RlO1RFU1QtUEVSU09OLTE7emFobHVuZ196dW9yZG51bmc7ODsyMDI1LTA4LTEwO2Vpbm5haG1lbjttaWV0ZTsxMDAwLDAwDQpQcsO8Zmxpc3RlO1RFU1QtUEVSU09OLTE7emFobHVuZ196dW9yZG51bmc7OTsyMDI1LTA5LTEwO2Vpbm5haG1lbjttaWV0ZTsxMDAwLDAwDQpQcsO8Zmxpc3RlO1RFU1QtUEVSU09OLTE7emFobHVuZ196dW9yZG51bmc7MTA7MjAyNS0xMC0xMDtlaW5uYWhtZW47bWlldGU7MTAwMCwwMA0KUHLDvGZsaXN0ZTtURVNULVBFUlNPTi0xO3phaGx1bmdfenVvcmRudW5nOzExOzIwMjUtMTEtMTA7ZWlubmFobWVuO21pZXRlOzEwMDAsMDANClByw7xmbGlzdGU7VEVTVC1QRVJTT04tMTt6YWhsdW5nX3p1b3JkbnVuZzsxMjsyMDI1LTEyLTEwO2Vpbm5haG1lbjttaWV0ZTsxMDAwLDAwDQpIaW53ZWlzOzs7Ozs7IktlaW5lIFN0ZXVlcmJlcmF0dW5nOyBFcmdlYm5pc3NlIHZvciBBYmdhYmUgc3RldWVybGljaCBwcsO8ZmVuIGxhc3Nlbi4iOw0KSGlud2Vpczs7Ozs7O1dlY2hzZWwgaW0gSmFocjoga2VpbmUgVmVydGVpbHVuZyBuYWNoIFRhZ2VzcXVvdGUuOw0K"
+    },
+    {
+      "anfrage": "GET /steuer/q5/aufstellung",
+      "auswertung": {
+        "kreis_id": 1,
+        "jahr": 2025,
+        "methode": "steuerlich_zugeordnet",
+        "status": "unvollstaendig",
+        "hinweise": [
+          "Keine Steuerberatung; Ergebnisse vor Abgabe steuerlich prüfen lassen.",
+          "Wechsel im Jahr: keine Verteilung nach Tagesquote.",
+          "Zahlung/Leistung nicht im selben Abschnitt oder Leistungszeitraum fehlt: einzeln zuordnen.",
+          "Gemeinsamer Posten im Wechseljahr nicht individuell zugeordnet.",
+          "Mindestens ein Einzelposten ist nicht vollständig zugeordnet.",
+          "Jahresvollständigkeit noch nicht bestätigt oder Daten seit Bestätigung geändert."
+        ],
+        "verfahren": "feststellung",
+        "version": "<VERSION>",
+        "bestaetigt_am": null,
+        "bestaetigbar": false,
+        "pruefliste": [
+          {
+            "quelle": "zahlung_rest",
+            "quelle_id": 13,
+            "datum": "2025-12-20",
+            "art": "einnahmen",
+            "kategorie": "ohne_zuordnung",
+            "einheit_id": 1,
+            "betrag": "100.00",
+            "objektweiter_rest": false,
+            "zuordnungen": [
+              {
+                "eigentuemer_id": null,
+                "betrag": "100.00"
+              }
+            ],
+            "zahlung_id": 13
+          },
+          {
+            "quelle": "zahlung_zuordnung",
+            "quelle_id": 1,
+            "datum": "2025-01-10",
+            "art": "einnahmen",
+            "kategorie": "miete",
+            "einheit_id": 1,
+            "betrag": "1000.00",
+            "objektweiter_rest": false,
+            "zuordnungen": [
+              {
+                "eigentuemer_id": 1,
+                "betrag": "1000.00"
+              }
+            ],
+            "zahlung_id": 1
+          },
+          {
+            "quelle": "zahlung_zuordnung",
+            "quelle_id": 2,
+            "datum": "2025-02-10",
+            "art": "einnahmen",
+            "kategorie": "miete",
+            "einheit_id": 1,
+            "betrag": "1000.00",
+            "objektweiter_rest": false,
+            "zuordnungen": [
+              {
+                "eigentuemer_id": 1,
+                "betrag": "1000.00"
+              }
+            ],
+            "zahlung_id": 2
+          },
+          {
+            "quelle": "zahlung_zuordnung",
+            "quelle_id": 3,
+            "datum": "2025-03-10",
+            "art": "einnahmen",
+            "kategorie": "miete",
+            "einheit_id": 1,
+            "betrag": "1000.00",
+            "objektweiter_rest": false,
+            "zuordnungen": [
+              {
+                "eigentuemer_id": 1,
+                "betrag": "1000.00"
+              }
+            ],
+            "zahlung_id": 3
+          },
+          {
+            "quelle": "zahlung_zuordnung",
+            "quelle_id": 4,
+            "datum": "2025-04-10",
+            "art": "einnahmen",
+            "kategorie": "miete",
+            "einheit_id": 1,
+            "betrag": "1000.00",
+            "objektweiter_rest": false,
+            "zuordnungen": [
+              {
+                "eigentuemer_id": 1,
+                "betrag": "1000.00"
+              }
+            ],
+            "zahlung_id": 4
+          },
+          {
+            "quelle": "zahlung_zuordnung",
+            "quelle_id": 5,
+            "datum": "2025-05-10",
+            "art": "einnahmen",
+            "kategorie": "miete",
+            "einheit_id": 1,
+            "betrag": "1000.00",
+            "objektweiter_rest": false,
+            "zuordnungen": [
+              {
+                "eigentuemer_id": 1,
+                "betrag": "1000.00"
+              }
+            ],
+            "zahlung_id": 5
+          },
+          {
+            "quelle": "zahlung_zuordnung",
+            "quelle_id": 6,
+            "datum": "2025-06-10",
+            "art": "einnahmen",
+            "kategorie": "miete",
+            "einheit_id": 1,
+            "betrag": "1000.00",
+            "objektweiter_rest": false,
+            "zuordnungen": [
+              {
+                "eigentuemer_id": 1,
+                "betrag": "1000.00"
+              }
+            ],
+            "zahlung_id": 6
+          },
+          {
+            "quelle": "zahlung_zuordnung",
+            "quelle_id": 7,
+            "datum": "2025-07-10",
+            "art": "einnahmen",
+            "kategorie": "miete",
+            "einheit_id": 1,
+            "betrag": "1000.00",
+            "objektweiter_rest": false,
+            "zuordnungen": [
+              {
+                "eigentuemer_id": 2,
+                "betrag": "1000.00"
+              }
+            ],
+            "zahlung_id": 7
+          },
+          {
+            "quelle": "zahlung_zuordnung",
+            "quelle_id": 8,
+            "datum": "2025-08-10",
+            "art": "einnahmen",
+            "kategorie": "miete",
+            "einheit_id": 1,
+            "betrag": "1000.00",
+            "objektweiter_rest": false,
+            "zuordnungen": [
+              {
+                "eigentuemer_id": 2,
+                "betrag": "1000.00"
+              }
+            ],
+            "zahlung_id": 8
+          },
+          {
+            "quelle": "zahlung_zuordnung",
+            "quelle_id": 9,
+            "datum": "2025-09-10",
+            "art": "einnahmen",
+            "kategorie": "miete",
+            "einheit_id": 1,
+            "betrag": "1000.00",
+            "objektweiter_rest": false,
+            "zuordnungen": [
+              {
+                "eigentuemer_id": 2,
+                "betrag": "1000.00"
+              }
+            ],
+            "zahlung_id": 9
+          },
+          {
+            "quelle": "zahlung_zuordnung",
+            "quelle_id": 10,
+            "datum": "2025-10-10",
+            "art": "einnahmen",
+            "kategorie": "miete",
+            "einheit_id": 1,
+            "betrag": "1000.00",
+            "objektweiter_rest": false,
+            "zuordnungen": [
+              {
+                "eigentuemer_id": 2,
+                "betrag": "1000.00"
+              }
+            ],
+            "zahlung_id": 10
+          },
+          {
+            "quelle": "zahlung_zuordnung",
+            "quelle_id": 11,
+            "datum": "2025-11-10",
+            "art": "einnahmen",
+            "kategorie": "miete",
+            "einheit_id": 1,
+            "betrag": "1000.00",
+            "objektweiter_rest": false,
+            "zuordnungen": [
+              {
+                "eigentuemer_id": 2,
+                "betrag": "1000.00"
+              }
+            ],
+            "zahlung_id": 11
+          },
+          {
+            "quelle": "zahlung_zuordnung",
+            "quelle_id": 12,
+            "datum": "2025-12-10",
+            "art": "einnahmen",
+            "kategorie": "miete",
+            "einheit_id": 1,
+            "betrag": "1000.00",
+            "objektweiter_rest": false,
+            "zuordnungen": [
+              {
+                "eigentuemer_id": 2,
+                "betrag": "1000.00"
+              }
+            ],
+            "zahlung_id": 12
+          }
+        ],
+        "beteiligte": [],
+        "gemeinsam": null,
+        "ergebnis": null,
+        "abweichungen": [
+          {
+            "quelle": "zahlung_rest",
+            "quelle_id": 13,
+            "art": "einnahmen",
+            "eigentuemer_id": null,
+            "bestaetigt": "0.00",
+            "aktuell": "100.00",
+            "differenz": "100.00"
+          }
+        ],
+        "abschnitte": [
+          {
+            "beginn": "2025-01-01",
+            "ende": "2025-06-30",
+            "quoten": [
+              {
+                "eigentuemer_id": 1,
+                "zaehler": 1,
+                "nenner": 1
+              }
+            ]
+          },
+          {
+            "beginn": "2025-07-01",
+            "ende": "2025-12-31",
+            "quoten": [
+              {
+                "eigentuemer_id": 2,
+                "zaehler": 1,
+                "nenner": 1
+              }
+            ]
+          }
+        ],
+        "abschnittspruefung": {
+          "posten": [
+            {
+              "quellart": "zahlung_zuordnung",
+              "quell_id": 1,
+              "datum": "2025-01-10",
+              "betrag": "1000.00",
+              "kategorie": "miete",
+              "einheit_id": 1,
+              "leistung_von": "2025-01-01",
+              "leistung_bis": "2025-01-31",
+              "abschnitt_vorschlag": "2025-01-01",
+              "zurechnung_id": null
+            },
+            {
+              "quellart": "zahlung_zuordnung",
+              "quell_id": 2,
+              "datum": "2025-02-10",
+              "betrag": "1000.00",
+              "kategorie": "miete",
+              "einheit_id": 1,
+              "leistung_von": "2025-02-01",
+              "leistung_bis": "2025-02-28",
+              "abschnitt_vorschlag": "2025-01-01",
+              "zurechnung_id": null
+            },
+            {
+              "quellart": "zahlung_zuordnung",
+              "quell_id": 3,
+              "datum": "2025-03-10",
+              "betrag": "1000.00",
+              "kategorie": "miete",
+              "einheit_id": 1,
+              "leistung_von": "2025-03-01",
+              "leistung_bis": "2025-03-31",
+              "abschnitt_vorschlag": "2025-01-01",
+              "zurechnung_id": null
+            },
+            {
+              "quellart": "zahlung_zuordnung",
+              "quell_id": 4,
+              "datum": "2025-04-10",
+              "betrag": "1000.00",
+              "kategorie": "miete",
+              "einheit_id": 1,
+              "leistung_von": "2025-04-01",
+              "leistung_bis": "2025-04-30",
+              "abschnitt_vorschlag": "2025-01-01",
+              "zurechnung_id": null
+            },
+            {
+              "quellart": "zahlung_zuordnung",
+              "quell_id": 5,
+              "datum": "2025-05-10",
+              "betrag": "1000.00",
+              "kategorie": "miete",
+              "einheit_id": 1,
+              "leistung_von": "2025-05-01",
+              "leistung_bis": "2025-05-31",
+              "abschnitt_vorschlag": "2025-01-01",
+              "zurechnung_id": null
+            },
+            {
+              "quellart": "zahlung_zuordnung",
+              "quell_id": 6,
+              "datum": "2025-06-10",
+              "betrag": "1000.00",
+              "kategorie": "miete",
+              "einheit_id": 1,
+              "leistung_von": "2025-06-01",
+              "leistung_bis": "2025-06-30",
+              "abschnitt_vorschlag": "2025-01-01",
+              "zurechnung_id": null
+            },
+            {
+              "quellart": "zahlung_zuordnung",
+              "quell_id": 7,
+              "datum": "2025-07-10",
+              "betrag": "1000.00",
+              "kategorie": "miete",
+              "einheit_id": 1,
+              "leistung_von": "2025-07-01",
+              "leistung_bis": "2025-07-31",
+              "abschnitt_vorschlag": "2025-07-01",
+              "zurechnung_id": null
+            },
+            {
+              "quellart": "zahlung_zuordnung",
+              "quell_id": 8,
+              "datum": "2025-08-10",
+              "betrag": "1000.00",
+              "kategorie": "miete",
+              "einheit_id": 1,
+              "leistung_von": "2025-08-01",
+              "leistung_bis": "2025-08-31",
+              "abschnitt_vorschlag": "2025-07-01",
+              "zurechnung_id": null
+            },
+            {
+              "quellart": "zahlung_zuordnung",
+              "quell_id": 9,
+              "datum": "2025-09-10",
+              "betrag": "1000.00",
+              "kategorie": "miete",
+              "einheit_id": 1,
+              "leistung_von": "2025-09-01",
+              "leistung_bis": "2025-09-30",
+              "abschnitt_vorschlag": "2025-07-01",
+              "zurechnung_id": null
+            },
+            {
+              "quellart": "zahlung_zuordnung",
+              "quell_id": 10,
+              "datum": "2025-10-10",
+              "betrag": "1000.00",
+              "kategorie": "miete",
+              "einheit_id": 1,
+              "leistung_von": "2025-10-01",
+              "leistung_bis": "2025-10-31",
+              "abschnitt_vorschlag": "2025-07-01",
+              "zurechnung_id": null
+            },
+            {
+              "quellart": "zahlung_zuordnung",
+              "quell_id": 11,
+              "datum": "2025-11-10",
+              "betrag": "1000.00",
+              "kategorie": "miete",
+              "einheit_id": 1,
+              "leistung_von": "2025-11-01",
+              "leistung_bis": "2025-11-30",
+              "abschnitt_vorschlag": "2025-07-01",
+              "zurechnung_id": null
+            },
+            {
+              "quellart": "zahlung_zuordnung",
+              "quell_id": 12,
+              "datum": "2025-12-10",
+              "betrag": "1000.00",
+              "kategorie": "miete",
+              "einheit_id": 1,
+              "leistung_von": "2025-12-01",
+              "leistung_bis": "2025-12-31",
+              "abschnitt_vorschlag": "2025-07-01",
+              "zurechnung_id": null
+            },
+            {
+              "quellart": "zahlung_rest",
+              "quell_id": 13,
+              "datum": "2025-12-20",
+              "betrag": "100.00",
+              "kategorie": "ohne_zuordnung",
+              "einheit_id": 1,
+              "leistung_von": null,
+              "leistung_bis": null,
+              "abschnitt_vorschlag": null,
+              "zurechnung_id": null
+            }
+          ],
+          "version": "<VERSION>",
+          "bestaetigt": true,
+          "anzahl_vorschlaege": 12
+        }
+      },
+      "csv_status": 200,
+      "csv_base64": "77u/QmVyZWljaDtQZXJzb247UXVlbGxlO1F1ZWxsZS1JRDtEYXR1bSBJU087QXJ0O0thdGVnb3JpZTtCZXRyYWcNCk1ldGFkYXRlbjs7Ozs7TWV0aG9kZTtzdGV1ZXJsaWNoX3p1Z2VvcmRuZXQ7DQpNZXRhZGF0ZW47Ozs7O1N0YXR1czt1bnZvbGxzdGFlbmRpZzsNCk1ldGFkYXRlbjs7Ozs7SmFocjsyMDI1Ow0KTWV0YWRhdGVuOzs7OztLcmVpcztURVNULUtSRUlTOw0KTWV0YWRhdGVuOzs7OztWZXJzaW9uOzxWRVJTSU9OPjsNCk1ldGFkYXRlbjs7Ozs7QmVzdMOkdGlndCBhbTs7DQpNZXRhZGF0ZW47Ozs7O1Byw7xmbGlzdGU7UHLDvGZsaXN0ZSDigJMga2VpbmUgZmVydGlnZSBzdGV1ZXJsaWNoZSBFcmdlYm5pc3N1bW1lOw0KUHLDvGZsaXN0ZTtVbmJlc3RpbW10O3phaGx1bmdfcmVzdDsxMzsyMDI1LTEyLTIwO2Vpbm5haG1lbjtvaG5lX3p1b3JkbnVuZzsxMDAsMDANClByw7xmbGlzdGU7VEVTVC1QRVJTT04tMDt6YWhsdW5nX3p1b3JkbnVuZzsxOzIwMjUtMDEtMTA7ZWlubmFobWVuO21pZXRlOzEwMDAsMDANClByw7xmbGlzdGU7VEVTVC1QRVJTT04tMDt6YWhsdW5nX3p1b3JkbnVuZzsyOzIwMjUtMDItMTA7ZWlubmFobWVuO21pZXRlOzEwMDAsMDANClByw7xmbGlzdGU7VEVTVC1QRVJTT04tMDt6YWhsdW5nX3p1b3JkbnVuZzszOzIwMjUtMDMtMTA7ZWlubmFobWVuO21pZXRlOzEwMDAsMDANClByw7xmbGlzdGU7VEVTVC1QRVJTT04tMDt6YWhsdW5nX3p1b3JkbnVuZzs0OzIwMjUtMDQtMTA7ZWlubmFobWVuO21pZXRlOzEwMDAsMDANClByw7xmbGlzdGU7VEVTVC1QRVJTT04tMDt6YWhsdW5nX3p1b3JkbnVuZzs1OzIwMjUtMDUtMTA7ZWlubmFobWVuO21pZXRlOzEwMDAsMDANClByw7xmbGlzdGU7VEVTVC1QRVJTT04tMDt6YWhsdW5nX3p1b3JkbnVuZzs2OzIwMjUtMDYtMTA7ZWlubmFobWVuO21pZXRlOzEwMDAsMDANClByw7xmbGlzdGU7VEVTVC1QRVJTT04tMTt6YWhsdW5nX3p1b3JkbnVuZzs3OzIwMjUtMDctMTA7ZWlubmFobWVuO21pZXRlOzEwMDAsMDANClByw7xmbGlzdGU7VEVTVC1QRVJTT04tMTt6YWhsdW5nX3p1b3JkbnVuZzs4OzIwMjUtMDgtMTA7ZWlubmFobWVuO21pZXRlOzEwMDAsMDANClByw7xmbGlzdGU7VEVTVC1QRVJTT04tMTt6YWhsdW5nX3p1b3JkbnVuZzs5OzIwMjUtMDktMTA7ZWlubmFobWVuO21pZXRlOzEwMDAsMDANClByw7xmbGlzdGU7VEVTVC1QRVJTT04tMTt6YWhsdW5nX3p1b3JkbnVuZzsxMDsyMDI1LTEwLTEwO2Vpbm5haG1lbjttaWV0ZTsxMDAwLDAwDQpQcsO8Zmxpc3RlO1RFU1QtUEVSU09OLTE7emFobHVuZ196dW9yZG51bmc7MTE7MjAyNS0xMS0xMDtlaW5uYWhtZW47bWlldGU7MTAwMCwwMA0KUHLDvGZsaXN0ZTtURVNULVBFUlNPTi0xO3phaGx1bmdfenVvcmRudW5nOzEyOzIwMjUtMTItMTA7ZWlubmFobWVuO21pZXRlOzEwMDAsMDANCkhpbndlaXM7Ozs7OzsiS2VpbmUgU3RldWVyYmVyYXR1bmc7IEVyZ2Vibmlzc2Ugdm9yIEFiZ2FiZSBzdGV1ZXJsaWNoIHByw7xmZW4gbGFzc2VuLiI7DQpIaW53ZWlzOzs7Ozs7V2VjaHNlbCBpbSBKYWhyOiBrZWluZSBWZXJ0ZWlsdW5nIG5hY2ggVGFnZXNxdW90ZS47DQpIaW53ZWlzOzs7Ozs7WmFobHVuZy9MZWlzdHVuZyBuaWNodCBpbSBzZWxiZW4gQWJzY2huaXR0IG9kZXIgTGVpc3R1bmdzemVpdHJhdW0gZmVobHQ6IGVpbnplbG4genVvcmRuZW4uOw0KSGlud2Vpczs7Ozs7O0dlbWVpbnNhbWVyIFBvc3RlbiBpbSBXZWNoc2VsamFociBuaWNodCBpbmRpdmlkdWVsbCB6dWdlb3JkbmV0LjsNCkhpbndlaXM7Ozs7OztNaW5kZXN0ZW5zIGVpbiBFaW56ZWxwb3N0ZW4gaXN0IG5pY2h0IHZvbGxzdMOkbmRpZyB6dWdlb3JkbmV0LjsNCkhpbndlaXM7Ozs7OztKYWhyZXN2b2xsc3TDpG5kaWdrZWl0IG5vY2ggbmljaHQgYmVzdMOkdGlndCBvZGVyIERhdGVuIHNlaXQgQmVzdMOkdGlndW5nIGdlw6RuZGVydC47DQo="
+    }
+  ],
+  "versionen": [
+    {
+      "version": "1ce89e2e123a0a15165984c6d308fe0e8310daf6b89b470c67cee9f9c285e9ab",
+      "abschnitt_version": "71f4888ebe53cf3e7d51e45ec4ae3458ad0d43f452a2f0568868d827102b9f75"
+    },
+    {
+      "version": "f2b18f16e076d7a2a0e4c37e1cf141883434e43ac44c2a6702d1b93e4fc74719",
+      "abschnitt_version": "71f4888ebe53cf3e7d51e45ec4ae3458ad0d43f452a2f0568868d827102b9f75"
+    },
+    {
+      "version": "f2b18f16e076d7a2a0e4c37e1cf141883434e43ac44c2a6702d1b93e4fc74719",
+      "abschnitt_version": "71f4888ebe53cf3e7d51e45ec4ae3458ad0d43f452a2f0568868d827102b9f75"
+    },
+    {
+      "version": "265374dcd8bdf67158be701397ccf35d7730a15646aca9e3810d460bd5fbc83e",
+      "abschnitt_version": "71f4888ebe53cf3e7d51e45ec4ae3458ad0d43f452a2f0568868d827102b9f75"
+    }
+  ]
+}

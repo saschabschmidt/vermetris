@@ -1,0 +1,115 @@
+// Eingabefelder der Darlehenskonditionen; Kreditgeber mit Auswahl der bisher verwendeten (23.11.2026).
+import { Auswahl, BetragEingabe, Eingabe, Feld } from "../design";
+import { ARTEN, ZINSMETHODEN, useKreditgeber } from "../api/finanzierung";
+import { einheitName, erwerbName, useEinheiten, useErwerbe, useImmobilien } from "../api/stammdaten";
+import { einheitIds } from "../lib/darlehen";
+import type { Werte } from "../lib/darlehen";
+
+type Optionen = { id: number; name: string }[];
+type FelderProps = { w: Werte; setW: (w: Werte) => void; objektWaehlbar: boolean; ohneErwerb?: boolean; ohneEinheitswahl?: boolean };
+
+export function Konditionen(props: FelderProps) {
+  const kreditgeber = useKreditgeber();
+  const immobilien = useImmobilien();
+  const erwerbe = useErwerbe();
+  const einheiten = useEinheiten();
+  const objektId = Number(props.w.immobilie_id);
+  return <KonditionenFelder {...props} stammdaten={{
+    kreditgeber: kreditgeber.data ?? [], objekte: immobilien.data ?? [],
+    erwerbe: (erwerbe.data ?? []).filter((e) => e.immobilie_ids.includes(objektId)).map((e) => ({ id: e.id, name: erwerbName(e) })),
+    einheiten: (einheiten.data ?? []).filter((e) => e.immobilie_id === objektId).map((e) => [e.id, einheitName(e)]),
+  }} />;
+}
+
+export function KonditionenFelder({ w, setW, objektWaehlbar, ohneErwerb = false, ohneEinheitswahl = false, stammdaten }: FelderProps & {
+  stammdaten: { kreditgeber: string[]; objekte: Optionen; erwerbe: Optionen; einheiten: [number, string][] };
+}) {
+  const s = (k: keyof Werte) => (e: { target: { value: string } }) => setW({ ...w, [k]: e.target.value });
+  return (
+    <div className="grid grid-cols-[repeat(auto-fit,minmax(170px,1fr))] gap-3">
+      {objektWaehlbar ? (
+        <Feld label="Objekt">
+          <Auswahl value={w.immobilie_id} onChange={(e) => setW({ ...w, immobilie_id: e.target.value, erwerb_id: "", einheit_ids: "" })}>
+            <option value="">Bitte wählen</option>
+            {stammdaten.objekte.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}
+          </Auswahl>
+        </Feld>
+      ) : null}
+      <Feld label="Kreditgeber" hinweis="Auswahl oder neuer Name">
+        <Eingabe value={w.kreditgeber} onChange={s("kreditgeber")} list="vermetris-kreditgeber" autoComplete="off" />
+      </Feld>
+      <datalist id="vermetris-kreditgeber">{stammdaten.kreditgeber.map((k) => <option key={k} value={k} />)}</datalist>
+      <Feld label="Bank oder privat" hinweis="privat = Zinsbescheinigung möglich">
+        <Auswahl value={w.kreditgeber_art} onChange={s("kreditgeber_art")}>
+          <option value="bank">Bank</option>
+          <option value="privat">privat</option>
+        </Auswahl>
+      </Feld>
+      {w.kreditgeber_art === "privat" ? (
+        <>
+          <Feld label="Anschrift des Gläubigers" hinweis="optional, für die Bescheinigung">
+            <Eingabe value={w.glaeubiger_anschrift} onChange={s("glaeubiger_anschrift")} />
+          </Feld>
+          <Feld label="Vertragsdatum" hinweis="optional"><Eingabe type="date" value={w.vertragsdatum} onChange={s("vertragsdatum")} /></Feld>
+        </>
+      ) : null}
+      <Feld label="Darlehensbetrag (€)"><BetragEingabe value={w.ursprungsbetrag} onChange={s("ursprungsbetrag")} /></Feld>
+      {ohneErwerb ? null : (
+        <Feld label="Erwerb" hinweis="optional">
+          <Auswahl value={w.erwerb_id} onChange={s("erwerb_id")}>
+            <option value="">keiner</option>
+            {stammdaten.erwerbe.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
+          </Auswahl>
+        </Feld>
+      )}
+      {ohneErwerb || ohneEinheitswahl || !w.immobilie_id ? null : (
+        <EinheitenWahl
+          einheiten={stammdaten.einheiten}
+          gewaehlt={einheitIds(w)}
+          setze={(ids) => setW({ ...w, einheit_ids: ids.join(",") })}
+        />
+      )}
+      <Feld label="Darlehensart">
+        <Auswahl value={w.art} onChange={s("art")}>
+          <option value="">ohne Plan (Restschuld von Hand)</option>
+          {ARTEN.map(([k, n]) => <option key={k} value={k}>{n}</option>)}
+        </Auswahl>
+      </Feld>
+      <Feld label="Zinssatz (% p. a.)" hinweis="ohne Zinsperiode"><BetragEingabe value={w.zinssatz} onChange={s("zinssatz")} /></Feld>
+      {w.art === "annuitaet" ? (
+        <>
+          <Feld label="Rate je Monat (€)" hinweis="Zins und Tilgung"><BetragEingabe value={w.rate} onChange={s("rate")} /></Feld>
+          <Feld label="Anfängliche Tilgung (%)" hinweis="nur ohne Rate"><BetragEingabe value={w.anfaengliche_tilgung} onChange={s("anfaengliche_tilgung")} /></Feld>
+          <Feld label="Tilgungsfreie Monate" hinweis="z. B. KfW"><Eingabe inputMode="numeric" value={w.tilgungsfreie_monate} onChange={s("tilgungsfreie_monate")} /></Feld>
+        </>
+      ) : null}
+      <Feld label="Zinsmethode">
+        <Auswahl value={w.zinsmethode} onChange={s("zinsmethode")}>
+          {ZINSMETHODEN.map(([k, n]) => <option key={k} value={k}>{n}</option>)}
+        </Auswahl>
+      </Feld>
+      <Feld label="Auszahlung"><Eingabe type="date" value={w.laufzeit_beginn} onChange={s("laufzeit_beginn")} /></Feld>
+      <Feld label="Erste Rate" hinweis="leer = 1 Monat danach"><Eingabe type="date" value={w.erste_rate_am} onChange={s("erste_rate_am")} /></Feld>
+      <Feld label="Zinsbindung bis"><Eingabe type="date" value={w.end_zinsbindung} onChange={s("end_zinsbindung")} /></Feld>
+      <Feld label="Laufzeitende" hinweis="optional"><Eingabe type="date" value={w.laufzeitende} onChange={s("laufzeitende")} /></Feld>
+      {!w.art ? <Feld label="Restschuld (€)" hinweis="von Hand, ohne Plan"><BetragEingabe value={w.restschuld} onChange={s("restschuld")} /></Feld> : null}
+      <Feld label="Notiz" hinweis="optional"><Eingabe value={w.tilgungsmodalitaet} onChange={s("tilgungsmodalitaet")} /></Feld>
+    </div>
+  );
+}
+
+// Finanzierte Einheiten (23.11.2026): ohne Auswahl die Einheiten des Erwerbs, sonst alle des Objekts.
+function EinheitenWahl({ einheiten, gewaehlt, setze }: { einheiten: [number, string][]; gewaehlt: number[]; setze: (ids: number[]) => void }) {
+  if (einheiten.length < 2) return null;
+  const umschalten = (id: number) => setze(gewaehlt.includes(id) ? gewaehlt.filter((x) => x !== id) : [...gewaehlt, id].sort((a, b) => a - b));
+  return (
+    <fieldset className="col-span-full m-0 flex flex-wrap gap-x-4 gap-y-1 border-0 p-0">
+      <legend className="mb-1 text-[12.5px] text-muted">Finanzierte Einheiten – ohne Auswahl die Einheiten des Erwerbs, sonst alle des Objekts</legend>
+      {einheiten.map(([id, name]) => (
+        <label key={id} className="flex items-center gap-1.5 text-[13.5px]">
+          <input type="checkbox" checked={gewaehlt.includes(id)} onChange={() => umschalten(id)} /> {name}
+        </label>
+      ))}
+    </fieldset>
+  );
+}

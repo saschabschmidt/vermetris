@@ -1,0 +1,4 @@
+Bezeichnung Auftragskonto;IBAN Auftragskonto;BIC Auftragskonto;Bankname Auftragskonto;Buchungstag;Valutadatum;Name Zahlungsbeteiligter;IBAN Zahlungsbeteiligter;BIC (SWIFT-Code) Zahlungsbeteiligter;Buchungstext;Verwendungszweck;Betrag;Waehrung;Saldo nach Buchung;Bemerkung;Gekennzeichneter Umsatz;Glaeubiger ID;Mandatsreferenz
+Mietkonto;DE44500105175407324931;BEISPIELXXX;Beispielbank eG;01.02.2026;01.02.2026;Beispiel Hausverwaltung;DE02120300000000202051;BEISPIELXXX;Lastschrift;Hausgeld Februar WE 1;-250,00;EUR;4.750,00;;;TEST-GLAEUBIGER-ID-1;MANDAT-1
+Mietkonto;DE44500105175407324931;BEISPIELXXX;Beispielbank eG;01.03.2026;01.03.2026;Beispiel Hausverwaltung;DE02120300000000202051;BEISPIELXXX;Lastschrift;Hausgeld Maerz WE 1;-250,00;EUR;4.500,00;;;TEST-GLAEUBIGER-ID-1;MANDAT-1
+Mietkonto;DE44500105175407324931;BEISPIELXXX;Beispielbank eG;03.03.2026;03.03.2026;Beispiel Mieterin;DE89370400440532013000;BEISPIELXXX;Gutschrift;Miete Maerz;1.150,00;EUR;5.650,00;;;;

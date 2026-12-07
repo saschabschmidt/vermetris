@@ -1,0 +1,76 @@
+// Gemeinsame Test-Basis: Jeder Test schlägt fehl, wenn im Browser ein
+// JavaScript-Fehler auftritt oder eine Seite in der Fehlergrenze landet.
+// Hintergrund: Beim Pi-Test (22.11.2026) zeigte die Oberfläche nach dem
+// Anlegen einer Einheit eine weiße Seite, ohne dass das Backend etwas loggte.
+import { expect, test as basis } from "@playwright/test";
+import type { APIRequestContext, Locator } from "@playwright/test";
+import { testLogin, testPasswort } from "./test-zugang";
+
+type Anmeldung = {
+  storageState: Awaited<ReturnType<APIRequestContext["storageState"]>>;
+  csrf: string;
+};
+
+export const test = basis.extend<{ browserFehler: string[] }, { anmeldung: Anmeldung }>({
+  anmeldung: [async ({ playwright }, bereitstellen, workerInfo) => {
+    const anmeldung = await playwright.request.newContext({ baseURL: workerInfo.project.use.baseURL });
+    try {
+      const antwort = await anmeldung.post("/api/auth/login", {
+        data: { benutzername: testLogin, passwort: testPasswort },
+      });
+      expect(antwort.ok(), "Anmeldung am synthetischen Browser-Testkonto").toBe(true);
+      const { csrf_token } = await antwort.json() as { csrf_token: string };
+      await bereitstellen({ storageState: await anmeldung.storageState(), csrf: csrf_token });
+    } finally {
+      await anmeldung.dispose();
+    }
+  }, { scope: "worker" }],
+  storageState: async ({ anmeldung }, bereitstellen) => {
+    await bereitstellen(anmeldung.storageState);
+  },
+  request: async ({ playwright, baseURL, anmeldung }, bereitstellen) => {
+    const client = await playwright.request.newContext({
+      baseURL,
+      storageState: anmeldung.storageState,
+      extraHTTPHeaders: { "X-Vermetris-CSRF": anmeldung.csrf },
+    });
+    try {
+      await bereitstellen(client);
+    } finally {
+      await client.dispose();
+    }
+  },
+  browserFehler: [
+    async ({ page }, use) => {
+      const fehler: string[] = [];
+      page.on("pageerror", (e) => fehler.push(`${page.url()} – ${e.name}: ${e.message}`));
+      page.on("console", (m) => {
+        if (m.type() === "error" && m.text().includes("Vermetris: Darstellungsfehler")) fehler.push(`${page.url()} – ${m.text()}`);
+      });
+      await use(fehler);
+      expect(fehler, "Fehler in der Oberfläche").toEqual([]);
+    },
+    { auto: true },
+  ],
+});
+
+export { expect };
+
+/** Schließt die nach einem Bankimport automatisch geöffnete Sammelprüfung (03.12.2026). */
+export async function sammelpruefungSchliessen(page: import("@playwright/test").Page) {
+  const dialog = page.getByRole("dialog", { name: /Sammelpr\u00fcfung/ });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: "Schlie\u00dfen", exact: true }).click();
+  await expect(dialog).toBeHidden();
+}
+
+export async function tabellenzellen(tabelle: Locator) {
+  const kopf = tabelle.getByRole("columnheader");
+  await expect(kopf.first()).toBeVisible();
+  const spalten = await kopf.allTextContents();
+  return (zeile: Locator, name: string) => {
+    const spalte = spalten.indexOf(name);
+    expect(spalte, `Tabellenspalte „${name}“ fehlt`).toBeGreaterThanOrEqual(0);
+    return zeile.getByRole("cell").nth(spalte);
+  };
+}

@@ -1,0 +1,3 @@
+Buchungstag;Valuta;Betrag;Waehrung;Name;IBAN;Verwendungszweck;Transaktions-ID
+14.01.2026;14.01.2026;1.2.3,45;EUR;Fehler Beispiel;;Defekter Geldbetrag;UNGUELTIG-1
+15.01.2026;15.01.2026;30,00;USD;Fehler Beispiel;;Fremdwaehrung;UNGUELTIG-2

@@ -1,0 +1,152 @@
+name: Generierte Dateien
+
+# Hält erzeugte Dateien auf Feature-Branches aktuell und committet sie dorthin:
+#   - requirements.txt und requirements-dev.txt aus den dazugehörigen .in-Dateien
+#     und constraints.txt (pip-compile mit Hashes, bestehende Pins werden bevorzugt)
+#   - frontend/package-lock.json (inklusive verfügbarer Sicherheitsupdates)
+#   - frontend/src/api/schema.d.ts (API-Typen aus der OpenAPI-Beschreibung)
+# In Entwicklungsumgebungen ohne Zugang zu PyPI und npm übernimmt der Workflow
+# die Erzeugung. Auf main prüft die CI die Dateien.
+# npm-Installationsskripte bleiben deaktiviert. Commits mit GITHUB_TOKEN
+# lösen keine weiteren Workflows aus.
+
+on:
+  push:
+    branches-ignore: [main]
+    paths:
+      - "frontend/package.json"
+      - "requirements.in"
+      - "requirements-dev.in"
+      - "constraints.txt"
+      - "app/**"
+      - "scripts/export_openapi.py"
+      - ".github/workflows/generiert.yml"
+
+concurrency:
+  group: generiert-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  erzeugen:
+    # Dependabot-Läufe erhalten einen Nur-Lese-Token.
+    if: github.actor != 'dependabot[bot]'
+    permissions:
+      contents: read
+    runs-on: ubuntu-24.04
+    outputs:
+      artefakt_id: ${{ steps.artefakt.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-dev.txt
+
+      - name: Python-Abhängigkeiten festpinnen
+        run: |
+          python -m pip install pip-tools==7.7.0
+          pip-compile --quiet --strip-extras --no-emit-index-url --generate-hashes --output-file requirements.txt requirements.in
+          pip-compile --quiet --strip-extras --no-emit-index-url --generate-hashes --output-file requirements-dev.txt requirements-dev.in
+
+      - name: Lock-Datei abgleichen
+        working-directory: frontend
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+
+      - name: Bekannte Sicherheitslücken innerhalb der erlaubten Versionsbereiche beheben
+        working-directory: frontend
+        run: npm audit fix --package-lock-only --ignore-scripts --no-fund || true
+
+      - name: Frontend-Abhängigkeiten
+        working-directory: frontend
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: API-Typen erzeugen
+        env:
+          VERMETRIS_DATABASE_URL: sqlite:////tmp/vermetris-openapi.db
+        run: |
+          python -m pip install --require-hashes -r requirements.txt
+          python scripts/export_openapi.py build/openapi.json
+          cd frontend && npm run api-typen
+
+      - name: Ausgabedateien bereitstellen
+        run: |
+          mkdir -p "$RUNNER_TEMP/generierte-dateien"
+          cp --parents -- requirements.txt requirements-dev.txt frontend/package-lock.json \
+            frontend/src/api/schema.d.ts "$RUNNER_TEMP/generierte-dateien/"
+
+      - name: Ausgabedateien hochladen
+        id: artefakt
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: generierte-dateien-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/generierte-dateien/
+          if-no-files-found: error
+          retention-days: 3
+
+  committen:
+    needs: erzeugen
+    # Schreibrecht für den Push des erzeugten Commits auf den auslösenden Branch.
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Artefakt-ID prüfen
+        env:
+          ARTEFAKT_ID: ${{ needs.erzeugen.outputs.artefakt_id }}
+        run: '[[ "$ARTEFAKT_ID" =~ ^[0-9]+$ ]]'
+
+      - name: Ausgabedateien herunterladen
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          artifact-ids: ${{ needs.erzeugen.outputs.artefakt_id }}
+          merge-multiple: true  # Die geprüfte ID wird direkt im Zielordner ausgepackt.
+          path: ${{ runner.temp }}/generierte-dateien
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Erlaubte Dateien prüfen und committen
+        shell: bash
+        run: |
+          ordner="$RUNNER_TEMP/generierte-dateien"
+          [[ -d "$ordner" && ! -L "$ordner" ]]
+          erlaubt=(frontend/package-lock.json frontend/src/api/schema.d.ts requirements-dev.txt requirements.txt)
+          find "$ordner" -mindepth 1 ! -type d -printf '%P\0' | LC_ALL=C sort -z > "$RUNNER_TEMP/artefakt-dateiliste"
+          mapfile -d '' -t erhalten < "$RUNNER_TEMP/artefakt-dateiliste"
+          if ! diff -q <(printf '%s\0' "${erlaubt[@]}") <(printf '%s\0' "${erhalten[@]}"); then
+            echo "Das Artefakt enthält fehlende oder unerlaubte Dateien." >&2
+            exit 1
+          fi
+          for datei in "${erlaubt[@]}"; do
+            if [[ ! -f "$ordner/$datei" || -L "$ordner/$datei" || ! -f "$datei" || -L "$datei" ]]; then
+              echo "Erwartet wird eine reguläre Datei im Artefakt und im Checkout: $datei" >&2
+              exit 1
+            fi
+            git ls-files --error-unmatch -- "$datei" >/dev/null
+            install -m 0644 -- "$ordner/$datei" "$datei"
+          done
+          git add -- "${erlaubt[@]}"
+          ausnahmen=()
+          for datei in "${erlaubt[@]}"; do ausnahmen+=(":(top,exclude,literal)$datei"); done
+          git diff --cached --exit-code -- . "${ausnahmen[@]}"
+          if git diff --cached --quiet; then echo "Nichts zu aktualisieren."; exit 0; fi
+          git diff --cached --stat
+          git -c core.hooksPath=/dev/null \
+            -c user.name="github-actions[bot]" \
+            -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -s -m "Generierte Dateien aktualisieren"
+          # Ein paralleler Push führt zur Ablehnung. Der neuere Lauf erzeugt seine eigenen Dateien.
+          git push origin "HEAD:$GITHUB_REF"

@@ -1,0 +1,424 @@
+import { Fragment, useState } from "react";
+import type { FormEvent } from "react";
+import { useAusgaben, useKategorien } from "../api/ausgaben";
+import { saldoText, useBetriebskostenAendern, useBetriebskostenEntwurf, useBetriebskostenVorschau } from "../api/betriebskosten";
+import type { BerechnungIn, BerechnungsEntwurf, BerechnungsErgebnis, BetriebskostenAbrechnung, KostenzeileIn } from "../api/betriebskosten";
+import { dateiUrl, useDokumente, useDokumenteAnZielen } from "../api/dokumente";
+import { useGrundsteuerbescheide } from "../api/grundsteuer";
+import { einheitName } from "../api/stammdaten";
+import type { Einheit, Mietvertrag } from "../api/stammdaten";
+import { Auswahl, Betrag, BetragEingabe, Button, Datum, Dialog, Eingabe, Feld, Hinweis } from "../design";
+import { betragAlsText, parseBetrag } from "../lib/zahlen";
+import BelegAuswahl from "./BelegAuswahl";
+
+const tkArten = new Set(["kabel_grundgebuehren", "tk_betriebsstrom", "glasfaser_bereitstellung"]);
+const inEuro = (wert: string | number | null | undefined) => betragAlsText(wert == null ? null : Number(wert));
+
+export function BerechnungErgebnis({ ergebnis }: { ergebnis: BerechnungsErgebnis }) {
+  return <div className="flex flex-col gap-3">
+    <p className="m-0 text-sm">Nutzung <Datum iso={ergebnis.nutzung_von} /> bis <Datum iso={ergebnis.nutzung_bis} /></p>
+    <div className="overflow-x-auto">
+      <table className="w-full border-collapse text-left text-sm">
+        <thead><tr className="border-b border-line">
+          <th className="p-2">Kostenposition</th><th className="p-2">Gesamtkosten und Schlüssel</th>
+          <th className="p-2">Anteil Einheit</th><th className="p-2">Anteil Mieter</th>
+        </tr></thead>
+        <tbody>{ergebnis.positionen.map((p, index) => <tr key={index} className="border-b border-line-soft align-top">
+          <td className="p-2">
+            <strong>{p.bezeichnung}</strong><br />{p.einheit} · <a className="underline" href={dateiUrl(p.beleg_id)} target="_blank" rel="noreferrer">{p.belegname}</a> · {p.belegzeile}
+          </td>
+          <td className="p-2"><Betrag wert={Number(p.gesamt)} waehrung /><br />{p.schluessel}
+            <br /><Datum iso={p.zeitraum_von} /> bis <Datum iso={p.zeitraum_bis} />
+            {Number(p.abgedeckt) > 0 && <><br />WEG-Abdeckung <Betrag wert={Number(p.abgedeckt)} waehrung /></>}
+          </td>
+          <td className="p-2">{p.umlagefaehig && <Betrag wert={Number(p.einheitsanteil)} waehrung />}</td>
+          <td className="p-2">{p.umlagefaehig
+            ? <><Betrag wert={Number(p.mieteranteil)} waehrung /><br />{p.tage}/{p.gesamttage} Tage</>
+            : "Ausgeschlossen"}</td>
+        </tr>)}</tbody>
+      </table>
+    </div>
+    <dl className="m-0 grid grid-cols-[1fr_auto] gap-1 text-sm">
+      <dt>Kostenanteil</dt><dd className="m-0"><Betrag wert={Number(ergebnis.kosten)} waehrung /></dd>
+      <dt>Vorauszahlungssoll im Mietkonto</dt><dd className="m-0"><Betrag wert={Number(ergebnis.voraus_soll)} waehrung /></dd>
+      <dt>Zugeordnete Vorauszahlungen im Mietkonto</dt><dd className="m-0"><Betrag wert={Number(ergebnis.voraus_ist)} waehrung /></dd>
+      <dt>Angerechnete Vorauszahlungen</dt><dd className="m-0"><Betrag wert={Number(ergebnis.anrechnung)} waehrung /></dd>
+      <dt className="font-semibold">{saldoText(Number(ergebnis.saldo))}</dt>
+      <dd className="m-0 font-semibold"><Betrag wert={Math.abs(Number(ergebnis.saldo))} waehrung /></dd>
+    </dl>
+    {ergebnis.zahlungszuordnungen.length > 0 && <details className="text-sm">
+      <summary>Angerechnete Zuordnungen aus dem Mietkonto</summary>
+      <ul>{ergebnis.zahlungszuordnungen.map((z) => <li key={z.zuordnung_id}>
+        <Datum iso={z.zahlungsdatum} /> · <Betrag wert={Number(z.betrag)} waehrung />
+      </li>)}</ul>
+    </details>}
+  </div>;
+}
+
+// 07.12.2026: Kostenzeilen als Tabelle (eine Zeile je Position, seltene Angaben unter „Details“),
+// Vorbelegung aus dem Entwurf (Zeitraum, Mietzeit, Anschriften, Zeilen der Vorjahresabrechnung).
+type Tk = { errichtet_am: string; erhebung_von: string; erhebung_bis: string; betrag_jahr: string; betrag_gesamt: string; anbieterwahl: boolean; modernisierung: boolean };
+type Zeile = {
+  id: number; quelle: KostenzeileIn["quelle"]; kategorie: string; beleg: number | null; belegzeile: string; bezeichnung: string;
+  gesamt: string; umlagefaehig: boolean; einheit?: number; von: string; bis: string; schluessel: string; zaehler: string; nenner: string;
+  ausgabePosition: string; grundsteuer: number | null; abdeckung: number | null; abdeckungBetrag: string; fachvermerk: string; tk: Tk; details: boolean;
+};
+const leerTk: Tk = { errichtet_am: "", erhebung_von: "", erhebung_bis: "", betrag_jahr: "", betrag_gesamt: "", anbieterwahl: false, modernisierung: false };
+const neueZeile = (id: number, beleg: number | null = null): Zeile => ({
+  id, quelle: "weg", kategorie: "", beleg, belegzeile: "", bezeichnung: "", gesamt: "", umlagefaehig: true, von: "", bis: "",
+  schluessel: "", zaehler: "", nenner: "", ausgabePosition: "", grundsteuer: null, abdeckung: null, abdeckungBetrag: "", fachvermerk: "", tk: leerTk, details: false,
+});
+const kurzQuelle = { weg: "WEG", direkt: "Direkt", messdienst: "Messdienst" };
+const tage = (von: string, bis: string) => Math.round((Date.parse(bis) - Date.parse(von)) / 86400000) + 1;
+const datumText = (iso: string) => iso.split("-").reverse().join(".");
+
+function ausEingabe(p: KostenzeileIn, id: number): Zeile {
+  const tk = p.telekommunikation;
+  return {
+    ...neueZeile(id, p.beleg_id), quelle: p.quelle, kategorie: p.kategorie, belegzeile: p.belegzeile, bezeichnung: p.bezeichnung,
+    gesamt: inEuro(p.gesamt), umlagefaehig: p.umlagefaehig, einheit: p.einheit_id, von: p.zeitraum_von ?? "", bis: p.zeitraum_bis ?? "",
+    schluessel: p.schluessel ?? "", zaehler: p.zaehler != null ? String(p.zaehler).replace(".", ",") : "", nenner: p.nenner != null ? String(p.nenner).replace(".", ",") : "",
+    ausgabePosition: p.ausgabe_position_id ? String(p.ausgabe_position_id) : "", grundsteuer: p.grundsteuerbescheid_id ?? null,
+    abdeckung: p.abdeckung_weg_zeile ?? null, abdeckungBetrag: inEuro(p.abdeckung_betrag), fachvermerk: p.fachvermerk ?? "",
+    tk: tk ? { errichtet_am: tk.errichtet_am, erhebung_von: tk.erhebung_von ?? "", erhebung_bis: tk.erhebung_bis ?? "",
+      betrag_jahr: inEuro(tk.betrag_jahr), betrag_gesamt: inEuro(tk.betrag_gesamt), anbieterwahl: tk.faser_und_anbieterwahl, modernisierung: tk.modernisierungserhoehung } : leerTk,
+  };
+}
+
+export default function BerechnungsDialog(props: { vertrag: Mietvertrag; einheiten: Einheit[]; a?: BetriebskostenAbrechnung; schliessen: () => void }) {
+  const entwurf = useBetriebskostenEntwurf(props.vertrag.id, !props.a);
+  if (!props.a && !entwurf.data) {
+    return <Dialog offen breit titel="Betriebskostenabrechnung erstellen" beiSchliessen={props.schliessen}
+      aktionen={<Button onClick={props.schliessen}>Abbrechen</Button>}>
+      {entwurf.isError ? <Hinweis art="fehler">{entwurf.error.message}</Hinweis> : <p role="status">Vorschlag wird geladen …</p>}
+    </Dialog>;
+  }
+  return <BerechnungsFormular {...props} entwurf={props.a ? undefined : entwurf.data} />;
+}
+
+function BerechnungsFormular({ vertrag, einheiten, a, schliessen, entwurf }: {
+  vertrag: Mietvertrag; einheiten: Einheit[]; a?: BetriebskostenAbrechnung; schliessen: () => void; entwurf?: BerechnungsEntwurf;
+}) {
+  const letzte = a?.fassungen.at(-1);
+  const vorher = letzte?.berechnung?.eingabe;
+  const [zeilen, setZeilen] = useState<Zeile[]>(() => {
+    if (vorher) return vorher.positionen.map((p, i) => ausEingabe(p, i + 1));
+    if (entwurf?.positionen.length) return entwurf.positionen.map((p, i) => ({
+      ...neueZeile(i + 1), quelle: p.quelle, kategorie: p.kategorie, bezeichnung: p.bezeichnung, belegzeile: p.belegzeile,
+      umlagefaehig: p.umlagefaehig, einheit: p.einheit_id, schluessel: p.schluessel ?? "", fachvermerk: p.fachvermerk ?? "",
+      zaehler: p.zaehler != null ? String(p.zaehler).replace(".", ",") : "", nenner: p.nenner != null ? String(p.nenner).replace(".", ",") : "",
+    }));
+    return [neueZeile(1)];
+  });
+  const [nummer, setNummer] = useState(zeilen.length + 1);
+  const [kopf, setKopf] = useState({
+    von: a?.von ?? entwurf?.von ?? "", bis: a?.bis ?? entwurf?.bis ?? "", einheit_id: String(a?.einheit_id ?? vertrag.einheit_id),
+    absender: vorher?.absender ?? entwurf?.absender ?? "", empfaengeranschrift: vorher?.empfaengeranschrift ?? entwurf?.empfaengeranschrift ?? "",
+    umlagegrundlage: vorher?.umlagegrundlage ?? entwurf?.umlagegrundlage ?? "", korrekturgrund: "",
+    waerme_pruefung: vorher?.waerme_pruefung ?? "", zahlungsabgleich: vorher?.zahlungsabgleich ?? "",
+    gezahlt_extern: inEuro(vorher?.gezahlt_extern), vorschuss_neu: inEuro(vorher?.vorschuss_neu), vorschuss_ab: vorher?.vorschuss_ab ?? "", vorschuss_grund: vorher?.vorschuss_grund ?? "",
+  });
+  const [standardbeleg, setStandardbeleg] = useState<number | null>(null);
+  const [zahlungsbeleg, setZahlungsbeleg] = useState<number | null>(vorher?.zahlungsnachweis_id ?? null);
+  const [eingabe, setEingabe] = useState<BerechnungIn | null>(null);
+  const [fehler, setFehler] = useState("");
+  const dokumente = useDokumente("mietvertrag", vertrag.id);
+  const kategorien = useKategorien();
+  const vorschau = useBetriebskostenVorschau(vertrag.id);
+  const speichern = useBetriebskostenAendern();
+  const vertragseinheiten = einheiten.filter((e) => vertrag.einheit_ids.includes(e.id));
+  const objektIds = [...new Set(vertragseinheiten.map((e) => e.immobilie_id))];
+  const weitereBelege = useDokumenteAnZielen([
+    ...vertragseinheiten.map((e) => ({ typ: "einheit" as const, id: e.id })),
+    ...objektIds.map((id) => ({ typ: "immobilie" as const, id })),
+  ]);
+  const kostenbelege = [...(dokumente.data ?? []), ...weitereBelege.flatMap((q) => q.data ?? [])]
+    .filter((d, i, alle) => alle.findIndex((x) => x.id === d.id) === i);
+  const bescheide = useGrundsteuerbescheide();
+  const ausgaben = useAusgaben({ immobilie_id: objektIds.length === 1 ? objektIds[0] : undefined });
+  const gesperrt = vorschau.isPending || speichern.isPending;
+  const mehrereEinheiten = vertrag.einheit_ids.length > 1;
+  const schluesselVorschlaege = [...new Set(zeilen.map((z) => z.schluessel.trim()).filter(Boolean))];
+
+  // Mietzeit im Abrechnungszeitraum: kürzt den Mieteranteil tagesgenau (der Zeitraum selbst bleibt das Kostenjahr).
+  const nutzungVon = kopf.von && vertrag.startdatum > kopf.von ? vertrag.startdatum : kopf.von;
+  const nutzungBis = kopf.bis && vertrag.enddatum && vertrag.enddatum < kopf.bis ? vertrag.enddatum : kopf.bis;
+  const teilzeit = !!(kopf.von && kopf.bis && nutzungVon <= nutzungBis && (nutzungVon !== kopf.von || nutzungBis !== kopf.bis));
+
+  function bearbeitung() {
+    setEingabe(null);
+    vorschau.reset();
+    speichern.reset();
+  }
+  function zeileAendern(id: number, teil: Partial<Zeile>) {
+    bearbeitung();
+    setZeilen((alt) => alt.map((z) => z.id === id ? { ...z, ...teil } : z));
+  }
+  function kopfAendern(teil: Partial<typeof kopf>) {
+    bearbeitung();
+    setKopf((k) => ({ ...k, ...teil }));
+  }
+
+  function berechnen(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const betrag = (wert: string, wo: string) => {
+      const ergebnis = wert.trim() ? parseBetrag(wert) : null;
+      if (wert.trim() && ergebnis === null) throw new Error(`${wo}: Bitte den Geldbetrag prüfen.`);
+      return ergebnis;
+    };
+    const zahl = (wert: string) => wert.trim() ? wert.trim().replace(",", ".") : null;
+    try {
+      const positionen = zeilen.map((z, index): KostenzeileIn => {
+        const wo = `Zeile ${index + 1}`;
+        const b = bescheide.data?.find((b) => b.id === z.grundsteuer);
+        if (z.grundsteuer && !b) throw new Error(`${wo}: Der gewählte Grundsteuerbescheid konnte nicht geladen werden.`);
+        const gesamt = b?.jahresbetrag ?? betrag(z.gesamt, wo);
+        if (gesamt === null) throw new Error(`${wo}: Bitte den Betrag eintragen.`);
+        if (!z.beleg) throw new Error(`${wo}: Bitte den Beleg wählen.`);
+        if (!z.bezeichnung.trim() || !z.belegzeile.trim()) throw new Error(`${wo}: Bitte Bezeichnung und Seite/Zeile im Beleg eintragen.`);
+        const abdeckungIndex = zeilen.findIndex((p) => p.id === z.abdeckung);
+        const tk = z.quelle !== "messdienst" && z.umlagefaehig && tkArten.has(z.kategorie);
+        return {
+          einheit_id: z.einheit ?? vertrag.einheit_id, beleg_id: z.beleg, belegzeile: z.belegzeile.trim(), bezeichnung: z.bezeichnung.trim(),
+          kategorie: z.quelle === "messdienst" ? "heizung_warmwasser" : z.kategorie,
+          quelle: z.quelle, zeitraum_von: b?.leistung_von ?? (z.von || null), zeitraum_bis: b?.leistung_bis ?? (z.bis || null),
+          gesamt, umlagefaehig: z.quelle === "messdienst" || z.umlagefaehig,
+          schluessel: z.schluessel.trim() || null, zaehler: zahl(z.zaehler), nenner: zahl(z.nenner),
+          ausgabe_position_id: Number(z.ausgabePosition) || null, grundsteuerbescheid_id: b?.id ?? null,
+          abdeckung_weg_zeile: abdeckungIndex >= 0 && z.quelle === "direkt" ? abdeckungIndex + 1 : null,
+          abdeckung_betrag: z.abdeckung !== null ? betrag(z.abdeckungBetrag, wo) : null, fachvermerk: z.fachvermerk.trim() || null,
+          telekommunikation: tk ? {
+            errichtet_am: z.tk.errichtet_am, erhebung_von: z.tk.erhebung_von || null, erhebung_bis: z.tk.erhebung_bis || null,
+            betrag_jahr: betrag(z.tk.betrag_jahr, wo), betrag_gesamt: betrag(z.tk.betrag_gesamt, wo),
+            faser_und_anbieterwahl: z.tk.anbieterwahl, modernisierungserhoehung: z.tk.modernisierung,
+          } : null,
+        };
+      });
+      const daten: BerechnungIn = {
+        von: kopf.von, bis: kopf.bis, einheit_id: a?.einheit_id ?? (Number(kopf.einheit_id) || null), positionen,
+        // Heizkosten sind eine Kostenzeile mit Quelle Messdienst; ein eigener Block entfällt (07.12.2026).
+        heizung: zeilen.some((z) => z.quelle === "messdienst") ? "messdienst" : "kein_vermieteraufwand",
+        waerme_pruefung: kopf.waerme_pruefung.trim(),
+        gezahlt_extern: betrag(kopf.gezahlt_extern, "Vorauszahlungen") ?? 0, zahlungsnachweis_id: zahlungsbeleg,
+        zahlungsabgleich: kopf.zahlungsabgleich.trim(), umlagegrundlage: kopf.umlagegrundlage.trim(),
+        absender: kopf.absender.trim(), empfaengeranschrift: kopf.empfaengeranschrift.trim(),
+        korrekturgrund: a ? kopf.korrekturgrund.trim() || null : null,
+        vorschuss_neu: betrag(kopf.vorschuss_neu, "Neue Vorauszahlung"), vorschuss_ab: kopf.vorschuss_ab || null, vorschuss_grund: kopf.vorschuss_grund.trim() || null,
+      };
+      setFehler("");
+      setEingabe(null);
+      vorschau.mutate(daten, { onSuccess: () => setEingabe(daten) });
+    } catch (problem) {
+      setFehler(problem instanceof Error ? problem.message : "Bitte die Eingaben prüfen.");
+    }
+  }
+
+  const zelle = "p-1 align-top";
+  return <Dialog offen breit sehrBreit titel={a ? "Abrechnung neu berechnen" : "Betriebskostenabrechnung erstellen"}
+    beiSchliessen={schliessen} schliessenGesperrt={gesperrt}
+    aktionen={<Button disabled={gesperrt} onClick={schliessen}>Abbrechen</Button>}>
+    <form className="flex flex-col gap-4" onSubmit={berechnen}>
+      <fieldset disabled={gesperrt} className="m-0 grid min-w-0 gap-2 border-0 p-0 sm:grid-cols-2">
+        {a ? <Feld label="Korrekturgrund"><Eingabe required maxLength={500} value={kopf.korrekturgrund} onChange={(e) => kopfAendern({ korrekturgrund: e.target.value })} /></Feld> : <>
+          <Feld label="Abrechnungszeitraum von" hinweis="Zeitraum der Kosten, meist das Kalenderjahr – auch wenn der Mietvertrag später beginnt.">
+            <Eingabe type="date" required value={kopf.von} onChange={(e) => kopfAendern({ von: e.target.value })} />
+          </Feld>
+          <Feld label="Abrechnungszeitraum bis"><Eingabe type="date" required value={kopf.bis} onChange={(e) => kopfAendern({ bis: e.target.value })} /></Feld>
+          {teilzeit && <p className="m-0 text-sm sm:col-span-2" role="note">
+            Mietzeit in diesem Zeitraum: {datumText(nutzungVon)} bis {datumText(nutzungBis)} ({tage(nutzungVon, nutzungBis)} von {tage(kopf.von, kopf.bis)} Tagen).
+            Der Mieteranteil wird je Position nur für diese Tage berechnet.
+          </p>}
+          {mehrereEinheiten && <Feld label="Einheit für die finanzielle Zuordnung">
+            <Auswahl value={kopf.einheit_id} onChange={(e) => kopfAendern({ einheit_id: e.target.value })}>
+              {vertragseinheiten.map((e) => <option key={e.id} value={e.id}>{einheitName(e)}</option>)}
+            </Auswahl>
+          </Feld>}
+        </>}
+        <Feld label="Absender mit Anschrift"><textarea className="rounded border border-line px-2 py-1" required maxLength={500} rows={3}
+          value={kopf.absender} onChange={(e) => kopfAendern({ absender: e.target.value })} /></Feld>
+        <Feld label="Anschrift des Mieters"><textarea className="rounded border border-line px-2 py-1" required maxLength={500} rows={3}
+          value={kopf.empfaengeranschrift} onChange={(e) => kopfAendern({ empfaengeranschrift: e.target.value })} /></Feld>
+        <div className="sm:col-span-2"><Feld label="Geprüfte Umlagegrundlage" hinweis="Mietvertrag, WEG-Schlüssel oder abweichende Vereinbarung. Bei Mieterwechsel auch den Nutzungsmaßstab belegen.">
+          <Eingabe required maxLength={500} value={kopf.umlagegrundlage} onChange={(e) => kopfAendern({ umlagegrundlage: e.target.value })} />
+        </Feld></div>
+      </fieldset>
+
+      <section aria-label="Kostenzeilen" className="flex flex-col gap-2">
+        <div className="flex flex-wrap items-end gap-3">
+          <h3 className="m-0 text-base font-semibold">Kostenzeilen</h3>
+          <div className="min-w-[16rem]"><BelegAuswahl label="Beleg für alle Zeilen ohne Beleg" wert={standardbeleg} dokumente={kostenbelege}
+            ziel={{ typ: "mietvertrag", id: vertrag.id, kategorie: "betriebskosten" }}
+            setzen={(id) => { setStandardbeleg(id); if (id) { bearbeitung(); setZeilen((alt) => alt.map((z) => z.beleg ? z : { ...z, beleg: id })); } }} /></div>
+        </div>
+        {!vorher && entwurf?.positionen.length ? <Hinweis art="info">
+          Zeilen aus der Abrechnung ab {datumText(entwurf.vorlage_von ?? "")}{entwurf.vorlage_gleicher_vertrag ? "" : " (früherer Mietvertrag dieser Einheit)"} übernommen.
+          Beleg und Beträge bitte neu eintragen.
+        </Hinweis> : null}
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[56rem] border-collapse text-left text-sm">
+            <thead><tr className="border-b border-line text-[12.5px] text-muted">
+              <th className={zelle}>Quelle</th><th className={zelle}>Kostenart</th><th className={zelle}>Bezeichnung im Beleg</th>
+              <th className={zelle}>Beleg</th><th className={zelle}>Seite/Zeile</th><th className={zelle}>Gesamt (€)</th>
+              <th className={zelle}>Umlegen</th><th className={zelle}>Schlüssel</th><th className={zelle}>Anteil (Zähler/Nenner)</th><th className={zelle}><span className="sr-only">Aktionen</span></th>
+            </tr></thead>
+            <tbody>{zeilen.map((z, index) => {
+              const nr = index + 1;
+              const messdienst = z.quelle === "messdienst";
+              const einheit = vertragseinheiten.find((e) => e.id === (z.einheit ?? vertrag.einheit_id));
+              const passendeBescheide = z.quelle === "direkt" && z.kategorie === "grundsteuer" && z.beleg && einheit
+                ? bescheide.data?.filter((b) => (b.dokument_id == null || b.dokument_id === z.beleg)
+                  && b.immobilie_id === einheit.immobilie_id && (b.einheit_id == null || b.einheit_id === einheit.id)) ?? []
+                : [];
+              const b = passendeBescheide.find((b) => b.id === z.grundsteuer);
+              const mitSchluessel = ((z.quelle === "weg" || (b != null && b.einheit_id == null)) && z.umlagefaehig && !messdienst);
+              const tk = !messdienst && z.umlagefaehig && tkArten.has(z.kategorie);
+              const detailsNoetig = messdienst || tk || passendeBescheide.length > 0;
+              const offen = z.details || detailsNoetig;
+              const beleglist = kostenbelege.some((d) => d.id === z.beleg) || !z.beleg ? kostenbelege : [{ id: z.beleg, dateiname: `Dokument ${z.beleg}` }, ...kostenbelege];
+              return <Fragment key={z.id}>
+                <tr className={offen ? "" : "border-b border-line-soft"} aria-label={`Kostenzeile ${nr}`}>
+                  <td className={zelle}><Auswahl aria-label={`Quelle Zeile ${nr}`} value={z.quelle}
+                    onChange={(e) => zeileAendern(z.id, { quelle: e.target.value as Zeile["quelle"], abdeckung: null, grundsteuer: null })}>
+                    {Object.entries(kurzQuelle).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+                  </Auswahl></td>
+                  <td className={zelle}>{messdienst ? <span className="text-muted">Heizung/Warmwasser</span> : <Auswahl aria-label={`Kostenart Zeile ${nr}`} value={z.kategorie} required
+                    onChange={(e) => zeileAendern(z.id, { kategorie: e.target.value, grundsteuer: null })}>
+                    <option value="">Bitte wählen</option>
+                    {kategorien.data?.grund.map((k) => <option key={k.schluessel} value={k.schluessel}>{k.name}</option>)}
+                  </Auswahl>}</td>
+                  <td className={zelle}><Eingabe aria-label={`Bezeichnung Zeile ${nr}`} required maxLength={500} value={z.bezeichnung} onChange={(e) => zeileAendern(z.id, { bezeichnung: e.target.value })} /></td>
+                  <td className={zelle}><Auswahl aria-label={`Beleg Zeile ${nr}`} value={z.beleg ?? ""} required onChange={(e) => zeileAendern(z.id, { beleg: Number(e.target.value) || null, grundsteuer: null })}>
+                    <option value="">Beleg wählen</option>
+                    {beleglist.map((d) => <option key={d.id} value={d.id}>{d.dateiname}</option>)}
+                  </Auswahl></td>
+                  <td className={zelle}><Eingabe aria-label={`Belegstelle Zeile ${nr}`} className="w-20" required maxLength={500} value={z.belegzeile} onChange={(e) => zeileAendern(z.id, { belegzeile: e.target.value })} /></td>
+                  <td className={zelle}>{b ? <Betrag wert={Number(b.jahresbetrag)} waehrung /> : <BetragEingabe aria-label={`Gesamtbetrag Zeile ${nr}`} className="w-28" required
+                    value={z.gesamt} onChange={(e) => zeileAendern(z.id, { gesamt: e.target.value })} />}</td>
+                  <td className={`${zelle} text-center`}>{messdienst ? "ja" : <input type="checkbox" aria-label={`Auf Mieter umlegen Zeile ${nr}`} checked={z.umlagefaehig}
+                    onChange={(e) => zeileAendern(z.id, { umlagefaehig: e.target.checked })} />}</td>
+                  <td className={zelle}>{mitSchluessel ? <Eingabe aria-label={`Schlüssel Zeile ${nr}`} list="bk-schluessel" required maxLength={500} value={z.schluessel}
+                    onChange={(e) => zeileAendern(z.id, { schluessel: e.target.value })} /> : <span className="text-muted">direkt</span>}</td>
+                  <td className={zelle}>{mitSchluessel && <div className="flex items-center gap-1">
+                    <Eingabe aria-label={`Zähler Zeile ${nr}`} className="w-16" inputMode="decimal" required value={z.zaehler} onChange={(e) => zeileAendern(z.id, { zaehler: e.target.value })} />
+                    <span className="text-muted">/</span>
+                    <Eingabe aria-label={`Nenner Zeile ${nr}`} className="w-16" inputMode="decimal" required value={z.nenner} onChange={(e) => zeileAendern(z.id, { nenner: e.target.value })} />
+                  </div>}</td>
+                  <td className={`${zelle} whitespace-nowrap`}>
+                    <Button groesse="klein" variante="leise" aria-expanded={offen} disabled={detailsNoetig}
+                      onClick={() => zeileAendern(z.id, { details: !z.details })}>Details</Button>
+                    {zeilen.length > 1 && <Button groesse="klein" variante="leise" aria-label={`Kostenzeile ${nr} entfernen`} onClick={() => {
+                      bearbeitung();
+                      setZeilen((alt) => alt.filter((x) => x.id !== z.id).map((x) => x.abdeckung === z.id ? { ...x, abdeckung: null } : x));
+                    }}>×</Button>}
+                  </td>
+                </tr>
+                {offen && <tr className="border-b border-line-soft"><td colSpan={10} className="px-1 pb-3">
+                  <div className="grid gap-2 rounded-md border border-line-soft p-2 sm:grid-cols-3">
+                    {messdienst && <p className="m-0 text-[12.5px] text-muted sm:col-span-3">
+                      Gesamtbetrag = Heizkosten des Mieters laut Messdienstabrechnung, nach Abzug des Vermieteranteils an den CO₂-Kosten.
+                      Die Abrechnung des Messdienstes ist der Beleg und wird als Anlage beigefügt.
+                    </p>}
+                    {mehrereEinheiten && <Feld label="Einheit"><Auswahl value={z.einheit ?? vertrag.einheit_id}
+                      onChange={(e) => zeileAendern(z.id, { einheit: Number(e.target.value), grundsteuer: null })}>
+                      {vertragseinheiten.map((e) => <option key={e.id} value={e.id}>{einheitName(e)}</option>)}
+                    </Auswahl></Feld>}
+                    {!b && <>
+                      <Feld label="Leistungszeitraum von" hinweis={messdienst ? "Beginn laut Anlage" : "leer = Abrechnungszeitraum"}>
+                        <Eingabe type="date" required={messdienst} value={z.von} onChange={(e) => zeileAendern(z.id, { von: e.target.value })} />
+                      </Feld>
+                      <Feld label="Leistungszeitraum bis" hinweis={messdienst ? "Ende laut Anlage" : undefined}>
+                        <Eingabe type="date" required={messdienst} value={z.bis} onChange={(e) => zeileAendern(z.id, { bis: e.target.value })} />
+                      </Feld>
+                    </>}
+                    {passendeBescheide.length > 0 && <Feld label="Gespeicherter Grundsteuerbescheid">
+                      <Auswahl value={z.grundsteuer ?? ""} onChange={(e) => zeileAendern(z.id, { grundsteuer: Number(e.target.value) || null })}>
+                        <option value="">Bitte wählen</option>
+                        {passendeBescheide.map((b) => <option key={b.id} value={b.id}>{b.referenz || b.lieferant} · {b.leistung_von} bis {b.leistung_bis} · {inEuro(b.jahresbetrag)} €</option>)}
+                      </Auswahl>
+                    </Feld>}
+                    {z.quelle === "direkt" && <>
+                      {!b && <Feld label="Verknüpfte Ausgabeposition">
+                        <Auswahl value={z.ausgabePosition} onChange={(e) => zeileAendern(z.id, { ausgabePosition: e.target.value })}>
+                          <option value="">Keine gespeicherte Ausgabeposition</option>
+                          {ausgaben.data?.filter((beleg) => !beleg.grundsteuerbescheid_id && beleg.dokument_id === z.beleg && vertrag.einheit_ids.includes(beleg.einheit_id ?? 0))
+                            .flatMap((beleg) => beleg.positionen.map((pos) => <option key={pos.id} value={pos.id}>
+                              {beleg.lieferant || beleg.datum} · {pos.text || pos.kategorie} · {inEuro(pos.betrag)} €
+                            </option>))}
+                        </Auswahl>
+                      </Feld>}
+                      <Feld label="Bereits in WEG-Kosten enthalten"><Auswahl value={z.abdeckung ?? ""} onChange={(e) => zeileAendern(z.id, { abdeckung: Number(e.target.value) || null })}>
+                        <option value="">Keine Überschneidung</option>
+                        {zeilen.map((andere, i) => andere.quelle === "weg" && andere.umlagefaehig
+                          ? <option key={andere.id} value={andere.id}>Kostenzeile {i + 1}</option> : null)}
+                      </Auswahl></Feld>
+                      {z.abdeckung !== null && <Feld label="Abgedeckter Betrag (€)"><BetragEingabe required value={z.abdeckungBetrag} onChange={(e) => zeileAendern(z.id, { abdeckungBetrag: e.target.value })} /></Feld>}
+                    </>}
+                    {tk && <>
+                      <Feld label="Errichtungsdatum der Anlage"><Eingabe type="date" required value={z.tk.errichtet_am} onChange={(e) => zeileAendern(z.id, { tk: { ...z.tk, errichtet_am: e.target.value } })} /></Feld>
+                      {z.kategorie !== "kabel_grundgebuehren" && <label className="flex items-center gap-2">
+                        <input type="checkbox" checked={z.tk.anbieterwahl} onChange={(e) => zeileAendern(z.id, { tk: { ...z.tk, anbieterwahl: e.target.checked } })} />
+                        Vollständige Glasfaser und freie Anbieterwahl belegt
+                      </label>}
+                      {z.kategorie === "glasfaser_bereitstellung" && <>
+                        <Feld label="Erhebungszeitraum von"><Eingabe type="date" required value={z.tk.erhebung_von} onChange={(e) => zeileAendern(z.id, { tk: { ...z.tk, erhebung_von: e.target.value } })} /></Feld>
+                        <Feld label="Erhebungszeitraum bis"><Eingabe type="date" required value={z.tk.erhebung_bis} onChange={(e) => zeileAendern(z.id, { tk: { ...z.tk, erhebung_bis: e.target.value } })} /></Feld>
+                        <Feld label="Jahresbetrag je Wohnung (€)"><BetragEingabe required value={z.tk.betrag_jahr} onChange={(e) => zeileAendern(z.id, { tk: { ...z.tk, betrag_jahr: e.target.value } })} /></Feld>
+                        <Feld label="Gesamtbetrag je Wohnung (€)"><BetragEingabe required value={z.tk.betrag_gesamt} onChange={(e) => zeileAendern(z.id, { tk: { ...z.tk, betrag_gesamt: e.target.value } })} /></Feld>
+                        <label className="flex items-center gap-2">
+                          <input type="checkbox" checked={z.tk.modernisierung} onChange={(e) => zeileAendern(z.id, { tk: { ...z.tk, modernisierung: e.target.checked } })} />
+                          Modernisierungsmieterhöhung für dieselbe Maßnahme
+                        </label>
+                      </>}
+                    </>}
+                    <div className="sm:col-span-3"><Feld label="Fachvermerk" hinweis="Bei Telekommunikation auch Vertragsgrundlage, Wirtschaftlichkeit und gegebenenfalls Altanlage oder Verlängerung dokumentieren.">
+                      <Eingabe maxLength={500} value={z.fachvermerk} onChange={(e) => zeileAendern(z.id, { fachvermerk: e.target.value })} />
+                    </Feld></div>
+                  </div>
+                </td></tr>}
+              </Fragment>;
+            })}</tbody>
+          </table>
+          <datalist id="bk-schluessel">{[...schluesselVorschlaege, "Miteigentumsanteile", "Wohnfläche", "Anzahl Einheiten"].map((s) => <option key={s} value={s} />)}</datalist>
+        </div>
+        <Button className="self-start" disabled={gesperrt || zeilen.length >= 200} onClick={() => {
+          bearbeitung();
+          const letzteZeile = zeilen.at(-1);
+          setZeilen((alt) => [...alt, { ...neueZeile(nummer, standardbeleg ?? letzteZeile?.beleg ?? null), quelle: letzteZeile?.quelle ?? "weg", schluessel: letzteZeile?.schluessel ?? "",
+            zaehler: letzteZeile?.zaehler ?? "", nenner: letzteZeile?.nenner ?? "" }]);
+          setNummer(nummer + 1);
+        }}>Kostenzeile hinzufügen</Button>
+      </section>
+
+      {[dokumente, ...weitereBelege, ausgaben].find((q) => q.isError)?.error?.message &&
+        <Hinweis art="fehler">Mindestens eine Beleg- oder Ausgabenliste konnte nicht geladen werden.</Hinweis>}
+      {kategorien.isError && <Hinweis art="fehler">{kategorien.error.message}</Hinweis>}
+      <fieldset disabled={gesperrt} className="m-0 grid min-w-0 gap-2 rounded-md border border-line p-3 sm:grid-cols-2">
+        <legend>Vorauszahlungen</legend>
+        <div className="sm:col-span-2"><Feld label="Abgleich der Vorauszahlungen" hinweis="Nachweislich zugeordnete Vorauszahlungen zählt Vermetris automatisch. Zusätzliche Beträge nur mit Nachweis ergänzen.">
+          <Eingabe required maxLength={500} value={kopf.zahlungsabgleich} onChange={(e) => kopfAendern({ zahlungsabgleich: e.target.value })} />
+        </Feld></div>
+        <Feld label="Zusätzlich belegte Vorauszahlungen (€)"><BetragEingabe value={kopf.gezahlt_extern} onChange={(e) => kopfAendern({ gezahlt_extern: e.target.value })} /></Feld>
+        <BelegAuswahl label="Zahlungsnachweis" wert={zahlungsbeleg} setzen={(id) => { bearbeitung(); setZahlungsbeleg(id); }}
+          dokumente={dokumente.data ?? []} ziel={{ typ: "mietvertrag", id: vertrag.id, kategorie: "betriebskosten" }} />
+      </fieldset>
+      <details open={vorher?.vorschuss_neu != null} className="rounded-md border border-line p-3">
+        <summary className="cursor-pointer text-sm font-medium">Vorauszahlung im Anschreiben anpassen</summary>
+        <fieldset disabled={gesperrt} className="m-0 mt-2 grid min-w-0 gap-2 border-0 p-0 sm:grid-cols-2">
+          <Feld label="Neue monatliche Vorauszahlung (€)"><BetragEingabe value={kopf.vorschuss_neu} onChange={(e) => kopfAendern({ vorschuss_neu: e.target.value })} /></Feld>
+          <Feld label="Neue Vorauszahlung ab"><Eingabe type="date" value={kopf.vorschuss_ab} onChange={(e) => kopfAendern({ vorschuss_ab: e.target.value })} /></Feld>
+          <Feld label="Grundlage der Anpassung"><Eingabe maxLength={500} value={kopf.vorschuss_grund} onChange={(e) => kopfAendern({ vorschuss_grund: e.target.value })} /></Feld>
+        </fieldset>
+      </details>
+      {(fehler || vorschau.error || speichern.error) && <Hinweis art="fehler">{fehler || vorschau.error?.message || speichern.error?.message}</Hinweis>}
+      <Button className="self-start" type="submit" disabled={gesperrt}>Berechnung prüfen</Button>
+    </form>
+    {eingabe && vorschau.data && <section className="mt-4 flex flex-col gap-3 border-t border-line pt-4" aria-label="Berechnungsvorschau">
+      <h3 className="m-0 text-base font-semibold">Berechnungsvorschau</h3>
+      <BerechnungErgebnis ergebnis={vorschau.data.ergebnis} />
+      <Button variante="primaer" className="self-start" disabled={gesperrt} onClick={() => speichern.mutate({
+        art: "erstellen", vertragId: vertrag.id, abrechnungId: a?.id,
+        body: { eingabe, pruefsumme: vorschau.data.pruefsumme, erwartete_fassung_id: letzte?.id },
+      }, { onSuccess: schliessen })}>PDFs erstellen und als Fassung speichern</Button>
+    </section>}
+  </Dialog>;
+}

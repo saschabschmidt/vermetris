@@ -1,0 +1,31 @@
+{
+  "stand": "2026-11-23",
+  "hinweis": "Steuersätze der Länder mit Datum, ab dem sie gelten. Für Erwerbe vor dem jeweiligen Datum ist kein Satz hinterlegt; dann bitte den Satz aus dem Bescheid eintragen. Ohne Gewähr, bitte mit dem Grunderwerbsteuerbescheid abgleichen.",
+  "quellen": [
+    "https://www.finanz-tools.de/grunderwerbsteuer/bundeslaender-tabelle (abgerufen 23.11.2026)",
+    "https://rechner-hub.de/grunderwerbsteuer/bundeslaender-vergleich/ (Stand Juni 2026, abgerufen 23.11.2026)"
+  ],
+  "saetze": [
+    {"land": "BW", "satz": 5.0, "gueltig_ab": "2011-11-05"},
+    {"land": "BY", "satz": 3.5, "gueltig_ab": "1997-01-01"},
+    {"land": "BE", "satz": 6.0, "gueltig_ab": "2014-01-01"},
+    {"land": "BB", "satz": 6.5, "gueltig_ab": "2015-07-01"},
+    {"land": "HB", "satz": 5.5, "gueltig_ab": "2025-07-01"},
+    {"land": "HH", "satz": 5.5, "gueltig_ab": "2023-01-01"},
+    {"land": "HE", "satz": 6.0, "gueltig_ab": "2014-08-01"},
+    {"land": "MV", "satz": 6.0, "gueltig_ab": "2019-07-01"},
+    {"land": "NI", "satz": 5.0, "gueltig_ab": "2014-01-01"},
+    {"land": "NW", "satz": 6.5, "gueltig_ab": "2015-01-01"},
+    {"land": "RP", "satz": 5.0, "gueltig_ab": "2012-03-01"},
+    {"land": "SL", "satz": 6.5, "gueltig_ab": "2015-01-01"},
+    {"land": "SN", "satz": 5.5, "gueltig_ab": "2023-01-01"},
+    {"land": "ST", "satz": 5.0, "gueltig_ab": "2012-03-01"},
+    {"land": "SH", "satz": 6.5, "gueltig_ab": "2014-01-01"},
+    {"land": "TH", "satz": 5.0, "gueltig_ab": "2024-01-01"}
+  ],
+  "schaetzwerte": {
+    "hinweis": "Faustwerte in Prozent vom Kaufpreis, nur als Schätzung bis zur Rechnung. Die tatsächlichen Gebühren richten sich nach dem GNotKG.",
+    "notar_kaufvertrag": 1.0,
+    "grundbuch_eigentum": 0.5
+  }
+}

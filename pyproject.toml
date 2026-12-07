@@ -1,0 +1,11 @@
+[project]
+name = "vermetris"
+version = "0.1.0"
+description = "Selbst gehostete Immobilienverwaltung"
+license = "AGPL-3.0-only"
+requires-python = ">=3.12"
+
+[tool.pytest.ini_options]
+# Projektordner in den Suchpfad, damit auch das nackte `pytest` das Paket `app` findet.
+pythonpath = ["."]
+testpaths = ["tests"]

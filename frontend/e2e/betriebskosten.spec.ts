@@ -1,0 +1,177 @@
+import { expect, test } from "./fixtures";
+
+test("Vorhandene Betriebskostenabrechnung mit drei Belegen und Teilzahlung erfassen", async ({ page, request }) => {
+  const o = await (await request.post("/api/immobilien/", { data: { name: "BK Testhaus", adresse: "Weg 7" } })).json();
+  const e = await (await request.post("/api/einheiten/", { data: { immobilie_id: o.id, typ: "Wohnung", bezeichnung: "WE BK" } })).json();
+  const m = await (await request.post("/api/miete/mieter", { data: { vorname: "BK", nachname: "Mieter" } })).json();
+  const vertrag = await request.post("/api/miete/vertraege", { data: {
+    einheit_id: e.id, mieter_id: m.id, startdatum: "2023-01-01", konto_ab: "2023-11-01",
+    nebenkosten_art: "vorauszahlung", erste_kondition: { kaltmiete: 800, nk_vorauszahlung: 100 },
+  } });
+  expect(vertrag.status()).toBe(201);
+  const v = await vertrag.json();
+  const soll = await request.post(`/api/miete/vertraege/${v.id}/sollstellung?bis_monat=2023-12-01`);
+  expect(soll.ok()).toBeTruthy();
+  const konto = await (await request.get(`/api/miete/vertraege/${v.id}/mietkonto`)).json();
+  const vorauszahlung = konto.forderungen.find((f: { monat: string; typ: string }) =>
+    f.monat === "2023-11-01" && f.typ === "nk_vorauszahlung");
+  const zahlung = await request.post("/api/miete/zahlungen", { data: {
+    mietvertrag_id: v.id, datum: "2024-01-06", betrag: 100, status: "bezahlt",
+    zuordnungen: [{ forderung_id: vorauszahlung.id, betrag: 100 }],
+  } });
+  expect(zahlung.status()).toBe(201);
+
+  await page.goto(`/vertraege/${v.id}`);
+  await page.getByRole("button", { name: "Abrechnung erfassen", exact: true }).click();
+  const entwurf = page.getByRole("dialog", { name: "Vorhandene Abrechnung erfassen" });
+  await entwurf.getByLabel("Abrechnungszeitraum von").fill("2023-01-01");
+  await entwurf.getByLabel("Abrechnungszeitraum bis").fill("2023-12-31");
+  await expect(entwurf.getByLabel("Ergebnis der Abrechnung", { exact: true })).toHaveCount(0);
+  await expect(entwurf.getByLabel("Saldo (€)", { exact: true })).toHaveCount(0);
+  const angerechnet = entwurf.getByLabel("Angerechnete Vorauszahlungen (€)", { exact: true });
+  await expect(angerechnet).toHaveValue("100,00");
+  const kosten = entwurf.getByLabel("Kostenanteil laut Abrechnung (€)", { exact: true });
+  const saldo = entwurf.getByLabel("Berechneter Saldo", { exact: true });
+  await kosten.fill("100");
+  await expect(saldo).toContainText("Ausgeglichen");
+  await angerechnet.fill("105");
+  await expect(saldo).toContainText(/Guthaben\s+5,00/);
+  await entwurf.getByRole("button", { name: "Betrag aus Mietkonto übernehmen" }).click();
+  await expect(angerechnet).toHaveValue("100,00");
+  await kosten.fill("580");
+  await expect(saldo).toContainText(/Nachforderung\s+480,00/);
+  await entwurf.getByLabel("Zugegangen am", { exact: true }).fill("2024-11-21");
+  for (const [rolle, name] of [["Anschreiben", "brief"], ["Abrechnung", "abrechnung"], ["Heizkostenabrechnung", "heizung"]]) {
+    await entwurf.getByLabel(`${rolle} hochladen`, { exact: true }).setInputFiles({
+      name: `${name}.pdf`, mimeType: "application/pdf", buffer: Buffer.from(`%PDF-1.4\n%${name}\n%%EOF\n`),
+    });
+    await expect(entwurf.getByLabel(rolle, { exact: true }).locator("option:checked")).toHaveText(`${name}.pdf`);
+  }
+  await entwurf.getByRole("button", { name: "Fassung speichern" }).click();
+  await expect(entwurf).toBeHidden();
+
+  const zeile = page.getByRole("article").filter({ has: page.getByRole("heading", { name: /Betriebs- und Heizkosten/ }) });
+  await zeile.getByRole("button", { name: "Fassung übernehmen" }).click();
+  const uebernahme = page.getByRole("dialog", { name: "Abrechnung ins Mietkonto übernehmen" });
+  await expect(uebernahme.getByLabel(/Ablösen 2023-12/)).toHaveValue("100,00");
+  await uebernahme.getByRole("button", { name: "Im Mietkonto übernehmen" }).click();
+  await expect(uebernahme).toBeHidden();
+
+  await zeile.getByRole("button", { name: "Ausgleich erfassen" }).click();
+  const ausgleich = page.getByRole("dialog", { name: "Abrechnung ausgleichen" });
+  await ausgleich.getByLabel("Tatsächliches Zahlungsdatum").fill("2025-04-15");
+  await ausgleich.getByLabel("Betrag (€)", { exact: true }).fill("180,00");
+  await ausgleich.getByRole("button", { name: "Ausgleich buchen" }).click();
+  await expect(ausgleich).toBeHidden();
+  await expect(zeile).toContainText(/Nachforderung offen\s+300,00/);
+  await expect(zeile).toContainText(/Nachzahlung\s+180,00/);
+  await zeile.getByText("Fassungen und Belege").click();
+  await expect(zeile.getByRole("link", { name: "Heizkostenabrechnung", exact: true })).toHaveAttribute("href", /dokumente\/\d+\/datei/);
+});
+
+test("WEG-Kosten berechnen und Anschreiben und Abrechnung als PDFs ablegen", async ({ page, request }) => {
+  const objekt = await (await request.post("/api/immobilien/", { data: { name: "WEG BK", adresse: "Weg 7" } })).json();
+  const einheit = await (await request.post("/api/einheiten/", {
+    data: { immobilie_id: objekt.id, typ: "Wohnung", bezeichnung: "WE BK" },
+  })).json();
+  const mieter = await (await request.post("/api/miete/mieter", { data: { vorname: "WEG", nachname: "Mieter" } })).json();
+  const erstellt = await request.post("/api/miete/vertraege", { data: {
+    einheit_id: einheit.id, mieter_id: mieter.id, startdatum: "2025-01-01", enddatum: "2025-06-30",
+    nebenkosten_art: "vorauszahlung", erste_kondition: { kaltmiete: 800, nk_vorauszahlung: 25 },
+  } });
+  expect(erstellt.status()).toBe(201);
+  const vertrag = await erstellt.json();
+
+  await page.goto(`/vertraege/${vertrag.id}`);
+  await page.getByRole("button", { name: "Abrechnung erstellen", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Betriebskostenabrechnung erstellen" });
+  await dialog.getByLabel("Abrechnungszeitraum von").fill("2025-01-01");
+  await dialog.getByLabel("Abrechnungszeitraum bis").fill("2025-12-31");
+  // 07.12.2026: Mietzeit im Zeitraum wird angezeigt; Anschrift des Mieters ist vorbelegt
+  await expect(dialog.getByText("Mietzeit in diesem Zeitraum: 01.01.2025 bis 30.06.2025 (181 von 365 Tagen).", { exact: false })).toBeVisible();
+  await expect(dialog.getByLabel("Anschrift des Mieters")).toHaveValue(/WEG Mieter/);
+  await dialog.getByLabel("Absender mit Anschrift").fill("Verwaltung, Weg 2");
+  await dialog.getByLabel("Anschrift des Mieters").fill("Weg 7");
+  await dialog.getByLabel("Geprüfte Umlagegrundlage").fill("Vereinbarter Flächenschlüssel und Nutzerzeitraum.");
+  await dialog.getByLabel("Beleg für alle Zeilen ohne Beleg hochladen").setInputFiles({
+    name: "weg.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n%WEG-Abrechnung\n%%EOF\n"),
+  });
+  await expect(dialog.getByLabel("Beleg Zeile 1").locator("option:checked")).toHaveText("weg.pdf");
+  await dialog.getByLabel("Belegstelle Zeile 1").fill("Seite 2, Grundsteuer");
+  await dialog.getByLabel("Bezeichnung Zeile 1").fill("Grundsteuer");
+  await dialog.getByLabel("Kostenart Zeile 1").selectOption("grundsteuer");
+  await dialog.getByLabel("Gesamtbetrag Zeile 1").fill("600,00");
+  await dialog.getByLabel("Schlüssel Zeile 1").fill("Wohnfläche");
+  await dialog.getByLabel("Zähler Zeile 1").fill("70");
+  await dialog.getByLabel("Nenner Zeile 1").fill("200");
+  await dialog.getByLabel("Abgleich der Vorauszahlungen").fill("Zahlungen für das Beispiel sind vollständig abgeglichen.");
+  await dialog.getByRole("button", { name: "Berechnung prüfen", exact: true }).click();
+  await expect(dialog.getByRole("region", { name: "Berechnungsvorschau" })).toContainText(/104,14/);
+  await dialog.getByRole("button", { name: "PDFs erstellen und als Fassung speichern" }).click();
+  await expect(dialog).toBeHidden();
+
+  const zeile = page.getByRole("article").filter({ has: page.getByRole("heading", { name: /Betriebs- und Heizkosten/ }) });
+  await expect(zeile).toContainText(/Entwurf · Nachforderung\s+104,14/);
+  await zeile.getByText("Fassungen und Belege").click();
+  for (const name of ["Anschreiben", "Abrechnung"]) {
+    const href = await zeile.getByRole("link", { name, exact: true }).getAttribute("href");
+    const antwort = await request.get(href!);
+    expect(antwort.ok()).toBeTruthy();
+    expect((await antwort.body()).subarray(0, 5).toString()).toBe("%PDF-");
+  }
+
+  // Folgeabrechnung: Zeitraum des Folgejahres, Zeilen der Vorjahresabrechnung ohne Beleg und Betrag
+  await page.getByRole("button", { name: "Abrechnung erstellen", exact: true }).click();
+  await expect(dialog.getByLabel("Abrechnungszeitraum von")).toHaveValue("2026-01-01");
+  await expect(dialog.getByText(/Zeilen aus der Abrechnung ab 01.01.2025 übernommen/)).toBeVisible();
+  await expect(dialog.getByLabel("Bezeichnung Zeile 1")).toHaveValue("Grundsteuer");
+  await expect(dialog.getByLabel("Schlüssel Zeile 1")).toHaveValue("Wohnfläche");
+  await expect(dialog.getByLabel("Gesamtbetrag Zeile 1")).toHaveValue("");
+  await expect(dialog.getByLabel("Absender mit Anschrift")).toHaveValue("Verwaltung, Weg 2");
+});
+
+test("Grundsteuerbescheid mit nachgereichtem PDF als Betriebskostenquelle wählen", async ({ page, request }) => {
+  const objekt = await (await request.post("/api/immobilien/", { data: { name: "Grundsteuer BK", adresse: "Weg 7" } })).json();
+  const einheit = await (await request.post("/api/einheiten/", {
+    data: { immobilie_id: objekt.id, typ: "Wohnung", bezeichnung: "WE BK" },
+  })).json();
+  const mieter = await (await request.post("/api/miete/mieter", { data: { vorname: "BK", nachname: "Grundsteuer" } })).json();
+  const erstellt = await request.post("/api/miete/vertraege", { data: {
+    einheit_id: einheit.id, mieter_id: mieter.id, startdatum: "2025-01-01",
+    nebenkosten_art: "vorauszahlung", erste_kondition: { kaltmiete: 800, nk_vorauszahlung: 100 },
+  } });
+  expect(erstellt.status()).toBe(201);
+  const vertrag = await erstellt.json();
+  const gespeichert = await request.post("/api/grundsteuerbescheide", { data: {
+    anlage_id: crypto.randomUUID(), immobilie_id: objekt.id, einheit_id: null,
+    jahresbetrag: 1000, leistung_von: "2025-01-01", leistung_bis: "2025-12-31", lieferant: "TEST-Stadtkasse",
+    raten: [{ termin: "2025-02-15", betrag: 490 }, { termin: "2025-08-15", betrag: 510 }],
+  } });
+  expect(gespeichert.status()).toBe(201);
+  const bescheid = await gespeichert.json();
+  expect(bescheid.dokument_id).toBeNull();
+
+  await page.goto(`/vertraege/${vertrag.id}`);
+  await page.getByRole("button", { name: "Abrechnung erstellen", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Betriebskostenabrechnung erstellen" });
+  await dialog.getByLabel("Abrechnungszeitraum von").fill("2025-01-01");
+  await dialog.getByLabel("Abrechnungszeitraum bis").fill("2025-12-31");
+  await dialog.getByLabel("Absender mit Anschrift").fill("Verwaltung, Weg 2");
+  await dialog.getByLabel("Anschrift des Mieters").fill("Weg 7");
+  await dialog.getByLabel("Geprüfte Umlagegrundlage").fill("Wohnfläche laut Mietvertrag.");
+  await dialog.getByLabel("Quelle Zeile 1").selectOption("direkt");
+  await dialog.getByLabel("Kostenart Zeile 1").selectOption("grundsteuer");
+  await dialog.getByLabel("Beleg für alle Zeilen ohne Beleg hochladen").setInputFiles({
+    name: "grundsteuer.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n%Grundsteuer\n%%EOF\n"),
+  });
+  await expect(dialog.getByLabel("Beleg Zeile 1").locator("option:checked")).toHaveText("grundsteuer.pdf");
+  await dialog.getByLabel("Gespeicherter Grundsteuerbescheid").selectOption(String(bescheid.id));
+  await dialog.getByLabel("Belegstelle Zeile 1").fill("Seite 1");
+  await dialog.getByLabel("Bezeichnung Zeile 1").fill("Grundsteuer");
+  await dialog.getByLabel("Schlüssel Zeile 1").fill("Wohnfläche");
+  await dialog.getByLabel("Zähler Zeile 1").fill("50");
+  await dialog.getByLabel("Nenner Zeile 1").fill("100");
+  await dialog.getByLabel("Abgleich der Vorauszahlungen").fill("Vorauszahlungen mit Mietkonto geprüft.");
+  await dialog.getByRole("button", { name: "Berechnung prüfen", exact: true }).click();
+  await expect(dialog.getByRole("region", { name: "Berechnungsvorschau" })).toContainText(/500,00/);
+});

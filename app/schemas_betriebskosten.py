@@ -1,0 +1,159 @@
+"""Eingaben und Prüfvorschau für in Vermetris erstellte Abrechnungen."""
+
+from datetime import date
+from decimal import Decimal
+from typing import Annotated, Literal
+
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+
+Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
+Betrag = Annotated[Decimal, Field(max_digits=12, decimal_places=2)]
+Positiv = Annotated[Decimal, Field(gt=0, max_digits=16, decimal_places=6)]
+
+
+class TelekommunikationIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    errichtet_am: date
+    erhebung_von: date | None = None
+    erhebung_bis: date | None = None
+    betrag_jahr: Annotated[Betrag, Field(gt=0)] | None = None
+    betrag_gesamt: Annotated[Betrag, Field(gt=0)] | None = None
+    faser_und_anbieterwahl: bool = False
+    modernisierungserhoehung: bool = False
+
+
+class KostenzeileIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    einheit_id: int
+    beleg_id: int
+    belegzeile: Text
+    bezeichnung: Text
+    kategorie: Text
+    quelle: Literal["weg", "direkt", "messdienst"]
+    zeitraum_von: date | None = None
+    zeitraum_bis: date | None = None
+    gesamt: Betrag
+    umlagefaehig: bool
+    schluessel: Text | None = None
+    zaehler: Positiv | None = None
+    nenner: Positiv | None = None
+    ausgabe_position_id: int | None = None
+    grundsteuerbescheid_id: int | None = None
+    abdeckung_weg_zeile: int | None = None
+    abdeckung_betrag: Annotated[Betrag, Field(gt=0)] | None = None
+    fachvermerk: Text | None = None
+    telekommunikation: TelekommunikationIn | None = None
+
+
+class BerechnungIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    von: date
+    bis: date
+    einheit_id: int | None = None
+    positionen: Annotated[list[KostenzeileIn], Field(min_length=1, max_length=200)]
+    heizung: Literal["messdienst", "kein_vermieteraufwand"]
+    # Freiwilliger Prüfvermerk zu den Heizkosten (seit 07.12.2026 kein Pflichtfeld mehr)
+    waerme_pruefung: Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)] = ""
+    gezahlt_extern: Annotated[Betrag, Field(ge=0)] = Decimal("0.00")
+    zahlungsnachweis_id: int | None = None
+    zahlungsabgleich: Text
+    umlagegrundlage: Text
+    absender: Text
+    empfaengeranschrift: Text
+    vorschuss_neu: Annotated[Betrag, Field(ge=0)] | None = None
+    vorschuss_ab: date | None = None
+    vorschuss_grund: Text | None = None
+    korrekturgrund: Text | None = None
+
+
+class KostenzeileRead(BaseModel):
+    bezeichnung: str
+    einheit: str
+    beleg_id: int
+    belegname: str
+    belegzeile: str
+    beleg_sha256: str | None
+    zeitraum_von: date
+    zeitraum_bis: date
+    gesamt: Decimal
+    abgedeckt: Decimal
+    schluessel: str
+    einheitsanteil: Decimal
+    mieteranteil: Decimal
+    rest_einheit: Decimal
+    tage: int
+    gesamttage: int
+    umlagefaehig: bool
+
+
+class VorauszahlungRead(BaseModel):
+    zuordnung_id: int
+    zahlung_id: int
+    forderung_id: int
+    zahlungsdatum: date
+    betrag: Decimal
+
+
+class BerechnungRead(BaseModel):
+    nutzung_von: date
+    nutzung_bis: date
+    positionen: list[KostenzeileRead]
+    kosten: Decimal
+    voraus_soll: Decimal
+    voraus_ist: Decimal
+    zahlungszuordnungen: list[VorauszahlungRead]
+    anrechnung: Decimal
+    saldo: Decimal
+
+
+class Berechnungsstand(BaseModel):
+    eingabe: BerechnungIn
+    ergebnis: BerechnungRead
+    abrechnungs_sha256: str
+    anschreiben_sha256: str
+
+
+class BerechnungVorschau(BaseModel):
+    ergebnis: BerechnungRead
+    pruefsumme: str
+
+
+class BerechnungSpeichern(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    eingabe: BerechnungIn
+    pruefsumme: str
+    erwartete_fassung_id: int | None = None
+
+
+class EntwurfZeile(BaseModel):
+    """Vorschlag für eine Kostenzeile aus der Vorjahresabrechnung (ohne Beleg und Betrag)."""
+    quelle: Literal["weg", "direkt", "messdienst"]
+    kategorie: str
+    bezeichnung: str
+    belegzeile: str
+    umlagefaehig: bool
+    einheit_id: int
+    schluessel: str | None = None
+    zaehler: Decimal | None = None
+    nenner: Decimal | None = None
+    fachvermerk: str | None = None
+
+
+class BerechnungsEntwurf(BaseModel):
+    """Vorbelegung für „Abrechnung erstellen“ (07.12.2026): Zeitraum, Mietzeit darin, Anschriften, Vorjahreszeilen."""
+    von: date
+    bis: date
+    nutzung_von: date | None
+    nutzung_bis: date | None
+    empfaengeranschrift: str
+    absender: str
+    umlagegrundlage: str = ""
+    heizung: str = ""
+    waerme_pruefung: str = ""
+    zahlungsabgleich: str = ""
+    vorlage_von: date | None = None  # Zeitraum der Abrechnung, aus der die Zeilen stammen
+    vorlage_gleicher_vertrag: bool = False
+    positionen: list[EntwurfZeile] = []

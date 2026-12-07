@@ -1,0 +1,35 @@
+{
+  "basis": "c20963c3d5f9c1792bf358f975a91e90641de6dd",
+  "checkpoints": [
+    {
+      "anfrage": "GET /steuer/q5/aufstellung",
+      "auswertung": {
+        "kreis_id": 1,
+        "jahr": 2025,
+        "methode": "steuerlich_zugeordnet",
+        "status": "nicht_unterstuetzt",
+        "hinweise": [
+          "Keine Steuerberatung; Ergebnisse vor Abgabe steuerlich prüfen lassen.",
+          "Für diese Rechtsform oder steuerliche Konstellation wird keine steuerliche Auswertung angeboten."
+        ],
+        "verfahren": null,
+        "version": null,
+        "bestaetigt_am": null,
+        "bestaetigbar": false,
+        "pruefliste": [],
+        "beteiligte": [],
+        "gemeinsam": null,
+        "ergebnis": null,
+        "abweichungen": []
+      },
+      "csv_status": 422,
+      "csv_base64": "eyJkZXRhaWwiOiJLZWluZSBTdGV1ZXJiZXJhdHVuZzsgRXJnZWJuaXNzZSB2b3IgQWJnYWJlIHN0ZXVlcmxpY2ggcHLDvGZlbiBsYXNzZW4uIEbDvHIgZGllc2UgUmVjaHRzZm9ybSBvZGVyIHN0ZXVlcmxpY2hlIEtvbnN0ZWxsYXRpb24gd2lyZCBrZWluZSBzdGV1ZXJsaWNoZSBBdXN3ZXJ0dW5nIGFuZ2Vib3Rlbi4ifQ=="
+    }
+  ],
+  "versionen": [
+    {
+      "version": null,
+      "abschnitt_version": null
+    }
+  ]
+}

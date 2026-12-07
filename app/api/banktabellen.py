@@ -1,0 +1,124 @@
+"""Banktabellen: Vorschau und Download für die Verwaltung (30.11.2026)."""
+from datetime import date
+from decimal import Decimal
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from pydantic import BaseModel
+from sqlalchemy.orm import Session
+
+from app.db import get_db
+from app.reports.banktabellen import csv_bytes, xlsx_bytes
+from app.services.banktabellen import Ergebnis, berechnen
+from app.zugriff import nur_admin
+
+router = APIRouter(prefix="/banktabellen", tags=["banktabellen"], dependencies=[nur_admin])
+
+
+class FinanzierungZeile(BaseModel):
+    kuerzel: str | None
+    einheit_ids: list[int]
+    marktwert: Decimal | None
+    faktor: Decimal | None
+    wohnflaeche: Decimal | None
+    darlehen_gesamt: Decimal
+    restschuld: Decimal | None
+    ltv: Decimal | None  # Verschuldungsgrad nach der eingestellten LTV-Wertbasis (03.12.2026)
+    ltv_quelle: str | None  # ertragswert | gutachten | bewertung | kaufpreis | None
+    ltv_details: dict
+    zinsbindung: list[str]
+    monatsrate: Decimal | None
+    jahresnettokaltmiete: Decimal | None
+    miete_geschaetzt: bool
+    darlehen_anteilig: bool
+    besonderheit: str | None
+
+
+class EigentumZeile(BaseModel):
+    kuerzel: str | None
+    einheit_id: int
+    eigentuemer: str | None
+    wohnflaeche: Decimal | None
+    iban: str | None
+    kaltmiete: Decimal | None
+    warmmiete: Decimal | None
+    stellplatz: Decimal | None
+    besonderheit: str | None
+
+
+class AdressZeile(BaseModel):
+    kuerzel: str | None
+    einheit_id: int
+    adresse: str
+    mieter: str | None
+
+
+class Auswahleinheit(BaseModel):
+    id: int
+    kuerzel: str | None
+    typ: str
+    objekt_id: int
+    objekt: str
+    mitvermietet_bei: int | None
+    ausgewaehlt: bool
+
+
+class Bankvorschau(BaseModel):
+    stichtag: date
+    faktor_einheitlich: Decimal | None
+    finanzierung: list[FinanzierungZeile]
+    eigentum: list[EigentumZeile]
+    adressen: list[AdressZeile]
+    fehler: list[str]
+    hinweise: list[str]
+    einheiten: list[Auswahleinheit]
+
+
+def _ergebnis(db: Session, stichtag: date | None, einheit_ids: list[int] | None, haeuser: list[int] | None,
+              iban_voll: bool) -> Ergebnis:
+    tag = stichtag or date.today()
+    if tag > date.today():
+        raise HTTPException(422, "Der Berichtsstichtag darf höchstens bis heute reichen.")
+    return berechnen(db, tag, einheit_ids, haeuser, iban_voll)
+
+
+def _exportierbar(e: Ergebnis) -> Ergebnis:
+    if e.fehler:
+        raise HTTPException(422, "Bitte zuerst die Kürzel korrigieren: " + " ".join(e.fehler))
+    if not e.finanzierung:
+        raise HTTPException(422, "Es ist keine Einheit ausgewählt.")
+    return e
+
+
+Einheiten = Annotated[list[int] | None, Query(description="Ausgewählte Einheiten; leer = alle")]
+Haeuser = Annotated[list[int] | None, Query(description="Objekte, die in Tabelle 1 als ein Haus erscheinen")]
+
+
+@router.get("/vorschau", response_model=Bankvorschau)
+def vorschau(response: Response, stichtag: date | None = None, einheit_ids: Einheiten = None, haeuser: Haeuser = None,
+             iban_voll: bool = False, db: Session = Depends(get_db)):
+    response.headers["Cache-Control"] = "no-store"
+    e = _ergebnis(db, stichtag, einheit_ids, haeuser, iban_voll)
+    return Bankvorschau(**e.__dict__)
+
+
+@router.get("/export.csv", response_class=Response,
+            responses={200: {"content": {"text/csv": {"schema": {"type": "string", "format": "binary"}}}}})
+def export_csv(tabelle: Annotated[int, Query(ge=1, le=3)], stichtag: date | None = None, einheit_ids: Einheiten = None,
+               haeuser: Haeuser = None, iban_voll: bool = False, db: Session = Depends(get_db)):
+    e = _exportierbar(_ergebnis(db, stichtag, einheit_ids, haeuser, iban_voll))
+    return Response(csv_bytes(e, tabelle), media_type="text/csv; charset=utf-8", headers={
+        "Content-Disposition": f'attachment; filename="banktabelle_{tabelle}_{e.stichtag.isoformat()}.csv"',
+        "Cache-Control": "no-store",
+    })
+
+
+@router.get("/export.xlsx", response_class=Response, responses={200: {"content": {
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {"schema": {"type": "string", "format": "binary"}}}}})
+def export_xlsx(stichtag: date | None = None, einheit_ids: Einheiten = None, haeuser: Haeuser = None,
+                iban_voll: bool = False, db: Session = Depends(get_db)):
+    e = _exportierbar(_ergebnis(db, stichtag, einheit_ids, haeuser, iban_voll))
+    return Response(xlsx_bytes(e), media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", headers={
+        "Content-Disposition": f'attachment; filename="banktabellen_{e.stichtag.isoformat()}.xlsx"',
+        "Cache-Control": "no-store",
+    })

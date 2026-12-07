@@ -1,0 +1,30 @@
+# Changelog
+
+Alle nennenswerten Änderungen an Vermetris sind in diesem Dokument festgehalten.
+Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
+
+## [0.1.0] – Unveröffentlicht
+
+Erste geplante öffentliche Version. Funktionsüberblick:
+
+### Erfasst und verwaltet
+
+- Objekte, Einheiten (Wohnung, Garage, Stellplatz) mit Erwerb (Kauf, Erbschaft, Schenkung), Übergang von Nutzen und Lasten, Kaufpreisaufteilung und Erwerbsnebenkosten
+- Mietverträge mit Konditionen, Indexmiete und Staffeln, Sollstellung und Mietkonto mit Forderungen, Zahlungen und Zuordnungen
+- Ausgaben mit Grund- und eigenen Kategorien, Serien und Vorlagen, Grundsteuerbescheiden und Bankabgleich
+- Betriebskostenabrechnungen mit Vorauszahlungen, Abrechnung, Erstattung und Nachzahlung
+- Finanzierung: Darlehen mit Zinsbindung, Darlehensplan, Tilgung, Restschuld und Finanzierungskennzahlen
+- Import von Kontoauszügen (camt, MT940, CSV) mit Zuordnungsvorschlägen, Sammelprüfung und Mietguthaben
+- Rücklagen und Bewirtschaftung je Einheit, Bewertungen und Mietwert
+- Untervermietung angemieteter Einheiten (Hauptmietvertrag über eine oder mehrere Einheiten, mit oder ohne späteren Kauf)
+- Kennzahlen je Objekt und Portfolio: Renditen, Kaufpreisfaktor, DSCR, Eigenkapitalrendite, LTV
+- Steuerliche Aufstellungen nach Anlage V je Objekt und Aktenzeichen, steuerliche Zuordnung je Beteiligtem (Eigentümerkreise, Zurechnung, Feststellung) und DATEV-Export
+- Berichte als PDF (Objektbericht, Portfolio) und Excel-Export der Banktabellen
+- Mehrbenutzerbetrieb mit Rollen, TOTP-Zwei-Faktor-Login und verschlüsselter Ablage der Zugangsdaten
+- Datensicherung mit restic und rclone (lokal, WebDAV/Nextcloud, SMB/NAS) inklusive Notfallblatt
+
+### Betrieb
+
+- Docker-Image und Docker Compose für lokales Hosting (z. B. Raspberry Pi), standardmäßig nur an localhost gebunden
+- Version und Build-Commit in den Einstellungen unter „System“ sichtbar
+- Deutsche Oberfläche und Dokumentation

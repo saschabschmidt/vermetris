@@ -1,0 +1,10 @@
+# Mindestversionen für indirekte Abhängigkeiten wegen bekannter Sicherheitslücken
+# (Dependabot-Meldungen vom 21.11.2026). Als Constraints wirken sie nur, wenn ein
+# Paket tatsächlich gebraucht wird; sie ziehen nichts zusätzlich herein.
+starlette>=1.3.1
+anyio>=4.14.2
+h11>=0.16.0
+certifi>=2026.10.18
+pillow>=13.0.0
+idna>=3.15
+Mako>=1.4.2

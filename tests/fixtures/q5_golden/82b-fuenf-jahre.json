@@ -1,0 +1,2019 @@
+{
+  "basis": "c20963c3d5f9c1792bf358f975a91e90641de6dd",
+  "checkpoints": [
+    {
+      "anfrage": "PUT /steuer/q5/kreise/1/jahr",
+      "auswertung": {
+        "kreis_id": 1,
+        "jahr": 2025,
+        "methode": "steuerlich_zugeordnet",
+        "status": "unvollstaendig",
+        "hinweise": [
+          "Keine Steuerberatung; Ergebnisse vor Abgabe steuerlich prüfen lassen.",
+          "Verteilung nach § 82b EStDV möglich, falls gewählt.",
+          "Jahresvollständigkeit noch nicht bestätigt oder Daten seit Bestätigung geändert."
+        ],
+        "verfahren": "feststellung",
+        "version": "<VERSION>",
+        "bestaetigt_am": null,
+        "bestaetigbar": true,
+        "pruefliste": [
+          {
+            "quelle": "ausgabe_position",
+            "quelle_id": 1,
+            "datum": "2025-06-15",
+            "art": "werbungskosten",
+            "kategorie": "instandhaltung",
+            "einheit_id": 1,
+            "betrag": "10000.00",
+            "objektweiter_rest": false,
+            "zuordnungen": [
+              {
+                "eigentuemer_id": 1,
+                "betrag": "5000.00"
+              },
+              {
+                "eigentuemer_id": 2,
+                "betrag": "5000.00"
+              }
+            ]
+          },
+          {
+            "quelle": "zahlung_rest",
+            "quelle_id": 1,
+            "datum": "2025-06-15",
+            "art": "einnahmen",
+            "kategorie": "ohne_zuordnung",
+            "einheit_id": 1,
+            "betrag": "12000.00",
+            "objektweiter_rest": false,
+            "zuordnungen": [
+              {
+                "eigentuemer_id": 1,
+                "betrag": "6000.00"
+              },
+              {
+                "eigentuemer_id": 2,
+                "betrag": "6000.00"
+              }
+            ],
+            "zahlung_id": 1
+          }
+        ],
+        "beteiligte": [],
+        "gemeinsam": null,
+        "ergebnis": null,
+        "abweichungen": [],
+        "abschnitte": [
+          {
+            "beginn": "2025-01-01",
+            "ende": "2025-12-31",
+            "quoten": [
+              {
+                "eigentuemer_id": 1,
+                "zaehler": 1,
+                "nenner": 2
+              },
+              {
+                "eigentuemer_id": 2,
+                "zaehler": 1,
+                "nenner": 2
+              }
+            ]
+          }
+        ],
+        "abschnittspruefung": {
+          "posten": [],
+          "version": "<VERSION>",
+          "bestaetigt": false,
+          "anzahl_vorschlaege": 0
+        }
+      },
+      "csv_status": 200,
+      "csv_base64": "77u/QmVyZWljaDtQZXJzb247UXVlbGxlO1F1ZWxsZS1JRDtEYXR1bSBJU087QXJ0O0thdGVnb3JpZTtCZXRyYWcNCk1ldGFkYXRlbjs7Ozs7TWV0aG9kZTtzdGV1ZXJsaWNoX3p1Z2VvcmRuZXQ7DQpNZXRhZGF0ZW47Ozs7O1N0YXR1czt1bnZvbGxzdGFlbmRpZzsNCk1ldGFkYXRlbjs7Ozs7SmFocjsyMDI1Ow0KTWV0YWRhdGVuOzs7OztLcmVpcztURVNULUtSRUlTOw0KTWV0YWRhdGVuOzs7OztWZXJzaW9uOzxWRVJTSU9OPjsNCk1ldGFkYXRlbjs7Ozs7QmVzdMOkdGlndCBhbTs7DQpNZXRhZGF0ZW47Ozs7O1Byw7xmbGlzdGU7UHLDvGZsaXN0ZSDigJMga2VpbmUgZmVydGlnZSBzdGV1ZXJsaWNoZSBFcmdlYm5pc3N1bW1lOw0KUHLDvGZsaXN0ZTtURVNULVBFUlNPTi0wO2F1c2dhYmVfcG9zaXRpb247MTsyMDI1LTA2LTE1O3dlcmJ1bmdza29zdGVuO2luc3RhbmRoYWx0dW5nOzUwMDAsMDANClByw7xmbGlzdGU7VEVTVC1QRVJTT04tMTthdXNnYWJlX3Bvc2l0aW9uOzE7MjAyNS0wNi0xNTt3ZXJidW5nc2tvc3RlbjtpbnN0YW5kaGFsdHVuZzs1MDAwLDAwDQpQcsO8Zmxpc3RlO1RFU1QtUEVSU09OLTA7emFobHVuZ19yZXN0OzE7MjAyNS0wNi0xNTtlaW5uYWhtZW47b2huZV96dW9yZG51bmc7NjAwMCwwMA0KUHLDvGZsaXN0ZTtURVNULVBFUlNPTi0xO3phaGx1bmdfcmVzdDsxOzIwMjUtMDYtMTU7ZWlubmFobWVuO29obmVfenVvcmRudW5nOzYwMDAsMDANCkhpbndlaXM7Ozs7OzsiS2VpbmUgU3RldWVyYmVyYXR1bmc7IEVyZ2Vibmlzc2Ugdm9yIEFiZ2FiZSBzdGV1ZXJsaWNoIHByw7xmZW4gbGFzc2VuLiI7DQpIaW53ZWlzOzs7Ozs7VmVydGVpbHVuZyBuYWNoIMKnIDgyYiBFU3REViBtw7ZnbGljaCwgZmFsbHMgZ2V3w6RobHQuOw0KSGlud2Vpczs7Ozs7O0phaHJlc3ZvbGxzdMOkbmRpZ2tlaXQgbm9jaCBuaWNodCBiZXN0w6R0aWd0IG9kZXIgRGF0ZW4gc2VpdCBCZXN0w6R0aWd1bmcgZ2XDpG5kZXJ0LjsNCg=="
+    },
+    {
+      "anfrage": "GET /steuer/q5/aufstellung",
+      "auswertung": {
+        "kreis_id": 1,
+        "jahr": 2025,
+        "methode": "steuerlich_zugeordnet",
+        "status": "unvollstaendig",
+        "hinweise": [
+          "Keine Steuerberatung; Ergebnisse vor Abgabe steuerlich prüfen lassen.",
+          "Verteilung nach § 82b EStDV möglich, falls gewählt.",
+          "Jahresvollständigkeit noch nicht bestätigt oder Daten seit Bestätigung geändert."
+        ],
+        "verfahren": "feststellung",
+        "version": "<VERSION>",
+        "bestaetigt_am": null,
+        "bestaetigbar": true,
+        "pruefliste": [
+          {
+            "quelle": "ausgabe_position",
+            "quelle_id": 1,
+            "datum": "2025-06-15",
+            "art": "werbungskosten",
+            "kategorie": "instandhaltung",
+            "einheit_id": 1,
+            "betrag": "10000.00",
+            "objektweiter_rest": false,
+            "zuordnungen": [
+              {
+                "eigentuemer_id": 1,
+                "betrag": "5000.00"
+              },
+              {
+                "eigentuemer_id": 2,
+                "betrag": "5000.00"
+              }
+            ]
+          },
+          {
+            "quelle": "zahlung_rest",
+            "quelle_id": 1,
+            "datum": "2025-06-15",
+            "art": "einnahmen",
+            "kategorie": "ohne_zuordnung",
+            "einheit_id": 1,
+            "betrag": "12000.00",
+            "objektweiter_rest": false,
+            "zuordnungen": [
+              {
+                "eigentuemer_id": 1,
+                "betrag": "6000.00"
+              },
+              {
+                "eigentuemer_id": 2,
+                "betrag": "6000.00"
+              }
+            ],
+            "zahlung_id": 1
+          }
+        ],
+        "beteiligte": [],
+        "gemeinsam": null,
+        "ergebnis": null,
+        "abweichungen": [],
+        "abschnitte": [
+          {
+            "beginn": "2025-01-01",
+            "ende": "2025-12-31",
+            "quoten": [
+              {
+                "eigentuemer_id": 1,
+                "zaehler": 1,
+                "nenner": 2
+              },
+              {
+                "eigentuemer_id": 2,
+                "zaehler": 1,
+                "nenner": 2
+              }
+            ]
+          }
+        ],
+        "abschnittspruefung": {
+          "posten": [],
+          "version": "<VERSION>",
+          "bestaetigt": false,
+          "anzahl_vorschlaege": 0
+        }
+      },
+      "csv_status": 200,
+      "csv_base64": "77u/QmVyZWljaDtQZXJzb247UXVlbGxlO1F1ZWxsZS1JRDtEYXR1bSBJU087QXJ0O0thdGVnb3JpZTtCZXRyYWcNCk1ldGFkYXRlbjs7Ozs7TWV0aG9kZTtzdGV1ZXJsaWNoX3p1Z2VvcmRuZXQ7DQpNZXRhZGF0ZW47Ozs7O1N0YXR1czt1bnZvbGxzdGFlbmRpZzsNCk1ldGFkYXRlbjs7Ozs7SmFocjsyMDI1Ow0KTWV0YWRhdGVuOzs7OztLcmVpcztURVNULUtSRUlTOw0KTWV0YWRhdGVuOzs7OztWZXJzaW9uOzxWRVJTSU9OPjsNCk1ldGFkYXRlbjs7Ozs7QmVzdMOkdGlndCBhbTs7DQpNZXRhZGF0ZW47Ozs7O1Byw7xmbGlzdGU7UHLDvGZsaXN0ZSDigJMga2VpbmUgZmVydGlnZSBzdGV1ZXJsaWNoZSBFcmdlYm5pc3N1bW1lOw0KUHLDvGZsaXN0ZTtURVNULVBFUlNPTi0wO2F1c2dhYmVfcG9zaXRpb247MTsyMDI1LTA2LTE1O3dlcmJ1bmdza29zdGVuO2luc3RhbmRoYWx0dW5nOzUwMDAsMDANClByw7xmbGlzdGU7VEVTVC1QRVJTT04tMTthdXNnYWJlX3Bvc2l0aW9uOzE7MjAyNS0wNi0xNTt3ZXJidW5nc2tvc3RlbjtpbnN0YW5kaGFsdHVuZzs1MDAwLDAwDQpQcsO8Zmxpc3RlO1RFU1QtUEVSU09OLTA7emFobHVuZ19yZXN0OzE7MjAyNS0wNi0xNTtlaW5uYWhtZW47b2huZV96dW9yZG51bmc7NjAwMCwwMA0KUHLDvGZsaXN0ZTtURVNULVBFUlNPTi0xO3phaGx1bmdfcmVzdDsxOzIwMjUtMDYtMTU7ZWlubmFobWVuO29obmVfenVvcmRudW5nOzYwMDAsMDANCkhpbndlaXM7Ozs7OzsiS2VpbmUgU3RldWVyYmVyYXR1bmc7IEVyZ2Vibmlzc2Ugdm9yIEFiZ2FiZSBzdGV1ZXJsaWNoIHByw7xmZW4gbGFzc2VuLiI7DQpIaW53ZWlzOzs7Ozs7VmVydGVpbHVuZyBuYWNoIMKnIDgyYiBFU3REViBtw7ZnbGljaCwgZmFsbHMgZ2V3w6RobHQuOw0KSGlud2Vpczs7Ozs7O0phaHJlc3ZvbGxzdMOkbmRpZ2tlaXQgbm9jaCBuaWNodCBiZXN0w6R0aWd0IG9kZXIgRGF0ZW4gc2VpdCBCZXN0w6R0aWd1bmcgZ2XDpG5kZXJ0LjsNCg=="
+    },
+    {
+      "anfrage": "POST /steuer/q5/kreise/1/bestaetigen",
+      "auswertung": {
+        "kreis_id": 1,
+        "jahr": 2025,
+        "methode": "steuerlich_zugeordnet",
+        "status": "vollstaendig_zur_pruefung",
+        "hinweise": [
+          "Keine Steuerberatung; Ergebnisse vor Abgabe steuerlich prüfen lassen.",
+          "Verteilung nach § 82b EStDV möglich, falls gewählt."
+        ],
+        "verfahren": "feststellung",
+        "version": "<VERSION>",
+        "bestaetigt_am": "<ZEITSTEMPEL>",
+        "bestaetigbar": true,
+        "pruefliste": [
+          {
+            "quelle": "ausgabe_position",
+            "quelle_id": 1,
+            "datum": "2025-06-15",
+            "art": "werbungskosten",
+            "kategorie": "instandhaltung",
+            "einheit_id": 1,
+            "betrag": "10000.00",
+            "objektweiter_rest": false,
+            "zuordnungen": [
+              {
+                "eigentuemer_id": 1,
+                "betrag": "5000.00"
+              },
+              {
+                "eigentuemer_id": 2,
+                "betrag": "5000.00"
+              }
+            ]
+          },
+          {
+            "quelle": "zahlung_rest",
+            "quelle_id": 1,
+            "datum": "2025-06-15",
+            "art": "einnahmen",
+            "kategorie": "ohne_zuordnung",
+            "einheit_id": 1,
+            "betrag": "12000.00",
+            "objektweiter_rest": false,
+            "zuordnungen": [
+              {
+                "eigentuemer_id": 1,
+                "betrag": "6000.00"
+              },
+              {
+                "eigentuemer_id": 2,
+                "betrag": "6000.00"
+              }
+            ],
+            "zahlung_id": 1
+          }
+        ],
+        "beteiligte": [
+          {
+            "eigentuemer_id": 1,
+            "name": "TEST-PERSON-0",
+            "orientierung": "Anteil für Anlage V-Sonstige",
+            "einnahmen": "6000.00",
+            "werbungskosten": "5000.00",
+            "nicht_abziehbar": "0.00",
+            "afa": "0.00",
+            "sondereinnahmen": "0.00",
+            "sonderwerbungskosten": "0.00",
+            "afa_individuell": "0.00",
+            "ergaenzung": "0.00",
+            "ergebnis": "1000.00"
+          },
+          {
+            "eigentuemer_id": 2,
+            "name": "TEST-PERSON-1",
+            "orientierung": "Anteil für Anlage V-Sonstige",
+            "einnahmen": "6000.00",
+            "werbungskosten": "5000.00",
+            "nicht_abziehbar": "0.00",
+            "afa": "0.00",
+            "sondereinnahmen": "0.00",
+            "sonderwerbungskosten": "0.00",
+            "afa_individuell": "0.00",
+            "ergaenzung": "0.00",
+            "ergebnis": "1000.00"
+          }
+        ],
+        "gemeinsam": {
+          "einnahmen": "12000.00",
+          "werbungskosten": "10000.00",
+          "nicht_abziehbar": "0.00",
+          "afa": "0.00",
+          "sondereinnahmen": "0.00",
+          "sonderwerbungskosten": "0.00",
+          "afa_individuell": "0.00",
+          "ergaenzung": "0.00",
+          "ergebnis": "2000.00"
+        },
+        "ergebnis": "2000.00",
+        "abweichungen": [],
+        "abschnitte": [
+          {
+            "beginn": "2025-01-01",
+            "ende": "2025-12-31",
+            "quoten": [
+              {
+                "eigentuemer_id": 1,
+                "zaehler": 1,
+                "nenner": 2
+              },
+              {
+                "eigentuemer_id": 2,
+                "zaehler": 1,
+                "nenner": 2
+              }
+            ]
+          }
+        ],
+        "abschnittspruefung": {
+          "posten": [],
+          "version": "<VERSION>",
+          "bestaetigt": false,
+          "anzahl_vorschlaege": 0
+        }
+      },
+      "csv_status": 200,
+      "csv_base64": "77u/QmVyZWljaDtQZXJzb247UXVlbGxlO1F1ZWxsZS1JRDtEYXR1bSBJU087QXJ0O0thdGVnb3JpZTtCZXRyYWcNCk1ldGFkYXRlbjs7Ozs7TWV0aG9kZTtzdGV1ZXJsaWNoX3p1Z2VvcmRuZXQ7DQpNZXRhZGF0ZW47Ozs7O1N0YXR1czt2b2xsc3RhZW5kaWdfenVyX3BydWVmdW5nOw0KTWV0YWRhdGVuOzs7OztKYWhyOzIwMjU7DQpNZXRhZGF0ZW47Ozs7O0tyZWlzO1RFU1QtS1JFSVM7DQpNZXRhZGF0ZW47Ozs7O1ZlcnNpb247PFZFUlNJT04+Ow0KTWV0YWRhdGVuOzs7OztCZXN0w6R0aWd0IGFtOzxaRUlUU1RFTVBFTD47DQpPcmllbnRpZXJ1bmc7R2VtZWluc2NoYWZ0IGdlc2FtdDs7Ozs7RkUtViAvIEZFLVYtT2JqZWt0Ow0KQXVmc3RlbGx1bmc7R2VtZWluc2NoYWZ0IGdlc2FtdDs7OztHZW1laW5zYW1lIEVpbm5haG1lbjs7MTIwMDAsMDANCkF1ZnN0ZWxsdW5nO0dlbWVpbnNjaGFmdCBnZXNhbXQ7Ozs7R2VtZWluc2FtZSBXZXJidW5nc2tvc3Rlbjs7MTAwMDAsMDANCkF1ZnN0ZWxsdW5nO0dlbWVpbnNjaGFmdCBnZXNhbXQ7Ozs7R2VtZWluc2FtZSBBZkE7OzAsMDANCkF1ZnN0ZWxsdW5nO0dlbWVpbnNjaGFmdCBnZXNhbXQ7Ozs7U29uZGVyZWlubmFobWVuOzswLDAwDQpBdWZzdGVsbHVuZztHZW1laW5zY2hhZnQgZ2VzYW10Ozs7O1NvbmRlcndlcmJ1bmdza29zdGVuOzswLDAwDQpBdWZzdGVsbHVuZztHZW1laW5zY2hhZnQgZ2VzYW10Ozs7O0luZGl2aWR1ZWxsZSBBZkE7OzAsMDANCkF1ZnN0ZWxsdW5nO0dlbWVpbnNjaGFmdCBnZXNhbXQ7Ozs7RXJnw6RuenVuZyAoQWJ6dWcpOzswLDAwDQpBdWZzdGVsbHVuZztHZW1laW5zY2hhZnQgZ2VzYW10Ozs7O05pY2h0IGFiemllaGJhcjs7MCwwMA0KRXJnZWJuaXM7R2VtZWluc2NoYWZ0IGdlc2FtdDs7OztFcmdlYm5pczs7MjAwMCwwMA0KT3JpZW50aWVydW5nO1RFU1QtUEVSU09OLTA7Ozs7O0FudGVpbCBmw7xyIEFubGFnZSBWLVNvbnN0aWdlOw0KQXVmc3RlbGx1bmc7VEVTVC1QRVJTT04tMDs7OztHZW1laW5zYW1lIEVpbm5haG1lbjs7NjAwMCwwMA0KQXVmc3RlbGx1bmc7VEVTVC1QRVJTT04tMDs7OztHZW1laW5zYW1lIFdlcmJ1bmdza29zdGVuOzs1MDAwLDAwDQpBdWZzdGVsbHVuZztURVNULVBFUlNPTi0wOzs7O0dlbWVpbnNhbWUgQWZBOzswLDAwDQpBdWZzdGVsbHVuZztURVNULVBFUlNPTi0wOzs7O1NvbmRlcmVpbm5haG1lbjs7MCwwMA0KQXVmc3RlbGx1bmc7VEVTVC1QRVJTT04tMDs7OztTb25kZXJ3ZXJidW5nc2tvc3Rlbjs7MCwwMA0KQXVmc3RlbGx1bmc7VEVTVC1QRVJTT04tMDs7OztJbmRpdmlkdWVsbGUgQWZBOzswLDAwDQpBdWZzdGVsbHVuZztURVNULVBFUlNPTi0wOzs7O0VyZ8Okbnp1bmcgKEFienVnKTs7MCwwMA0KQXVmc3RlbGx1bmc7VEVTVC1QRVJTT04tMDs7OztOaWNodCBhYnppZWhiYXI7OzAsMDANCkVyZ2VibmlzO1RFU1QtUEVSU09OLTA7Ozs7RXJnZWJuaXM7OzEwMDAsMDANCk9yaWVudGllcnVuZztURVNULVBFUlNPTi0xOzs7OztBbnRlaWwgZsO8ciBBbmxhZ2UgVi1Tb25zdGlnZTsNCkF1ZnN0ZWxsdW5nO1RFU1QtUEVSU09OLTE7Ozs7R2VtZWluc2FtZSBFaW5uYWhtZW47OzYwMDAsMDANCkF1ZnN0ZWxsdW5nO1RFU1QtUEVSU09OLTE7Ozs7R2VtZWluc2FtZSBXZXJidW5nc2tvc3Rlbjs7NTAwMCwwMA0KQXVmc3RlbGx1bmc7VEVTVC1QRVJTT04tMTs7OztHZW1laW5zYW1lIEFmQTs7MCwwMA0KQXVmc3RlbGx1bmc7VEVTVC1QRVJTT04tMTs7OztTb25kZXJlaW5uYWhtZW47OzAsMDANCkF1ZnN0ZWxsdW5nO1RFU1QtUEVSU09OLTE7Ozs7U29uZGVyd2VyYnVuZ3Nrb3N0ZW47OzAsMDANCkF1ZnN0ZWxsdW5nO1RFU1QtUEVSU09OLTE7Ozs7SW5kaXZpZHVlbGxlIEFmQTs7MCwwMA0KQXVmc3RlbGx1bmc7VEVTVC1QRVJTT04tMTs7OztFcmfDpG56dW5nIChBYnp1Zyk7OzAsMDANCkF1ZnN0ZWxsdW5nO1RFU1QtUEVSU09OLTE7Ozs7TmljaHQgYWJ6aWVoYmFyOzswLDAwDQpFcmdlYm5pcztURVNULVBFUlNPTi0xOzs7O0VyZ2VibmlzOzsxMDAwLDAwDQpQcsO8Zmxpc3RlO1RFU1QtUEVSU09OLTA7YXVzZ2FiZV9wb3NpdGlvbjsxOzIwMjUtMDYtMTU7d2VyYnVuZ3Nrb3N0ZW47aW5zdGFuZGhhbHR1bmc7NTAwMCwwMA0KUHLDvGZsaXN0ZTtURVNULVBFUlNPTi0xO2F1c2dhYmVfcG9zaXRpb247MTsyMDI1LTA2LTE1O3dlcmJ1bmdza29zdGVuO2luc3RhbmRoYWx0dW5nOzUwMDAsMDANClByw7xmbGlzdGU7VEVTVC1QRVJTT04tMDt6YWhsdW5nX3Jlc3Q7MTsyMDI1LTA2LTE1O2Vpbm5haG1lbjtvaG5lX3p1b3JkbnVuZzs2MDAwLDAwDQpQcsO8Zmxpc3RlO1RFU1QtUEVSU09OLTE7emFobHVuZ19yZXN0OzE7MjAyNS0wNi0xNTtlaW5uYWhtZW47b2huZV96dW9yZG51bmc7NjAwMCwwMA0KSGlud2Vpczs7Ozs7OyJLZWluZSBTdGV1ZXJiZXJhdHVuZzsgRXJnZWJuaXNzZSB2b3IgQWJnYWJlIHN0ZXVlcmxpY2ggcHLDvGZlbiBsYXNzZW4uIjsNCkhpbndlaXM7Ozs7OztWZXJ0ZWlsdW5nIG5hY2ggwqcgODJiIEVTdERWIG3DtmdsaWNoLCBmYWxscyBnZXfDpGhsdC47DQo="
+    },
+    {
+      "anfrage": "PUT /steuer/q5/kreise/1/jahr",
+      "auswertung": {
+        "kreis_id": 1,
+        "jahr": 2025,
+        "methode": "steuerlich_zugeordnet",
+        "status": "unvollstaendig",
+        "hinweise": [
+          "Keine Steuerberatung; Ergebnisse vor Abgabe steuerlich prüfen lassen.",
+          "Jahresvollständigkeit noch nicht bestätigt oder Daten seit Bestätigung geändert."
+        ],
+        "verfahren": "feststellung",
+        "version": "<VERSION>",
+        "bestaetigt_am": null,
+        "bestaetigbar": true,
+        "pruefliste": [
+          {
+            "quelle": "verteilung_82b",
+            "quelle_id": 1,
+            "datum": "2025-06-15",
+            "art": "werbungskosten",
+            "kategorie": "instandhaltung",
+            "einheit_id": 1,
+            "betrag": "2000.00",
+            "objektweiter_rest": false,
+            "zuordnungen": [
+              {
+                "eigentuemer_id": 1,
+                "betrag": "1000.00"
+              },
+              {
+                "eigentuemer_id": 2,
+                "betrag": "1000.00"
+              }
+            ],
+            "verteilung_id": 1
+          },
+          {
+            "quelle": "zahlung_rest",
+            "quelle_id": 1,
+            "datum": "2025-06-15",
+            "art": "einnahmen",
+            "kategorie": "ohne_zuordnung",
+            "einheit_id": 1,
+            "betrag": "12000.00",
+            "objektweiter_rest": false,
+            "zuordnungen": [
+              {
+                "eigentuemer_id": 1,
+                "betrag": "6000.00"
+              },
+              {
+                "eigentuemer_id": 2,
+                "betrag": "6000.00"
+              }
+            ],
+            "zahlung_id": 1
+          }
+        ],
+        "beteiligte": [],
+        "gemeinsam": null,
+        "ergebnis": null,
+        "abweichungen": [
+          {
+            "quelle": "ausgabe_position",
+            "quelle_id": 1,
+            "art": "werbungskosten",
+            "eigentuemer_id": 1,
+            "bestaetigt": "5000.00",
+            "aktuell": "0.00",
+            "differenz": "-5000.00"
+          },
+          {
+            "quelle": "ausgabe_position",
+            "quelle_id": 1,
+            "art": "werbungskosten",
+            "eigentuemer_id": 2,
+            "bestaetigt": "5000.00",
+            "aktuell": "0.00",
+            "differenz": "-5000.00"
+          },
+          {
+            "quelle": "verteilung_82b",
+            "quelle_id": 1,
+            "art": "werbungskosten",
+            "eigentuemer_id": 1,
+            "bestaetigt": "0.00",
+            "aktuell": "1000.00",
+            "differenz": "1000.00"
+          },
+          {
+            "quelle": "verteilung_82b",
+            "quelle_id": 1,
+            "art": "werbungskosten",
+            "eigentuemer_id": 2,
+            "bestaetigt": "0.00",
+            "aktuell": "1000.00",
+            "differenz": "1000.00"
+          }
+        ],
+        "abschnitte": [
+          {
+            "beginn": "2025-01-01",
+            "ende": "2025-12-31",
+            "quoten": [
+              {
+                "eigentuemer_id": 1,
+                "zaehler": 1,
+                "nenner": 2
+              },
+              {
+                "eigentuemer_id": 2,
+                "zaehler": 1,
+                "nenner": 2
+              }
+            ]
+          }
+        ],
+        "abschnittspruefung": {
+          "posten": [],
+          "version": "<VERSION>",
+          "bestaetigt": false,
+          "anzahl_vorschlaege": 0
+        }
+      },
+      "csv_status": 200,
+      "csv_base64": "77u/QmVyZWljaDtQZXJzb247UXVlbGxlO1F1ZWxsZS1JRDtEYXR1bSBJU087QXJ0O0thdGVnb3JpZTtCZXRyYWcNCk1ldGFkYXRlbjs7Ozs7TWV0aG9kZTtzdGV1ZXJsaWNoX3p1Z2VvcmRuZXQ7DQpNZXRhZGF0ZW47Ozs7O1N0YXR1czt1bnZvbGxzdGFlbmRpZzsNCk1ldGFkYXRlbjs7Ozs7SmFocjsyMDI1Ow0KTWV0YWRhdGVuOzs7OztLcmVpcztURVNULUtSRUlTOw0KTWV0YWRhdGVuOzs7OztWZXJzaW9uOzxWRVJTSU9OPjsNCk1ldGFkYXRlbjs7Ozs7QmVzdMOkdGlndCBhbTs7DQpNZXRhZGF0ZW47Ozs7O1Byw7xmbGlzdGU7UHLDvGZsaXN0ZSDigJMga2VpbmUgZmVydGlnZSBzdGV1ZXJsaWNoZSBFcmdlYm5pc3N1bW1lOw0KUHLDvGZsaXN0ZTtURVNULVBFUlNPTi0wO3ZlcnRlaWx1bmdfODJiOzE7MjAyNS0wNi0xNTt3ZXJidW5nc2tvc3RlbjtpbnN0YW5kaGFsdHVuZzsxMDAwLDAwDQpQcsO8Zmxpc3RlO1RFU1QtUEVSU09OLTE7dmVydGVpbHVuZ184MmI7MTsyMDI1LTA2LTE1O3dlcmJ1bmdza29zdGVuO2luc3RhbmRoYWx0dW5nOzEwMDAsMDANClByw7xmbGlzdGU7VEVTVC1QRVJTT04tMDt6YWhsdW5nX3Jlc3Q7MTsyMDI1LTA2LTE1O2Vpbm5haG1lbjtvaG5lX3p1b3JkbnVuZzs2MDAwLDAwDQpQcsO8Zmxpc3RlO1RFU1QtUEVSU09OLTE7emFobHVuZ19yZXN0OzE7MjAyNS0wNi0xNTtlaW5uYWhtZW47b2huZV96dW9yZG51bmc7NjAwMCwwMA0KSGlud2Vpczs7Ozs7OyJLZWluZSBTdGV1ZXJiZXJhdHVuZzsgRXJnZWJuaXNzZSB2b3IgQWJnYWJlIHN0ZXVlcmxpY2ggcHLDvGZlbiBsYXNzZW4uIjsNCkhpbndlaXM7Ozs7OztKYWhyZXN2b2xsc3TDpG5kaWdrZWl0IG5vY2ggbmljaHQgYmVzdMOkdGlndCBvZGVyIERhdGVuIHNlaXQgQmVzdMOkdGlndW5nIGdlw6RuZGVydC47DQo="
+    },
+    {
+      "anfrage": "GET /steuer/q5/aufstellung",
+      "auswertung": {
+        "kreis_id": 1,
+        "jahr": 2025,
+        "methode": "steuerlich_zugeordnet",
+        "status": "unvollstaendig",
+        "hinweise": [
+          "Keine Steuerberatung; Ergebnisse vor Abgabe steuerlich prüfen lassen.",
+          "Jahresvollständigkeit noch nicht bestätigt oder Daten seit Bestätigung geändert."
+        ],
+        "verfahren": "feststellung",
+        "version": "<VERSION>",
+        "bestaetigt_am": null,
+        "bestaetigbar": true,
+        "pruefliste": [
+          {
+            "quelle": "verteilung_82b",
+            "quelle_id": 1,
+            "datum": "2025-06-15",
+            "art": "werbungskosten",
+            "kategorie": "instandhaltung",
+            "einheit_id": 1,
+            "betrag": "2000.00",
+            "objektweiter_rest": false,
+            "zuordnungen": [
+              {
+                "eigentuemer_id": 1,
+                "betrag": "1000.00"
+              },
+              {
+                "eigentuemer_id": 2,
+                "betrag": "1000.00"
+              }
+            ],
+            "verteilung_id": 1
+          },
+          {
+            "quelle": "zahlung_rest",
+            "quelle_id": 1,
+            "datum": "2025-06-15",
+            "art": "einnahmen",
+            "kategorie": "ohne_zuordnung",
+            "einheit_id": 1,
+            "betrag": "12000.00",
+            "objektweiter_rest": false,
+            "zuordnungen": [
+              {
+                "eigentuemer_id": 1,
+                "betrag": "6000.00"
+              },
+              {
+                "eigentuemer_id": 2,
+                "betrag": "6000.00"
+              }
+            ],
+            "zahlung_id": 1
+          }
+        ],
+        "beteiligte": [],
+        "gemeinsam": null,
+        "ergebnis": null,
+        "abweichungen": [
+          {
+            "quelle": "ausgabe_position",
+            "quelle_id": 1,
+            "art": "werbungskosten",
+            "eigentuemer_id": 1,
+            "bestaetigt": "5000.00",
+            "aktuell": "0.00",
+            "differenz": "-5000.00"
+          },
+          {
+            "quelle": "ausgabe_position",
+            "quelle_id": 1,
+            "art": "werbungskosten",
+            "eigentuemer_id": 2,
+            "bestaetigt": "5000.00",
+            "aktuell": "0.00",
+            "differenz": "-5000.00"
+          },
+          {
+            "quelle": "verteilung_82b",
+            "quelle_id": 1,
+            "art": "werbungskosten",
+            "eigentuemer_id": 1,
+            "bestaetigt": "0.00",
+            "aktuell": "1000.00",
+            "differenz": "1000.00"
+          },
+          {
+            "quelle": "verteilung_82b",
+            "quelle_id": 1,
+            "art": "werbungskosten",
+            "eigentuemer_id": 2,
+            "bestaetigt": "0.00",
+            "aktuell": "1000.00",
+            "differenz": "1000.00"
+          }
+        ],
+        "abschnitte": [
+          {
+            "beginn": "2025-01-01",
+            "ende": "2025-12-31",
+            "quoten": [
+              {
+                "eigentuemer_id": 1,
+                "zaehler": 1,
+                "nenner": 2
+              },
+              {
+                "eigentuemer_id": 2,
+                "zaehler": 1,
+                "nenner": 2
+              }
+            ]
+          }
+        ],
+        "abschnittspruefung": {
+          "posten": [],
+          "version": "<VERSION>",
+          "bestaetigt": false,
+          "anzahl_vorschlaege": 0
+        }
+      },
+      "csv_status": 200,
+      "csv_base64": "77u/QmVyZWljaDtQZXJzb247UXVlbGxlO1F1ZWxsZS1JRDtEYXR1bSBJU087QXJ0O0thdGVnb3JpZTtCZXRyYWcNCk1ldGFkYXRlbjs7Ozs7TWV0aG9kZTtzdGV1ZXJsaWNoX3p1Z2VvcmRuZXQ7DQpNZXRhZGF0ZW47Ozs7O1N0YXR1czt1bnZvbGxzdGFlbmRpZzsNCk1ldGFkYXRlbjs7Ozs7SmFocjsyMDI1Ow0KTWV0YWRhdGVuOzs7OztLcmVpcztURVNULUtSRUlTOw0KTWV0YWRhdGVuOzs7OztWZXJzaW9uOzxWRVJTSU9OPjsNCk1ldGFkYXRlbjs7Ozs7QmVzdMOkdGlndCBhbTs7DQpNZXRhZGF0ZW47Ozs7O1Byw7xmbGlzdGU7UHLDvGZsaXN0ZSDigJMga2VpbmUgZmVydGlnZSBzdGV1ZXJsaWNoZSBFcmdlYm5pc3N1bW1lOw0KUHLDvGZsaXN0ZTtURVNULVBFUlNPTi0wO3ZlcnRlaWx1bmdfODJiOzE7MjAyNS0wNi0xNTt3ZXJidW5nc2tvc3RlbjtpbnN0YW5kaGFsdHVuZzsxMDAwLDAwDQpQcsO8Zmxpc3RlO1RFU1QtUEVSU09OLTE7dmVydGVpbHVuZ184MmI7MTsyMDI1LTA2LTE1O3dlcmJ1bmdza29zdGVuO2luc3RhbmRoYWx0dW5nOzEwMDAsMDANClByw7xmbGlzdGU7VEVTVC1QRVJTT04tMDt6YWhsdW5nX3Jlc3Q7MTsyMDI1LTA2LTE1O2Vpbm5haG1lbjtvaG5lX3p1b3JkbnVuZzs2MDAwLDAwDQpQcsO8Zmxpc3RlO1RFU1QtUEVSU09OLTE7emFobHVuZ19yZXN0OzE7MjAyNS0wNi0xNTtlaW5uYWhtZW47b2huZV96dW9yZG51bmc7NjAwMCwwMA0KSGlud2Vpczs7Ozs7OyJLZWluZSBTdGV1ZXJiZXJhdHVuZzsgRXJnZWJuaXNzZSB2b3IgQWJnYWJlIHN0ZXVlcmxpY2ggcHLDvGZlbiBsYXNzZW4uIjsNCkhpbndlaXM7Ozs7OztKYWhyZXN2b2xsc3TDpG5kaWdrZWl0IG5vY2ggbmljaHQgYmVzdMOkdGlndCBvZGVyIERhdGVuIHNlaXQgQmVzdMOkdGlndW5nIGdlw6RuZGVydC47DQo="
+    },
+    {
+      "anfrage": "POST /steuer/q5/kreise/1/bestaetigen",
+      "auswertung": {
+        "kreis_id": 1,
+        "jahr": 2025,
+        "methode": "steuerlich_zugeordnet",
+        "status": "vollstaendig_zur_pruefung",
+        "hinweise": [
+          "Keine Steuerberatung; Ergebnisse vor Abgabe steuerlich prüfen lassen."
+        ],
+        "verfahren": "feststellung",
+        "version": "<VERSION>",
+        "bestaetigt_am": "<ZEITSTEMPEL>",
+        "bestaetigbar": true,
+        "pruefliste": [
+          {
+            "quelle": "verteilung_82b",
+            "quelle_id": 1,
+            "datum": "2025-06-15",
+            "art": "werbungskosten",
+            "kategorie": "instandhaltung",
+            "einheit_id": 1,
+            "betrag": "2000.00",
+            "objektweiter_rest": false,
+            "zuordnungen": [
+              {
+                "eigentuemer_id": 1,
+                "betrag": "1000.00"
+              },
+              {
+                "eigentuemer_id": 2,
+                "betrag": "1000.00"
+              }
+            ],
+            "verteilung_id": 1
+          },
+          {
+            "quelle": "zahlung_rest",
+            "quelle_id": 1,
+            "datum": "2025-06-15",
+            "art": "einnahmen",
+            "kategorie": "ohne_zuordnung",
+            "einheit_id": 1,
+            "betrag": "12000.00",
+            "objektweiter_rest": false,
+            "zuordnungen": [
+              {
+                "eigentuemer_id": 1,
+                "betrag": "6000.00"
+              },
+              {
+                "eigentuemer_id": 2,
+                "betrag": "6000.00"
+              }
+            ],
+            "zahlung_id": 1
+          }
+        ],
+        "beteiligte": [
+          {
+            "eigentuemer_id": 1,
+            "name": "TEST-PERSON-0",
+            "orientierung": "Anteil für Anlage V-Sonstige",
+            "einnahmen": "6000.00",
+            "werbungskosten": "1000.00",
+            "nicht_abziehbar": "0.00",
+            "afa": "0.00",
+            "sondereinnahmen": "0.00",
+            "sonderwerbungskosten": "0.00",
+            "afa_individuell": "0.00",
+            "ergaenzung": "0.00",
+            "ergebnis": "5000.00"
+          },
+          {
+            "eigentuemer_id": 2,
+            "name": "TEST-PERSON-1",
+            "orientierung": "Anteil für Anlage V-Sonstige",
+            "einnahmen": "6000.00",
+            "werbungskosten": "1000.00",
+            "nicht_abziehbar": "0.00",
+            "afa": "0.00",
+            "sondereinnahmen": "0.00",
+            "sonderwerbungskosten": "0.00",
+            "afa_individuell": "0.00",
+            "ergaenzung": "0.00",
+            "ergebnis": "5000.00"
+          }
+        ],
+        "gemeinsam": {
+          "einnahmen": "12000.00",
+          "werbungskosten": "2000.00",
+          "nicht_abziehbar": "0.00",
+          "afa": "0.00",
+          "sondereinnahmen": "0.00",
+          "sonderwerbungskosten": "0.00",
+          "afa_individuell": "0.00",
+          "ergaenzung": "0.00",
+          "ergebnis": "10000.00"
+        },
+        "ergebnis": "10000.00",
+        "abweichungen": [],
+        "abschnitte": [
+          {
+            "beginn": "2025-01-01",
+            "ende": "2025-12-31",
+            "quoten": [
+              {
+                "eigentuemer_id": 1,
+                "zaehler": 1,
+                "nenner": 2
+              },
+              {
+                "eigentuemer_id": 2,
+                "zaehler": 1,
+                "nenner": 2
+              }
+            ]
+          }
+        ],
+        "abschnittspruefung": {
+          "posten": [],
+          "version": "<VERSION>",
+          "bestaetigt": false,
+          "anzahl_vorschlaege": 0
+        }
+      },
+      "csv_status": 200,
+      "csv_base64": "77u/QmVyZWljaDtQZXJzb247UXVlbGxlO1F1ZWxsZS1JRDtEYXR1bSBJU087QXJ0O0thdGVnb3JpZTtCZXRyYWcNCk1ldGFkYXRlbjs7Ozs7TWV0aG9kZTtzdGV1ZXJsaWNoX3p1Z2VvcmRuZXQ7DQpNZXRhZGF0ZW47Ozs7O1N0YXR1czt2b2xsc3RhZW5kaWdfenVyX3BydWVmdW5nOw0KTWV0YWRhdGVuOzs7OztKYWhyOzIwMjU7DQpNZXRhZGF0ZW47Ozs7O0tyZWlzO1RFU1QtS1JFSVM7DQpNZXRhZGF0ZW47Ozs7O1ZlcnNpb247PFZFUlNJT04+Ow0KTWV0YWRhdGVuOzs7OztCZXN0w6R0aWd0IGFtOzxaRUlUU1RFTVBFTD47DQpPcmllbnRpZXJ1bmc7R2VtZWluc2NoYWZ0IGdlc2FtdDs7Ozs7RkUtViAvIEZFLVYtT2JqZWt0Ow0KQXVmc3RlbGx1bmc7R2VtZWluc2NoYWZ0IGdlc2FtdDs7OztHZW1laW5zYW1lIEVpbm5haG1lbjs7MTIwMDAsMDANCkF1ZnN0ZWxsdW5nO0dlbWVpbnNjaGFmdCBnZXNhbXQ7Ozs7R2VtZWluc2FtZSBXZXJidW5nc2tvc3Rlbjs7MjAwMCwwMA0KQXVmc3RlbGx1bmc7R2VtZWluc2NoYWZ0IGdlc2FtdDs7OztHZW1laW5zYW1lIEFmQTs7MCwwMA0KQXVmc3RlbGx1bmc7R2VtZWluc2NoYWZ0IGdlc2FtdDs7OztTb25kZXJlaW5uYWhtZW47OzAsMDANCkF1ZnN0ZWxsdW5nO0dlbWVpbnNjaGFmdCBnZXNhbXQ7Ozs7U29uZGVyd2VyYnVuZ3Nrb3N0ZW47OzAsMDANCkF1ZnN0ZWxsdW5nO0dlbWVpbnNjaGFmdCBnZXNhbXQ7Ozs7SW5kaXZpZHVlbGxlIEFmQTs7MCwwMA0KQXVmc3RlbGx1bmc7R2VtZWluc2NoYWZ0IGdlc2FtdDs7OztFcmfDpG56dW5nIChBYnp1Zyk7OzAsMDANCkF1ZnN0ZWxsdW5nO0dlbWVpbnNjaGFmdCBnZXNhbXQ7Ozs7TmljaHQgYWJ6aWVoYmFyOzswLDAwDQpFcmdlYm5pcztHZW1laW5zY2hhZnQgZ2VzYW10Ozs7O0VyZ2VibmlzOzsxMDAwMCwwMA0KT3JpZW50aWVydW5nO1RFU1QtUEVSU09OLTA7Ozs7O0FudGVpbCBmw7xyIEFubGFnZSBWLVNvbnN0aWdlOw0KQXVmc3RlbGx1bmc7VEVTVC1QRVJTT04tMDs7OztHZW1laW5zYW1lIEVpbm5haG1lbjs7NjAwMCwwMA0KQXVmc3RlbGx1bmc7VEVTVC1QRVJTT04tMDs7OztHZW1laW5zYW1lIFdlcmJ1bmdza29zdGVuOzsxMDAwLDAwDQpBdWZzdGVsbHVuZztURVNULVBFUlNPTi0wOzs7O0dlbWVpbnNhbWUgQWZBOzswLDAwDQpBdWZzdGVsbHVuZztURVNULVBFUlNPTi0wOzs7O1NvbmRlcmVpbm5haG1lbjs7MCwwMA0KQXVmc3RlbGx1bmc7VEVTVC1QRVJTT04tMDs7OztTb25kZXJ3ZXJidW5nc2tvc3Rlbjs7MCwwMA0KQXVmc3RlbGx1bmc7VEVTVC1QRVJTT04tMDs7OztJbmRpdmlkdWVsbGUgQWZBOzswLDAwDQpBdWZzdGVsbHVuZztURVNULVBFUlNPTi0wOzs7O0VyZ8Okbnp1bmcgKEFienVnKTs7MCwwMA0KQXVmc3RlbGx1bmc7VEVTVC1QRVJTT04tMDs7OztOaWNodCBhYnppZWhiYXI7OzAsMDANCkVyZ2VibmlzO1RFU1QtUEVSU09OLTA7Ozs7RXJnZWJuaXM7OzUwMDAsMDANCk9yaWVudGllcnVuZztURVNULVBFUlNPTi0xOzs7OztBbnRlaWwgZsO8ciBBbmxhZ2UgVi1Tb25zdGlnZTsNCkF1ZnN0ZWxsdW5nO1RFU1QtUEVSU09OLTE7Ozs7R2VtZWluc2FtZSBFaW5uYWhtZW47OzYwMDAsMDANCkF1ZnN0ZWxsdW5nO1RFU1QtUEVSU09OLTE7Ozs7R2VtZWluc2FtZSBXZXJidW5nc2tvc3Rlbjs7MTAwMCwwMA0KQXVmc3RlbGx1bmc7VEVTVC1QRVJTT04tMTs7OztHZW1laW5zYW1lIEFmQTs7MCwwMA0KQXVmc3RlbGx1bmc7VEVTVC1QRVJTT04tMTs7OztTb25kZXJlaW5uYWhtZW47OzAsMDANCkF1ZnN0ZWxsdW5nO1RFU1QtUEVSU09OLTE7Ozs7U29uZGVyd2VyYnVuZ3Nrb3N0ZW47OzAsMDANCkF1ZnN0ZWxsdW5nO1RFU1QtUEVSU09OLTE7Ozs7SW5kaXZpZHVlbGxlIEFmQTs7MCwwMA0KQXVmc3RlbGx1bmc7VEVTVC1QRVJTT04tMTs7OztFcmfDpG56dW5nIChBYnp1Zyk7OzAsMDANCkF1ZnN0ZWxsdW5nO1RFU1QtUEVSU09OLTE7Ozs7TmljaHQgYWJ6aWVoYmFyOzswLDAwDQpFcmdlYm5pcztURVNULVBFUlNPTi0xOzs7O0VyZ2VibmlzOzs1MDAwLDAwDQpQcsO8Zmxpc3RlO1RFU1QtUEVSU09OLTA7dmVydGVpbHVuZ184MmI7MTsyMDI1LTA2LTE1O3dlcmJ1bmdza29zdGVuO2luc3RhbmRoYWx0dW5nOzEwMDAsMDANClByw7xmbGlzdGU7VEVTVC1QRVJTT04tMTt2ZXJ0ZWlsdW5nXzgyYjsxOzIwMjUtMDYtMTU7d2VyYnVuZ3Nrb3N0ZW47aW5zdGFuZGhhbHR1bmc7MTAwMCwwMA0KUHLDvGZsaXN0ZTtURVNULVBFUlNPTi0wO3phaGx1bmdfcmVzdDsxOzIwMjUtMDYtMTU7ZWlubmFobWVuO29obmVfenVvcmRudW5nOzYwMDAsMDANClByw7xmbGlzdGU7VEVTVC1QRVJTT04tMTt6YWhsdW5nX3Jlc3Q7MTsyMDI1LTA2LTE1O2Vpbm5haG1lbjtvaG5lX3p1b3JkbnVuZzs2MDAwLDAwDQpIaW53ZWlzOzs7Ozs7IktlaW5lIFN0ZXVlcmJlcmF0dW5nOyBFcmdlYm5pc3NlIHZvciBBYmdhYmUgc3RldWVybGljaCBwcsO8ZmVuIGxhc3Nlbi4iOw0K"
+    },
+    {
+      "anfrage": "PUT /steuer/q5/kreise/1/jahr",
+      "auswertung": {
+        "kreis_id": 1,
+        "jahr": 2026,
+        "methode": "steuerlich_zugeordnet",
+        "status": "unvollstaendig",
+        "hinweise": [
+          "Keine Steuerberatung; Ergebnisse vor Abgabe steuerlich prüfen lassen.",
+          "Jahresvollständigkeit noch nicht bestätigt oder Daten seit Bestätigung geändert."
+        ],
+        "verfahren": "feststellung",
+        "version": "<VERSION>",
+        "bestaetigt_am": null,
+        "bestaetigbar": true,
+        "pruefliste": [
+          {
+            "quelle": "verteilung_82b",
+            "quelle_id": 1,
+            "datum": "2025-06-15",
+            "art": "werbungskosten",
+            "kategorie": "instandhaltung",
+            "einheit_id": 1,
+            "betrag": "2000.00",
+            "objektweiter_rest": false,
+            "zuordnungen": [
+              {
+                "eigentuemer_id": 1,
+                "betrag": "1000.00"
+              },
+              {
+                "eigentuemer_id": 2,
+                "betrag": "1000.00"
+              }
+            ],
+            "verteilung_id": 1
+          },
+          {
+            "quelle": "zahlung_rest",
+            "quelle_id": 2,
+            "datum": "2026-06-15",
+            "art": "einnahmen",
+            "kategorie": "ohne_zuordnung",
+            "einheit_id": 1,
+            "betrag": "12000.00",
+            "objektweiter_rest": false,
+            "zuordnungen": [
+              {
+                "eigentuemer_id": 1,
+                "betrag": "6000.00"
+              },
+              {
+                "eigentuemer_id": 2,
+                "betrag": "6000.00"
+              }
+            ],
+            "zahlung_id": 2
+          }
+        ],
+        "beteiligte": [],
+        "gemeinsam": null,
+        "ergebnis": null,
+        "abweichungen": [],
+        "abschnitte": [
+          {
+            "beginn": "2026-01-01",
+            "ende": "2026-12-31",
+            "quoten": [
+              {
+                "eigentuemer_id": 1,
+                "zaehler": 1,
+                "nenner": 2
+              },
+              {
+                "eigentuemer_id": 2,
+                "zaehler": 1,
+                "nenner": 2
+              }
+            ]
+          }
+        ],
+        "abschnittspruefung": {
+          "posten": [],
+          "version": "<VERSION>",
+          "bestaetigt": false,
+          "anzahl_vorschlaege": 0
+        }
+      },
+      "csv_status": 200,
+      "csv_base64": "77u/QmVyZWljaDtQZXJzb247UXVlbGxlO1F1ZWxsZS1JRDtEYXR1bSBJU087QXJ0O0thdGVnb3JpZTtCZXRyYWcNCk1ldGFkYXRlbjs7Ozs7TWV0aG9kZTtzdGV1ZXJsaWNoX3p1Z2VvcmRuZXQ7DQpNZXRhZGF0ZW47Ozs7O1N0YXR1czt1bnZvbGxzdGFlbmRpZzsNCk1ldGFkYXRlbjs7Ozs7SmFocjsyMDI2Ow0KTWV0YWRhdGVuOzs7OztLcmVpcztURVNULUtSRUlTOw0KTWV0YWRhdGVuOzs7OztWZXJzaW9uOzxWRVJTSU9OPjsNCk1ldGFkYXRlbjs7Ozs7QmVzdMOkdGlndCBhbTs7DQpNZXRhZGF0ZW47Ozs7O1Byw7xmbGlzdGU7UHLDvGZsaXN0ZSDigJMga2VpbmUgZmVydGlnZSBzdGV1ZXJsaWNoZSBFcmdlYm5pc3N1bW1lOw0KUHLDvGZsaXN0ZTtURVNULVBFUlNPTi0wO3ZlcnRlaWx1bmdfODJiOzE7MjAyNS0wNi0xNTt3ZXJidW5nc2tvc3RlbjtpbnN0YW5kaGFsdHVuZzsxMDAwLDAwDQpQcsO8Zmxpc3RlO1RFU1QtUEVSU09OLTE7dmVydGVpbHVuZ184MmI7MTsyMDI1LTA2LTE1O3dlcmJ1bmdza29zdGVuO2luc3RhbmRoYWx0dW5nOzEwMDAsMDANClByw7xmbGlzdGU7VEVTVC1QRVJTT04tMDt6YWhsdW5nX3Jlc3Q7MjsyMDI2LTA2LTE1O2Vpbm5haG1lbjtvaG5lX3p1b3JkbnVuZzs2MDAwLDAwDQpQcsO8Zmxpc3RlO1RFU1QtUEVSU09OLTE7emFobHVuZ19yZXN0OzI7MjAyNi0wNi0xNTtlaW5uYWhtZW47b2huZV96dW9yZG51bmc7NjAwMCwwMA0KSGlud2Vpczs7Ozs7OyJLZWluZSBTdGV1ZXJiZXJhdHVuZzsgRXJnZWJuaXNzZSB2b3IgQWJnYWJlIHN0ZXVlcmxpY2ggcHLDvGZlbiBsYXNzZW4uIjsNCkhpbndlaXM7Ozs7OztKYWhyZXN2b2xsc3TDpG5kaWdrZWl0IG5vY2ggbmljaHQgYmVzdMOkdGlndCBvZGVyIERhdGVuIHNlaXQgQmVzdMOkdGlndW5nIGdlw6RuZGVydC47DQo="
+    },
+    {
+      "anfrage": "GET /steuer/q5/aufstellung",
+      "auswertung": {
+        "kreis_id": 1,
+        "jahr": 2026,
+        "methode": "steuerlich_zugeordnet",
+        "status": "unvollstaendig",
+        "hinweise": [
+          "Keine Steuerberatung; Ergebnisse vor Abgabe steuerlich prüfen lassen.",
+          "Jahresvollständigkeit noch nicht bestätigt oder Daten seit Bestätigung geändert."
+        ],
+        "verfahren": "feststellung",
+        "version": "<VERSION>",
+        "bestaetigt_am": null,
+        "bestaetigbar": true,
+        "pruefliste": [
+          {
+            "quelle": "verteilung_82b",
+            "quelle_id": 1,
+            "datum": "2025-06-15",
+            "art": "werbungskosten",
+            "kategorie": "instandhaltung",
+            "einheit_id": 1,
+            "betrag": "2000.00",
+            "objektweiter_rest": false,
+            "zuordnungen": [
+              {
+                "eigentuemer_id": 1,
+                "betrag": "1000.00"
+              },
+              {
+                "eigentuemer_id": 2,
+                "betrag": "1000.00"
+              }
+            ],
+            "verteilung_id": 1
+          },
+          {
+            "quelle": "zahlung_rest",
+            "quelle_id": 2,
+            "datum": "2026-06-15",
+            "art": "einnahmen",
+            "kategorie": "ohne_zuordnung",
+            "einheit_id": 1,
+            "betrag": "12000.00",
+            "objektweiter_rest": false,
+            "zuordnungen": [
+              {
+                "eigentuemer_id": 1,
+                "betrag": "6000.00"
+              },
+              {
+                "eigentuemer_id": 2,
+                "betrag": "6000.00"
+              }
+            ],
+            "zahlung_id": 2
+          }
+        ],
+        "beteiligte": [],
+        "gemeinsam": null,
+        "ergebnis": null,
+        "abweichungen": [],
+        "abschnitte": [
+          {
+            "beginn": "2026-01-01",
+            "ende": "2026-12-31",
+            "quoten": [
+              {
+                "eigentuemer_id": 1,
+                "zaehler": 1,
+                "nenner": 2
+              },
+              {
+                "eigentuemer_id": 2,
+                "zaehler": 1,
+                "nenner": 2
+              }
+            ]
+          }
+        ],
+        "abschnittspruefung": {
+          "posten": [],
+          "version": "<VERSION>",
+          "bestaetigt": false,
+          "anzahl_vorschlaege": 0
+        }
+      },
+      "csv_status": 200,
+      "csv_base64": "77u/QmVyZWljaDtQZXJzb247UXVlbGxlO1F1ZWxsZS1JRDtEYXR1bSBJU087QXJ0O0thdGVnb3JpZTtCZXRyYWcNCk1ldGFkYXRlbjs7Ozs7TWV0aG9kZTtzdGV1ZXJsaWNoX3p1Z2VvcmRuZXQ7DQpNZXRhZGF0ZW47Ozs7O1N0YXR1czt1bnZvbGxzdGFlbmRpZzsNCk1ldGFkYXRlbjs7Ozs7SmFocjsyMDI2Ow0KTWV0YWRhdGVuOzs7OztLcmVpcztURVNULUtSRUlTOw0KTWV0YWRhdGVuOzs7OztWZXJzaW9uOzxWRVJTSU9OPjsNCk1ldGFkYXRlbjs7Ozs7QmVzdMOkdGlndCBhbTs7DQpNZXRhZGF0ZW47Ozs7O1Byw7xmbGlzdGU7UHLDvGZsaXN0ZSDigJMga2VpbmUgZmVydGlnZSBzdGV1ZXJsaWNoZSBFcmdlYm5pc3N1bW1lOw0KUHLDvGZsaXN0ZTtURVNULVBFUlNPTi0wO3ZlcnRlaWx1bmdfODJiOzE7MjAyNS0wNi0xNTt3ZXJidW5nc2tvc3RlbjtpbnN0YW5kaGFsdHVuZzsxMDAwLDAwDQpQcsO8Zmxpc3RlO1RFU1QtUEVSU09OLTE7dmVydGVpbHVuZ184MmI7MTsyMDI1LTA2LTE1O3dlcmJ1bmdza29zdGVuO2luc3RhbmRoYWx0dW5nOzEwMDAsMDANClByw7xmbGlzdGU7VEVTVC1QRVJTT04tMDt6YWhsdW5nX3Jlc3Q7MjsyMDI2LTA2LTE1O2Vpbm5haG1lbjtvaG5lX3p1b3JkbnVuZzs2MDAwLDAwDQpQcsO8Zmxpc3RlO1RFU1QtUEVSU09OLTE7emFobHVuZ19yZXN0OzI7MjAyNi0wNi0xNTtlaW5uYWhtZW47b2huZV96dW9yZG51bmc7NjAwMCwwMA0KSGlud2Vpczs7Ozs7OyJLZWluZSBTdGV1ZXJiZXJhdHVuZzsgRXJnZWJuaXNzZSB2b3IgQWJnYWJlIHN0ZXVlcmxpY2ggcHLDvGZlbiBsYXNzZW4uIjsNCkhpbndlaXM7Ozs7OztKYWhyZXN2b2xsc3TDpG5kaWdrZWl0IG5vY2ggbmljaHQgYmVzdMOkdGlndCBvZGVyIERhdGVuIHNlaXQgQmVzdMOkdGlndW5nIGdlw6RuZGVydC47DQo="
+    },
+    {
+      "anfrage": "POST /steuer/q5/kreise/1/bestaetigen",
+      "auswertung": {
+        "kreis_id": 1,
+        "jahr": 2026,
+        "methode": "steuerlich_zugeordnet",
+        "status": "vollstaendig_zur_pruefung",
+        "hinweise": [
+          "Keine Steuerberatung; Ergebnisse vor Abgabe steuerlich prüfen lassen."
+        ],
+        "verfahren": "feststellung",
+        "version": "<VERSION>",
+        "bestaetigt_am": "<ZEITSTEMPEL>",
+        "bestaetigbar": true,
+        "pruefliste": [
+          {
+            "quelle": "verteilung_82b",
+            "quelle_id": 1,
+            "datum": "2025-06-15",
+            "art": "werbungskosten",
+            "kategorie": "instandhaltung",
+            "einheit_id": 1,
+            "betrag": "2000.00",
+            "objektweiter_rest": false,
+            "zuordnungen": [
+              {
+                "eigentuemer_id": 1,
+                "betrag": "1000.00"
+              },
+              {
+                "eigentuemer_id": 2,
+                "betrag": "1000.00"
+              }
+            ],
+            "verteilung_id": 1
+          },
+          {
+            "quelle": "zahlung_rest",
+            "quelle_id": 2,
+            "datum": "2026-06-15",
+            "art": "einnahmen",
+            "kategorie": "ohne_zuordnung",
+            "einheit_id": 1,
+            "betrag": "12000.00",
+            "objektweiter_rest": false,
+            "zuordnungen": [
+              {
+                "eigentuemer_id": 1,
+                "betrag": "6000.00"
+              },
+              {
+                "eigentuemer_id": 2,
+                "betrag": "6000.00"
+              }
+            ],
+            "zahlung_id": 2
+          }
+        ],
+        "beteiligte": [
+          {
+            "eigentuemer_id": 1,
+            "name": "TEST-PERSON-0",
+            "orientierung": "Anteil für Anlage V-Sonstige",
+            "einnahmen": "6000.00",
+            "werbungskosten": "1000.00",
+            "nicht_abziehbar": "0.00",
+            "afa": "0.00",
+            "sondereinnahmen": "0.00",
+            "sonderwerbungskosten": "0.00",
+            "afa_individuell": "0.00",
+            "ergaenzung": "0.00",
+            "ergebnis": "5000.00"
+          },
+          {
+            "eigentuemer_id": 2,
+            "name": "TEST-PERSON-1",
+            "orientierung": "Anteil für Anlage V-Sonstige",
+            "einnahmen": "6000.00",
+            "werbungskosten": "1000.00",
+            "nicht_abziehbar": "0.00",
+            "afa": "0.00",
+            "sondereinnahmen": "0.00",
+            "sonderwerbungskosten": "0.00",
+            "afa_individuell": "0.00",
+            "ergaenzung": "0.00",
+            "ergebnis": "5000.00"
+          }
+        ],
+        "gemeinsam": {
+          "einnahmen": "12000.00",
+          "werbungskosten": "2000.00",
+          "nicht_abziehbar": "0.00",
+          "afa": "0.00",
+          "sondereinnahmen": "0.00",
+          "sonderwerbungskosten": "0.00",
+          "afa_individuell": "0.00",
+          "ergaenzung": "0.00",
+          "ergebnis": "10000.00"
+        },
+        "ergebnis": "10000.00",
+        "abweichungen": [],
+        "abschnitte": [
+          {
+            "beginn": "2026-01-01",
+            "ende": "2026-12-31",
+            "quoten": [
+              {
+                "eigentuemer_id": 1,
+                "zaehler": 1,
+                "nenner": 2
+              },
+              {
+                "eigentuemer_id": 2,
+                "zaehler": 1,
+                "nenner": 2
+              }
+            ]
+          }
+        ],
+        "abschnittspruefung": {
+          "posten": [],
+          "version": "<VERSION>",
+          "bestaetigt": false,
+          "anzahl_vorschlaege": 0
+        }
+      },
+      "csv_status": 200,
+      "csv_base64": "77u/QmVyZWljaDtQZXJzb247UXVlbGxlO1F1ZWxsZS1JRDtEYXR1bSBJU087QXJ0O0thdGVnb3JpZTtCZXRyYWcNCk1ldGFkYXRlbjs7Ozs7TWV0aG9kZTtzdGV1ZXJsaWNoX3p1Z2VvcmRuZXQ7DQpNZXRhZGF0ZW47Ozs7O1N0YXR1czt2b2xsc3RhZW5kaWdfenVyX3BydWVmdW5nOw0KTWV0YWRhdGVuOzs7OztKYWhyOzIwMjY7DQpNZXRhZGF0ZW47Ozs7O0tyZWlzO1RFU1QtS1JFSVM7DQpNZXRhZGF0ZW47Ozs7O1ZlcnNpb247PFZFUlNJT04+Ow0KTWV0YWRhdGVuOzs7OztCZXN0w6R0aWd0IGFtOzxaRUlUU1RFTVBFTD47DQpPcmllbnRpZXJ1bmc7R2VtZWluc2NoYWZ0IGdlc2FtdDs7Ozs7RkUtViAvIEZFLVYtT2JqZWt0Ow0KQXVmc3RlbGx1bmc7R2VtZWluc2NoYWZ0IGdlc2FtdDs7OztHZW1laW5zYW1lIEVpbm5haG1lbjs7MTIwMDAsMDANCkF1ZnN0ZWxsdW5nO0dlbWVpbnNjaGFmdCBnZXNhbXQ7Ozs7R2VtZWluc2FtZSBXZXJidW5nc2tvc3Rlbjs7MjAwMCwwMA0KQXVmc3RlbGx1bmc7R2VtZWluc2NoYWZ0IGdlc2FtdDs7OztHZW1laW5zYW1lIEFmQTs7MCwwMA0KQXVmc3RlbGx1bmc7R2VtZWluc2NoYWZ0IGdlc2FtdDs7OztTb25kZXJlaW5uYWhtZW47OzAsMDANCkF1ZnN0ZWxsdW5nO0dlbWVpbnNjaGFmdCBnZXNhbXQ7Ozs7U29uZGVyd2VyYnVuZ3Nrb3N0ZW47OzAsMDANCkF1ZnN0ZWxsdW5nO0dlbWVpbnNjaGFmdCBnZXNhbXQ7Ozs7SW5kaXZpZHVlbGxlIEFmQTs7MCwwMA0KQXVmc3RlbGx1bmc7R2VtZWluc2NoYWZ0IGdlc2FtdDs7OztFcmfDpG56dW5nIChBYnp1Zyk7OzAsMDANCkF1ZnN0ZWxsdW5nO0dlbWVpbnNjaGFmdCBnZXNhbXQ7Ozs7TmljaHQgYWJ6aWVoYmFyOzswLDAwDQpFcmdlYm5pcztHZW1laW5zY2hhZnQgZ2VzYW10Ozs7O0VyZ2VibmlzOzsxMDAwMCwwMA0KT3JpZW50aWVydW5nO1RFU1QtUEVSU09OLTA7Ozs7O0FudGVpbCBmw7xyIEFubGFnZSBWLVNvbnN0aWdlOw0KQXVmc3RlbGx1bmc7VEVTVC1QRVJTT04tMDs7OztHZW1laW5zYW1lIEVpbm5haG1lbjs7NjAwMCwwMA0KQXVmc3RlbGx1bmc7VEVTVC1QRVJTT04tMDs7OztHZW1laW5zYW1lIFdlcmJ1bmdza29zdGVuOzsxMDAwLDAwDQpBdWZzdGVsbHVuZztURVNULVBFUlNPTi0wOzs7O0dlbWVpbnNhbWUgQWZBOzswLDAwDQpBdWZzdGVsbHVuZztURVNULVBFUlNPTi0wOzs7O1NvbmRlcmVpbm5haG1lbjs7MCwwMA0KQXVmc3RlbGx1bmc7VEVTVC1QRVJTT04tMDs7OztTb25kZXJ3ZXJidW5nc2tvc3Rlbjs7MCwwMA0KQXVmc3RlbGx1bmc7VEVTVC1QRVJTT04tMDs7OztJbmRpdmlkdWVsbGUgQWZBOzswLDAwDQpBdWZzdGVsbHVuZztURVNULVBFUlNPTi0wOzs7O0VyZ8Okbnp1bmcgKEFienVnKTs7MCwwMA0KQXVmc3RlbGx1bmc7VEVTVC1QRVJTT04tMDs7OztOaWNodCBhYnppZWhiYXI7OzAsMDANCkVyZ2VibmlzO1RFU1QtUEVSU09OLTA7Ozs7RXJnZWJuaXM7OzUwMDAsMDANCk9yaWVudGllcnVuZztURVNULVBFUlNPTi0xOzs7OztBbnRlaWwgZsO8ciBBbmxhZ2UgVi1Tb25zdGlnZTsNCkF1ZnN0ZWxsdW5nO1RFU1QtUEVSU09OLTE7Ozs7R2VtZWluc2FtZSBFaW5uYWhtZW47OzYwMDAsMDANCkF1ZnN0ZWxsdW5nO1RFU1QtUEVSU09OLTE7Ozs7R2VtZWluc2FtZSBXZXJidW5nc2tvc3Rlbjs7MTAwMCwwMA0KQXVmc3RlbGx1bmc7VEVTVC1QRVJTT04tMTs7OztHZW1laW5zYW1lIEFmQTs7MCwwMA0KQXVmc3RlbGx1bmc7VEVTVC1QRVJTT04tMTs7OztTb25kZXJlaW5uYWhtZW47OzAsMDANCkF1ZnN0ZWxsdW5nO1RFU1QtUEVSU09OLTE7Ozs7U29uZGVyd2VyYnVuZ3Nrb3N0ZW47OzAsMDANCkF1ZnN0ZWxsdW5nO1RFU1QtUEVSU09OLTE7Ozs7SW5kaXZpZHVlbGxlIEFmQTs7MCwwMA0KQXVmc3RlbGx1bmc7VEVTVC1QRVJTT04tMTs7OztFcmfDpG56dW5nIChBYnp1Zyk7OzAsMDANCkF1ZnN0ZWxsdW5nO1RFU1QtUEVSU09OLTE7Ozs7TmljaHQgYWJ6aWVoYmFyOzswLDAwDQpFcmdlYm5pcztURVNULVBFUlNPTi0xOzs7O0VyZ2VibmlzOzs1MDAwLDAwDQpQcsO8Zmxpc3RlO1RFU1QtUEVSU09OLTA7dmVydGVpbHVuZ184MmI7MTsyMDI1LTA2LTE1O3dlcmJ1bmdza29zdGVuO2luc3RhbmRoYWx0dW5nOzEwMDAsMDANClByw7xmbGlzdGU7VEVTVC1QRVJTT04tMTt2ZXJ0ZWlsdW5nXzgyYjsxOzIwMjUtMDYtMTU7d2VyYnVuZ3Nrb3N0ZW47aW5zdGFuZGhhbHR1bmc7MTAwMCwwMA0KUHLDvGZsaXN0ZTtURVNULVBFUlNPTi0wO3phaGx1bmdfcmVzdDsyOzIwMjYtMDYtMTU7ZWlubmFobWVuO29obmVfenVvcmRudW5nOzYwMDAsMDANClByw7xmbGlzdGU7VEVTVC1QRVJTT04tMTt6YWhsdW5nX3Jlc3Q7MjsyMDI2LTA2LTE1O2Vpbm5haG1lbjtvaG5lX3p1b3JkbnVuZzs2MDAwLDAwDQpIaW53ZWlzOzs7Ozs7IktlaW5lIFN0ZXVlcmJlcmF0dW5nOyBFcmdlYm5pc3NlIHZvciBBYmdhYmUgc3RldWVybGljaCBwcsO8ZmVuIGxhc3Nlbi4iOw0K"
+    },
+    {
+      "anfrage": "PUT /steuer/q5/kreise/1/jahr",
+      "auswertung": {
+        "kreis_id": 1,
+        "jahr": 2027,
+        "methode": "steuerlich_zugeordnet",
+        "status": "unvollstaendig",
+        "hinweise": [
+          "Keine Steuerberatung; Ergebnisse vor Abgabe steuerlich prüfen lassen.",
+          "Jahresvollständigkeit noch nicht bestätigt oder Daten seit Bestätigung geändert."
+        ],
+        "verfahren": "feststellung",
+        "version": "<VERSION>",
+        "bestaetigt_am": null,
+        "bestaetigbar": true,
+        "pruefliste": [
+          {
+            "quelle": "verteilung_82b",
+            "quelle_id": 1,
+            "datum": "2025-06-15",
+            "art": "werbungskosten",
+            "kategorie": "instandhaltung",
+            "einheit_id": 1,
+            "betrag": "2000.00",
+            "objektweiter_rest": false,
+            "zuordnungen": [
+              {
+                "eigentuemer_id": 1,
+                "betrag": "1000.00"
+              },
+              {
+                "eigentuemer_id": 2,
+                "betrag": "1000.00"
+              }
+            ],
+            "verteilung_id": 1
+          },
+          {
+            "quelle": "zahlung_rest",
+            "quelle_id": 3,
+            "datum": "2027-06-15",
+            "art": "einnahmen",
+            "kategorie": "ohne_zuordnung",
+            "einheit_id": 1,
+            "betrag": "12000.00",
+            "objektweiter_rest": false,
+            "zuordnungen": [
+              {
+                "eigentuemer_id": 1,
+                "betrag": "6000.00"
+              },
+              {
+                "eigentuemer_id": 2,
+                "betrag": "6000.00"
+              }
+            ],
+            "zahlung_id": 3
+          }
+        ],
+        "beteiligte": [],
+        "gemeinsam": null,
+        "ergebnis": null,
+        "abweichungen": [],
+        "abschnitte": [
+          {
+            "beginn": "2027-01-01",
+            "ende": "2027-12-31",
+            "quoten": [
+              {
+                "eigentuemer_id": 1,
+                "zaehler": 1,
+                "nenner": 2
+              },
+              {
+                "eigentuemer_id": 2,
+                "zaehler": 1,
+                "nenner": 2
+              }
+            ]
+          }
+        ],
+        "abschnittspruefung": {
+          "posten": [],
+          "version": "<VERSION>",
+          "bestaetigt": false,
+          "anzahl_vorschlaege": 0
+        }
+      },
+      "csv_status": 200,
+      "csv_base64": "77u/QmVyZWljaDtQZXJzb247UXVlbGxlO1F1ZWxsZS1JRDtEYXR1bSBJU087QXJ0O0thdGVnb3JpZTtCZXRyYWcNCk1ldGFkYXRlbjs7Ozs7TWV0aG9kZTtzdGV1ZXJsaWNoX3p1Z2VvcmRuZXQ7DQpNZXRhZGF0ZW47Ozs7O1N0YXR1czt1bnZvbGxzdGFlbmRpZzsNCk1ldGFkYXRlbjs7Ozs7SmFocjsyMDI3Ow0KTWV0YWRhdGVuOzs7OztLcmVpcztURVNULUtSRUlTOw0KTWV0YWRhdGVuOzs7OztWZXJzaW9uOzxWRVJTSU9OPjsNCk1ldGFkYXRlbjs7Ozs7QmVzdMOkdGlndCBhbTs7DQpNZXRhZGF0ZW47Ozs7O1Byw7xmbGlzdGU7UHLDvGZsaXN0ZSDigJMga2VpbmUgZmVydGlnZSBzdGV1ZXJsaWNoZSBFcmdlYm5pc3N1bW1lOw0KUHLDvGZsaXN0ZTtURVNULVBFUlNPTi0wO3ZlcnRlaWx1bmdfODJiOzE7MjAyNS0wNi0xNTt3ZXJidW5nc2tvc3RlbjtpbnN0YW5kaGFsdHVuZzsxMDAwLDAwDQpQcsO8Zmxpc3RlO1RFU1QtUEVSU09OLTE7dmVydGVpbHVuZ184MmI7MTsyMDI1LTA2LTE1O3dlcmJ1bmdza29zdGVuO2luc3RhbmRoYWx0dW5nOzEwMDAsMDANClByw7xmbGlzdGU7VEVTVC1QRVJTT04tMDt6YWhsdW5nX3Jlc3Q7MzsyMDI3LTA2LTE1O2Vpbm5haG1lbjtvaG5lX3p1b3JkbnVuZzs2MDAwLDAwDQpQcsO8Zmxpc3RlO1RFU1QtUEVSU09OLTE7emFobHVuZ19yZXN0OzM7MjAyNy0wNi0xNTtlaW5uYWhtZW47b2huZV96dW9yZG51bmc7NjAwMCwwMA0KSGlud2Vpczs7Ozs7OyJLZWluZSBTdGV1ZXJiZXJhdHVuZzsgRXJnZWJuaXNzZSB2b3IgQWJnYWJlIHN0ZXVlcmxpY2ggcHLDvGZlbiBsYXNzZW4uIjsNCkhpbndlaXM7Ozs7OztKYWhyZXN2b2xsc3TDpG5kaWdrZWl0IG5vY2ggbmljaHQgYmVzdMOkdGlndCBvZGVyIERhdGVuIHNlaXQgQmVzdMOkdGlndW5nIGdlw6RuZGVydC47DQo="
+    },
+    {
+      "anfrage": "GET /steuer/q5/aufstellung",
+      "auswertung": {
+        "kreis_id": 1,
+        "jahr": 2027,
+        "methode": "steuerlich_zugeordnet",
+        "status": "unvollstaendig",
+        "hinweise": [
+          "Keine Steuerberatung; Ergebnisse vor Abgabe steuerlich prüfen lassen.",
+          "Jahresvollständigkeit noch nicht bestätigt oder Daten seit Bestätigung geändert."
+        ],
+        "verfahren": "feststellung",
+        "version": "<VERSION>",
+        "bestaetigt_am": null,
+        "bestaetigbar": true,
+        "pruefliste": [
+          {
+            "quelle": "verteilung_82b",
+            "quelle_id": 1,
+            "datum": "2025-06-15",
+            "art": "werbungskosten",
+            "kategorie": "instandhaltung",
+            "einheit_id": 1,
+            "betrag": "2000.00",
+            "objektweiter_rest": false,
+            "zuordnungen": [
+              {
+                "eigentuemer_id": 1,
+                "betrag": "1000.00"
+              },
+              {
+                "eigentuemer_id": 2,
+                "betrag": "1000.00"
+              }
+            ],
+            "verteilung_id": 1
+          },
+          {
+            "quelle": "zahlung_rest",
+            "quelle_id": 3,
+            "datum": "2027-06-15",
+            "art": "einnahmen",
+            "kategorie": "ohne_zuordnung",
+            "einheit_id": 1,
+            "betrag": "12000.00",
+            "objektweiter_rest": false,
+            "zuordnungen": [
+              {
+                "eigentuemer_id": 1,
+                "betrag": "6000.00"
+              },
+              {
+                "eigentuemer_id": 2,
+                "betrag": "6000.00"
+              }
+            ],
+            "zahlung_id": 3
+          }
+        ],
+        "beteiligte": [],
+        "gemeinsam": null,
+        "ergebnis": null,
+        "abweichungen": [],
+        "abschnitte": [
+          {
+            "beginn": "2027-01-01",
+            "ende": "2027-12-31",
+            "quoten": [
+              {
+                "eigentuemer_id": 1,
+                "zaehler": 1,
+                "nenner": 2
+              },
+              {
+                "eigentuemer_id": 2,
+                "zaehler": 1,
+                "nenner": 2
+              }
+            ]
+          }
+        ],
+        "abschnittspruefung": {
+          "posten": [],
+          "version": "<VERSION>",
+          "bestaetigt": false,
+          "anzahl_vorschlaege": 0
+        }
+      },
+      "csv_status": 200,
+      "csv_base64": "77u/QmVyZWljaDtQZXJzb247UXVlbGxlO1F1ZWxsZS1JRDtEYXR1bSBJU087QXJ0O0thdGVnb3JpZTtCZXRyYWcNCk1ldGFkYXRlbjs7Ozs7TWV0aG9kZTtzdGV1ZXJsaWNoX3p1Z2VvcmRuZXQ7DQpNZXRhZGF0ZW47Ozs7O1N0YXR1czt1bnZvbGxzdGFlbmRpZzsNCk1ldGFkYXRlbjs7Ozs7SmFocjsyMDI3Ow0KTWV0YWRhdGVuOzs7OztLcmVpcztURVNULUtSRUlTOw0KTWV0YWRhdGVuOzs7OztWZXJzaW9uOzxWRVJTSU9OPjsNCk1ldGFkYXRlbjs7Ozs7QmVzdMOkdGlndCBhbTs7DQpNZXRhZGF0ZW47Ozs7O1Byw7xmbGlzdGU7UHLDvGZsaXN0ZSDigJMga2VpbmUgZmVydGlnZSBzdGV1ZXJsaWNoZSBFcmdlYm5pc3N1bW1lOw0KUHLDvGZsaXN0ZTtURVNULVBFUlNPTi0wO3ZlcnRlaWx1bmdfODJiOzE7MjAyNS0wNi0xNTt3ZXJidW5nc2tvc3RlbjtpbnN0YW5kaGFsdHVuZzsxMDAwLDAwDQpQcsO8Zmxpc3RlO1RFU1QtUEVSU09OLTE7dmVydGVpbHVuZ184MmI7MTsyMDI1LTA2LTE1O3dlcmJ1bmdza29zdGVuO2luc3RhbmRoYWx0dW5nOzEwMDAsMDANClByw7xmbGlzdGU7VEVTVC1QRVJTT04tMDt6YWhsdW5nX3Jlc3Q7MzsyMDI3LTA2LTE1O2Vpbm5haG1lbjtvaG5lX3p1b3JkbnVuZzs2MDAwLDAwDQpQcsO8Zmxpc3RlO1RFU1QtUEVSU09OLTE7emFobHVuZ19yZXN0OzM7MjAyNy0wNi0xNTtlaW5uYWhtZW47b2huZV96dW9yZG51bmc7NjAwMCwwMA0KSGlud2Vpczs7Ozs7OyJLZWluZSBTdGV1ZXJiZXJhdHVuZzsgRXJnZWJuaXNzZSB2b3IgQWJnYWJlIHN0ZXVlcmxpY2ggcHLDvGZlbiBsYXNzZW4uIjsNCkhpbndlaXM7Ozs7OztKYWhyZXN2b2xsc3TDpG5kaWdrZWl0IG5vY2ggbmljaHQgYmVzdMOkdGlndCBvZGVyIERhdGVuIHNlaXQgQmVzdMOkdGlndW5nIGdlw6RuZGVydC47DQo="
+    },
+    {
+      "anfrage": "POST /steuer/q5/kreise/1/bestaetigen",
+      "auswertung": {
+        "kreis_id": 1,
+        "jahr": 2027,
+        "methode": "steuerlich_zugeordnet",
+        "status": "vollstaendig_zur_pruefung",
+        "hinweise": [
+          "Keine Steuerberatung; Ergebnisse vor Abgabe steuerlich prüfen lassen."
+        ],
+        "verfahren": "feststellung",
+        "version": "<VERSION>",
+        "bestaetigt_am": "<ZEITSTEMPEL>",
+        "bestaetigbar": true,
+        "pruefliste": [
+          {
+            "quelle": "verteilung_82b",
+            "quelle_id": 1,
+            "datum": "2025-06-15",
+            "art": "werbungskosten",
+            "kategorie": "instandhaltung",
+            "einheit_id": 1,
+            "betrag": "2000.00",
+            "objektweiter_rest": false,
+            "zuordnungen": [
+              {
+                "eigentuemer_id": 1,
+                "betrag": "1000.00"
+              },
+              {
+                "eigentuemer_id": 2,
+                "betrag": "1000.00"
+              }
+            ],
+            "verteilung_id": 1
+          },
+          {
+            "quelle": "zahlung_rest",
+            "quelle_id": 3,
+            "datum": "2027-06-15",
+            "art": "einnahmen",
+            "kategorie": "ohne_zuordnung",
+            "einheit_id": 1,
+            "betrag": "12000.00",
+            "objektweiter_rest": false,
+            "zuordnungen": [
+              {
+                "eigentuemer_id": 1,
+                "betrag": "6000.00"
+              },
+              {
+                "eigentuemer_id": 2,
+                "betrag": "6000.00"
+              }
+            ],
+            "zahlung_id": 3
+          }
+        ],
+        "beteiligte": [
+          {
+            "eigentuemer_id": 1,
+            "name": "TEST-PERSON-0",
+            "orientierung": "Anteil für Anlage V-Sonstige",
+            "einnahmen": "6000.00",
+            "werbungskosten": "1000.00",
+            "nicht_abziehbar": "0.00",
+            "afa": "0.00",
+            "sondereinnahmen": "0.00",
+            "sonderwerbungskosten": "0.00",
+            "afa_individuell": "0.00",
+            "ergaenzung": "0.00",
+            "ergebnis": "5000.00"
+          },
+          {
+            "eigentuemer_id": 2,
+            "name": "TEST-PERSON-1",
+            "orientierung": "Anteil für Anlage V-Sonstige",
+            "einnahmen": "6000.00",
+            "werbungskosten": "1000.00",
+            "nicht_abziehbar": "0.00",
+            "afa": "0.00",
+            "sondereinnahmen": "0.00",
+            "sonderwerbungskosten": "0.00",
+            "afa_individuell": "0.00",
+            "ergaenzung": "0.00",
+            "ergebnis": "5000.00"
+          }
+        ],
+        "gemeinsam": {
+          "einnahmen": "12000.00",
+          "werbungskosten": "2000.00",
+          "nicht_abziehbar": "0.00",
+          "afa": "0.00",
+          "sondereinnahmen": "0.00",
+          "sonderwerbungskosten": "0.00",
+          "afa_individuell": "0.00",
+          "ergaenzung": "0.00",
+          "ergebnis": "10000.00"
+        },
+        "ergebnis": "10000.00",
+        "abweichungen": [],
+        "abschnitte": [
+          {
+            "beginn": "2027-01-01",
+            "ende": "2027-12-31",
+            "quoten": [
+              {
+                "eigentuemer_id": 1,
+                "zaehler": 1,
+                "nenner": 2
+              },
+              {
+                "eigentuemer_id": 2,
+                "zaehler": 1,
+                "nenner": 2
+              }
+            ]
+          }
+        ],
+        "abschnittspruefung": {
+          "posten": [],
+          "version": "<VERSION>",
+          "bestaetigt": false,
+          "anzahl_vorschlaege": 0
+        }
+      },
+      "csv_status": 200,
+      "csv_base64": "77u/QmVyZWljaDtQZXJzb247UXVlbGxlO1F1ZWxsZS1JRDtEYXR1bSBJU087QXJ0O0thdGVnb3JpZTtCZXRyYWcNCk1ldGFkYXRlbjs7Ozs7TWV0aG9kZTtzdGV1ZXJsaWNoX3p1Z2VvcmRuZXQ7DQpNZXRhZGF0ZW47Ozs7O1N0YXR1czt2b2xsc3RhZW5kaWdfenVyX3BydWVmdW5nOw0KTWV0YWRhdGVuOzs7OztKYWhyOzIwMjc7DQpNZXRhZGF0ZW47Ozs7O0tyZWlzO1RFU1QtS1JFSVM7DQpNZXRhZGF0ZW47Ozs7O1ZlcnNpb247PFZFUlNJT04+Ow0KTWV0YWRhdGVuOzs7OztCZXN0w6R0aWd0IGFtOzxaRUlUU1RFTVBFTD47DQpPcmllbnRpZXJ1bmc7R2VtZWluc2NoYWZ0IGdlc2FtdDs7Ozs7RkUtViAvIEZFLVYtT2JqZWt0Ow0KQXVmc3RlbGx1bmc7R2VtZWluc2NoYWZ0IGdlc2FtdDs7OztHZW1laW5zYW1lIEVpbm5haG1lbjs7MTIwMDAsMDANCkF1ZnN0ZWxsdW5nO0dlbWVpbnNjaGFmdCBnZXNhbXQ7Ozs7R2VtZWluc2FtZSBXZXJidW5nc2tvc3Rlbjs7MjAwMCwwMA0KQXVmc3RlbGx1bmc7R2VtZWluc2NoYWZ0IGdlc2FtdDs7OztHZW1laW5zYW1lIEFmQTs7MCwwMA0KQXVmc3RlbGx1bmc7R2VtZWluc2NoYWZ0IGdlc2FtdDs7OztTb25kZXJlaW5uYWhtZW47OzAsMDANCkF1ZnN0ZWxsdW5nO0dlbWVpbnNjaGFmdCBnZXNhbXQ7Ozs7U29uZGVyd2VyYnVuZ3Nrb3N0ZW47OzAsMDANCkF1ZnN0ZWxsdW5nO0dlbWVpbnNjaGFmdCBnZXNhbXQ7Ozs7SW5kaXZpZHVlbGxlIEFmQTs7MCwwMA0KQXVmc3RlbGx1bmc7R2VtZWluc2NoYWZ0IGdlc2FtdDs7OztFcmfDpG56dW5nIChBYnp1Zyk7OzAsMDANCkF1ZnN0ZWxsdW5nO0dlbWVpbnNjaGFmdCBnZXNhbXQ7Ozs7TmljaHQgYWJ6aWVoYmFyOzswLDAwDQpFcmdlYm5pcztHZW1laW5zY2hhZnQgZ2VzYW10Ozs7O0VyZ2VibmlzOzsxMDAwMCwwMA0KT3JpZW50aWVydW5nO1RFU1QtUEVSU09OLTA7Ozs7O0FudGVpbCBmw7xyIEFubGFnZSBWLVNvbnN0aWdlOw0KQXVmc3RlbGx1bmc7VEVTVC1QRVJTT04tMDs7OztHZW1laW5zYW1lIEVpbm5haG1lbjs7NjAwMCwwMA0KQXVmc3RlbGx1bmc7VEVTVC1QRVJTT04tMDs7OztHZW1laW5zYW1lIFdlcmJ1bmdza29zdGVuOzsxMDAwLDAwDQpBdWZzdGVsbHVuZztURVNULVBFUlNPTi0wOzs7O0dlbWVpbnNhbWUgQWZBOzswLDAwDQpBdWZzdGVsbHVuZztURVNULVBFUlNPTi0wOzs7O1NvbmRlcmVpbm5haG1lbjs7MCwwMA0KQXVmc3RlbGx1bmc7VEVTVC1QRVJTT04tMDs7OztTb25kZXJ3ZXJidW5nc2tvc3Rlbjs7MCwwMA0KQXVmc3RlbGx1bmc7VEVTVC1QRVJTT04tMDs7OztJbmRpdmlkdWVsbGUgQWZBOzswLDAwDQpBdWZzdGVsbHVuZztURVNULVBFUlNPTi0wOzs7O0VyZ8Okbnp1bmcgKEFienVnKTs7MCwwMA0KQXVmc3RlbGx1bmc7VEVTVC1QRVJTT04tMDs7OztOaWNodCBhYnppZWhiYXI7OzAsMDANCkVyZ2VibmlzO1RFU1QtUEVSU09OLTA7Ozs7RXJnZWJuaXM7OzUwMDAsMDANCk9yaWVudGllcnVuZztURVNULVBFUlNPTi0xOzs7OztBbnRlaWwgZsO8ciBBbmxhZ2UgVi1Tb25zdGlnZTsNCkF1ZnN0ZWxsdW5nO1RFU1QtUEVSU09OLTE7Ozs7R2VtZWluc2FtZSBFaW5uYWhtZW47OzYwMDAsMDANCkF1ZnN0ZWxsdW5nO1RFU1QtUEVSU09OLTE7Ozs7R2VtZWluc2FtZSBXZXJidW5nc2tvc3Rlbjs7MTAwMCwwMA0KQXVmc3RlbGx1bmc7VEVTVC1QRVJTT04tMTs7OztHZW1laW5zYW1lIEFmQTs7MCwwMA0KQXVmc3RlbGx1bmc7VEVTVC1QRVJTT04tMTs7OztTb25kZXJlaW5uYWhtZW47OzAsMDANCkF1ZnN0ZWxsdW5nO1RFU1QtUEVSU09OLTE7Ozs7U29uZGVyd2VyYnVuZ3Nrb3N0ZW47OzAsMDANCkF1ZnN0ZWxsdW5nO1RFU1QtUEVSU09OLTE7Ozs7SW5kaXZpZHVlbGxlIEFmQTs7MCwwMA0KQXVmc3RlbGx1bmc7VEVTVC1QRVJTT04tMTs7OztFcmfDpG56dW5nIChBYnp1Zyk7OzAsMDANCkF1ZnN0ZWxsdW5nO1RFU1QtUEVSU09OLTE7Ozs7TmljaHQgYWJ6aWVoYmFyOzswLDAwDQpFcmdlYm5pcztURVNULVBFUlNPTi0xOzs7O0VyZ2VibmlzOzs1MDAwLDAwDQpQcsO8Zmxpc3RlO1RFU1QtUEVSU09OLTA7dmVydGVpbHVuZ184MmI7MTsyMDI1LTA2LTE1O3dlcmJ1bmdza29zdGVuO2luc3RhbmRoYWx0dW5nOzEwMDAsMDANClByw7xmbGlzdGU7VEVTVC1QRVJTT04tMTt2ZXJ0ZWlsdW5nXzgyYjsxOzIwMjUtMDYtMTU7d2VyYnVuZ3Nrb3N0ZW47aW5zdGFuZGhhbHR1bmc7MTAwMCwwMA0KUHLDvGZsaXN0ZTtURVNULVBFUlNPTi0wO3phaGx1bmdfcmVzdDszOzIwMjctMDYtMTU7ZWlubmFobWVuO29obmVfenVvcmRudW5nOzYwMDAsMDANClByw7xmbGlzdGU7VEVTVC1QRVJTT04tMTt6YWhsdW5nX3Jlc3Q7MzsyMDI3LTA2LTE1O2Vpbm5haG1lbjtvaG5lX3p1b3JkbnVuZzs2MDAwLDAwDQpIaW53ZWlzOzs7Ozs7IktlaW5lIFN0ZXVlcmJlcmF0dW5nOyBFcmdlYm5pc3NlIHZvciBBYmdhYmUgc3RldWVybGljaCBwcsO8ZmVuIGxhc3Nlbi4iOw0K"
+    },
+    {
+      "anfrage": "PUT /steuer/q5/kreise/1/jahr",
+      "auswertung": {
+        "kreis_id": 1,
+        "jahr": 2028,
+        "methode": "steuerlich_zugeordnet",
+        "status": "unvollstaendig",
+        "hinweise": [
+          "Keine Steuerberatung; Ergebnisse vor Abgabe steuerlich prüfen lassen.",
+          "Jahresvollständigkeit noch nicht bestätigt oder Daten seit Bestätigung geändert."
+        ],
+        "verfahren": "feststellung",
+        "version": "<VERSION>",
+        "bestaetigt_am": null,
+        "bestaetigbar": true,
+        "pruefliste": [
+          {
+            "quelle": "verteilung_82b",
+            "quelle_id": 1,
+            "datum": "2025-06-15",
+            "art": "werbungskosten",
+            "kategorie": "instandhaltung",
+            "einheit_id": 1,
+            "betrag": "2000.00",
+            "objektweiter_rest": false,
+            "zuordnungen": [
+              {
+                "eigentuemer_id": 1,
+                "betrag": "1000.00"
+              },
+              {
+                "eigentuemer_id": 2,
+                "betrag": "1000.00"
+              }
+            ],
+            "verteilung_id": 1
+          },
+          {
+            "quelle": "zahlung_rest",
+            "quelle_id": 4,
+            "datum": "2028-06-15",
+            "art": "einnahmen",
+            "kategorie": "ohne_zuordnung",
+            "einheit_id": 1,
+            "betrag": "12000.00",
+            "objektweiter_rest": false,
+            "zuordnungen": [
+              {
+                "eigentuemer_id": 1,
+                "betrag": "6000.00"
+              },
+              {
+                "eigentuemer_id": 2,
+                "betrag": "6000.00"
+              }
+            ],
+            "zahlung_id": 4
+          }
+        ],
+        "beteiligte": [],
+        "gemeinsam": null,
+        "ergebnis": null,
+        "abweichungen": [],
+        "abschnitte": [
+          {
+            "beginn": "2028-01-01",
+            "ende": "2028-12-31",
+            "quoten": [
+              {
+                "eigentuemer_id": 1,
+                "zaehler": 1,
+                "nenner": 2
+              },
+              {
+                "eigentuemer_id": 2,
+                "zaehler": 1,
+                "nenner": 2
+              }
+            ]
+          }
+        ],
+        "abschnittspruefung": {
+          "posten": [],
+          "version": "<VERSION>",
+          "bestaetigt": false,
+          "anzahl_vorschlaege": 0
+        }
+      },
+      "csv_status": 200,
+      "csv_base64": "77u/QmVyZWljaDtQZXJzb247UXVlbGxlO1F1ZWxsZS1JRDtEYXR1bSBJU087QXJ0O0thdGVnb3JpZTtCZXRyYWcNCk1ldGFkYXRlbjs7Ozs7TWV0aG9kZTtzdGV1ZXJsaWNoX3p1Z2VvcmRuZXQ7DQpNZXRhZGF0ZW47Ozs7O1N0YXR1czt1bnZvbGxzdGFlbmRpZzsNCk1ldGFkYXRlbjs7Ozs7SmFocjsyMDI4Ow0KTWV0YWRhdGVuOzs7OztLcmVpcztURVNULUtSRUlTOw0KTWV0YWRhdGVuOzs7OztWZXJzaW9uOzxWRVJTSU9OPjsNCk1ldGFkYXRlbjs7Ozs7QmVzdMOkdGlndCBhbTs7DQpNZXRhZGF0ZW47Ozs7O1Byw7xmbGlzdGU7UHLDvGZsaXN0ZSDigJMga2VpbmUgZmVydGlnZSBzdGV1ZXJsaWNoZSBFcmdlYm5pc3N1bW1lOw0KUHLDvGZsaXN0ZTtURVNULVBFUlNPTi0wO3ZlcnRlaWx1bmdfODJiOzE7MjAyNS0wNi0xNTt3ZXJidW5nc2tvc3RlbjtpbnN0YW5kaGFsdHVuZzsxMDAwLDAwDQpQcsO8Zmxpc3RlO1RFU1QtUEVSU09OLTE7dmVydGVpbHVuZ184MmI7MTsyMDI1LTA2LTE1O3dlcmJ1bmdza29zdGVuO2luc3RhbmRoYWx0dW5nOzEwMDAsMDANClByw7xmbGlzdGU7VEVTVC1QRVJTT04tMDt6YWhsdW5nX3Jlc3Q7NDsyMDI4LTA2LTE1O2Vpbm5haG1lbjtvaG5lX3p1b3JkbnVuZzs2MDAwLDAwDQpQcsO8Zmxpc3RlO1RFU1QtUEVSU09OLTE7emFobHVuZ19yZXN0OzQ7MjAyOC0wNi0xNTtlaW5uYWhtZW47b2huZV96dW9yZG51bmc7NjAwMCwwMA0KSGlud2Vpczs7Ozs7OyJLZWluZSBTdGV1ZXJiZXJhdHVuZzsgRXJnZWJuaXNzZSB2b3IgQWJnYWJlIHN0ZXVlcmxpY2ggcHLDvGZlbiBsYXNzZW4uIjsNCkhpbndlaXM7Ozs7OztKYWhyZXN2b2xsc3TDpG5kaWdrZWl0IG5vY2ggbmljaHQgYmVzdMOkdGlndCBvZGVyIERhdGVuIHNlaXQgQmVzdMOkdGlndW5nIGdlw6RuZGVydC47DQo="
+    },
+    {
+      "anfrage": "GET /steuer/q5/aufstellung",
+      "auswertung": {
+        "kreis_id": 1,
+        "jahr": 2028,
+        "methode": "steuerlich_zugeordnet",
+        "status": "unvollstaendig",
+        "hinweise": [
+          "Keine Steuerberatung; Ergebnisse vor Abgabe steuerlich prüfen lassen.",
+          "Jahresvollständigkeit noch nicht bestätigt oder Daten seit Bestätigung geändert."
+        ],
+        "verfahren": "feststellung",
+        "version": "<VERSION>",
+        "bestaetigt_am": null,
+        "bestaetigbar": true,
+        "pruefliste": [
+          {
+            "quelle": "verteilung_82b",
+            "quelle_id": 1,
+            "datum": "2025-06-15",
+            "art": "werbungskosten",
+            "kategorie": "instandhaltung",
+            "einheit_id": 1,
+            "betrag": "2000.00",
+            "objektweiter_rest": false,
+            "zuordnungen": [
+              {
+                "eigentuemer_id": 1,
+                "betrag": "1000.00"
+              },
+              {
+                "eigentuemer_id": 2,
+                "betrag": "1000.00"
+              }
+            ],
+            "verteilung_id": 1
+          },
+          {
+            "quelle": "zahlung_rest",
+            "quelle_id": 4,
+            "datum": "2028-06-15",
+            "art": "einnahmen",
+            "kategorie": "ohne_zuordnung",
+            "einheit_id": 1,
+            "betrag": "12000.00",
+            "objektweiter_rest": false,
+            "zuordnungen": [
+              {
+                "eigentuemer_id": 1,
+                "betrag": "6000.00"
+              },
+              {
+                "eigentuemer_id": 2,
+                "betrag": "6000.00"
+              }
+            ],
+            "zahlung_id": 4
+          }
+        ],
+        "beteiligte": [],
+        "gemeinsam": null,
+        "ergebnis": null,
+        "abweichungen": [],
+        "abschnitte": [
+          {
+            "beginn": "2028-01-01",
+            "ende": "2028-12-31",
+            "quoten": [
+              {
+                "eigentuemer_id": 1,
+                "zaehler": 1,
+                "nenner": 2
+              },
+              {
+                "eigentuemer_id": 2,
+                "zaehler": 1,
+                "nenner": 2
+              }
+            ]
+          }
+        ],
+        "abschnittspruefung": {
+          "posten": [],
+          "version": "<VERSION>",
+          "bestaetigt": false,
+          "anzahl_vorschlaege": 0
+        }
+      },
+      "csv_status": 200,
+      "csv_base64": "77u/QmVyZWljaDtQZXJzb247UXVlbGxlO1F1ZWxsZS1JRDtEYXR1bSBJU087QXJ0O0thdGVnb3JpZTtCZXRyYWcNCk1ldGFkYXRlbjs7Ozs7TWV0aG9kZTtzdGV1ZXJsaWNoX3p1Z2VvcmRuZXQ7DQpNZXRhZGF0ZW47Ozs7O1N0YXR1czt1bnZvbGxzdGFlbmRpZzsNCk1ldGFkYXRlbjs7Ozs7SmFocjsyMDI4Ow0KTWV0YWRhdGVuOzs7OztLcmVpcztURVNULUtSRUlTOw0KTWV0YWRhdGVuOzs7OztWZXJzaW9uOzxWRVJTSU9OPjsNCk1ldGFkYXRlbjs7Ozs7QmVzdMOkdGlndCBhbTs7DQpNZXRhZGF0ZW47Ozs7O1Byw7xmbGlzdGU7UHLDvGZsaXN0ZSDigJMga2VpbmUgZmVydGlnZSBzdGV1ZXJsaWNoZSBFcmdlYm5pc3N1bW1lOw0KUHLDvGZsaXN0ZTtURVNULVBFUlNPTi0wO3ZlcnRlaWx1bmdfODJiOzE7MjAyNS0wNi0xNTt3ZXJidW5nc2tvc3RlbjtpbnN0YW5kaGFsdHVuZzsxMDAwLDAwDQpQcsO8Zmxpc3RlO1RFU1QtUEVSU09OLTE7dmVydGVpbHVuZ184MmI7MTsyMDI1LTA2LTE1O3dlcmJ1bmdza29zdGVuO2luc3RhbmRoYWx0dW5nOzEwMDAsMDANClByw7xmbGlzdGU7VEVTVC1QRVJTT04tMDt6YWhsdW5nX3Jlc3Q7NDsyMDI4LTA2LTE1O2Vpbm5haG1lbjtvaG5lX3p1b3JkbnVuZzs2MDAwLDAwDQpQcsO8Zmxpc3RlO1RFU1QtUEVSU09OLTE7emFobHVuZ19yZXN0OzQ7MjAyOC0wNi0xNTtlaW5uYWhtZW47b2huZV96dW9yZG51bmc7NjAwMCwwMA0KSGlud2Vpczs7Ozs7OyJLZWluZSBTdGV1ZXJiZXJhdHVuZzsgRXJnZWJuaXNzZSB2b3IgQWJnYWJlIHN0ZXVlcmxpY2ggcHLDvGZlbiBsYXNzZW4uIjsNCkhpbndlaXM7Ozs7OztKYWhyZXN2b2xsc3TDpG5kaWdrZWl0IG5vY2ggbmljaHQgYmVzdMOkdGlndCBvZGVyIERhdGVuIHNlaXQgQmVzdMOkdGlndW5nIGdlw6RuZGVydC47DQo="
+    },
+    {
+      "anfrage": "POST /steuer/q5/kreise/1/bestaetigen",
+      "auswertung": {
+        "kreis_id": 1,
+        "jahr": 2028,
+        "methode": "steuerlich_zugeordnet",
+        "status": "vollstaendig_zur_pruefung",
+        "hinweise": [
+          "Keine Steuerberatung; Ergebnisse vor Abgabe steuerlich prüfen lassen."
+        ],
+        "verfahren": "feststellung",
+        "version": "<VERSION>",
+        "bestaetigt_am": "<ZEITSTEMPEL>",
+        "bestaetigbar": true,
+        "pruefliste": [
+          {
+            "quelle": "verteilung_82b",
+            "quelle_id": 1,
+            "datum": "2025-06-15",
+            "art": "werbungskosten",
+            "kategorie": "instandhaltung",
+            "einheit_id": 1,
+            "betrag": "2000.00",
+            "objektweiter_rest": false,
+            "zuordnungen": [
+              {
+                "eigentuemer_id": 1,
+                "betrag": "1000.00"
+              },
+              {
+                "eigentuemer_id": 2,
+                "betrag": "1000.00"
+              }
+            ],
+            "verteilung_id": 1
+          },
+          {
+            "quelle": "zahlung_rest",
+            "quelle_id": 4,
+            "datum": "2028-06-15",
+            "art": "einnahmen",
+            "kategorie": "ohne_zuordnung",
+            "einheit_id": 1,
+            "betrag": "12000.00",
+            "objektweiter_rest": false,
+            "zuordnungen": [
+              {
+                "eigentuemer_id": 1,
+                "betrag": "6000.00"
+              },
+              {
+                "eigentuemer_id": 2,
+                "betrag": "6000.00"
+              }
+            ],
+            "zahlung_id": 4
+          }
+        ],
+        "beteiligte": [
+          {
+            "eigentuemer_id": 1,
+            "name": "TEST-PERSON-0",
+            "orientierung": "Anteil für Anlage V-Sonstige",
+            "einnahmen": "6000.00",
+            "werbungskosten": "1000.00",
+            "nicht_abziehbar": "0.00",
+            "afa": "0.00",
+            "sondereinnahmen": "0.00",
+            "sonderwerbungskosten": "0.00",
+            "afa_individuell": "0.00",
+            "ergaenzung": "0.00",
+            "ergebnis": "5000.00"
+          },
+          {
+            "eigentuemer_id": 2,
+            "name": "TEST-PERSON-1",
+            "orientierung": "Anteil für Anlage V-Sonstige",
+            "einnahmen": "6000.00",
+            "werbungskosten": "1000.00",
+            "nicht_abziehbar": "0.00",
+            "afa": "0.00",
+            "sondereinnahmen": "0.00",
+            "sonderwerbungskosten": "0.00",
+            "afa_individuell": "0.00",
+            "ergaenzung": "0.00",
+            "ergebnis": "5000.00"
+          }
+        ],
+        "gemeinsam": {
+          "einnahmen": "12000.00",
+          "werbungskosten": "2000.00",
+          "nicht_abziehbar": "0.00",
+          "afa": "0.00",
+          "sondereinnahmen": "0.00",
+          "sonderwerbungskosten": "0.00",
+          "afa_individuell": "0.00",
+          "ergaenzung": "0.00",
+          "ergebnis": "10000.00"
+        },
+        "ergebnis": "10000.00",
+        "abweichungen": [],
+        "abschnitte": [
+          {
+            "beginn": "2028-01-01",
+            "ende": "2028-12-31",
+            "quoten": [
+              {
+                "eigentuemer_id": 1,
+                "zaehler": 1,
+                "nenner": 2
+              },
+              {
+                "eigentuemer_id": 2,
+                "zaehler": 1,
+                "nenner": 2
+              }
+            ]
+          }
+        ],
+        "abschnittspruefung": {
+          "posten": [],
+          "version": "<VERSION>",
+          "bestaetigt": false,
+          "anzahl_vorschlaege": 0
+        }
+      },
+      "csv_status": 200,
+      "csv_base64": "77u/QmVyZWljaDtQZXJzb247UXVlbGxlO1F1ZWxsZS1JRDtEYXR1bSBJU087QXJ0O0thdGVnb3JpZTtCZXRyYWcNCk1ldGFkYXRlbjs7Ozs7TWV0aG9kZTtzdGV1ZXJsaWNoX3p1Z2VvcmRuZXQ7DQpNZXRhZGF0ZW47Ozs7O1N0YXR1czt2b2xsc3RhZW5kaWdfenVyX3BydWVmdW5nOw0KTWV0YWRhdGVuOzs7OztKYWhyOzIwMjg7DQpNZXRhZGF0ZW47Ozs7O0tyZWlzO1RFU1QtS1JFSVM7DQpNZXRhZGF0ZW47Ozs7O1ZlcnNpb247PFZFUlNJT04+Ow0KTWV0YWRhdGVuOzs7OztCZXN0w6R0aWd0IGFtOzxaRUlUU1RFTVBFTD47DQpPcmllbnRpZXJ1bmc7R2VtZWluc2NoYWZ0IGdlc2FtdDs7Ozs7RkUtViAvIEZFLVYtT2JqZWt0Ow0KQXVmc3RlbGx1bmc7R2VtZWluc2NoYWZ0IGdlc2FtdDs7OztHZW1laW5zYW1lIEVpbm5haG1lbjs7MTIwMDAsMDANCkF1ZnN0ZWxsdW5nO0dlbWVpbnNjaGFmdCBnZXNhbXQ7Ozs7R2VtZWluc2FtZSBXZXJidW5nc2tvc3Rlbjs7MjAwMCwwMA0KQXVmc3RlbGx1bmc7R2VtZWluc2NoYWZ0IGdlc2FtdDs7OztHZW1laW5zYW1lIEFmQTs7MCwwMA0KQXVmc3RlbGx1bmc7R2VtZWluc2NoYWZ0IGdlc2FtdDs7OztTb25kZXJlaW5uYWhtZW47OzAsMDANCkF1ZnN0ZWxsdW5nO0dlbWVpbnNjaGFmdCBnZXNhbXQ7Ozs7U29uZGVyd2VyYnVuZ3Nrb3N0ZW47OzAsMDANCkF1ZnN0ZWxsdW5nO0dlbWVpbnNjaGFmdCBnZXNhbXQ7Ozs7SW5kaXZpZHVlbGxlIEFmQTs7MCwwMA0KQXVmc3RlbGx1bmc7R2VtZWluc2NoYWZ0IGdlc2FtdDs7OztFcmfDpG56dW5nIChBYnp1Zyk7OzAsMDANCkF1ZnN0ZWxsdW5nO0dlbWVpbnNjaGFmdCBnZXNhbXQ7Ozs7TmljaHQgYWJ6aWVoYmFyOzswLDAwDQpFcmdlYm5pcztHZW1laW5zY2hhZnQgZ2VzYW10Ozs7O0VyZ2VibmlzOzsxMDAwMCwwMA0KT3JpZW50aWVydW5nO1RFU1QtUEVSU09OLTA7Ozs7O0FudGVpbCBmw7xyIEFubGFnZSBWLVNvbnN0aWdlOw0KQXVmc3RlbGx1bmc7VEVTVC1QRVJTT04tMDs7OztHZW1laW5zYW1lIEVpbm5haG1lbjs7NjAwMCwwMA0KQXVmc3RlbGx1bmc7VEVTVC1QRVJTT04tMDs7OztHZW1laW5zYW1lIFdlcmJ1bmdza29zdGVuOzsxMDAwLDAwDQpBdWZzdGVsbHVuZztURVNULVBFUlNPTi0wOzs7O0dlbWVpbnNhbWUgQWZBOzswLDAwDQpBdWZzdGVsbHVuZztURVNULVBFUlNPTi0wOzs7O1NvbmRlcmVpbm5haG1lbjs7MCwwMA0KQXVmc3RlbGx1bmc7VEVTVC1QRVJTT04tMDs7OztTb25kZXJ3ZXJidW5nc2tvc3Rlbjs7MCwwMA0KQXVmc3RlbGx1bmc7VEVTVC1QRVJTT04tMDs7OztJbmRpdmlkdWVsbGUgQWZBOzswLDAwDQpBdWZzdGVsbHVuZztURVNULVBFUlNPTi0wOzs7O0VyZ8Okbnp1bmcgKEFienVnKTs7MCwwMA0KQXVmc3RlbGx1bmc7VEVTVC1QRVJTT04tMDs7OztOaWNodCBhYnppZWhiYXI7OzAsMDANCkVyZ2VibmlzO1RFU1QtUEVSU09OLTA7Ozs7RXJnZWJuaXM7OzUwMDAsMDANCk9yaWVudGllcnVuZztURVNULVBFUlNPTi0xOzs7OztBbnRlaWwgZsO8ciBBbmxhZ2UgVi1Tb25zdGlnZTsNCkF1ZnN0ZWxsdW5nO1RFU1QtUEVSU09OLTE7Ozs7R2VtZWluc2FtZSBFaW5uYWhtZW47OzYwMDAsMDANCkF1ZnN0ZWxsdW5nO1RFU1QtUEVSU09OLTE7Ozs7R2VtZWluc2FtZSBXZXJidW5nc2tvc3Rlbjs7MTAwMCwwMA0KQXVmc3RlbGx1bmc7VEVTVC1QRVJTT04tMTs7OztHZW1laW5zYW1lIEFmQTs7MCwwMA0KQXVmc3RlbGx1bmc7VEVTVC1QRVJTT04tMTs7OztTb25kZXJlaW5uYWhtZW47OzAsMDANCkF1ZnN0ZWxsdW5nO1RFU1QtUEVSU09OLTE7Ozs7U29uZGVyd2VyYnVuZ3Nrb3N0ZW47OzAsMDANCkF1ZnN0ZWxsdW5nO1RFU1QtUEVSU09OLTE7Ozs7SW5kaXZpZHVlbGxlIEFmQTs7MCwwMA0KQXVmc3RlbGx1bmc7VEVTVC1QRVJTT04tMTs7OztFcmfDpG56dW5nIChBYnp1Zyk7OzAsMDANCkF1ZnN0ZWxsdW5nO1RFU1QtUEVSU09OLTE7Ozs7TmljaHQgYWJ6aWVoYmFyOzswLDAwDQpFcmdlYm5pcztURVNULVBFUlNPTi0xOzs7O0VyZ2VibmlzOzs1MDAwLDAwDQpQcsO8Zmxpc3RlO1RFU1QtUEVSU09OLTA7dmVydGVpbHVuZ184MmI7MTsyMDI1LTA2LTE1O3dlcmJ1bmdza29zdGVuO2luc3RhbmRoYWx0dW5nOzEwMDAsMDANClByw7xmbGlzdGU7VEVTVC1QRVJTT04tMTt2ZXJ0ZWlsdW5nXzgyYjsxOzIwMjUtMDYtMTU7d2VyYnVuZ3Nrb3N0ZW47aW5zdGFuZGhhbHR1bmc7MTAwMCwwMA0KUHLDvGZsaXN0ZTtURVNULVBFUlNPTi0wO3phaGx1bmdfcmVzdDs0OzIwMjgtMDYtMTU7ZWlubmFobWVuO29obmVfenVvcmRudW5nOzYwMDAsMDANClByw7xmbGlzdGU7VEVTVC1QRVJTT04tMTt6YWhsdW5nX3Jlc3Q7NDsyMDI4LTA2LTE1O2Vpbm5haG1lbjtvaG5lX3p1b3JkbnVuZzs2MDAwLDAwDQpIaW53ZWlzOzs7Ozs7IktlaW5lIFN0ZXVlcmJlcmF0dW5nOyBFcmdlYm5pc3NlIHZvciBBYmdhYmUgc3RldWVybGljaCBwcsO8ZmVuIGxhc3Nlbi4iOw0K"
+    },
+    {
+      "anfrage": "PUT /steuer/q5/kreise/1/jahr",
+      "auswertung": {
+        "kreis_id": 1,
+        "jahr": 2029,
+        "methode": "steuerlich_zugeordnet",
+        "status": "unvollstaendig",
+        "hinweise": [
+          "Keine Steuerberatung; Ergebnisse vor Abgabe steuerlich prüfen lassen.",
+          "Jahresvollständigkeit noch nicht bestätigt oder Daten seit Bestätigung geändert."
+        ],
+        "verfahren": "feststellung",
+        "version": "<VERSION>",
+        "bestaetigt_am": null,
+        "bestaetigbar": true,
+        "pruefliste": [
+          {
+            "quelle": "verteilung_82b",
+            "quelle_id": 1,
+            "datum": "2025-06-15",
+            "art": "werbungskosten",
+            "kategorie": "instandhaltung",
+            "einheit_id": 1,
+            "betrag": "2000.00",
+            "objektweiter_rest": false,
+            "zuordnungen": [
+              {
+                "eigentuemer_id": 1,
+                "betrag": "1000.00"
+              },
+              {
+                "eigentuemer_id": 2,
+                "betrag": "1000.00"
+              }
+            ],
+            "verteilung_id": 1
+          },
+          {
+            "quelle": "zahlung_rest",
+            "quelle_id": 5,
+            "datum": "2029-06-15",
+            "art": "einnahmen",
+            "kategorie": "ohne_zuordnung",
+            "einheit_id": 1,
+            "betrag": "12000.00",
+            "objektweiter_rest": false,
+            "zuordnungen": [
+              {
+                "eigentuemer_id": 1,
+                "betrag": "6000.00"
+              },
+              {
+                "eigentuemer_id": 2,
+                "betrag": "6000.00"
+              }
+            ],
+            "zahlung_id": 5
+          }
+        ],
+        "beteiligte": [],
+        "gemeinsam": null,
+        "ergebnis": null,
+        "abweichungen": [],
+        "abschnitte": [
+          {
+            "beginn": "2029-01-01",
+            "ende": "2029-12-31",
+            "quoten": [
+              {
+                "eigentuemer_id": 1,
+                "zaehler": 1,
+                "nenner": 2
+              },
+              {
+                "eigentuemer_id": 2,
+                "zaehler": 1,
+                "nenner": 2
+              }
+            ]
+          }
+        ],
+        "abschnittspruefung": {
+          "posten": [],
+          "version": "<VERSION>",
+          "bestaetigt": false,
+          "anzahl_vorschlaege": 0
+        }
+      },
+      "csv_status": 200,
+      "csv_base64": "77u/QmVyZWljaDtQZXJzb247UXVlbGxlO1F1ZWxsZS1JRDtEYXR1bSBJU087QXJ0O0thdGVnb3JpZTtCZXRyYWcNCk1ldGFkYXRlbjs7Ozs7TWV0aG9kZTtzdGV1ZXJsaWNoX3p1Z2VvcmRuZXQ7DQpNZXRhZGF0ZW47Ozs7O1N0YXR1czt1bnZvbGxzdGFlbmRpZzsNCk1ldGFkYXRlbjs7Ozs7SmFocjsyMDI5Ow0KTWV0YWRhdGVuOzs7OztLcmVpcztURVNULUtSRUlTOw0KTWV0YWRhdGVuOzs7OztWZXJzaW9uOzxWRVJTSU9OPjsNCk1ldGFkYXRlbjs7Ozs7QmVzdMOkdGlndCBhbTs7DQpNZXRhZGF0ZW47Ozs7O1Byw7xmbGlzdGU7UHLDvGZsaXN0ZSDigJMga2VpbmUgZmVydGlnZSBzdGV1ZXJsaWNoZSBFcmdlYm5pc3N1bW1lOw0KUHLDvGZsaXN0ZTtURVNULVBFUlNPTi0wO3ZlcnRlaWx1bmdfODJiOzE7MjAyNS0wNi0xNTt3ZXJidW5nc2tvc3RlbjtpbnN0YW5kaGFsdHVuZzsxMDAwLDAwDQpQcsO8Zmxpc3RlO1RFU1QtUEVSU09OLTE7dmVydGVpbHVuZ184MmI7MTsyMDI1LTA2LTE1O3dlcmJ1bmdza29zdGVuO2luc3RhbmRoYWx0dW5nOzEwMDAsMDANClByw7xmbGlzdGU7VEVTVC1QRVJTT04tMDt6YWhsdW5nX3Jlc3Q7NTsyMDI5LTA2LTE1O2Vpbm5haG1lbjtvaG5lX3p1b3JkbnVuZzs2MDAwLDAwDQpQcsO8Zmxpc3RlO1RFU1QtUEVSU09OLTE7emFobHVuZ19yZXN0OzU7MjAyOS0wNi0xNTtlaW5uYWhtZW47b2huZV96dW9yZG51bmc7NjAwMCwwMA0KSGlud2Vpczs7Ozs7OyJLZWluZSBTdGV1ZXJiZXJhdHVuZzsgRXJnZWJuaXNzZSB2b3IgQWJnYWJlIHN0ZXVlcmxpY2ggcHLDvGZlbiBsYXNzZW4uIjsNCkhpbndlaXM7Ozs7OztKYWhyZXN2b2xsc3TDpG5kaWdrZWl0IG5vY2ggbmljaHQgYmVzdMOkdGlndCBvZGVyIERhdGVuIHNlaXQgQmVzdMOkdGlndW5nIGdlw6RuZGVydC47DQo="
+    },
+    {
+      "anfrage": "GET /steuer/q5/aufstellung",
+      "auswertung": {
+        "kreis_id": 1,
+        "jahr": 2029,
+        "methode": "steuerlich_zugeordnet",
+        "status": "unvollstaendig",
+        "hinweise": [
+          "Keine Steuerberatung; Ergebnisse vor Abgabe steuerlich prüfen lassen.",
+          "Jahresvollständigkeit noch nicht bestätigt oder Daten seit Bestätigung geändert."
+        ],
+        "verfahren": "feststellung",
+        "version": "<VERSION>",
+        "bestaetigt_am": null,
+        "bestaetigbar": true,
+        "pruefliste": [
+          {
+            "quelle": "verteilung_82b",
+            "quelle_id": 1,
+            "datum": "2025-06-15",
+            "art": "werbungskosten",
+            "kategorie": "instandhaltung",
+            "einheit_id": 1,
+            "betrag": "2000.00",
+            "objektweiter_rest": false,
+            "zuordnungen": [
+              {
+                "eigentuemer_id": 1,
+                "betrag": "1000.00"
+              },
+              {
+                "eigentuemer_id": 2,
+                "betrag": "1000.00"
+              }
+            ],
+            "verteilung_id": 1
+          },
+          {
+            "quelle": "zahlung_rest",
+            "quelle_id": 5,
+            "datum": "2029-06-15",
+            "art": "einnahmen",
+            "kategorie": "ohne_zuordnung",
+            "einheit_id": 1,
+            "betrag": "12000.00",
+            "objektweiter_rest": false,
+            "zuordnungen": [
+              {
+                "eigentuemer_id": 1,
+                "betrag": "6000.00"
+              },
+              {
+                "eigentuemer_id": 2,
+                "betrag": "6000.00"
+              }
+            ],
+            "zahlung_id": 5
+          }
+        ],
+        "beteiligte": [],
+        "gemeinsam": null,
+        "ergebnis": null,
+        "abweichungen": [],
+        "abschnitte": [
+          {
+            "beginn": "2029-01-01",
+            "ende": "2029-12-31",
+            "quoten": [
+              {
+                "eigentuemer_id": 1,
+                "zaehler": 1,
+                "nenner": 2
+              },
+              {
+                "eigentuemer_id": 2,
+                "zaehler": 1,
+                "nenner": 2
+              }
+            ]
+          }
+        ],
+        "abschnittspruefung": {
+          "posten": [],
+          "version": "<VERSION>",
+          "bestaetigt": false,
+          "anzahl_vorschlaege": 0
+        }
+      },
+      "csv_status": 200,
+      "csv_base64": "77u/QmVyZWljaDtQZXJzb247UXVlbGxlO1F1ZWxsZS1JRDtEYXR1bSBJU087QXJ0O0thdGVnb3JpZTtCZXRyYWcNCk1ldGFkYXRlbjs7Ozs7TWV0aG9kZTtzdGV1ZXJsaWNoX3p1Z2VvcmRuZXQ7DQpNZXRhZGF0ZW47Ozs7O1N0YXR1czt1bnZvbGxzdGFlbmRpZzsNCk1ldGFkYXRlbjs7Ozs7SmFocjsyMDI5Ow0KTWV0YWRhdGVuOzs7OztLcmVpcztURVNULUtSRUlTOw0KTWV0YWRhdGVuOzs7OztWZXJzaW9uOzxWRVJTSU9OPjsNCk1ldGFkYXRlbjs7Ozs7QmVzdMOkdGlndCBhbTs7DQpNZXRhZGF0ZW47Ozs7O1Byw7xmbGlzdGU7UHLDvGZsaXN0ZSDigJMga2VpbmUgZmVydGlnZSBzdGV1ZXJsaWNoZSBFcmdlYm5pc3N1bW1lOw0KUHLDvGZsaXN0ZTtURVNULVBFUlNPTi0wO3ZlcnRlaWx1bmdfODJiOzE7MjAyNS0wNi0xNTt3ZXJidW5nc2tvc3RlbjtpbnN0YW5kaGFsdHVuZzsxMDAwLDAwDQpQcsO8Zmxpc3RlO1RFU1QtUEVSU09OLTE7dmVydGVpbHVuZ184MmI7MTsyMDI1LTA2LTE1O3dlcmJ1bmdza29zdGVuO2luc3RhbmRoYWx0dW5nOzEwMDAsMDANClByw7xmbGlzdGU7VEVTVC1QRVJTT04tMDt6YWhsdW5nX3Jlc3Q7NTsyMDI5LTA2LTE1O2Vpbm5haG1lbjtvaG5lX3p1b3JkbnVuZzs2MDAwLDAwDQpQcsO8Zmxpc3RlO1RFU1QtUEVSU09OLTE7emFobHVuZ19yZXN0OzU7MjAyOS0wNi0xNTtlaW5uYWhtZW47b2huZV96dW9yZG51bmc7NjAwMCwwMA0KSGlud2Vpczs7Ozs7OyJLZWluZSBTdGV1ZXJiZXJhdHVuZzsgRXJnZWJuaXNzZSB2b3IgQWJnYWJlIHN0ZXVlcmxpY2ggcHLDvGZlbiBsYXNzZW4uIjsNCkhpbndlaXM7Ozs7OztKYWhyZXN2b2xsc3TDpG5kaWdrZWl0IG5vY2ggbmljaHQgYmVzdMOkdGlndCBvZGVyIERhdGVuIHNlaXQgQmVzdMOkdGlndW5nIGdlw6RuZGVydC47DQo="
+    },
+    {
+      "anfrage": "POST /steuer/q5/kreise/1/bestaetigen",
+      "auswertung": {
+        "kreis_id": 1,
+        "jahr": 2029,
+        "methode": "steuerlich_zugeordnet",
+        "status": "vollstaendig_zur_pruefung",
+        "hinweise": [
+          "Keine Steuerberatung; Ergebnisse vor Abgabe steuerlich prüfen lassen."
+        ],
+        "verfahren": "feststellung",
+        "version": "<VERSION>",
+        "bestaetigt_am": "<ZEITSTEMPEL>",
+        "bestaetigbar": true,
+        "pruefliste": [
+          {
+            "quelle": "verteilung_82b",
+            "quelle_id": 1,
+            "datum": "2025-06-15",
+            "art": "werbungskosten",
+            "kategorie": "instandhaltung",
+            "einheit_id": 1,
+            "betrag": "2000.00",
+            "objektweiter_rest": false,
+            "zuordnungen": [
+              {
+                "eigentuemer_id": 1,
+                "betrag": "1000.00"
+              },
+              {
+                "eigentuemer_id": 2,
+                "betrag": "1000.00"
+              }
+            ],
+            "verteilung_id": 1
+          },
+          {
+            "quelle": "zahlung_rest",
+            "quelle_id": 5,
+            "datum": "2029-06-15",
+            "art": "einnahmen",
+            "kategorie": "ohne_zuordnung",
+            "einheit_id": 1,
+            "betrag": "12000.00",
+            "objektweiter_rest": false,
+            "zuordnungen": [
+              {
+                "eigentuemer_id": 1,
+                "betrag": "6000.00"
+              },
+              {
+                "eigentuemer_id": 2,
+                "betrag": "6000.00"
+              }
+            ],
+            "zahlung_id": 5
+          }
+        ],
+        "beteiligte": [
+          {
+            "eigentuemer_id": 1,
+            "name": "TEST-PERSON-0",
+            "orientierung": "Anteil für Anlage V-Sonstige",
+            "einnahmen": "6000.00",
+            "werbungskosten": "1000.00",
+            "nicht_abziehbar": "0.00",
+            "afa": "0.00",
+            "sondereinnahmen": "0.00",
+            "sonderwerbungskosten": "0.00",
+            "afa_individuell": "0.00",
+            "ergaenzung": "0.00",
+            "ergebnis": "5000.00"
+          },
+          {
+            "eigentuemer_id": 2,
+            "name": "TEST-PERSON-1",
+            "orientierung": "Anteil für Anlage V-Sonstige",
+            "einnahmen": "6000.00",
+            "werbungskosten": "1000.00",
+            "nicht_abziehbar": "0.00",
+            "afa": "0.00",
+            "sondereinnahmen": "0.00",
+            "sonderwerbungskosten": "0.00",
+            "afa_individuell": "0.00",
+            "ergaenzung": "0.00",
+            "ergebnis": "5000.00"
+          }
+        ],
+        "gemeinsam": {
+          "einnahmen": "12000.00",
+          "werbungskosten": "2000.00",
+          "nicht_abziehbar": "0.00",
+          "afa": "0.00",
+          "sondereinnahmen": "0.00",
+          "sonderwerbungskosten": "0.00",
+          "afa_individuell": "0.00",
+          "ergaenzung": "0.00",
+          "ergebnis": "10000.00"
+        },
+        "ergebnis": "10000.00",
+        "abweichungen": [],
+        "abschnitte": [
+          {
+            "beginn": "2029-01-01",
+            "ende": "2029-12-31",
+            "quoten": [
+              {
+                "eigentuemer_id": 1,
+                "zaehler": 1,
+                "nenner": 2
+              },
+              {
+                "eigentuemer_id": 2,
+                "zaehler": 1,
+                "nenner": 2
+              }
+            ]
+          }
+        ],
+        "abschnittspruefung": {
+          "posten": [],
+          "version": "<VERSION>",
+          "bestaetigt": false,
+          "anzahl_vorschlaege": 0
+        }
+      },
+      "csv_status": 200,
+      "csv_base64": "77u/QmVyZWljaDtQZXJzb247UXVlbGxlO1F1ZWxsZS1JRDtEYXR1bSBJU087QXJ0O0thdGVnb3JpZTtCZXRyYWcNCk1ldGFkYXRlbjs7Ozs7TWV0aG9kZTtzdGV1ZXJsaWNoX3p1Z2VvcmRuZXQ7DQpNZXRhZGF0ZW47Ozs7O1N0YXR1czt2b2xsc3RhZW5kaWdfenVyX3BydWVmdW5nOw0KTWV0YWRhdGVuOzs7OztKYWhyOzIwMjk7DQpNZXRhZGF0ZW47Ozs7O0tyZWlzO1RFU1QtS1JFSVM7DQpNZXRhZGF0ZW47Ozs7O1ZlcnNpb247PFZFUlNJT04+Ow0KTWV0YWRhdGVuOzs7OztCZXN0w6R0aWd0IGFtOzxaRUlUU1RFTVBFTD47DQpPcmllbnRpZXJ1bmc7R2VtZWluc2NoYWZ0IGdlc2FtdDs7Ozs7RkUtViAvIEZFLVYtT2JqZWt0Ow0KQXVmc3RlbGx1bmc7R2VtZWluc2NoYWZ0IGdlc2FtdDs7OztHZW1laW5zYW1lIEVpbm5haG1lbjs7MTIwMDAsMDANCkF1ZnN0ZWxsdW5nO0dlbWVpbnNjaGFmdCBnZXNhbXQ7Ozs7R2VtZWluc2FtZSBXZXJidW5nc2tvc3Rlbjs7MjAwMCwwMA0KQXVmc3RlbGx1bmc7R2VtZWluc2NoYWZ0IGdlc2FtdDs7OztHZW1laW5zYW1lIEFmQTs7MCwwMA0KQXVmc3RlbGx1bmc7R2VtZWluc2NoYWZ0IGdlc2FtdDs7OztTb25kZXJlaW5uYWhtZW47OzAsMDANCkF1ZnN0ZWxsdW5nO0dlbWVpbnNjaGFmdCBnZXNhbXQ7Ozs7U29uZGVyd2VyYnVuZ3Nrb3N0ZW47OzAsMDANCkF1ZnN0ZWxsdW5nO0dlbWVpbnNjaGFmdCBnZXNhbXQ7Ozs7SW5kaXZpZHVlbGxlIEFmQTs7MCwwMA0KQXVmc3RlbGx1bmc7R2VtZWluc2NoYWZ0IGdlc2FtdDs7OztFcmfDpG56dW5nIChBYnp1Zyk7OzAsMDANCkF1ZnN0ZWxsdW5nO0dlbWVpbnNjaGFmdCBnZXNhbXQ7Ozs7TmljaHQgYWJ6aWVoYmFyOzswLDAwDQpFcmdlYm5pcztHZW1laW5zY2hhZnQgZ2VzYW10Ozs7O0VyZ2VibmlzOzsxMDAwMCwwMA0KT3JpZW50aWVydW5nO1RFU1QtUEVSU09OLTA7Ozs7O0FudGVpbCBmw7xyIEFubGFnZSBWLVNvbnN0aWdlOw0KQXVmc3RlbGx1bmc7VEVTVC1QRVJTT04tMDs7OztHZW1laW5zYW1lIEVpbm5haG1lbjs7NjAwMCwwMA0KQXVmc3RlbGx1bmc7VEVTVC1QRVJTT04tMDs7OztHZW1laW5zYW1lIFdlcmJ1bmdza29zdGVuOzsxMDAwLDAwDQpBdWZzdGVsbHVuZztURVNULVBFUlNPTi0wOzs7O0dlbWVpbnNhbWUgQWZBOzswLDAwDQpBdWZzdGVsbHVuZztURVNULVBFUlNPTi0wOzs7O1NvbmRlcmVpbm5haG1lbjs7MCwwMA0KQXVmc3RlbGx1bmc7VEVTVC1QRVJTT04tMDs7OztTb25kZXJ3ZXJidW5nc2tvc3Rlbjs7MCwwMA0KQXVmc3RlbGx1bmc7VEVTVC1QRVJTT04tMDs7OztJbmRpdmlkdWVsbGUgQWZBOzswLDAwDQpBdWZzdGVsbHVuZztURVNULVBFUlNPTi0wOzs7O0VyZ8Okbnp1bmcgKEFienVnKTs7MCwwMA0KQXVmc3RlbGx1bmc7VEVTVC1QRVJTT04tMDs7OztOaWNodCBhYnppZWhiYXI7OzAsMDANCkVyZ2VibmlzO1RFU1QtUEVSU09OLTA7Ozs7RXJnZWJuaXM7OzUwMDAsMDANCk9yaWVudGllcnVuZztURVNULVBFUlNPTi0xOzs7OztBbnRlaWwgZsO8ciBBbmxhZ2UgVi1Tb25zdGlnZTsNCkF1ZnN0ZWxsdW5nO1RFU1QtUEVSU09OLTE7Ozs7R2VtZWluc2FtZSBFaW5uYWhtZW47OzYwMDAsMDANCkF1ZnN0ZWxsdW5nO1RFU1QtUEVSU09OLTE7Ozs7R2VtZWluc2FtZSBXZXJidW5nc2tvc3Rlbjs7MTAwMCwwMA0KQXVmc3RlbGx1bmc7VEVTVC1QRVJTT04tMTs7OztHZW1laW5zYW1lIEFmQTs7MCwwMA0KQXVmc3RlbGx1bmc7VEVTVC1QRVJTT04tMTs7OztTb25kZXJlaW5uYWhtZW47OzAsMDANCkF1ZnN0ZWxsdW5nO1RFU1QtUEVSU09OLTE7Ozs7U29uZGVyd2VyYnVuZ3Nrb3N0ZW47OzAsMDANCkF1ZnN0ZWxsdW5nO1RFU1QtUEVSU09OLTE7Ozs7SW5kaXZpZHVlbGxlIEFmQTs7MCwwMA0KQXVmc3RlbGx1bmc7VEVTVC1QRVJTT04tMTs7OztFcmfDpG56dW5nIChBYnp1Zyk7OzAsMDANCkF1ZnN0ZWxsdW5nO1RFU1QtUEVSU09OLTE7Ozs7TmljaHQgYWJ6aWVoYmFyOzswLDAwDQpFcmdlYm5pcztURVNULVBFUlNPTi0xOzs7O0VyZ2VibmlzOzs1MDAwLDAwDQpQcsO8Zmxpc3RlO1RFU1QtUEVSU09OLTA7dmVydGVpbHVuZ184MmI7MTsyMDI1LTA2LTE1O3dlcmJ1bmdza29zdGVuO2luc3RhbmRoYWx0dW5nOzEwMDAsMDANClByw7xmbGlzdGU7VEVTVC1QRVJTT04tMTt2ZXJ0ZWlsdW5nXzgyYjsxOzIwMjUtMDYtMTU7d2VyYnVuZ3Nrb3N0ZW47aW5zdGFuZGhhbHR1bmc7MTAwMCwwMA0KUHLDvGZsaXN0ZTtURVNULVBFUlNPTi0wO3phaGx1bmdfcmVzdDs1OzIwMjktMDYtMTU7ZWlubmFobWVuO29obmVfenVvcmRudW5nOzYwMDAsMDANClByw7xmbGlzdGU7VEVTVC1QRVJTT04tMTt6YWhsdW5nX3Jlc3Q7NTsyMDI5LTA2LTE1O2Vpbm5haG1lbjtvaG5lX3p1b3JkbnVuZzs2MDAwLDAwDQpIaW53ZWlzOzs7Ozs7IktlaW5lIFN0ZXVlcmJlcmF0dW5nOyBFcmdlYm5pc3NlIHZvciBBYmdhYmUgc3RldWVybGljaCBwcsO8ZmVuIGxhc3Nlbi4iOw0K"
+    }
+  ],
+  "versionen": [
+    {
+      "version": "f93b4bef02b60687e61e7b7a1e78fa6fcb5be90450a92fa24773fbfeda15fdbb",
+      "abschnitt_version": "0a1cd3821e9d93c8313e5b3cbb47d2c7bd8bddfef6642a58542c31f95613b263"
+    },
+    {
+      "version": "f93b4bef02b60687e61e7b7a1e78fa6fcb5be90450a92fa24773fbfeda15fdbb",
+      "abschnitt_version": "0a1cd3821e9d93c8313e5b3cbb47d2c7bd8bddfef6642a58542c31f95613b263"
+    },
+    {
+      "version": "f93b4bef02b60687e61e7b7a1e78fa6fcb5be90450a92fa24773fbfeda15fdbb",
+      "abschnitt_version": "0a1cd3821e9d93c8313e5b3cbb47d2c7bd8bddfef6642a58542c31f95613b263"
+    },
+    {
+      "version": "e366c8a6e47bfa2931a9e87e10e8a2133438fa68683c99503723c779f1c06410",
+      "abschnitt_version": "0a1cd3821e9d93c8313e5b3cbb47d2c7bd8bddfef6642a58542c31f95613b263"
+    },
+    {
+      "version": "e366c8a6e47bfa2931a9e87e10e8a2133438fa68683c99503723c779f1c06410",
+      "abschnitt_version": "0a1cd3821e9d93c8313e5b3cbb47d2c7bd8bddfef6642a58542c31f95613b263"
+    },
+    {
+      "version": "e366c8a6e47bfa2931a9e87e10e8a2133438fa68683c99503723c779f1c06410",
+      "abschnitt_version": "0a1cd3821e9d93c8313e5b3cbb47d2c7bd8bddfef6642a58542c31f95613b263"
+    },
+    {
+      "version": "e52f2939a2b7b509275b9af68d1a4ac46a2dc6929bb2e4af04561ce76716da9b",
+      "abschnitt_version": "4d8a2c1e1a5b28e1ae999eb9245d4b73cfb4941698a43671e3163cf742424a6e"
+    },
+    {
+      "version": "e52f2939a2b7b509275b9af68d1a4ac46a2dc6929bb2e4af04561ce76716da9b",
+      "abschnitt_version": "4d8a2c1e1a5b28e1ae999eb9245d4b73cfb4941698a43671e3163cf742424a6e"
+    },
+    {
+      "version": "e52f2939a2b7b509275b9af68d1a4ac46a2dc6929bb2e4af04561ce76716da9b",
+      "abschnitt_version": "4d8a2c1e1a5b28e1ae999eb9245d4b73cfb4941698a43671e3163cf742424a6e"
+    },
+    {
+      "version": "ba3ff4785e8e2d68c0a3a2aca46cc659df80cc758f1cdfd5c18aee4a3fb478b0",
+      "abschnitt_version": "571b7853559cf9dc5fe1de2e02e4579a4f1581b5306078537ac5ba6f46383737"
+    },
+    {
+      "version": "ba3ff4785e8e2d68c0a3a2aca46cc659df80cc758f1cdfd5c18aee4a3fb478b0",
+      "abschnitt_version": "571b7853559cf9dc5fe1de2e02e4579a4f1581b5306078537ac5ba6f46383737"
+    },
+    {
+      "version": "ba3ff4785e8e2d68c0a3a2aca46cc659df80cc758f1cdfd5c18aee4a3fb478b0",
+      "abschnitt_version": "571b7853559cf9dc5fe1de2e02e4579a4f1581b5306078537ac5ba6f46383737"
+    },
+    {
+      "version": "10ce26d6639c1f8ed2b94706e14f01da385494ee797d48631724435590e7eb1c",
+      "abschnitt_version": "8731e8b929f8855fa60e45509837e3661e40699771b8346b9f4278f38e24ac1e"
+    },
+    {
+      "version": "10ce26d6639c1f8ed2b94706e14f01da385494ee797d48631724435590e7eb1c",
+      "abschnitt_version": "8731e8b929f8855fa60e45509837e3661e40699771b8346b9f4278f38e24ac1e"
+    },
+    {
+      "version": "10ce26d6639c1f8ed2b94706e14f01da385494ee797d48631724435590e7eb1c",
+      "abschnitt_version": "8731e8b929f8855fa60e45509837e3661e40699771b8346b9f4278f38e24ac1e"
+    },
+    {
+      "version": "ca7c63722cf4343f0d34da4a06c1c9783f66572dd1f5692ce156a3047c547d24",
+      "abschnitt_version": "067c2170897a750ad2fc49825e3ab439cf1178bcec27be721bd63ba33da01280"
+    },
+    {
+      "version": "ca7c63722cf4343f0d34da4a06c1c9783f66572dd1f5692ce156a3047c547d24",
+      "abschnitt_version": "067c2170897a750ad2fc49825e3ab439cf1178bcec27be721bd63ba33da01280"
+    },
+    {
+      "version": "ca7c63722cf4343f0d34da4a06c1c9783f66572dd1f5692ce156a3047c547d24",
+      "abschnitt_version": "067c2170897a750ad2fc49825e3ab439cf1178bcec27be721bd63ba33da01280"
+    }
+  ]
+}

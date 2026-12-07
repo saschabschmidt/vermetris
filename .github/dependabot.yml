@@ -1,0 +1,62 @@
+# Keine eigenen Versions-PRs durch Dependabot (Entscheidung des Projektinhabers,
+# auch wegen des Actions-Kontingents): open-pull-requests-limit 0 schaltet die
+# Versionsupdates ab. Die Dependabot-Warnungen zu Sicherheitslücken bleiben aktiv;
+# Updates werden gezielt als eigene PRs umgesetzt. Die Konfiguration bleibt im
+# Repository, damit Gruppen und Ausnahmen bei Bedarf sofort wieder greifen.
+version: 2
+
+updates:
+  - package-ecosystem: pip
+    directory: "/"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 0
+    commit-message:
+      prefix: "Abhängigkeiten"
+    groups:
+      python-minor-patch:
+        patterns: ["*"]
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: "/frontend"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 0
+    commit-message:
+      prefix: "Abhängigkeiten"
+    groups:
+      npm-minor-patch:
+        patterns: ["*"]
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 0
+    commit-message:
+      prefix: "Abhängigkeiten"
+    groups:
+      actions-minor-patch:
+        patterns: ["*"]
+        update-types: [minor, patch]
+
+  - package-ecosystem: docker
+    directories: ["/", "/frontend"]
+    # Python- und Node-Versionen wechseln nur bewusst und zusammen mit der CI
+    # (setup-python 3.12, setup-node 22); Digests und Patch-Stände laufen automatisch.
+    ignore:
+      - dependency-name: "python"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "node"
+        update-types: ["version-update:semver-major"]
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 0
+    commit-message:
+      prefix: "Abhängigkeiten"
+    groups:
+      docker-minor-patch:
+        patterns: ["*"]
+        update-types: [minor, patch]

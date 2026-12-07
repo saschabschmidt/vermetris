@@ -1,0 +1,63 @@
+{
+  "hinweis": "Ausschließlich synthetischer Referenzfall NK-01 bis NK-04. Wohnfläche/Tagesanteil ist hier ausdrücklich als Modellannahme vereinbart, kein universeller WEG-Umlageschlüssel.",
+  "jahr": 2025,
+  "abrechnungszeitraum": {
+    "von": "2025-01-01",
+    "bis": "2025-12-31",
+    "tage": 365
+  },
+  "kosten": {
+    "art": "grundsteuer",
+    "betrag_eur": "600.00",
+    "verteilung": "wohnflaeche",
+    "quelle": "synthetisch"
+  },
+  "einheiten": [
+    {
+      "bezeichnung": "WE1",
+      "flaeche_qm": "50",
+      "erwarteter_jahresanteil_eur": "150.00"
+    },
+    {
+      "bezeichnung": "WE2",
+      "flaeche_qm": "70",
+      "erwarteter_jahresanteil_eur": "210.00"
+    },
+    {
+      "bezeichnung": "WE3",
+      "flaeche_qm": "80",
+      "erwarteter_jahresanteil_eur": "240.00"
+    }
+  ],
+  "gesamt_flaeche_qm": "200",
+  "we2_mieterwechsel": {
+    "methode": "tage_inklusiv_je_segment",
+    "segmente": [
+      {
+        "mieter": "A",
+        "von": "2025-01-01",
+        "bis": "2025-06-30",
+        "tage": 181,
+        "kosten_eur": "104.14",
+        "nachweislich_gezahlte_nk_vorauszahlungen_eur": "150.00",
+        "guthaben_eur": "45.86"
+      },
+      {
+        "mieter": "B",
+        "von": "2025-07-01",
+        "bis": "2025-12-31",
+        "tage": 184,
+        "kosten_eur": "105.86",
+        "nachweislich_gezahlte_nk_vorauszahlungen_eur": "150.00",
+        "guthaben_eur": "44.14"
+      }
+    ]
+  },
+  "we2_leerstand_alternativ_szenario": {
+    "von": "2025-04-01",
+    "bis": "2025-06-30",
+    "tage": 91,
+    "eigentuemeranteil_eur": "52.36"
+  },
+  "rundung": "Decimal, ROUND_HALF_UP je Abrechnungssegment; Centrest deterministisch ausgleichen; Summe aller Anteile muss Ausgangsbetrag ergeben."
+}

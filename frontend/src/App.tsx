@@ -1,0 +1,92 @@
+import { lazy, Suspense } from "react";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { AppRahmen } from "./layout/AppRahmen";
+import { Zugriff } from "./auth/Zugriff";
+import { useZugriff } from "./auth/kontext";
+import { EigeneEinheiten, EigeneObjekte, EigenesObjekt } from "./pages/EigenerBestand";
+import Startseite from "./pages/Startseite";
+import Mietuebersicht from "./pages/Mietuebersicht";
+import EigeneAuswertung from "./pages/EigeneAuswertung";
+import { EigeneMietkonten, EigenesMietkonto } from "./pages/EigeneMietkonten";
+import Vertraege from "./pages/Vertraege";
+import VertragNeu from "./pages/VertragNeu";
+import VertragDetail from "./pages/VertragDetail";
+import Objekte from "./pages/Objekte";
+import Ausgaben from "./pages/Ausgaben";
+import Instandhaltung from "./pages/Instandhaltung";
+import Steuer from "./pages/Steuer";
+import SteuerBeteiligte from "./pages/SteuerBeteiligte";
+import ObjektDetail from "./pages/ObjektDetail";
+import ErwerbNeu from "./pages/ErwerbNeu";
+import Anschaffungspruefung from "./pages/Anschaffungspruefung";
+import Einheiten from "./pages/Einheiten";
+import EinheitDetail from "./pages/EinheitDetail";
+import Bank from "./pages/Bank";
+import Datev from "./pages/Datev";
+import Banktabellen from "./pages/Banktabellen";
+import EigeneBank from "./pages/EigeneBank";
+import Einstellungen from "./pages/Einstellungen";
+import MeinKonto from "./pages/MeinKonto";
+import { Aenderungen, Aenderungsdetail } from "./pages/Aenderungen";
+import NeuerVorschlag from "./pages/NeuerVorschlag";
+import Finanzierung from "./pages/Finanzierung";
+import EigeneFinanzierung from "./pages/EigeneFinanzierung";
+import NichtGefunden from "./pages/NichtGefunden";
+
+// Diagrammbibliothek nur laden, wenn die Analysen geöffnet werden.
+const Analysen = lazy(() => import("./pages/Analysen"));
+const DesignSystem = import.meta.env.DEV ? lazy(() => import("./pages/DesignSystem")) : null;
+
+function AppRouten() {
+  const { istAdmin } = useZugriff();
+  return (
+    <Routes>
+      <Route element={<AppRahmen />}>
+        <Route index element={istAdmin ? <Startseite /> : <Navigate to="/objekte" replace />} />
+        <Route path="/einheiten" element={istAdmin ? <Einheiten /> : <EigeneEinheiten />} />
+        <Route path="/einheiten/:id" element={<EinheitDetail />} />
+        <Route path="/objekte" element={istAdmin ? <Objekte /> : <EigeneObjekte />} />
+        <Route path="/objekte/:id" element={istAdmin ? <ObjektDetail /> : <EigenesObjekt />} />
+        <Route path="/mieten" element={istAdmin ? <Mietuebersicht /> : <EigeneAuswertung art="miete" />} />
+        <Route path="/ausgaben" element={istAdmin ? <Ausgaben /> : <EigeneAuswertung art="ausgaben" />} />
+        <Route path="/finanzierung" element={istAdmin ? <Finanzierung /> : <EigeneFinanzierung />} />
+        <Route path="/bank" element={istAdmin ? <Bank /> : <EigeneBank />} />
+        <Route path="/konto" element={<MeinKonto />} />
+        <Route path="/aenderungen" element={<Aenderungen />} />
+        <Route path="/aenderungen/neu" element={<NeuerVorschlag />} />
+        <Route path="/aenderungen/:id" element={<Aenderungsdetail />} />
+        {!istAdmin && <>
+          <Route path="/mieten/mietkonten" element={<EigeneMietkonten />} />
+          <Route path="/mieten/mietkonten/:id" element={<EigenesMietkonto />} />
+        </>}
+        {istAdmin && <>
+          <Route path="/vertraege" element={<Vertraege />} />
+          <Route path="/vertraege/neu" element={<VertragNeu />} />
+          <Route path="/vertraege/:id" element={<VertragDetail />} />
+          <Route path="/erwerbe/neu" element={<ErwerbNeu />} />
+          <Route path="/erwerbe/:id/assistent" element={<ErwerbNeu />} />
+          <Route path="/erwerbe/:id/anschaffungspruefung" element={<Anschaffungspruefung />} />
+          <Route path="/instandhaltung" element={<Instandhaltung />} />
+          <Route path="/bank/datev" element={<Datev />} />
+          <Route path="/finanzierung/banktabellen" element={<Banktabellen />} />
+          <Route path="/steuer" element={<Steuer />} />
+          <Route path="/steuer/beteiligte" element={<SteuerBeteiligte />} />
+          <Route path="/einstellungen" element={<Einstellungen />} />
+          <Route path="/analysen" element={<Suspense fallback={<p className="text-muted">Lade Analysen …</p>}><Analysen /></Suspense>} />
+          <Route path="/miete" element={<Navigate to="/mieten" replace />} />
+        </>}
+        {DesignSystem && <Route path="/design" element={<Suspense fallback={<p className="text-muted">Lade Design-System …</p>}><DesignSystem /></Suspense>} />}
+        <Route path="/immobilien" element={<Navigate to="/objekte" replace />} />
+        <Route path="*" element={<NichtGefunden />} />
+      </Route>
+    </Routes>
+  );
+}
+
+export default function App() {
+  return (
+    <Zugriff>
+      <BrowserRouter><AppRouten /></BrowserRouter>
+    </Zugriff>
+  );
+}

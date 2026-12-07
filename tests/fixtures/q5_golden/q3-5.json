@@ -1,0 +1,78 @@
+{
+  "basis": "c20963c3d5f9c1792bf358f975a91e90641de6dd",
+  "checkpoints": [
+    {
+      "anfrage": "PUT /steuer/q5/kreise/1/jahr",
+      "auswertung": {
+        "kreis_id": 1,
+        "jahr": 2025,
+        "methode": "steuerlich_zugeordnet",
+        "status": "unvollstaendig",
+        "hinweise": [
+          "Keine Steuerberatung; Ergebnisse vor Abgabe steuerlich prüfen lassen.",
+          "Beteiligungsanteile sind nicht vollständig.",
+          "Mindestens ein Einzelposten ist nicht vollständig zugeordnet.",
+          "Jahresvollständigkeit noch nicht bestätigt oder Daten seit Bestätigung geändert."
+        ],
+        "verfahren": "feststellung",
+        "version": "<VERSION>",
+        "bestaetigt_am": null,
+        "bestaetigbar": false,
+        "pruefliste": [
+          {
+            "quelle": "zahlung_rest",
+            "quelle_id": 1,
+            "datum": "2025-06-15",
+            "art": "einnahmen",
+            "kategorie": "ohne_zuordnung",
+            "einheit_id": 1,
+            "betrag": "1000.00",
+            "objektweiter_rest": false,
+            "zuordnungen": [
+              {
+                "eigentuemer_id": 1,
+                "betrag": "800.00"
+              },
+              {
+                "eigentuemer_id": null,
+                "betrag": "200.00"
+              }
+            ],
+            "zahlung_id": 1
+          }
+        ],
+        "beteiligte": [],
+        "gemeinsam": null,
+        "ergebnis": null,
+        "abweichungen": [],
+        "abschnitte": [
+          {
+            "beginn": "2025-01-01",
+            "ende": "2025-12-31",
+            "quoten": [
+              {
+                "eigentuemer_id": 1,
+                "zaehler": 4,
+                "nenner": 5
+              }
+            ]
+          }
+        ],
+        "abschnittspruefung": {
+          "posten": [],
+          "version": "<VERSION>",
+          "bestaetigt": false,
+          "anzahl_vorschlaege": 0
+        }
+      },
+      "csv_status": 200,
+      "csv_base64": "77u/QmVyZWljaDtQZXJzb247UXVlbGxlO1F1ZWxsZS1JRDtEYXR1bSBJU087QXJ0O0thdGVnb3JpZTtCZXRyYWcNCk1ldGFkYXRlbjs7Ozs7TWV0aG9kZTtzdGV1ZXJsaWNoX3p1Z2VvcmRuZXQ7DQpNZXRhZGF0ZW47Ozs7O1N0YXR1czt1bnZvbGxzdGFlbmRpZzsNCk1ldGFkYXRlbjs7Ozs7SmFocjsyMDI1Ow0KTWV0YWRhdGVuOzs7OztLcmVpcztURVNULUtSRUlTOw0KTWV0YWRhdGVuOzs7OztWZXJzaW9uOzxWRVJTSU9OPjsNCk1ldGFkYXRlbjs7Ozs7QmVzdMOkdGlndCBhbTs7DQpNZXRhZGF0ZW47Ozs7O1Byw7xmbGlzdGU7UHLDvGZsaXN0ZSDigJMga2VpbmUgZmVydGlnZSBzdGV1ZXJsaWNoZSBFcmdlYm5pc3N1bW1lOw0KUHLDvGZsaXN0ZTtURVNULVBFUlNPTi0wO3phaGx1bmdfcmVzdDsxOzIwMjUtMDYtMTU7ZWlubmFobWVuO29obmVfenVvcmRudW5nOzgwMCwwMA0KUHLDvGZsaXN0ZTtVbmJlc3RpbW10O3phaGx1bmdfcmVzdDsxOzIwMjUtMDYtMTU7ZWlubmFobWVuO29obmVfenVvcmRudW5nOzIwMCwwMA0KSGlud2Vpczs7Ozs7OyJLZWluZSBTdGV1ZXJiZXJhdHVuZzsgRXJnZWJuaXNzZSB2b3IgQWJnYWJlIHN0ZXVlcmxpY2ggcHLDvGZlbiBsYXNzZW4uIjsNCkhpbndlaXM7Ozs7OztCZXRlaWxpZ3VuZ3NhbnRlaWxlIHNpbmQgbmljaHQgdm9sbHN0w6RuZGlnLjsNCkhpbndlaXM7Ozs7OztNaW5kZXN0ZW5zIGVpbiBFaW56ZWxwb3N0ZW4gaXN0IG5pY2h0IHZvbGxzdMOkbmRpZyB6dWdlb3JkbmV0LjsNCkhpbndlaXM7Ozs7OztKYWhyZXN2b2xsc3TDpG5kaWdrZWl0IG5vY2ggbmljaHQgYmVzdMOkdGlndCBvZGVyIERhdGVuIHNlaXQgQmVzdMOkdGlndW5nIGdlw6RuZGVydC47DQo="
+    }
+  ],
+  "versionen": [
+    {
+      "version": "8a1d10731d99fe5d97c7ef25057be01bcb23ab6eae71be1a32bdc43cdc8a1ef6",
+      "abschnitt_version": "de430d419ff81bf39b071bb703c12076b44b20f28c30977e92c52b0e19f6046b"
+    }
+  ]
+}

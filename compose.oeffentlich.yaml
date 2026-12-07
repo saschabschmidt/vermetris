@@ -1,0 +1,46 @@
+# Absichtlich nur über -f compose.yaml -f compose.oeffentlich.yaml gewählt.
+services:
+  backend:
+    environment:
+      VERMETRIS_OEFFENTLICH: "true"
+      VERMETRIS_COOKIE_SECURE: "true"
+      VERMETRIS_TRUST_NGINX_REAL_IP: "false"
+      VERMETRIS_TRUSTED_PROXIES: ${VERMETRIS_TLS_PROXY_IP:?IPv4-Adresse des direkten Proxys setzen}
+      VERMETRIS_OEFFENTLICHE_ORIGIN: https://${VERMETRIS_TLS_HOSTNAME:?DNS-Name für HTTPS setzen}
+
+  web:
+    environment:
+      VERMETRIS_TLS_HOSTNAME: ${VERMETRIS_TLS_HOSTNAME:?DNS-Name für HTTPS setzen}
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        case "$${VERMETRIS_TLS_HOSTNAME}" in
+          ""|*[!a-z0-9.-]*) echo "VERMETRIS_TLS_HOSTNAME muss ein kleingeschriebener DNS-Name sein." >&2; exit 1 ;;
+        esac
+        envsubst '$${VERMETRIS_TLS_HOSTNAME}' < /etc/nginx/templates/default.conf.template > /etc/nginx/conf.d/default.conf
+        exec nginx -g 'daemon off;'
+    ports: !override
+      - "${VERMETRIS_BIND_ADDRESS:?Adresse für HTTP und HTTPS setzen}:80:80"
+      - "${VERMETRIS_BIND_ADDRESS:?Adresse für HTTP und HTTPS setzen}:443:443"
+    volumes:
+      - type: bind
+        source: ./frontend/nginx-oeffentlich.conf.template
+        target: /etc/nginx/templates/default.conf.template
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${VERMETRIS_TLS_ZERTIFIKATE_DIR:?Verzeichnis mit fullchain.pem und privkey.pem setzen}
+        target: /etc/nginx/tls
+        read_only: true
+        bind:
+          create_host_path: false
+    networks:
+      internal:
+        ipv4_address: ${VERMETRIS_TLS_PROXY_IP:?IPv4-Adresse des direkten Proxys setzen}
+
+networks:
+  internal:
+    ipam:
+      config:
+        - subnet: ${VERMETRIS_TLS_PROXY_NETZ:?Privates Compose-Subnetz für den Proxy setzen}

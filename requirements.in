@@ -1,0 +1,16 @@
+# Direkte Abhängigkeiten von Vermetris.
+# requirements.txt wird daraus vom Workflow „Generierte Dateien“ mit pip-compile
+# (pip-tools) erzeugt und vollständig festgepinnt. Bitte hier ändern, nicht dort.
+
+fastapi
+uvicorn
+SQLAlchemy>=2.0.41
+alembic
+pydantic>=2.5
+python-multipart>=0.0.31
+reportlab
+cryptography  # verschlüsselte Ablage der Zugangsdaten (Datensicherung); Apache-2.0/BSD
+openpyxl  # Excel-Download der Banktabellen (30.11.2026); MIT
+
+# Mindestversionen indirekter Abhängigkeiten mit behobenen Sicherheitslücken
+-c constraints.txt

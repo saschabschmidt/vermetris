@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" role="img" aria-labelledby="titel">
+  <title id="titel">Vermetris</title>
+  <style>
+    path { fill: #15171c; }
+    @media (prefers-color-scheme: dark) { path { fill: #e7e9ee; } }
+  </style>
+  <path d="M2 3h3.25L8 11l2.75-8H14l-4.25 11h-3.5Z"/>
+</svg>

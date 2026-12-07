@@ -1,0 +1,118 @@
+/*
+ * Design-Tokens von Vermetris (Richtung D).
+ *
+ * Farben sind CSS-Variablen je Thema. Aktiviert wird ein Thema über das Attribut
+ * data-theme="hell|dunkel" auf einem umgebenden Element, die Dichte über
+ * data-density="standard|kompakt". Tailwind-Klassen wie bg-surface, text-ink,
+ * border-line oder text-warn lesen diese Variablen (siehe @theme inline unten).
+ */
+
+[data-theme="hell"] {
+  color-scheme: light;
+  --vm-bg: #f4f5f7;
+  --vm-side: #ffffff;
+  --vm-surface: #ffffff;
+  --vm-raised: #f3f4f7;
+  --vm-line: #e0e3e9;
+  --vm-line-soft: #eceef2;
+  --vm-ink: #15171c;
+  --vm-muted: #545c6b;
+  --vm-faint: #6b7383;
+  --vm-accent: #e8a62c;
+  --vm-accent-ink: #1c1404;
+  --vm-accent-soft: #fbf0d9;
+  --vm-accent-text: #7a4c00;
+  --vm-sel: #fbf4e4;
+  --vm-ok: #17694f;
+  --vm-warn: #8a5200;
+  --vm-info: #1f4fae;
+  --vm-note: #5b3fa6;
+  --vm-danger: #a3262a;
+  --vm-track: #e6e9ee;
+  /* Diagramme: eigene Rasterfarbe und kontrastverstärkte Kategorien der Referenzpalette.
+     Reihenfolge und Farbfamilien bleiben erhalten; SVG/JS verwendet direkt --vm-*. */
+  --vm-diagramm-raster: #b5bdc9;
+  --vm-reihe-1: #2a78d6;
+  --vm-reihe-2: #d45124;
+  --vm-reihe-3: #118359;
+  --vm-reihe-4: #a96e00;
+  --vm-reihe-5: #c54d7d;
+  --vm-reihe-6: #008300;
+  --vm-reihe-7: #6250d6;
+  --vm-reihe-8: #e34948;
+}
+
+[data-theme="dunkel"] {
+  color-scheme: dark;
+  --vm-bg: #0e1014;
+  --vm-side: #12151b;
+  --vm-surface: #151920;
+  --vm-raised: #1a1e26;
+  --vm-line: #262c37;
+  --vm-line-soft: #1e232c;
+  --vm-ink: #e7e9ee;
+  --vm-muted: #a0a8b6;
+  --vm-faint: #7d8696;
+  --vm-accent: #f2b54a;
+  --vm-accent-ink: #1a1406;
+  --vm-accent-soft: #2a2418;
+  --vm-accent-text: #f2b54a;
+  --vm-sel: #222a36;
+  --vm-ok: #63cfae;
+  --vm-warn: #f2b54a;
+  --vm-info: #8cbcff;
+  --vm-note: #c0a6ff;
+  --vm-danger: #ff8f8f;
+  --vm-track: #232935;
+  --vm-diagramm-raster: #485365;
+  --vm-reihe-1: #3987e5;
+  --vm-reihe-2: #d95926;
+  --vm-reihe-3: #199e70;
+  --vm-reihe-4: #c98500;
+  --vm-reihe-5: #d55181;
+  --vm-reihe-6: #0ca30c;
+  --vm-reihe-7: #9085e9;
+  --vm-reihe-8: #e66767;
+}
+
+[data-density="standard"] {
+  --vm-row-py: 12px;
+}
+
+[data-density="kompakt"] {
+  --vm-row-py: 7px;
+}
+
+@theme inline {
+  --color-bg: var(--vm-bg);
+  --color-side: var(--vm-side);
+  --color-surface: var(--vm-surface);
+  --color-raised: var(--vm-raised);
+  --color-line: var(--vm-line);
+  --color-line-soft: var(--vm-line-soft);
+  --color-ink: var(--vm-ink);
+  --color-muted: var(--vm-muted);
+  --color-faint: var(--vm-faint);
+  --color-accent: var(--vm-accent);
+  --color-accent-ink: var(--vm-accent-ink);
+  --color-accent-soft: var(--vm-accent-soft);
+  --color-accent-text: var(--vm-accent-text);
+  --color-sel: var(--vm-sel);
+  --color-ok: var(--vm-ok);
+  --color-warn: var(--vm-warn);
+  --color-info: var(--vm-info);
+  --color-note: var(--vm-note);
+  --color-reihe-1: var(--vm-reihe-1);
+  --color-reihe-2: var(--vm-reihe-2);
+  --color-danger: var(--vm-danger);
+  --color-track: var(--vm-track);
+}
+
+/*
+ * Schriften: IBM Plex, wenn lokal vorhanden, sonst Systemschrift.
+ * Bewusst kein Laden von Google Fonts (keine externen Anfragen, DSGVO).
+ */
+@theme {
+  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}

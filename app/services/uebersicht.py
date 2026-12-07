@@ -1,0 +1,283 @@
+"""Bewirtschaftungsübersicht je Objekt, je Einheit und Portfolio.
+
+Alles nach Zahlungsdatum im gewählten Jahr bis zum Stichtag (heute bzw.
+Jahresende). Einnahmen kommen aus den Zuordnungen des Mietkontos; nicht
+zugeordnete Mietzahlungen werden getrennt ausgewiesen und erscheinen einmal
+beim Objekt (gemeinsam). Ausgaben und Maßnahmen folgen ihrer gespeicherten
+Einheit, gemeinsame ohne Einheitsbezug erscheinen einmal beim Objekt. Der
+Kapitaldienst kommt aus den Tilgungsplänen; bei eindeutiger Darlehenszuordnung
+erscheint er bei der Einheit, sonst gemeinsam. Rücklagen folgen ihrem Topf
+(Einheit oder objektweit).
+"""
+from __future__ import annotations
+
+from collections import defaultdict
+from datetime import date
+from decimal import Decimal
+
+from sqlalchemy.orm import Session, selectinload
+
+from app.geld import auf_cent
+from app.models import (Ausgabe, Darlehen, Einheit, Forderung, Immobilie, Massnahme, Mietvertrag, Ruecklage,
+                        Zahlung, ZahlungZuordnung)
+from app.services import darlehensplan
+from app.services import kategorien as K
+from app.services.finanzierung import darlehen_einheiten
+from app.services.mietkonto import NULL, monatserster, naechster_monat, rest_der_zahlung, soll_berechnen
+from app.services.ruecklagen import bestand, flaeche_funktion, flaeche_hinweise, hinweise as ruecklage_hinweise, kaltmiete_funktion, zufuehrung
+
+GRUPPEN = [K.GRUPPE_GRUNDSTEUER, K.GRUPPE_BETRIEB, K.GRUPPE_VERSICHERUNG, K.GRUPPE_ERHALTUNG, K.GRUPPE_VERWALTUNG,
+           K.GRUPPE_FINANZIERUNG, K.GRUPPE_SONSTIGES, K.GRUPPE_UNTERVERMIETUNG, K.GRUPPE_NICHT]
+OFFENE_STATUS = {"gemeldet", "beauftragt", "in_arbeit"}
+
+
+def _f(d: Decimal) -> float:
+    return float(auf_cent(d))
+
+
+def _leer() -> dict:
+    return {
+        "einnahmen": {"miete": NULL, "umlagen": NULL, "nicht_zugeordnet": NULL, "summe": NULL, "soll_miete": NULL, "soll_umlagen": NULL},
+        "ausgaben": {"gruppen": defaultdict(lambda: NULL), "summe": NULL, "umlagefaehig": NULL, "offen": NULL, "offen_anzahl": 0},
+        "kapitaldienst": {"zinsen": NULL, "tilgung": NULL, "summe": NULL},
+        "ruecklagen": {"toepfe": [], "zufuehrung": NULL, "bestand": NULL},
+        "massnahmen": {"offen": 0, "volumen": NULL},
+        "cashflow": {"vor_kapitaldienst": NULL, "nach_kapitaldienst": NULL, "nach_ruecklagen": NULL},
+    }
+
+
+def _summieren(teile: list[dict]) -> dict:
+    """Summiert die gleichen Posten aller Buckets (Einheiten + gemeinsam) zum Objekt."""
+    gesamt = _leer()
+    for t in teile:
+        for bereich in ("einnahmen", "kapitaldienst", "ruecklagen", "cashflow"):
+            for feld, wert in t[bereich].items():
+                if isinstance(wert, list):
+                    gesamt[bereich][feld].extend(wert)
+                else:
+                    gesamt[bereich][feld] += wert
+        for g, betrag in t["ausgaben"]["gruppen"].items():
+            gesamt["ausgaben"]["gruppen"][g] += betrag
+        for feld in ("summe", "umlagefaehig", "offen", "offen_anzahl"):
+            gesamt["ausgaben"][feld] += t["ausgaben"][feld]
+        gesamt["massnahmen"]["offen"] += t["massnahmen"]["offen"]
+        gesamt["massnahmen"]["volumen"] += t["massnahmen"]["volumen"]
+    return gesamt
+
+
+def _abschluss(b: dict) -> dict:
+    """Bucket (Decimal) in die API-Form (float); Cashflow aus denselben Posten des Buckets."""
+    e, a, kd, rl, m = b["einnahmen"], b["ausgaben"], b["kapitaldienst"], b["ruecklagen"], b["massnahmen"]
+    summe = e["miete"] + e["umlagen"] + e["nicht_zugeordnet"]
+    kd_summe = kd["zinsen"] + kd["tilgung"]
+    vor = summe - a["summe"]
+    nach = vor - kd_summe
+    return {
+        "einnahmen": {"miete": _f(e["miete"]), "umlagen": _f(e["umlagen"]), "nicht_zugeordnet": _f(e["nicht_zugeordnet"]), "summe": _f(summe),
+                      "soll_miete": _f(e["soll_miete"]), "soll_umlagen": _f(e["soll_umlagen"])},
+        "ausgaben": {"gruppen": [{"gruppe": g, "betrag": _f(a["gruppen"][g])} for g in GRUPPEN if a["gruppen"].get(g)],
+                     "summe": _f(a["summe"]), "umlagefaehig": _f(a["umlagefaehig"]), "offen": _f(a["offen"]), "offen_anzahl": a["offen_anzahl"]},
+        "kapitaldienst": {"zinsen": _f(kd["zinsen"]), "tilgung": _f(kd["tilgung"]), "summe": _f(kd_summe)},
+        "ruecklagen": {"toepfe": rl["toepfe"], "zufuehrung": _f(rl["zufuehrung"]), "bestand": _f(rl["bestand"])},
+        "massnahmen": {"offen": m["offen"], "volumen": _f(m["volumen"])},
+        "cashflow": {"vor_kapitaldienst": _f(vor), "nach_kapitaldienst": _f(nach), "nach_ruecklagen": _f(nach - rl["zufuehrung"])},
+    }
+
+
+def objekt_uebersicht(db: Session, immobilie: Immobilie, jahr: int, stichtag: date, vorladen: dict | None = None) -> dict:
+    von, bis = date(jahr, 1, 1), min(date(jahr, 12, 31), stichtag)
+    vor = vorladen or {}
+    if "einheiten" in vor:
+        einheiten_liste = [e for e in vor["einheiten"] if e.immobilie_id == immobilie.id]
+        einheiten = {e.id for e in einheiten_liste}
+        vertraege = [v for v in vor["vertraege"] if einheiten.intersection(v.einheit_ids)]
+        ausgaben = vor["ausgaben"].get(immobilie.id, [])
+        massnahmen = vor["massnahmen"].get(immobilie.id, [])
+        ruecklagen = vor["ruecklagen"].get(immobilie.id, [])
+        darlehen = vor["darlehen"].get(immobilie.id, [])
+    else:
+        einheiten_liste = db.query(Einheit).filter(Einheit.immobilie_id == immobilie.id).order_by(Einheit.id).all()
+        einheiten = {e.id for e in einheiten_liste}
+        # Alle Ist-Daten gebündelt laden (selectinload), damit die Übersicht nicht je Forderung
+        # einzelne Zuordnungsabfragen auslöst.
+        vertraege = db.query(Mietvertrag).options(
+            selectinload(Mietvertrag.weitere_einheiten),
+            selectinload(Mietvertrag.konditionen),
+            selectinload(Mietvertrag.zahlungen).selectinload(Zahlung.zuordnungen),
+            selectinload(Mietvertrag.forderungen).selectinload(Forderung.zuordnungen).selectinload(ZahlungZuordnung.zahlung),
+        ).all()
+        vertraege = [v for v in vertraege if einheiten.intersection(v.einheit_ids)]
+        ausgaben = db.query(Ausgabe).options(selectinload(Ausgabe.positionen)).filter(Ausgabe.immobilie_id == immobilie.id).all()
+        massnahmen = db.query(Massnahme).options(selectinload(Massnahme.angebote)).filter(Massnahme.immobilie_id == immobilie.id).all()
+        ruecklagen = db.query(Ruecklage).options(selectinload(Ruecklage.bewegungen)).filter(Ruecklage.immobilie_id == immobilie.id).order_by(Ruecklage.id).all()
+        darlehen = db.query(Darlehen).options(selectinload(Darlehen.einheiten)).filter(Darlehen.immobilie_id == immobilie.id).all()
+    buckets: dict[int | None, dict] = {e.id: _leer() for e in einheiten_liste}
+    buckets[None] = _leer()  # gemeinsame Beträge erscheinen einmal beim Objekt
+    hinweise: list[str] = []
+
+    # Einnahmen (Ist) über die Zuordnungen der Forderungen dieses Objekts; bei
+    # Sammelzahlungen ist je Anteil die getilgte Forderung maßgeblich (auch wenn die
+    # Zahlung an einem Vertrag eines anderen Objekts hängt).
+    for v in vertraege:
+        for z in v.zahlungen:
+            if z.art != "miete" or not (von <= z.datum <= bis):
+                continue
+            if v.einheit_id in einheiten:
+                buckets[None]["einnahmen"]["nicht_zugeordnet"] += rest_der_zahlung(z)
+        for f in v.forderungen:
+            for zu in f.zuordnungen:
+                z = zu.zahlung
+                if z.art != "miete" or not (von <= z.datum <= bis):
+                    continue
+                einheit = f.einheit_id if f.einheit_id is not None else v.einheit_id
+                if einheit not in einheiten:
+                    continue
+                b = buckets[einheit]
+                if f.typ == "nk_vorauszahlung":
+                    b["einnahmen"]["umlagen"] += auf_cent(zu.betrag)
+                else:
+                    b["einnahmen"]["miete"] += auf_cent(zu.betrag)
+        m = von
+        while m <= bis:
+            positionen, _ = soll_berechnen(v, m)
+            for p in positionen:
+                einheit = p.einheit_id if p.einheit_id is not None else v.einheit_id
+                if einheit not in einheiten:
+                    continue
+                b = buckets[einheit]
+                if p.typ == "nk_vorauszahlung":
+                    b["einnahmen"]["soll_umlagen"] += p.betrag
+                else:
+                    b["einnahmen"]["soll_miete"] += p.betrag
+            m = naechster_monat(m)
+    if buckets[None]["einnahmen"]["nicht_zugeordnet"] > 0:
+        hinweise.append("Es gibt Mietzahlungen ohne Zuordnung; sie zählen zu den Einnahmen, aber nicht getrennt nach Miete und Umlagen.")
+
+    # Ausgaben nach Gruppe (bezahlt), offene Rechnungen und Schuldzinsen ohne Darlehensbezug
+    schuldzinsen = NULL
+    for a in ausgaben:
+        summe = sum((auf_cent(p.betrag) for p in a.positionen), NULL)
+        b = buckets[a.einheit_id if a.einheit_id in einheiten else None]
+        if a.bezahlt_am is None:
+            if a.datum <= bis:
+                b["ausgaben"]["offen"] += summe
+                b["ausgaben"]["offen_anzahl"] += 1
+            continue
+        if not (von <= a.bezahlt_am <= bis):
+            continue
+        for p in a.positionen:
+            k = K.grundkategorie(p.kategorie)
+            b["ausgaben"]["gruppen"][k.steuergruppe if k else K.GRUPPE_SONSTIGES] += auf_cent(p.betrag)
+            b["ausgaben"]["summe"] += auf_cent(p.betrag)
+            if p.umlagefaehig:
+                b["ausgaben"]["umlagefaehig"] += auf_cent(p.betrag)
+            if p.kategorie == "schuldzinsen" and a.darlehen_id is None:
+                schuldzinsen += auf_cent(p.betrag)
+
+    # Kapitaldienst aus dem Darlehensplan (5.2); übernommene Zinsen stecken schon in den Ausgaben.
+    # Bei eindeutiger wirksamer Darlehenszuordnung (ausdrücklich oder über den Erwerb) je
+    # Einheit, sonst gemeinsam (einmal je Objekt).
+    zinsen_offen_gesamt = NULL
+    for d in darlehen:
+        kd = darlehensplan.kapitaldienst_darlehen(db, d, von, bis)
+        zinsen_offen_gesamt += kd.zinsen_offen
+        wirksam = [e.id for e in darlehen_einheiten(db, d)]
+        ziel = wirksam[0] if len(wirksam) == 1 and wirksam[0] in einheiten else None
+        b = buckets[ziel]
+        b["kapitaldienst"]["zinsen"] += kd.zinsen_offen
+        b["kapitaldienst"]["tilgung"] += kd.tilgung + kd.sondertilgung
+    if zinsen_offen_gesamt:
+        hinweise.append("Zinsen laut Darlehensplan sind noch nicht als Ausgabe übernommen; sie stehen beim Kapitaldienst. "
+                        "Für Steuer und Werbungskosten bitte auf der Seite Finanzierung übernehmen.")
+    if zinsen_offen_gesamt and schuldzinsen:
+        hinweise.append("Es gibt Schuldzinsen als Ausgabe ohne Bezug zu einem Darlehen; falls sie dieselben Raten betreffen, zählen sie doppelt.")
+
+    # Rücklagen (rechnerisch), Einheitstöpfe mit den Werten ihrer Einheit
+    for r in sorted(ruecklagen, key=lambda x: x.id):
+        kaltmiete = kaltmiete_funktion(db, immobilie.id, r.einheit_id, vertraege=vertraege)
+        flaeche = flaeche_funktion(db, immobilie.id, r.einheit_id, einheiten_liste=einheiten_liste)
+        zu = zufuehrung(r, von, bis, kaltmiete, flaeche)
+        wert = bestand(r, bis, kaltmiete, flaeche)
+        b = buckets[r.einheit_id if r.einheit_id in einheiten else None]
+        b["ruecklagen"]["zufuehrung"] += zu
+        b["ruecklagen"]["bestand"] += wert
+        h = ruecklage_hinweise(r, wert)
+        if r.zufuehrung_art == "flaeche":
+            h = h + flaeche_hinweise(db, immobilie.id, monatserster(bis), r.einheit_id, einheiten_liste=einheiten_liste)
+        b["ruecklagen"]["toepfe"].append({"id": r.id, "name": r.name, "zufuehrung": _f(zu), "bestand": _f(wert), "hinweise": h})
+
+    # Offene Maßnahmen folgen ihrer gespeicherten Einheit, sonst gemeinsam
+    for m in massnahmen:
+        if m.status not in OFFENE_STATUS:
+            continue
+        b = buckets[m.einheit_id if m.einheit_id in einheiten else None]
+        b["massnahmen"]["offen"] += 1
+        angenommen = sum((auf_cent(a.betrag) for a in m.angebote if a.angenommen), NULL)
+        b["massnahmen"]["volumen"] += angenommen or auf_cent(m.budget or 0)
+
+    gesamt = _summieren(list(buckets.values()))
+    return {
+        **_abschluss(gesamt),
+        "immobilie_id": immobilie.id,
+        "name": immobilie.name,
+        "hinweise": hinweise,
+        "einheiten": [{"einheit_id": e.id, "bezeichnung": e.bezeichnung, **_abschluss(buckets[e.id])} for e in einheiten_liste],
+        "gemeinsam": _abschluss(buckets[None]),
+    }
+
+
+SUMMIERBAR = {
+    "einnahmen": ["miete", "umlagen", "nicht_zugeordnet", "summe", "soll_miete", "soll_umlagen"],
+    "ausgaben": ["summe", "umlagefaehig", "offen", "offen_anzahl"],
+    "kapitaldienst": ["zinsen", "tilgung", "summe"],
+    "ruecklagen": ["zufuehrung", "bestand"],
+    "massnahmen": ["offen", "volumen"],
+    "cashflow": ["vor_kapitaldienst", "nach_kapitaldienst", "nach_ruecklagen"],
+}
+
+
+def vorladen_fuer(db: Session, ids: list[int]) -> dict:
+    """Ist- und Stammdaten einmalig gebündelt für alle angegebenen Objekte (für objekt_uebersicht)."""
+    vorladen: dict = {"einheiten": [], "vertraege": [], "ausgaben": {}, "massnahmen": {}, "ruecklagen": {}, "darlehen": {}}
+    if ids:
+        einheiten_liste = db.query(Einheit).filter(Einheit.immobilie_id.in_(ids)).order_by(Einheit.id).all()
+        einheit_ids = {e.id for e in einheiten_liste}
+        vertraege = db.query(Mietvertrag).options(
+            selectinload(Mietvertrag.weitere_einheiten),
+            selectinload(Mietvertrag.konditionen),
+            selectinload(Mietvertrag.zahlungen).selectinload(Zahlung.zuordnungen),
+            selectinload(Mietvertrag.forderungen).selectinload(Forderung.zuordnungen).selectinload(ZahlungZuordnung.zahlung),
+        ).all()
+        ausgaben = db.query(Ausgabe).options(selectinload(Ausgabe.positionen)).filter(Ausgabe.immobilie_id.in_(ids)).all()
+        massnahmen = db.query(Massnahme).options(selectinload(Massnahme.angebote)).filter(Massnahme.immobilie_id.in_(ids)).all()
+        ruecklagen = db.query(Ruecklage).options(selectinload(Ruecklage.bewegungen)).filter(Ruecklage.immobilie_id.in_(ids)).all()
+        darlehen = db.query(Darlehen).options(selectinload(Darlehen.einheiten)).filter(Darlehen.immobilie_id.in_(ids)).all()
+        for gruppe, liste in (("ausgaben", ausgaben), ("massnahmen", massnahmen), ("ruecklagen", ruecklagen), ("darlehen", darlehen)):
+            for eintrag in liste:
+                vorladen[gruppe].setdefault(eintrag.immobilie_id, []).append(eintrag)
+        vorladen.update(einheiten=einheiten_liste,
+                        vertraege=[v for v in vertraege if einheit_ids.intersection(v.einheit_ids)])
+    return vorladen
+
+
+def portfolio(db: Session, jahr: int, stichtag: date, immobilie_id: int | None = None) -> dict:
+    q = db.query(Immobilie).order_by(Immobilie.name)
+    if immobilie_id is not None:
+        q = q.filter(Immobilie.id == immobilie_id)
+    immobilien = q.all()
+    # Ist- und Stammdaten einmalig gebündelt für ALLE ausgewählten Objekte laden (nicht pro
+    # Objekt den gesamten Vertragsbestand erneut), dann je Objekt zuordnen.
+    vorladen = vorladen_fuer(db, [i.id for i in immobilien])
+    objekte = [objekt_uebersicht(db, i, jahr, stichtag, vorladen=vorladen) for i in immobilien]
+    summe: dict = {}
+    for bereich, felder in SUMMIERBAR.items():
+        summe[bereich] = {f: round(sum(o[bereich][f] for o in objekte), 2) for f in felder}
+    gruppen: dict[str, float] = defaultdict(float)
+    for o in objekte:
+        for g in o["ausgaben"]["gruppen"]:
+            gruppen[g["gruppe"]] += g["betrag"]
+    summe["ausgaben"]["gruppen"] = [{"gruppe": g, "betrag": round(gruppen[g], 2)} for g in GRUPPEN if gruppen.get(g)]
+    summe["ruecklagen"]["toepfe"] = []
+    summe["ausgaben"]["offen_anzahl"] = int(summe["ausgaben"]["offen_anzahl"])
+    summe["massnahmen"]["offen"] = int(summe["massnahmen"]["offen"])
+    return {"jahr": jahr, "stichtag": min(date(jahr, 12, 31), stichtag), "objekte": objekte, "summe": summe}

@@ -1,0 +1,71 @@
+# Raspberry Pi 4/5 mit 64-bit Raspberry Pi OS (arm64).
+# API bleibt im privaten Docker-Netz, nur nginx wird auf dem Host gebunden.
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: vermetris-backend:local
+    restart: unless-stopped
+    # Ohne Root: muss dem Eigentümer von ./data und ./backups entsprechen (id -u / id -g).
+    user: "${VERMETRIS_UID:-1000}:${VERMETRIS_GID:-1000}"
+    volumes:
+      - ./data:/app/data
+      - ./backups:/backups
+      # Ziel „lokaler Ordner“ der Datensicherung: USB-Platte, NAS oder Samba-Freigabe, auf dem Pi eingehängt.
+      # Vorher anlegen und dem Benutzer aus VERMETRIS_UID geben (siehe docs/backup-restore.md).
+      - ${VERMETRIS_SICHERUNG_ORDNER:-./sicherung}:/sicherung
+    environment:
+      VERMETRIS_DATABASE_URL: sqlite:////app/data/vermetris.db
+      VERMETRIS_DOCUMENTS_DIR: /app/data/dokumente
+      PYTHONDONTWRITEBYTECODE: "1"
+      # „Heute“ (Fälligkeit, Stichtage) im Ortsdatum statt UTC; sonst gilt nachts bis 1/2 Uhr noch der Vortag.
+      TZ: ${VERMETRIS_TZ:-Europe/Berlin}
+      # Fail-closed: der Backend-Start lehnt leere/ungültige Werte ab.
+      VERMETRIS_AUTH_MODE: required
+      # Nur weil nginx X-Real-IP ueberschreibt und die API nicht exponiert wird.
+      VERMETRIS_TRUST_NGINX_REAL_IP: "true"
+      VERMETRIS_TRUSTED_PROXIES: ${VERMETRIS_TRUSTED_PROXIES:-}
+      VERMETRIS_OEFFENTLICH: ${VERMETRIS_OEFFENTLICH:-false}
+      VERMETRIS_OEFFENTLICHE_ORIGIN: ${VERMETRIS_OEFFENTLICHE_ORIGIN:-}
+      VERMETRIS_ADMIN_USER: ${VERMETRIS_ADMIN_USER:-admin}
+      VERMETRIS_ADMIN_PASSWORD_HASH: ${VERMETRIS_ADMIN_PASSWORD_HASH:-}
+      VERMETRIS_SESSION_SECRET: ${VERMETRIS_SESSION_SECRET:-}
+      VERMETRIS_SITZUNG_LEERLAUF_MINUTEN: ${VERMETRIS_SITZUNG_LEERLAUF_MINUTEN-30}
+      VERMETRIS_COOKIE_SECURE: ${VERMETRIS_COOKIE_SECURE:-false}
+      # Optional: Token (mind. 32 Zeichen) nur zum Eintragen des Verbraucherpreisindex, z. B. per n8n.
+      VERMETRIS_INDEX_TOKEN: ${VERMETRIS_INDEX_TOKEN:-}
+      # Schlüssel der verschlüsselten Ablage für Zugangsdaten (Datensicherung), mind. 32 zufällige Zeichen.
+      VERMETRIS_GEHEIM_SCHLUESSEL: ${VERMETRIS_GEHEIM_SCHLUESSEL:-}
+    expose:
+      - "8000"
+    networks: [internal]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 4
+      start_period: 30s
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+
+  web:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    image: vermetris-web:local
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    # Standard: nur localhost. Für LAN-Betrieb gezielt die LAN-IP des Pi eintragen.
+    ports:
+      - "${VERMETRIS_BIND_ADDRESS:-127.0.0.1}:${VERMETRIS_PORT:-8080}:80"
+    networks: [internal]
+    security_opt:
+      - no-new-privileges:true
+
+networks:
+  internal:
+    driver: bridge

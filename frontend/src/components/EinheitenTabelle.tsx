@@ -1,0 +1,177 @@
+// Einheiten mit Objekt, Mieter, Status und Miete des Monats (23.11.2026): Miete wird je Einheit fällig,
+// deshalb stehen in Übersicht und Navigation die Einheiten vorn. Objekte bleiben in der Datenstruktur.
+import { useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import { Betrag, Eingabe, StatusAnzeige, Tabelle } from "../design";
+import type { Spalte } from "../design";
+import { useMietuebersicht } from "../api/miete";
+import { useEinheitenKpis } from "../api/portfolio";
+import { LtvLegende, LtvWert } from "./LtvWert";
+import { aktiverVertragFuer, einheitName, parteienTextVertrag, useEinheiten, useImmobilien, useMieter, useVertraege } from "../api/stammdaten";
+import { heute } from "../lib/zahlen";
+
+type Zeile = {
+  id: number;
+  einheit: string;
+  objektId: number;
+  objekt: string;
+  adresse: string;
+  flaeche: number | null;
+  vertragId: number | null;
+  mieter: string;
+  status: "frei" | "vermietet" | "gekuendigt";
+  gekuendigtZum: string | null;
+  mitVertragVon: string | null;
+  soll: number | null;
+  offen: number | null;
+  rueckstand: number;
+  restschuld: number | null;
+  ltv: number | null;
+  ltvQuelle: string | null;
+  ltvDetails: Record<string, unknown> | null;
+  anteilig: boolean;
+  finanzHinweise: string[];
+};
+
+const reihenfolge = new Intl.Collator("de-DE", { numeric: true });
+
+function datumText(iso: string): string {
+  return iso.split("-").reverse().join(".");
+}
+
+export function EinheitenTabelle({ kompakt = false }: { kompakt?: boolean }) {
+  const jetzt = new Date();
+  const uebersicht = useMietuebersicht(jetzt.getFullYear(), jetzt.getMonth() + 1);
+  const einheiten = useEinheiten();
+  const immobilien = useImmobilien();
+  const vertraege = useVertraege();
+  const mieter = useMieter();
+  const finanz = useEinheitenKpis();
+  const [suche, setSuche] = useState("");
+
+  const zeilen = useMemo<Zeile[]>(() => {
+    const h = heute();
+    return (einheiten.data ?? []).map((e): Zeile => {
+      const objekt = immobilien.data?.find((i) => i.id === e.immobilie_id);
+      const v = aktiverVertragFuer(e.id, vertraege.data, h);
+      const haupt = v && v.einheit_id === e.id;
+      const u = v ? uebersicht.data?.zeilen.find((z) => z.mietvertrag_id === v.id) : undefined;
+      const f = finanz.data?.find((x) => x.einheit_id === e.id);
+      const hauptEinheit = v && !haupt ? einheitName(einheiten.data?.find((x) => x.id === v.einheit_id)) : null;
+      return {
+        id: e.id,
+        einheit: einheitName(e),
+        objektId: e.immobilie_id,
+        objekt: objekt?.name ?? "–",
+        adresse: objekt?.adresse ?? "",
+        flaeche: e.flaeche ?? null,
+        vertragId: v?.id ?? null,
+        mieter: v ? parteienTextVertrag(v, h, mieter.data) : "",
+        status: !v ? "frei" : v.kuendigung_zum ? "gekuendigt" : "vermietet",
+        gekuendigtZum: v?.kuendigung_zum ?? null,
+        mitVertragVon: hauptEinheit,
+        soll: haupt && u ? u.soll ?? null : null,
+        offen: haupt && u ? u.offen ?? null : null,
+        rueckstand: haupt && u ? u.rueckstand : 0,
+        restschuld: f ? f.restschuld ?? null : null,
+        ltv: f ? f.ltv ?? null : null,
+        ltvQuelle: f?.ltv_quelle ?? null,
+        ltvDetails: (f?.ltv_details as Record<string, unknown> | null) ?? null,
+        anteilig: f?.anteilig ?? false,
+        finanzHinweise: f?.hinweise ?? [],
+      };
+    }).sort((a, b) => reihenfolge.compare(a.einheit, b.einheit) || reihenfolge.compare(a.objekt, b.objekt));
+  }, [einheiten.data, immobilien.data, vertraege.data, mieter.data, uebersicht.data, finanz.data]);
+
+  const sichtbar = suche.trim()
+    ? zeilen.filter((z) => `${z.einheit} ${z.objekt} ${z.adresse} ${z.mieter}`.toLowerCase().includes(suche.trim().toLowerCase()))
+    : zeilen;
+
+  const alleSpalten: Spalte<Zeile>[] = [
+    {
+      kopf: "Einheit · Objekt",
+      breite: "minmax(200px, 2fr)",
+      zelle: (z) => (
+        <div className="flex flex-col items-start">
+          <Link to={`/einheiten/${z.id}`} className="font-semibold text-ink no-underline hover:underline">{z.einheit}</Link>
+          <span className="text-[12.5px] text-muted">
+            <Link to={`/objekte/${z.objektId}`} className="text-muted no-underline hover:underline">{z.objekt}</Link>
+            {z.flaeche ? ` · ${String(z.flaeche).replace(".", ",")} m²` : ""}
+          </span>
+        </div>
+      ),
+    },
+    {
+      kopf: "Mieter",
+      breite: "minmax(160px, 1.6fr)",
+      zelle: (z) => (z.vertragId ? (
+        <span className="flex flex-col">
+          <Link to={`/vertraege/${z.vertragId}`} className="text-ink hover:underline">{z.mieter}</Link>
+          {z.mitVertragVon ? <span className="text-[12px] text-muted">im Vertrag von {z.mitVertragVon}</span> : null}
+        </span>
+      ) : <span className="text-muted">–</span>),
+    },
+    {
+      kopf: "Status",
+      breite: "minmax(150px, 1.3fr)",
+      zelle: (z) => z.status === "frei" ? <span className="text-[13px] text-muted">frei</span>
+        : z.status === "gekuendigt" ? <StatusAnzeige status="teilweise">gekündigt zum {datumText(z.gekuendigtZum!)}</StatusAnzeige>
+        : <StatusAnzeige status="bezahlt">vermietet</StatusAnzeige>,
+    },
+    { kopf: "Soll Monat", breite: "minmax(92px, 1fr)", rechts: true, zelle: (z) => (z.soll === null ? <span className="text-faint">–</span> : <Betrag wert={z.soll} />) },
+    { kopf: "Offen", breite: "minmax(92px, 1fr)", rechts: true, zelle: (z) => (z.offen === null ? <span className="text-faint">–</span> : <Betrag wert={z.offen} className={z.offen > 0 ? "font-medium text-warn" : "text-faint"} />) },
+    { kopf: "Rückstand", breite: "minmax(92px, 1fr)", rechts: true, zelle: (z) => <Betrag wert={z.rueckstand} className={z.rueckstand > 0 ? "font-medium text-danger" : "text-faint"} /> },
+    {
+      kopf: "Restschuld",
+      breite: "minmax(110px, 1.1fr)",
+      rechts: true,
+      zelle: (z) => (
+        <span className="flex flex-col items-end" title={z.finanzHinweise.join(" ") || undefined}>
+          <Betrag wert={z.restschuld} className={z.restschuld ? undefined : "text-faint"} />
+          {z.anteilig ? <span className="text-[11.5px] text-muted">anteilig (Vorschlag)</span> : null}
+        </span>
+      ),
+    },
+    { kopf: "LTV", breite: "minmax(90px, 0.9fr)", rechts: true, zelle: (z) => <LtvWert ltv={z.ltv} quelle={z.ltvQuelle} details={z.ltvDetails} /> },
+  ];
+  // Kompakt (Übersicht, 23.11.2026): ohne Mieterspalte, Offen und Rückstand in einer Spalte, Status verlinkt den Vertrag –
+  // passt so ohne seitliches Scrollen neben die rechte Spalte.
+  const kompaktSpalten: Spalte<Zeile>[] = [
+    alleSpalten[0],
+    {
+      kopf: "Status",
+      breite: "minmax(130px, 1.2fr)",
+      zelle: (z) => {
+        const status = alleSpalten[2].zelle(z);
+        return z.vertragId ? <Link to={`/vertraege/${z.vertragId}`} className="no-underline hover:underline" title={`Vertrag: ${z.mieter}`}>{status}</Link> : status;
+      },
+    },
+    alleSpalten[3],
+    {
+      kopf: "Offen",
+      breite: "minmax(96px, 1fr)",
+      rechts: true,
+      zelle: (z) => (
+        <span className="flex flex-col items-end">
+          {z.offen === null ? <span className="text-faint">–</span> : <Betrag wert={z.offen} className={z.offen > 0 ? "font-medium text-warn" : "text-faint"} />}
+          {z.rueckstand > 0 ? <span className="text-[11.5px] text-danger">Rückstand <Betrag wert={z.rueckstand} /></span> : null}
+        </span>
+      ),
+    },
+    alleSpalten[6],
+    alleSpalten[7],
+  ];
+  const spalten = kompakt ? kompaktSpalten : alleSpalten;
+
+  return (
+    <div className="flex flex-col gap-2">
+      {kompakt ? null : (
+        <div className="px-4">
+          <Eingabe aria-label="Einheiten durchsuchen" placeholder="Einheit, Adresse, Objekt oder Mieter" value={suche} onChange={(e) => setSuche(e.target.value)} className="w-full max-w-sm" />
+        </div>
+      )}
+      <Tabelle spalten={spalten} zeilen={sichtbar} schluessel={(z) => z.id} leer="Keine Einheiten." mindestbreite={kompakt ? 680 : 980} />
+      <LtvLegende />
+    </div>
+  );
+}

@@ -1,0 +1,416 @@
+{
+  "basis": "c20963c3d5f9c1792bf358f975a91e90641de6dd",
+  "checkpoints": [
+    {
+      "anfrage": "PUT /steuer/q5/kreise/1/jahr",
+      "auswertung": {
+        "kreis_id": 1,
+        "jahr": 2025,
+        "methode": "steuerlich_zugeordnet",
+        "status": "unvollstaendig",
+        "hinweise": [
+          "Keine Steuerberatung; Ergebnisse vor Abgabe steuerlich prüfen lassen.",
+          "Wechsel im Jahr: keine Verteilung nach Tagesquote.",
+          "Gesellschafterwechsel im Jahr: bestätigter Jahrespool erforderlich.",
+          "Mindestens ein Einzelposten ist nicht vollständig zugeordnet.",
+          "Jahresvollständigkeit noch nicht bestätigt oder Daten seit Bestätigung geändert."
+        ],
+        "verfahren": "feststellung",
+        "version": "<VERSION>",
+        "bestaetigt_am": null,
+        "bestaetigbar": false,
+        "pruefliste": [
+          {
+            "quelle": "zahlung_rest",
+            "quelle_id": 1,
+            "datum": "2025-06-15",
+            "art": "einnahmen",
+            "kategorie": "ohne_zuordnung",
+            "einheit_id": 1,
+            "betrag": "12000.00",
+            "objektweiter_rest": false,
+            "zuordnungen": [
+              {
+                "eigentuemer_id": null,
+                "betrag": "12000.00"
+              }
+            ],
+            "zahlung_id": 1
+          }
+        ],
+        "beteiligte": [],
+        "gemeinsam": null,
+        "ergebnis": null,
+        "abweichungen": [],
+        "abschnitte": [
+          {
+            "beginn": "2025-01-01",
+            "ende": "2025-06-30",
+            "quoten": [
+              {
+                "eigentuemer_id": 1,
+                "zaehler": 1,
+                "nenner": 2
+              },
+              {
+                "eigentuemer_id": 2,
+                "zaehler": 1,
+                "nenner": 2
+              }
+            ]
+          },
+          {
+            "beginn": "2025-07-01",
+            "ende": "2025-12-31",
+            "quoten": [
+              {
+                "eigentuemer_id": 1,
+                "zaehler": 1,
+                "nenner": 2
+              },
+              {
+                "eigentuemer_id": 3,
+                "zaehler": 1,
+                "nenner": 2
+              }
+            ]
+          }
+        ]
+      },
+      "csv_status": 200,
+      "csv_base64": "77u/QmVyZWljaDtQZXJzb247UXVlbGxlO1F1ZWxsZS1JRDtEYXR1bSBJU087QXJ0O0thdGVnb3JpZTtCZXRyYWcNCk1ldGFkYXRlbjs7Ozs7TWV0aG9kZTtzdGV1ZXJsaWNoX3p1Z2VvcmRuZXQ7DQpNZXRhZGF0ZW47Ozs7O1N0YXR1czt1bnZvbGxzdGFlbmRpZzsNCk1ldGFkYXRlbjs7Ozs7SmFocjsyMDI1Ow0KTWV0YWRhdGVuOzs7OztLcmVpcztURVNULUtSRUlTOw0KTWV0YWRhdGVuOzs7OztWZXJzaW9uOzxWRVJTSU9OPjsNCk1ldGFkYXRlbjs7Ozs7QmVzdMOkdGlndCBhbTs7DQpNZXRhZGF0ZW47Ozs7O1Byw7xmbGlzdGU7UHLDvGZsaXN0ZSDigJMga2VpbmUgZmVydGlnZSBzdGV1ZXJsaWNoZSBFcmdlYm5pc3N1bW1lOw0KUHLDvGZsaXN0ZTtVbmJlc3RpbW10O3phaGx1bmdfcmVzdDsxOzIwMjUtMDYtMTU7ZWlubmFobWVuO29obmVfenVvcmRudW5nOzEyMDAwLDAwDQpIaW53ZWlzOzs7Ozs7IktlaW5lIFN0ZXVlcmJlcmF0dW5nOyBFcmdlYm5pc3NlIHZvciBBYmdhYmUgc3RldWVybGljaCBwcsO8ZmVuIGxhc3Nlbi4iOw0KSGlud2Vpczs7Ozs7O1dlY2hzZWwgaW0gSmFocjoga2VpbmUgVmVydGVpbHVuZyBuYWNoIFRhZ2VzcXVvdGUuOw0KSGlud2Vpczs7Ozs7O0dlc2VsbHNjaGFmdGVyd2VjaHNlbCBpbSBKYWhyOiBiZXN0w6R0aWd0ZXIgSmFocmVzcG9vbCBlcmZvcmRlcmxpY2guOw0KSGlud2Vpczs7Ozs7O01pbmRlc3RlbnMgZWluIEVpbnplbHBvc3RlbiBpc3QgbmljaHQgdm9sbHN0w6RuZGlnIHp1Z2VvcmRuZXQuOw0KSGlud2Vpczs7Ozs7O0phaHJlc3ZvbGxzdMOkbmRpZ2tlaXQgbm9jaCBuaWNodCBiZXN0w6R0aWd0IG9kZXIgRGF0ZW4gc2VpdCBCZXN0w6R0aWd1bmcgZ2XDpG5kZXJ0LjsNCg=="
+    },
+    {
+      "anfrage": "PUT /steuer/q5/kreise/1/jahr",
+      "auswertung": {
+        "kreis_id": 1,
+        "jahr": 2025,
+        "methode": "steuerlich_zugeordnet",
+        "status": "unvollstaendig",
+        "hinweise": [
+          "Keine Steuerberatung; Ergebnisse vor Abgabe steuerlich prüfen lassen.",
+          "Wechsel im Jahr: keine Verteilung nach Tagesquote.",
+          "Jahrespool: Einzelposten sind rechnerische Darstellung, kein individueller Zufluss.",
+          "Jahresvollständigkeit noch nicht bestätigt oder Daten seit Bestätigung geändert."
+        ],
+        "verfahren": "feststellung",
+        "version": "<VERSION>",
+        "bestaetigt_am": null,
+        "bestaetigbar": true,
+        "pruefliste": [
+          {
+            "quelle": "zahlung_rest",
+            "quelle_id": 1,
+            "datum": "2025-06-15",
+            "art": "einnahmen",
+            "kategorie": "ohne_zuordnung",
+            "einheit_id": 1,
+            "betrag": "12000.00",
+            "objektweiter_rest": false,
+            "zuordnungen": [
+              {
+                "eigentuemer_id": 1,
+                "betrag": "6000.00"
+              },
+              {
+                "eigentuemer_id": 3,
+                "betrag": "6000.00"
+              },
+              {
+                "eigentuemer_id": 2,
+                "betrag": "0.00"
+              }
+            ],
+            "zahlung_id": 1
+          }
+        ],
+        "beteiligte": [],
+        "gemeinsam": null,
+        "ergebnis": null,
+        "abweichungen": [],
+        "abschnitte": [
+          {
+            "beginn": "2025-01-01",
+            "ende": "2025-06-30",
+            "quoten": [
+              {
+                "eigentuemer_id": 1,
+                "zaehler": 1,
+                "nenner": 2
+              },
+              {
+                "eigentuemer_id": 2,
+                "zaehler": 1,
+                "nenner": 2
+              }
+            ]
+          },
+          {
+            "beginn": "2025-07-01",
+            "ende": "2025-12-31",
+            "quoten": [
+              {
+                "eigentuemer_id": 1,
+                "zaehler": 1,
+                "nenner": 2
+              },
+              {
+                "eigentuemer_id": 3,
+                "zaehler": 1,
+                "nenner": 2
+              }
+            ]
+          }
+        ]
+      },
+      "csv_status": 200,
+      "csv_base64": "77u/QmVyZWljaDtQZXJzb247UXVlbGxlO1F1ZWxsZS1JRDtEYXR1bSBJU087QXJ0O0thdGVnb3JpZTtCZXRyYWcNCk1ldGFkYXRlbjs7Ozs7TWV0aG9kZTtzdGV1ZXJsaWNoX3p1Z2VvcmRuZXQ7DQpNZXRhZGF0ZW47Ozs7O1N0YXR1czt1bnZvbGxzdGFlbmRpZzsNCk1ldGFkYXRlbjs7Ozs7SmFocjsyMDI1Ow0KTWV0YWRhdGVuOzs7OztLcmVpcztURVNULUtSRUlTOw0KTWV0YWRhdGVuOzs7OztWZXJzaW9uOzxWRVJTSU9OPjsNCk1ldGFkYXRlbjs7Ozs7QmVzdMOkdGlndCBhbTs7DQpNZXRhZGF0ZW47Ozs7O1Byw7xmbGlzdGU7UHLDvGZsaXN0ZSDigJMga2VpbmUgZmVydGlnZSBzdGV1ZXJsaWNoZSBFcmdlYm5pc3N1bW1lOw0KUHLDvGZsaXN0ZTtURVNULVBFUlNPTi0wO3phaGx1bmdfcmVzdDsxOzIwMjUtMDYtMTU7ZWlubmFobWVuO29obmVfenVvcmRudW5nOzYwMDAsMDANClByw7xmbGlzdGU7VEVTVC1QRVJTT04tMjt6YWhsdW5nX3Jlc3Q7MTsyMDI1LTA2LTE1O2Vpbm5haG1lbjtvaG5lX3p1b3JkbnVuZzs2MDAwLDAwDQpQcsO8Zmxpc3RlO1RFU1QtUEVSU09OLTE7emFobHVuZ19yZXN0OzE7MjAyNS0wNi0xNTtlaW5uYWhtZW47b2huZV96dW9yZG51bmc7MCwwMA0KSGlud2Vpczs7Ozs7OyJLZWluZSBTdGV1ZXJiZXJhdHVuZzsgRXJnZWJuaXNzZSB2b3IgQWJnYWJlIHN0ZXVlcmxpY2ggcHLDvGZlbiBsYXNzZW4uIjsNCkhpbndlaXM7Ozs7OztXZWNoc2VsIGltIEphaHI6IGtlaW5lIFZlcnRlaWx1bmcgbmFjaCBUYWdlc3F1b3RlLjsNCkhpbndlaXM7Ozs7OztKYWhyZXNwb29sOiBFaW56ZWxwb3N0ZW4gc2luZCByZWNobmVyaXNjaGUgRGFyc3RlbGx1bmcsIGtlaW4gaW5kaXZpZHVlbGxlciBadWZsdXNzLjsNCkhpbndlaXM7Ozs7OztKYWhyZXN2b2xsc3TDpG5kaWdrZWl0IG5vY2ggbmljaHQgYmVzdMOkdGlndCBvZGVyIERhdGVuIHNlaXQgQmVzdMOkdGlndW5nIGdlw6RuZGVydC47DQo="
+    },
+    {
+      "anfrage": "GET /steuer/q5/aufstellung",
+      "auswertung": {
+        "kreis_id": 1,
+        "jahr": 2025,
+        "methode": "steuerlich_zugeordnet",
+        "status": "unvollstaendig",
+        "hinweise": [
+          "Keine Steuerberatung; Ergebnisse vor Abgabe steuerlich prüfen lassen.",
+          "Wechsel im Jahr: keine Verteilung nach Tagesquote.",
+          "Jahrespool: Einzelposten sind rechnerische Darstellung, kein individueller Zufluss.",
+          "Jahresvollständigkeit noch nicht bestätigt oder Daten seit Bestätigung geändert."
+        ],
+        "verfahren": "feststellung",
+        "version": "<VERSION>",
+        "bestaetigt_am": null,
+        "bestaetigbar": true,
+        "pruefliste": [
+          {
+            "quelle": "zahlung_rest",
+            "quelle_id": 1,
+            "datum": "2025-06-15",
+            "art": "einnahmen",
+            "kategorie": "ohne_zuordnung",
+            "einheit_id": 1,
+            "betrag": "12000.00",
+            "objektweiter_rest": false,
+            "zuordnungen": [
+              {
+                "eigentuemer_id": 1,
+                "betrag": "6000.00"
+              },
+              {
+                "eigentuemer_id": 3,
+                "betrag": "6000.00"
+              },
+              {
+                "eigentuemer_id": 2,
+                "betrag": "0.00"
+              }
+            ],
+            "zahlung_id": 1
+          }
+        ],
+        "beteiligte": [],
+        "gemeinsam": null,
+        "ergebnis": null,
+        "abweichungen": [],
+        "abschnitte": [
+          {
+            "beginn": "2025-01-01",
+            "ende": "2025-06-30",
+            "quoten": [
+              {
+                "eigentuemer_id": 1,
+                "zaehler": 1,
+                "nenner": 2
+              },
+              {
+                "eigentuemer_id": 2,
+                "zaehler": 1,
+                "nenner": 2
+              }
+            ]
+          },
+          {
+            "beginn": "2025-07-01",
+            "ende": "2025-12-31",
+            "quoten": [
+              {
+                "eigentuemer_id": 1,
+                "zaehler": 1,
+                "nenner": 2
+              },
+              {
+                "eigentuemer_id": 3,
+                "zaehler": 1,
+                "nenner": 2
+              }
+            ]
+          }
+        ]
+      },
+      "csv_status": 200,
+      "csv_base64": "77u/QmVyZWljaDtQZXJzb247UXVlbGxlO1F1ZWxsZS1JRDtEYXR1bSBJU087QXJ0O0thdGVnb3JpZTtCZXRyYWcNCk1ldGFkYXRlbjs7Ozs7TWV0aG9kZTtzdGV1ZXJsaWNoX3p1Z2VvcmRuZXQ7DQpNZXRhZGF0ZW47Ozs7O1N0YXR1czt1bnZvbGxzdGFlbmRpZzsNCk1ldGFkYXRlbjs7Ozs7SmFocjsyMDI1Ow0KTWV0YWRhdGVuOzs7OztLcmVpcztURVNULUtSRUlTOw0KTWV0YWRhdGVuOzs7OztWZXJzaW9uOzxWRVJTSU9OPjsNCk1ldGFkYXRlbjs7Ozs7QmVzdMOkdGlndCBhbTs7DQpNZXRhZGF0ZW47Ozs7O1Byw7xmbGlzdGU7UHLDvGZsaXN0ZSDigJMga2VpbmUgZmVydGlnZSBzdGV1ZXJsaWNoZSBFcmdlYm5pc3N1bW1lOw0KUHLDvGZsaXN0ZTtURVNULVBFUlNPTi0wO3phaGx1bmdfcmVzdDsxOzIwMjUtMDYtMTU7ZWlubmFobWVuO29obmVfenVvcmRudW5nOzYwMDAsMDANClByw7xmbGlzdGU7VEVTVC1QRVJTT04tMjt6YWhsdW5nX3Jlc3Q7MTsyMDI1LTA2LTE1O2Vpbm5haG1lbjtvaG5lX3p1b3JkbnVuZzs2MDAwLDAwDQpQcsO8Zmxpc3RlO1RFU1QtUEVSU09OLTE7emFobHVuZ19yZXN0OzE7MjAyNS0wNi0xNTtlaW5uYWhtZW47b2huZV96dW9yZG51bmc7MCwwMA0KSGlud2Vpczs7Ozs7OyJLZWluZSBTdGV1ZXJiZXJhdHVuZzsgRXJnZWJuaXNzZSB2b3IgQWJnYWJlIHN0ZXVlcmxpY2ggcHLDvGZlbiBsYXNzZW4uIjsNCkhpbndlaXM7Ozs7OztXZWNoc2VsIGltIEphaHI6IGtlaW5lIFZlcnRlaWx1bmcgbmFjaCBUYWdlc3F1b3RlLjsNCkhpbndlaXM7Ozs7OztKYWhyZXNwb29sOiBFaW56ZWxwb3N0ZW4gc2luZCByZWNobmVyaXNjaGUgRGFyc3RlbGx1bmcsIGtlaW4gaW5kaXZpZHVlbGxlciBadWZsdXNzLjsNCkhpbndlaXM7Ozs7OztKYWhyZXN2b2xsc3TDpG5kaWdrZWl0IG5vY2ggbmljaHQgYmVzdMOkdGlndCBvZGVyIERhdGVuIHNlaXQgQmVzdMOkdGlndW5nIGdlw6RuZGVydC47DQo="
+    },
+    {
+      "anfrage": "POST /steuer/q5/kreise/1/bestaetigen",
+      "auswertung": {
+        "kreis_id": 1,
+        "jahr": 2025,
+        "methode": "steuerlich_zugeordnet",
+        "status": "vollstaendig_zur_pruefung",
+        "hinweise": [
+          "Keine Steuerberatung; Ergebnisse vor Abgabe steuerlich prüfen lassen.",
+          "Wechsel im Jahr: keine Verteilung nach Tagesquote.",
+          "Jahrespool: Einzelposten sind rechnerische Darstellung, kein individueller Zufluss."
+        ],
+        "verfahren": "feststellung",
+        "version": "<VERSION>",
+        "bestaetigt_am": "<ZEITSTEMPEL>",
+        "bestaetigbar": true,
+        "pruefliste": [
+          {
+            "quelle": "zahlung_rest",
+            "quelle_id": 1,
+            "datum": "2025-06-15",
+            "art": "einnahmen",
+            "kategorie": "ohne_zuordnung",
+            "einheit_id": 1,
+            "betrag": "12000.00",
+            "objektweiter_rest": false,
+            "zuordnungen": [
+              {
+                "eigentuemer_id": 1,
+                "betrag": "6000.00"
+              },
+              {
+                "eigentuemer_id": 3,
+                "betrag": "6000.00"
+              },
+              {
+                "eigentuemer_id": 2,
+                "betrag": "0.00"
+              }
+            ],
+            "zahlung_id": 1
+          }
+        ],
+        "beteiligte": [
+          {
+            "eigentuemer_id": 1,
+            "name": "TEST-PERSON-0",
+            "orientierung": "Anteil für Anlage V-Sonstige",
+            "einnahmen": "6000.00",
+            "werbungskosten": "0.00",
+            "nicht_abziehbar": "0.00",
+            "afa": "0.00",
+            "sondereinnahmen": "0.00",
+            "sonderwerbungskosten": "0.00",
+            "afa_individuell": "0.00",
+            "ergaenzung": "0.00",
+            "ergebnis": "6000.00",
+            "pool_rundung": "0.00"
+          },
+          {
+            "eigentuemer_id": 2,
+            "name": "TEST-PERSON-1",
+            "orientierung": "Anteil für Anlage V-Sonstige",
+            "einnahmen": "0.00",
+            "werbungskosten": "0.00",
+            "nicht_abziehbar": "0.00",
+            "afa": "0.00",
+            "sondereinnahmen": "0.00",
+            "sonderwerbungskosten": "0.00",
+            "afa_individuell": "0.00",
+            "ergaenzung": "0.00",
+            "ergebnis": "0.00",
+            "pool_rundung": "0.00"
+          },
+          {
+            "eigentuemer_id": 3,
+            "name": "TEST-PERSON-2",
+            "orientierung": "Anteil für Anlage V-Sonstige",
+            "einnahmen": "6000.00",
+            "werbungskosten": "0.00",
+            "nicht_abziehbar": "0.00",
+            "afa": "0.00",
+            "sondereinnahmen": "0.00",
+            "sonderwerbungskosten": "0.00",
+            "afa_individuell": "0.00",
+            "ergaenzung": "0.00",
+            "ergebnis": "6000.00",
+            "pool_rundung": "0.00"
+          }
+        ],
+        "gemeinsam": {
+          "einnahmen": "12000.00",
+          "werbungskosten": "0.00",
+          "nicht_abziehbar": "0.00",
+          "afa": "0.00",
+          "sondereinnahmen": "0.00",
+          "sonderwerbungskosten": "0.00",
+          "afa_individuell": "0.00",
+          "ergaenzung": "0.00",
+          "ergebnis": "12000.00"
+        },
+        "ergebnis": "12000.00",
+        "abweichungen": [],
+        "abschnitte": [
+          {
+            "beginn": "2025-01-01",
+            "ende": "2025-06-30",
+            "quoten": [
+              {
+                "eigentuemer_id": 1,
+                "zaehler": 1,
+                "nenner": 2
+              },
+              {
+                "eigentuemer_id": 2,
+                "zaehler": 1,
+                "nenner": 2
+              }
+            ]
+          },
+          {
+            "beginn": "2025-07-01",
+            "ende": "2025-12-31",
+            "quoten": [
+              {
+                "eigentuemer_id": 1,
+                "zaehler": 1,
+                "nenner": 2
+              },
+              {
+                "eigentuemer_id": 3,
+                "zaehler": 1,
+                "nenner": 2
+              }
+            ]
+          }
+        ],
+        "jahrespool": true
+      },
+      "csv_status": 200,
+      "csv_base64": "77u/QmVyZWljaDtQZXJzb247UXVlbGxlO1F1ZWxsZS1JRDtEYXR1bSBJU087QXJ0O0thdGVnb3JpZTtCZXRyYWcNCk1ldGFkYXRlbjs7Ozs7TWV0aG9kZTtzdGV1ZXJsaWNoX3p1Z2VvcmRuZXQ7DQpNZXRhZGF0ZW47Ozs7O1N0YXR1czt2b2xsc3RhZW5kaWdfenVyX3BydWVmdW5nOw0KTWV0YWRhdGVuOzs7OztKYWhyOzIwMjU7DQpNZXRhZGF0ZW47Ozs7O0tyZWlzO1RFU1QtS1JFSVM7DQpNZXRhZGF0ZW47Ozs7O1ZlcnNpb247PFZFUlNJT04+Ow0KTWV0YWRhdGVuOzs7OztCZXN0w6R0aWd0IGFtOzxaRUlUU1RFTVBFTD47DQpPcmllbnRpZXJ1bmc7R2VtZWluc2NoYWZ0IGdlc2FtdDs7Ozs7RkUtViAvIEZFLVYtT2JqZWt0Ow0KQXVmc3RlbGx1bmc7R2VtZWluc2NoYWZ0IGdlc2FtdDs7OztHZW1laW5zYW1lIEVpbm5haG1lbjs7MTIwMDAsMDANCkF1ZnN0ZWxsdW5nO0dlbWVpbnNjaGFmdCBnZXNhbXQ7Ozs7R2VtZWluc2FtZSBXZXJidW5nc2tvc3Rlbjs7MCwwMA0KQXVmc3RlbGx1bmc7R2VtZWluc2NoYWZ0IGdlc2FtdDs7OztHZW1laW5zYW1lIEFmQTs7MCwwMA0KQXVmc3RlbGx1bmc7R2VtZWluc2NoYWZ0IGdlc2FtdDs7OztTb25kZXJlaW5uYWhtZW47OzAsMDANCkF1ZnN0ZWxsdW5nO0dlbWVpbnNjaGFmdCBnZXNhbXQ7Ozs7U29uZGVyd2VyYnVuZ3Nrb3N0ZW47OzAsMDANCkF1ZnN0ZWxsdW5nO0dlbWVpbnNjaGFmdCBnZXNhbXQ7Ozs7SW5kaXZpZHVlbGxlIEFmQTs7MCwwMA0KQXVmc3RlbGx1bmc7R2VtZWluc2NoYWZ0IGdlc2FtdDs7OztFcmfDpG56dW5nIChBYnp1Zyk7OzAsMDANCkF1ZnN0ZWxsdW5nO0dlbWVpbnNjaGFmdCBnZXNhbXQ7Ozs7TmljaHQgYWJ6aWVoYmFyOzswLDAwDQpFcmdlYm5pcztHZW1laW5zY2hhZnQgZ2VzYW10Ozs7O0VyZ2VibmlzOzsxMjAwMCwwMA0KT3JpZW50aWVydW5nO1RFU1QtUEVSU09OLTA7Ozs7O0FudGVpbCBmw7xyIEFubGFnZSBWLVNvbnN0aWdlOw0KQXVmc3RlbGx1bmc7VEVTVC1QRVJTT04tMDs7OztKYWhyZXNwb29sLVJ1bmR1bmdzZGlmZmVyZW56OzswLDAwDQpBdWZzdGVsbHVuZztURVNULVBFUlNPTi0wOzs7O0dlbWVpbnNhbWUgRWlubmFobWVuOzs2MDAwLDAwDQpBdWZzdGVsbHVuZztURVNULVBFUlNPTi0wOzs7O0dlbWVpbnNhbWUgV2VyYnVuZ3Nrb3N0ZW47OzAsMDANCkF1ZnN0ZWxsdW5nO1RFU1QtUEVSU09OLTA7Ozs7R2VtZWluc2FtZSBBZkE7OzAsMDANCkF1ZnN0ZWxsdW5nO1RFU1QtUEVSU09OLTA7Ozs7U29uZGVyZWlubmFobWVuOzswLDAwDQpBdWZzdGVsbHVuZztURVNULVBFUlNPTi0wOzs7O1NvbmRlcndlcmJ1bmdza29zdGVuOzswLDAwDQpBdWZzdGVsbHVuZztURVNULVBFUlNPTi0wOzs7O0luZGl2aWR1ZWxsZSBBZkE7OzAsMDANCkF1ZnN0ZWxsdW5nO1RFU1QtUEVSU09OLTA7Ozs7RXJnw6RuenVuZyAoQWJ6dWcpOzswLDAwDQpBdWZzdGVsbHVuZztURVNULVBFUlNPTi0wOzs7O05pY2h0IGFiemllaGJhcjs7MCwwMA0KRXJnZWJuaXM7VEVTVC1QRVJTT04tMDs7OztFcmdlYm5pczs7NjAwMCwwMA0KT3JpZW50aWVydW5nO1RFU1QtUEVSU09OLTE7Ozs7O0FudGVpbCBmw7xyIEFubGFnZSBWLVNvbnN0aWdlOw0KQXVmc3RlbGx1bmc7VEVTVC1QRVJTT04tMTs7OztKYWhyZXNwb29sLVJ1bmR1bmdzZGlmZmVyZW56OzswLDAwDQpBdWZzdGVsbHVuZztURVNULVBFUlNPTi0xOzs7O0dlbWVpbnNhbWUgRWlubmFobWVuOzswLDAwDQpBdWZzdGVsbHVuZztURVNULVBFUlNPTi0xOzs7O0dlbWVpbnNhbWUgV2VyYnVuZ3Nrb3N0ZW47OzAsMDANCkF1ZnN0ZWxsdW5nO1RFU1QtUEVSU09OLTE7Ozs7R2VtZWluc2FtZSBBZkE7OzAsMDANCkF1ZnN0ZWxsdW5nO1RFU1QtUEVSU09OLTE7Ozs7U29uZGVyZWlubmFobWVuOzswLDAwDQpBdWZzdGVsbHVuZztURVNULVBFUlNPTi0xOzs7O1NvbmRlcndlcmJ1bmdza29zdGVuOzswLDAwDQpBdWZzdGVsbHVuZztURVNULVBFUlNPTi0xOzs7O0luZGl2aWR1ZWxsZSBBZkE7OzAsMDANCkF1ZnN0ZWxsdW5nO1RFU1QtUEVSU09OLTE7Ozs7RXJnw6RuenVuZyAoQWJ6dWcpOzswLDAwDQpBdWZzdGVsbHVuZztURVNULVBFUlNPTi0xOzs7O05pY2h0IGFiemllaGJhcjs7MCwwMA0KRXJnZWJuaXM7VEVTVC1QRVJTT04tMTs7OztFcmdlYm5pczs7MCwwMA0KT3JpZW50aWVydW5nO1RFU1QtUEVSU09OLTI7Ozs7O0FudGVpbCBmw7xyIEFubGFnZSBWLVNvbnN0aWdlOw0KQXVmc3RlbGx1bmc7VEVTVC1QRVJTT04tMjs7OztKYWhyZXNwb29sLVJ1bmR1bmdzZGlmZmVyZW56OzswLDAwDQpBdWZzdGVsbHVuZztURVNULVBFUlNPTi0yOzs7O0dlbWVpbnNhbWUgRWlubmFobWVuOzs2MDAwLDAwDQpBdWZzdGVsbHVuZztURVNULVBFUlNPTi0yOzs7O0dlbWVpbnNhbWUgV2VyYnVuZ3Nrb3N0ZW47OzAsMDANCkF1ZnN0ZWxsdW5nO1RFU1QtUEVSU09OLTI7Ozs7R2VtZWluc2FtZSBBZkE7OzAsMDANCkF1ZnN0ZWxsdW5nO1RFU1QtUEVSU09OLTI7Ozs7U29uZGVyZWlubmFobWVuOzswLDAwDQpBdWZzdGVsbHVuZztURVNULVBFUlNPTi0yOzs7O1NvbmRlcndlcmJ1bmdza29zdGVuOzswLDAwDQpBdWZzdGVsbHVuZztURVNULVBFUlNPTi0yOzs7O0luZGl2aWR1ZWxsZSBBZkE7OzAsMDANCkF1ZnN0ZWxsdW5nO1RFU1QtUEVSU09OLTI7Ozs7RXJnw6RuenVuZyAoQWJ6dWcpOzswLDAwDQpBdWZzdGVsbHVuZztURVNULVBFUlNPTi0yOzs7O05pY2h0IGFiemllaGJhcjs7MCwwMA0KRXJnZWJuaXM7VEVTVC1QRVJTT04tMjs7OztFcmdlYm5pczs7NjAwMCwwMA0KUHLDvGZsaXN0ZTtURVNULVBFUlNPTi0wO3phaGx1bmdfcmVzdDsxOzIwMjUtMDYtMTU7ZWlubmFobWVuO29obmVfenVvcmRudW5nOzYwMDAsMDANClByw7xmbGlzdGU7VEVTVC1QRVJTT04tMjt6YWhsdW5nX3Jlc3Q7MTsyMDI1LTA2LTE1O2Vpbm5haG1lbjtvaG5lX3p1b3JkbnVuZzs2MDAwLDAwDQpQcsO8Zmxpc3RlO1RFU1QtUEVSU09OLTE7emFobHVuZ19yZXN0OzE7MjAyNS0wNi0xNTtlaW5uYWhtZW47b2huZV96dW9yZG51bmc7MCwwMA0KSGlud2Vpczs7Ozs7OyJLZWluZSBTdGV1ZXJiZXJhdHVuZzsgRXJnZWJuaXNzZSB2b3IgQWJnYWJlIHN0ZXVlcmxpY2ggcHLDvGZlbiBsYXNzZW4uIjsNCkhpbndlaXM7Ozs7OztXZWNoc2VsIGltIEphaHI6IGtlaW5lIFZlcnRlaWx1bmcgbmFjaCBUYWdlc3F1b3RlLjsNCkhpbndlaXM7Ozs7OztKYWhyZXNwb29sOiBFaW56ZWxwb3N0ZW4gc2luZCByZWNobmVyaXNjaGUgRGFyc3RlbGx1bmcsIGtlaW4gaW5kaXZpZHVlbGxlciBadWZsdXNzLjsNCg=="
+    }
+  ],
+  "versionen": [
+    {
+      "version": "5fa4596dd97cc37433bf4e2cb81affa10fe5d91b3694239bc0f2aa0f0c0a27e5",
+      "abschnitt_version": null
+    },
+    {
+      "version": "da5d832799bcca08ac926a79c356592e153318b256b82ed3abba595f42b3ca7c",
+      "abschnitt_version": null
+    },
+    {
+      "version": "da5d832799bcca08ac926a79c356592e153318b256b82ed3abba595f42b3ca7c",
+      "abschnitt_version": null
+    },
+    {
+      "version": "da5d832799bcca08ac926a79c356592e153318b256b82ed3abba595f42b3ca7c",
+      "abschnitt_version": null
+    }
+  ]
+}
