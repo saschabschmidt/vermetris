@@ -1,8 +1,8 @@
 ---
 name: "Fehler melden"
-description: "Etwas funktioniert nicht wie erwartet"
+about: "Etwas funktioniert nicht wie erwartet"
 title: "Fehler: "
-labels: ["fehler"]
+labels: ["bug"]
 ---
 
 **Bitte keine echten Mieter-, Vertrags- oder Bankdaten einfügen** – Personen- und Kontodaten bitte anonymisieren oder durch Platzhalter ersetzen.
