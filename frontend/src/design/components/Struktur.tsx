@@ -110,16 +110,21 @@ type DialogProps = {
 /** Modaler Dialog auf Basis des nativen <dialog>: Fokusfalle und Esc kommen vom Browser. */
 export function Dialog({ offen, titel, beiSchliessen, schliessenGesperrt, breit, sehrBreit, children, aktionen }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
+  // Bei jedem Rendern abgleichen, nicht nur bei Änderung von `offen`: Wird der Dialog mit Esc
+  // geschlossen und sofort wieder geöffnet, bleibt `offen` true, obwohl der Browser ihn schon
+  // geschlossen hat.
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
     if (offen && !dialog.open) dialog.showModal();
     if (!offen && dialog.open) dialog.close();
-  }, [offen]);
+  });
   return (
     <dialog
       ref={ref}
-      onClose={beiSchliessen}
+      // Das close-Ereignis kommt verzögert. Ist der Dialog bis dahin schon wieder geöffnet,
+      // gehört es zum vorherigen Schließen und wird ignoriert.
+      onClose={() => { if (!ref.current?.open) beiSchliessen(); }}
       onCancel={(e) => { if (schliessenGesperrt) e.preventDefault(); }}
       aria-label={titel}
       className={`m-auto rounded-xl border border-line bg-surface p-0 text-ink backdrop:bg-black/40 ${sehrBreit ? "w-[min(1200px,calc(100vw-32px))]" : breit ? "w-[min(820px,calc(100vw-32px))]" : "w-[min(480px,calc(100vw-32px))]"}`}
