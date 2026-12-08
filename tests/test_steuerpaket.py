@@ -45,9 +45,11 @@ def test_uebergabepaket_mit_belegen_und_summen(client):
     assert upload.status_code == 201, upload.text
     dok = upload.json()["id"]
     mit = client.post("/ausgaben", json={"datum": "2025-05-20", "bezahlt_am": "2025-05-28", "immobilie_id": o, "einheit_id": e,
-                                         "lieferant": "TEST-Dachdecker", "rechnungsnummer": "TEST-R-1", "dokument_id": dok,
+                                         "lieferant": "TEST-Dachdecker", "rechnungsnummer": "TEST-R-1",
                                          "positionen": [{"kategorie": "instandhaltung", "betrag": 412.5}]})
     assert mit.status_code == 201, mit.text
+    beleg = client.patch(f"/ausgaben/{mit.json()['id']}", json={"dokument_id": dok})
+    assert beleg.status_code == 200, beleg.text
     ohne = client.post("/ausgaben", json={"datum": "2025-03-01", "bezahlt_am": "2025-03-01", "immobilie_id": o,
                                           "lieferant": "TEST-Gemeinde", "positionen": [
                                               {"kategorie": "grundsteuer", "betrag": 200}, {"kategorie": "weg_ruecklage", "betrag": 100}]})
@@ -62,6 +64,7 @@ def test_uebergabepaket_mit_belegen_und_summen(client):
     namen = set(z.namelist())
     assert {"aufstellung.pdf", "aufstellung.csv", "einzelposten.csv", "afa-verzeichnis.csv", "liesmich.txt"} <= namen
     belege = [n for n in namen if n.startswith("belege/")]
+    assert len(belege) == 1, z.read("liesmich.txt").decode("utf-8")
     assert len(belege) == 1 and belege[0].startswith("belege/B0001_2025-05-28_") and belege[0].endswith("412,50.pdf")
     assert z.read(belege[0]) == BELEG
     assert z.read("aufstellung.pdf").startswith(b"%PDF")
