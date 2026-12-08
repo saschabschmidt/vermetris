@@ -20,7 +20,6 @@ Dieser Plan zeigt, woran nach der ersten Version gearbeitet wird. Er ist eine Ab
 
 - **Mietaufstellung zum Stichtag** als PDF und Excel-Datei: je Einheit Fläche, Vertragsbeginn, Kaltmiete, Miete je m², Vorauszahlung, Index- oder Staffelmiete, Leerstand und Rückstände. Mieternamen lassen sich pseudonymisieren.
 - **Immobilienaufstellung für die Selbstauskunft**: je Objekt Verkehrswert, Restschuld, Kreditgeber, Zinsbindung, Rate und Miete in der Gliederung üblicher Bankformulare.
-- **Zinsszenarien zum Ende der Zinsbindung**: Rate und Kapitaldienstdeckung bei höheren Anschlusszinsen.
 - **Unterlagen je Objekt** mit Übersicht, was vorliegt und wie aktuell es ist (etwa Grundbuchauszug, Flurkarte, Wohnflächenberechnung, Energieausweis, Teilungserklärung, Versicherungsnachweis), dazu die Energieeffizienzklasse als Stammdatum.
 - Alle Unterlagen entstehen als freigegebener Ausschnitt: Der Eigentümer entscheidet, was weitergegeben wird.
 

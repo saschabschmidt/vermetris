@@ -24,6 +24,7 @@ import EinheitDetail from "./pages/EinheitDetail";
 import Bank from "./pages/Bank";
 import Datev from "./pages/Datev";
 import Banktabellen from "./pages/Banktabellen";
+import Zinsszenario from "./pages/Zinsszenario";
 import EigeneBank from "./pages/EigeneBank";
 import Einstellungen from "./pages/Einstellungen";
 import MeinKonto from "./pages/MeinKonto";
@@ -69,6 +70,7 @@ function AppRouten() {
           <Route path="/instandhaltung" element={<Instandhaltung />} />
           <Route path="/bank/datev" element={<Datev />} />
           <Route path="/finanzierung/banktabellen" element={<Banktabellen />} />
+          <Route path="/finanzierung/zinsszenario" element={<Zinsszenario />} />
           <Route path="/steuer" element={<Steuer />} />
           <Route path="/steuer/beteiligte" element={<SteuerBeteiligte />} />
           <Route path="/einstellungen" element={<Einstellungen />} />

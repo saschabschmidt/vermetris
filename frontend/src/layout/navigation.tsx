@@ -130,7 +130,7 @@ export const navigation: NavGruppe[] = [
       {
         pfad: "/finanzierung",
         titel: "Finanzierung",
-        stichworte: "darlehen kredit zins tilgung restschuld ltv banktabellen bankbericht",
+        stichworte: "darlehen kredit zins tilgung restschuld ltv banktabellen bankbericht zinsszenario anschlussfinanzierung",
         icon: icon(
           <>
             <path d="M3 14.5l4-4 3 2.5 5-6" {...strich} />

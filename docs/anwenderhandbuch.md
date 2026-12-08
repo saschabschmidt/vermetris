@@ -298,6 +298,15 @@ Der LTV (Loan-to-Value, Beleihungsgrad) ist die Restschuld zum Stichtag geteilt 
 
 Jede LTV-Zahl zeigt ihre Grundlage direkt an der Zeile als Kürzel: **E** = Ertragswert, **G** = Gutachten, **B** = Bewertung, **K** = Kaufpreis (Details per Tooltip; unter Tabellen mit LTV steht die Legende). Die Startseiten-Kachel nennt die eingestellte Variante. Berichte und Exporte (Objekt- und Portfoliobericht, Banktabellen) zeigen das Kürzel am LTV und erklären in einer Fußnote die eingestellte Variante, die Rangfolge und die verwendeten Faktoren. Rendite und Kaufpreisfaktor rechnen unabhängig davon weiter mit Bewertung bzw. Kaufpreis.
 
+## Zinsszenarien zum Ende der Zinsbindung
+
+Unter **Finanzierung → Zinsszenarien** rechnet Vermetris durch, wie sich höhere Zinsen nach dem Ende der Zinsbindung auswirken. Voreingestellt sind Anschlusszinsen von 3, 4, 5 und 6 % und eine anfängliche Tilgung von 2 %; beides lässt sich ändern (bis zu sechs Zinssätze).
+
+- **Anschlussraten je Darlehen:** Restschuld am Ende der Zinsbindung laut Darlehensplan und die Anschlussrate je Zinssatz (Restschuld × (Zinssatz + Tilgung) / 12), daneben die Veränderung zur heutigen Rate. Darlehen ohne erfasstes Zinsbindungsende oder mit schon erfasster Anschlusskondition (Zinsperiode nach dem Ende der Zinsbindung) bleiben unverändert. Ist die Zinsbindung bereits abgelaufen, rechnet das Szenario mit der heutigen Restschuld und erinnert daran, die neue Kondition zu erfassen.
+- **Kapitaldienst und DSCR je Objekt und im Portfolio:** Jahreskapitaldienst aus den Monatsraten heute und in jedem Szenario, dazu die Kapitaldienstdeckung mit dem Ertrag des Vorjahres in beiden Sichten der Finanzierungsanalyse (Zahlungsfluss und Nettokaltmiete). Im Szenario enden alle Zinsbindungen gleichzeitig – der ungünstigste Fall.
+
+Die Übersicht gibt es auch als PDF. Sie ist eine Rechnung aus den erfassten Daten, keine Finanzierungsberatung; Angebote der Banken können abweichen.
+
 ## Zinsbescheinigung für private Darlehen
 
 Für Darlehen mit **Kreditgeber-Art „privat“** kann Vermetris eine Jahresbescheinigung erstellen, die Sie als Darlehensnehmer (Eigentümer) dem privaten Darlehensgeber für dessen Steuererklärung ausstellen. Die Bescheinigung bescheinigt Fakten (gezahlte Zinsen und Tilgung, Restschuld); sie trifft **keine Aussage zum anzuwendenden Steuersatz** und ist keine Steuerberatung.
