@@ -255,6 +255,18 @@ Das Diagramm zeigt den Zahlungsfluss je Monat oder Jahr. Über der Nulllinie ste
 
 Unter **Steuer → Aktenzeichen** finden Sie im **Gesamten Bestand** die erfassten Aktenzeichen laut Grundsteuermessbescheid zusammen mit den beteiligten Objekten. Wählen Sie ein Aktenzeichen, um die Einheiten auch über Objektgrenzen hinweg in einer Aufstellung für das gewählte Jahr zusammenzufassen und als CSV oder PDF zu exportieren. Kosten ohne Einheitsbezug werden je Objekt nach dem gewählten Schlüssel anteilig berücksichtigt. Die gemeinsame Aufstellung ist ein Vorschlag. Bitte mit der Steuerberatung prüfen, besonders wenn mehrere Objekte enthalten sind.
 
+### Übergabepaket für die Steuerberatung
+
+Neben **CSV** und **PDF** lädt **Übergabepaket** alles für die Steuerberatung als ZIP-Datei herunter, für das gewählte Objekt oder Aktenzeichen und Jahr:
+
+- `aufstellung.pdf` und `aufstellung.csv`: die Aufstellung wie auf der Seite;
+- `einzelposten.csv`: jeder Posten, der in die Summen eingeht, mit Datum, Betrag, Zeile der Aufstellung, Einheit, Gegenseite, Rechnungsnummer und Belegnummer; Kosten ohne Einheitsbezug stehen mit dem aufgeteilten Betrag darin, die Summen stimmen mit der Aufstellung überein;
+- `afa-verzeichnis.csv`: Bemessungsgrundlage, Gebäudeanteil, AfA-Satz, AfA des Jahres und Restwert je Erwerb;
+- `belege/`: die an den Ausgaben hinterlegten Belege (auch gemeinsame Belege einer Ausgabengruppe und Belege von Erwerbsnebenkosten), benannt nach Belegnummer, Datum, Posten und Betrag, z. B. `B0001_2025-05-28_Instandhaltung_412,50.pdf`;
+- `liesmich.txt`: Inhalt, Summen, Hinweise der Aufstellung und eine Liste der Werbungskosten ohne hinterlegten Beleg.
+
+Das Paket enthält keine Mieternamen; Einnahmen sind mit Einheit und Vertragsnummer bezeichnet. Es gilt immer für alle Beteiligten (ohne Auswahl eines Eigentümers). Fehlt ein Beleg, wird das Paket trotzdem erstellt und die Lücke in `liesmich.txt` genannt.
+
 ### Steuer je Beteiligtem
 
 **Keine Steuerberatung; Ergebnisse vor Abgabe steuerlich prüfen lassen.** Die steuerliche Zuordnung je Beteiligtem ist eine belegorientierte Aufstellung für vermögensverwaltende Vermietung, keine Steuererklärung und keine automatische Entscheidung über die richtige steuerliche Behandlung. Die Bestandsaufstellung je Objekt bleibt eine eigene Ansicht.

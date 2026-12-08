@@ -7,6 +7,7 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- Übergabepaket für die Steuerberatung unter Steuer: ZIP mit Aufstellung (PDF, CSV), Einzelposten mit Belegnummern, AfA-Verzeichnis, hinterlegten Belegen und Liste fehlender Belege; ohne Mieternamen
 - Mietaufstellung zum Stichtag unter Finanzierung → Banktabellen: je Einheit Fläche, Mietpartei (standardmäßig pseudonymisiert), Mietbeginn, Vertragsende, Mietart, Kaltmiete und Kaltmiete je m², Vorauszahlung, Stellplatz, letzte Mietänderung, Rückstand und Leerstand, mit Summen; als Excel-Datei und PDF
 
 ## [0.1.0] – Unveröffentlicht
