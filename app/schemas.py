@@ -1092,12 +1092,24 @@ class ErwerbOffenerPunkt(BaseModel):
     schritt: int = Field(ge=1, le=6)
 
 
+class Haltefrist(BaseModel):
+    """Hinweis zur Haltefrist nach § 23 Abs. 1 Satz 1 Nr. 1 EStG; keine steuerliche Entscheidung."""
+    anschaffung_am: Optional[date] = None
+    quelle: Literal["vertragsdatum", "erwerbsdatum", "vorgaenger", "keine"]
+    frist_endet_am: Optional[date] = None
+    ausserhalb_ab: Optional[date] = None  # Folgetag des Fristendes
+    status: Literal["laeuft", "abgelaufen", "unbekannt"]
+    restmonate: Optional[int] = None  # volle Monate bis Fristende; None bei unbekannt
+    hinweise: list[str] = []
+
+
 class ErwerbRead(ErwerbBase):
     id: int
     einheit_ids: list[int]
     immobilie_ids: list[int]
     hinweise: list[str]
     offene_punkte: list[ErwerbOffenerPunkt] = []
+    haltefrist: Haltefrist
     # Summe der Käufer-Positionen mit Vorschlag „Anschaffung“; None = noch keine Position
     nebenkosten: Optional[float] = None
     nebenkosten_finanzierung: float = 0.0
