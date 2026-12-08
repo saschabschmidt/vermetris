@@ -1,4 +1,5 @@
 """Erwerbe (Kaufvorgänge) anlegen, ändern, löschen (Entscheidung 3.7)."""
+import dataclasses
 import json
 from typing import List
 
@@ -14,8 +15,8 @@ from app.db import get_db
 from app.models import Darlehen, Einheit, Erwerb, Immobilie
 from app.models_extensions import Eigentuemer
 from app.schemas import (AssistentObjekt, ErwerbAssistent, ErwerbAssistentStand, ErwerbCreate, ErwerbOffenerPunkt,
-                         ErwerbRead, ErwerbUpdate, NebenkostenVorschlag)
-from app.services import erwerb_eigentum, erwerbsstand, grunderwerbsteuer, objektaenderungen
+                         ErwerbRead, ErwerbUpdate, Haltefrist, NebenkostenVorschlag)
+from app.services import erwerb_eigentum, erwerbsstand, grunderwerbsteuer, haltefrist, objektaenderungen
 from app.services import dokumente as dokumente_service
 from app.services import bankzuordnung as bz
 from app.services.eigentum import anteil_lesen
@@ -56,6 +57,7 @@ def _lesen(erwerb: Erwerb, db: Session, punkte: list[ErwerbOffenerPunkt] | None 
         "kaufpreis_bank_zuordnungen": bz.bank_zuordnungen_kaufpreis(db, erwerb.id) if db else [],
         "hinweise": erwerb_hinweise(erwerb),
         "offene_punkte": erwerbsstand.offene_punkte(db, [erwerb])[erwerb.id] if punkte is None else punkte,
+        "haltefrist": Haltefrist(**dataclasses.asdict(haltefrist.haltefrist_fuer_erwerb(erwerb, date.today()))),
     }
 
 
