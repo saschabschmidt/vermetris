@@ -80,8 +80,12 @@ def pdf_bytes(e: Ergebnis) -> bytes:
         else:
             zeile += [p("unverändert", rechts) for _ in e.zinssaetze]
         daten.append(zeile)
-    feste = [22, 16, 22, 30] + [24] * len(e.zinssaetze)
-    t = Table(daten, colWidths=[max(50, breite - sum(feste)) * mm] + [b * mm for b in feste], repeatRows=1, splitInRow=1)
+    # Szenariospalten teilen sich den Platz, der nach den festen Spalten bleibt (bis zu sechs Szenarien).
+    n = max(1, len(e.zinssaetze))
+    feste = [22, 16, 22, 30]
+    spalte = min(24.0, (breite - 50 - sum(feste)) / n)
+    feste += [spalte] * len(e.zinssaetze)
+    t = Table(daten, colWidths=[(breite - sum(feste)) * mm] + [b * mm for b in feste], repeatRows=1, splitInRow=1)
     t.setStyle(stil)
     teile += [t, Spacer(1, 5 * mm), Paragraph("Kapitaldienst und Kapitaldienstdeckung (DSCR)", st["Heading3"])]
 
@@ -98,8 +102,10 @@ def pdf_bytes(e: Ergebnis) -> bytes:
         zeile += [p(f"{_geld(s['kapitaldienst'])}\n{_zahl(s['dscr_zahlungsfluss'])} / {_zahl(s['dscr_kaltmiete'])}", rechts)
                   for s in o["szenarien"]]
         daten.append(zeile)
-    feste = [34, 28, 22] + [30] * len(e.zinssaetze)
-    t = Table(daten, colWidths=[max(40, breite - sum(feste)) * mm] + [b * mm for b in feste], repeatRows=1, splitInRow=1)
+    feste = [30, 26, 20]
+    spalte = min(30.0, (breite - 40 - sum(feste)) / n)
+    feste += [spalte] * len(e.zinssaetze)
+    t = Table(daten, colWidths=[(breite - sum(feste)) * mm] + [b * mm for b in feste], repeatRows=1, splitInRow=1)
     t.setStyle(stil)
     teile += [t, Spacer(1, 2 * mm), p("DSCR: Zahlungsfluss / Nettokaltmiete.")]
     teile += [Spacer(1, 3 * mm)] + [p(h) for h in e.hinweise]

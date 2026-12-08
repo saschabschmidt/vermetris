@@ -75,7 +75,7 @@ function deckungsspalten(s: ZinsszenarioDaten): Spalte<ZinsszenarioKapitaldienst
         const knapp = sz.dscr_zahlungsfluss != null && Number(sz.dscr_zahlungsfluss) < 1;
         return <div>
           <Betrag wert={zahl(sz.kapitaldienst)} />
-          <div className={`text-xs ${knapp ? "text-danger" : "text-muted"}`}>{dscr(sz.dscr_zahlungsfluss)} / {dscr(sz.dscr_kaltmiete)}</div>
+          <div className={`text-xs ${knapp ? "text-danger" : "text-muted"}`}>{dscr(sz.dscr_zahlungsfluss)} / {dscr(sz.dscr_kaltmiete)}{knapp ? " · unter 1" : ""}</div>
         </div>;
       },
     })),

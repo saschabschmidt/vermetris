@@ -21,7 +21,7 @@ from sqlalchemy.orm import Session
 from app.geld import auf_cent
 from app.models import Darlehen, Immobilie
 from app.services import darlehensplan as dp
-from app.services import finanzierungsanalyse
+from app.services import finanzierung, finanzierungsanalyse
 
 NULL = Decimal("0.00")
 STANDARD_ZINSSAETZE = [Decimal(3), Decimal(4), Decimal(5), Decimal(6)]
@@ -40,6 +40,10 @@ class Ergebnis:
     hinweise: list[str] = field(default_factory=list)
 
 
+def _euro(betrag: Decimal) -> str:
+    return f"{betrag:,.2f} €".replace(",", "X").replace(".", ",").replace("X", ".")
+
+
 def anschlussrate(restschuld: Decimal, zinssatz: Decimal, tilgung: Decimal) -> Decimal:
     """Monatsrate einer Annuität: Restschuld × (Zins + Tilgung) / 100 / 12, auf Cent gerundet."""
     return auf_cent(restschuld * (zinssatz + tilgung) / Decimal(1200))
@@ -52,25 +56,42 @@ def _laufend(d: Darlehen, heute: date) -> bool:
     return d.abgeloest_am is None or d.abgeloest_am > heute
 
 
-def _darlehen(d: Darlehen, heute: date, zinssaetze: list[Decimal], tilgung: Decimal, bezeichnung: str) -> dict:
+def _darlehen(db: Session, d: Darlehen, heute: date, zinssaetze: list[Decimal], tilgung: Decimal, bezeichnung: str) -> dict:
     plan = dp.berechnen(d)
     hinweise: list[str] = []
     rate = dp.rate_am(d, heute, plan) if plan.quelle == "plan" else (auf_cent(d.rate) if d.rate is not None else None)
+    # Für den Kapitaldienst zählt in einer Ratenaussetzung die reguläre Rate, sonst wäre die DSCR zu günstig.
+    rate_kapitaldienst = rate
+    if rate is not None and rate == 0 and plan.quelle == "plan" and plan.rate:
+        rate_kapitaldienst = auf_cent(plan.rate)
+        hinweise.append("Ratenaussetzung: Die Rate ist derzeit 0 €; der Kapitaldienst rechnet mit der regulären Rate "
+                        f"von {_euro(rate_kapitaldienst)}. Ausgesetzte Zinsen werden der Restschuld zugeschlagen.")
     perioden = sorted(getattr(d, "zinsperioden", []) or [], key=lambda p: p.beginn)
     aktuell = next((p for p in perioden if p.beginn <= heute <= p.ende), None)
     zins = Decimal(str(aktuell.zinssatz)) if aktuell else (Decimal(str(d.zinssatz)) if d.zinssatz is not None else None)
-    bindung = aktuell.ende if aktuell else d.end_zinsbindung
+    # Zinsbindungsende wie in der Planansicht; nur wenn es abgelaufen ist und schon eine neue Zinsperiode
+    # läuft, gilt deren Ende (die Anschlusskondition ist dann die laufende Periode).
+    bindung = d.end_zinsbindung
+    if aktuell is not None and (bindung is None or bindung < heute):
+        bindung = aktuell.ende
+        hinweise.append(f"Zinsbindungsende aus der laufenden Zinsperiode ({aktuell.beginn:%d.%m.%Y} bis {aktuell.ende:%d.%m.%Y}).")
     zeile = dict(darlehen_id=d.id, immobilie_id=d.immobilie_id, bezeichnung=bezeichnung, end_zinsbindung=bindung,
                  zinssatz=zins, rate_heute=rate, restschuld_zinsbindungsende=None, im_szenario=False,
-                 szenarien=[], hinweise=hinweise)
+                 szenarien=[], hinweise=hinweise, _rate_kapitaldienst=rate_kapitaldienst)
+    andere = {e.immobilie_id for e in finanzierung.darlehen_einheiten(db, d)} - {d.immobilie_id}
+    if andere:
+        hinweise.append("Das Darlehen finanziert auch Einheiten anderer Objekte; Rate und Kapitaldienst sind hier "
+                        "vollständig diesem Objekt zugerechnet.")
     if rate is None:
         hinweise.append("Die aktuelle Rate ist unbekannt.")
     if bindung is None:
         hinweise.append("Kein Ende der Zinsbindung erfasst; das Darlehen bleibt im Szenario unverändert.")
         return zeile
-    folge = next((p for p in perioden if p.beginn > bindung), None)
+    # Eine Zinsperiode, die über das Bindungsende hinausreicht, ist eine schon vereinbarte Anschlusskondition
+    # (auch wenn sie überlappt oder mit einer Lücke beginnt).
+    folge = next((p for p in perioden if p.ende > bindung), None)
     if folge is not None:
-        hinweise.append(f"Anschlusskondition ab {folge.beginn:%d.%m.%Y} bereits erfasst "
+        hinweise.append(f"Anschlusskondition ab {max(folge.beginn, bindung):%d.%m.%Y} bereits erfasst "
                         f"({str(Decimal(str(folge.zinssatz)).normalize()).replace('.', ',')} %); im Szenario unverändert.")
         return zeile
     stichtag = bindung
@@ -97,7 +118,8 @@ def _darlehen(d: Darlehen, heute: date, zinssaetze: list[Decimal], tilgung: Deci
     zeile["im_szenario"] = True
     for z in zinssaetze:
         neu = anschlussrate(rest, z, tilgung)
-        zeile["szenarien"].append(dict(zinssatz=z, rate=neu, differenz=neu - rate if rate is not None else None))
+        zeile["szenarien"].append(dict(zinssatz=z, rate=neu,
+                                       differenz=neu - rate_kapitaldienst if rate_kapitaldienst is not None else None))
     return zeile
 
 
@@ -121,7 +143,7 @@ def _quote(ertrag: Decimal | None, kapitaldienst: Decimal | None) -> Decimal | N
 def _kapitaldienst(db: Session, name: str, immobilie_id: int | None, zeilen: list[dict], zinssaetze: list[Decimal],
                    jahr: int, heute: date) -> dict:
     fluss, kalt, hinweise = _ertrag(db, immobilie_id, jahr, heute)
-    raten = [z["rate_heute"] for z in zeilen]
+    raten = [z["_rate_kapitaldienst"] for z in zeilen]
     heute_jahr = sum(raten, NULL) * 12 if all(r is not None for r in raten) else None
     if heute_jahr is None:
         hinweise.append("Mindestens eine aktuelle Rate ist unbekannt; der Kapitaldienst fehlt.")
@@ -130,7 +152,7 @@ def _kapitaldienst(db: Session, name: str, immobilie_id: int | None, zeilen: lis
         if heute_jahr is None:
             kd = None
         else:
-            kd = sum(((z["szenarien"][i]["rate"] if z["im_szenario"] else z["rate_heute"]) for z in zeilen), NULL) * 12
+            kd = sum(((z["szenarien"][i]["rate"] if z["im_szenario"] else z["_rate_kapitaldienst"]) for z in zeilen), NULL) * 12
         szenarien.append(dict(zinssatz=zins, kapitaldienst=kd, dscr_zahlungsfluss=_quote(fluss, kd), dscr_kaltmiete=_quote(kalt, kd)))
     return dict(immobilie_id=immobilie_id, name=name, kapitaldienst_heute=heute_jahr, ertrag_zahlungsfluss=fluss,
                 ertrag_kaltmiete=kalt, dscr_zahlungsfluss_heute=_quote(fluss, heute_jahr),
@@ -148,7 +170,7 @@ def berechnen(db: Session, *, immobilie_id: int | None = None, zinssaetze: list[
         q = q.filter(Darlehen.immobilie_id == immobilie_id)
     darlehen = [d for d in q.order_by(Darlehen.id) if _laufend(d, heute)]
     namen = finanzierungsanalyse._bezeichnungen(db, darlehen)
-    ergebnis.darlehen = [_darlehen(d, heute, zinssaetze, tilgung, namen[d.id]) for d in darlehen]
+    ergebnis.darlehen = [_darlehen(db, d, heute, zinssaetze, tilgung, namen[d.id]) for d in darlehen]
     ergebnis.darlehen.sort(key=lambda z: (z["end_zinsbindung"] is None, z["end_zinsbindung"] or date.max, z["darlehen_id"]))
     objekt_ids = sorted({z["immobilie_id"] for z in ergebnis.darlehen})
     immobilien = {i.id: i for i in db.query(Immobilie).filter(Immobilie.id.in_(objekt_ids))} if objekt_ids else {}
@@ -164,7 +186,9 @@ def berechnen(db: Session, *, immobilie_id: int | None = None, zinssaetze: list[
         "Im Szenario enden alle Zinsbindungen gleichzeitig (ungünstigster Fall); Darlehen ohne Zinsbindungsende "
         "oder mit bereits erfasster Anschlusskondition bleiben unverändert.",
         f"DSCR = Ertrag {ergebnis.basisjahr} (Zahlungsfluss bzw. Nettokaltmiete wie in der Finanzierungsanalyse) / "
-        "Jahreskapitaldienst aus den Monatsraten × 12.",
+        "Jahreskapitaldienst aus den Monatsraten × 12 (planbasiert; die DSCR der Finanzierungsanalyse nutzt die "
+        "tatsächlich gezahlten Raten und kann abweichen).",
+        "Im Portfolio zählt der Ertrag aller Objekte, auch der Objekte ohne Darlehen.",
         "Rechnerische Übersicht aus erfassten Daten – keine Finanzierungsberatung; Bankberechnungen können abweichen.",
     ]
     return ergebnis
