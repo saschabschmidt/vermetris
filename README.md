@@ -6,7 +6,7 @@ Vermetris ist eine quelloffene Anwendung zur selbst betriebenen Verwaltung von
 Wohnimmobilien. Sie verwalten Objekte, Einheiten, Mietverträge und Kautionen,
 gleichen Mietzahlungen und Ausgaben mit Bankumsätzen ab und behalten
 Betriebskosten, Finanzierung und Dokumente im Blick. Auswertungen unterstützen
-unter anderem die Vorbereitung der Anlage V und den DATEV-Export. Die Bedienung
+unter anderem die Vorbereitung der Anlage V und einen Export im DATEV-Format. Die Bedienung
 beschreibt das [Anwenderhandbuch](docs/anwenderhandbuch.md).
 
 ## Geltungsbereich
@@ -242,3 +242,11 @@ Vermetris enthalten sein. Für Komponenten Dritter gelten deren eigene Lizenzen.
 
 Wie der Quellcode entstanden ist (Urheber, eingesetzte KI-Werkzeuge,
 private Vorgeschichte), steht in [HERKUNFT.md](HERKUNFT.md).
+
+## Marken
+
+DATEV ist eine Marke der DATEV eG, Raspberry Pi eine Marke der Raspberry Pi Ltd,
+Docker eine Marke der Docker, Inc., GitHub eine Marke der GitHub, Inc. Alle
+genannten Marken gehören ihren jeweiligen Inhabern. Sie werden nur genannt, um
+zu beschreiben, womit Vermetris zusammenarbeitet. Vermetris steht mit den
+Inhabern in keiner Verbindung und wird von ihnen weder unterstützt noch geprüft.
