@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Auswahl, Betrag, FehlerAnzeige, Feld, Hinweis, Laden, Leer, Panel, SeitenKopf } from "../design";
 import { useEinheiten, useImmobilien } from "../api/stammdaten";
-import { steuerExportUrl, useSteueraufstellung, useUntervermietung } from "../api/steuer";
+import { steuerExportUrl, steuerPaketUrl, useSteueraufstellung, useUntervermietung } from "../api/steuer";
 import { useAnteile, useEigentuemer } from "../api/eigentum";
 import { SeitenReiter } from "../components/SeitenReiter";
 
@@ -66,6 +66,7 @@ export default function Steuer() {
           <span className="flex gap-2">
             <a href={steuerExportUrl(objektId, jahr, "csv", eigentuemerId, auswahl)} className={link}>CSV</a>
             <a href={steuerExportUrl(objektId, jahr, "pdf", eigentuemerId, auswahl)} target="_blank" rel="noreferrer" className={link}>PDF</a>
+            {!eigentuemerId && <a href={steuerPaketUrl(objektId, jahr, auswahl)} className={link} title="Aufstellung, Einzelposten mit Belegnummern, AfA-Verzeichnis und Belege als ZIP">Übergabepaket</a>}
           </span>
         ) : null}
       />

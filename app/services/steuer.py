@@ -218,15 +218,41 @@ def ausgabe_einzelposten(a: Ausgabe, eigene_namen: dict[int, str], zahlungen=Non
                "jahreswechsel": ausgabe_jahreswechsel(a, p.kategorie, tag)}
 
 
+EINNAHME_ZEILEN = {
+    "miete": "Mieteinnahmen (Kaltmiete, Stellplätze)",
+    "umlagen": "Umlagen (Nebenkostenvorauszahlungen)",
+    "betriebskosten_nachzahlung": "Nachzahlungen aus Betriebskostenabrechnungen",
+    "betriebskosten_erstattung": "Erstattungen aus Betriebskostenabrechnungen",
+    "ohne_zuordnung": "Mietzahlungen ohne Zuordnung",
+    "sonstige": "Sonstige Zahlungen der Mieter",
+}
+FINANZ_SOFORT_ZEILE = "Finanzierungs- und sofort abziehbare Kosten aus dem Erwerb"
+
+
+def _gruppenbeleg(db: Session, gruppe_id: Optional[int]) -> Optional[int]:
+    """Gemeinsamer Beleg einer Ausgabengruppe (ein Beleg für mehrere Teilausgaben)."""
+    if gruppe_id is None:
+        return None
+    from app.models import AusgabeGruppe
+
+    g = db.get(AusgabeGruppe, gruppe_id)
+    return g.dokument_id if g is not None else None
+
+
 def aufstellung(db: Session, immobilie: Immobilie, jahr: int, aktenzeichen: Optional[str] = None, schluessel: str = "flaeche",
-                *, objektuebergreifend: bool = False) -> dict:
-    """Anlage V je Objekt oder – mit `aktenzeichen` – je Aktenzeichen laut Grundsteuermessbescheid (leer = ohne Aktenzeichen)."""
+                *, objektuebergreifend: bool = False, posten: Optional[list] = None) -> dict:
+    """Anlage V je Objekt oder – mit `aktenzeichen` – je Aktenzeichen laut Grundsteuermessbescheid (leer = ohne Aktenzeichen).
+
+    Mit `posten` (Liste) sammelt die Funktion jeden Einzelposten so, wie er in die Summen eingeht
+    (Beträge nach Aufteilung), für Übergabepaket und Belegverweis.
+    """
     von, bis = date(jahr, 1, 1), date(jahr, 12, 31)
     alle_einheiten = db.query(Einheit).filter(Einheit.immobilie_id == immobilie.id).order_by(Einheit.id).all()
     gruppe = alle_einheiten if aktenzeichen is None else [e for e in alle_einheiten if az(e) == aktenzeichen.strip()]
     if aktenzeichen is not None and not gruppe:
         raise ValueError("Zu diesem Aktenzeichen gibt es im Objekt keine Einheit.")
     einheiten = {e.id for e in gruppe}
+    einheit_namen = {e.id: e.bezeichnung or e.typ or f"Einheit {e.id}" for e in alle_einheiten}
     faktor, faktor_hinweis = gemeinsamer_anteil(gruppe, alle_einheiten, schluessel)
     gemeinsam_ohne = NULL
     vertraege = [v for v in db.query(Mietvertrag).all() if einheiten.intersection(v.einheit_ids)]
@@ -268,6 +294,11 @@ def aufstellung(db: Session, immobilie: Immobilie, jahr: int, aktenzeichen: Opti
                 ohne_zuordnung += p["betrag"]
             if p["jahreswechsel"]:
                 pruefen_jahreswechsel.append(p["jahreswechsel"])
+            if posten is not None:
+                posten.append({"bereich": "Einnahmen", "zeile": EINNAHME_ZEILEN.get(p["art"], EINNAHME_ZEILEN["ohne_zuordnung"]),
+                               "gruppe": "", "datum": p["datum"], "betrag": p["betrag"], "objekt": immobilie.name,
+                               "einheit": einheit_namen.get(p["einheit_id"], ""), "text": f"Zahlung zu Mietvertrag Nr. {v.id}",
+                               "rechnungsnummer": "", "quelle": f"{p['quelle']}:{p['quelle_id']}", "dokument_id": None})
     if ohne_zuordnung:
         hinweise.append(f"Mietzahlungen von {fmt_euro(ohne_zuordnung)} sind keiner Forderung zugeordnet; sie sind als Miete ausgewiesen, aber nicht nach Miete und Umlagen getrennt.")
     if sonstige:
@@ -327,6 +358,13 @@ def aufstellung(db: Session, immobilie: Immobilie, jahr: int, aktenzeichen: Opti
                 pruefen_jahreswechsel.append(
                     f"Ausgabe {a.lieferant or ''} vom {p['datum']:%d.%m.%Y} {periode}".replace("  ", " ")
                 )
+            if posten is not None:
+                posten.append({"bereich": "Werbungskosten" if p["abziehbar"] else "Nicht abgezogen", "zeile": p["bezeichnung"],
+                               "gruppe": p["gruppe"] if p["abziehbar"] else "", "datum": p["datum"], "betrag": _r(p["betrag"] * f),
+                               "objekt": immobilie.name, "einheit": einheit_namen.get(a.einheit_id, "") if a.einheit_id else "",
+                               "text": a.lieferant or a.beschreibung or "", "rechnungsnummer": a.rechnungsnummer or "",
+                               "quelle": f"ausgabe:{a.id}",
+                               "dokument_id": a.dokument_id or _gruppenbeleg(db, a.gruppe_id)})
             if not p["abziehbar"]:
                 nicht_abziehbar[p["bezeichnung"]] += _r(p["betrag"] * f)
                 continue
@@ -356,9 +394,15 @@ def aufstellung(db: Session, immobilie: Immobilie, jahr: int, aktenzeichen: Opti
                 # Kaufpreisanteile fehlen: Kosten fallen nicht stillschweigend weg
                 finanz_nicht_aufgeteilt = True
                 continue
-            finanz_sofort += _r(auf_cent(p.betrag) * anteil * g_anteil)
+            betrag_anteil = _r(auf_cent(p.betrag) * anteil * g_anteil)
+            finanz_sofort += betrag_anteil
+            if posten is not None:
+                posten.append({"bereich": "Werbungskosten", "zeile": FINANZ_SOFORT_ZEILE, "gruppe": K.GRUPPE_FINANZIERUNG,
+                               "datum": p.bezahlt_am, "betrag": betrag_anteil, "objekt": immobilie.name, "einheit": "",
+                               "text": p.bezeichnung or p.art, "rechnungsnummer": "", "quelle": f"erwerbsnebenkosten:{p.id}",
+                               "dokument_id": p.beleg_dokument_id})
     if finanz_sofort:
-        je_kategorie[(K.GRUPPE_FINANZIERUNG, "Finanzierungs- und sofort abziehbare Kosten aus dem Erwerb")] += finanz_sofort
+        je_kategorie[(K.GRUPPE_FINANZIERUNG, FINANZ_SOFORT_ZEILE)] += finanz_sofort
         hinweise.append("Erwerbsnebenkosten (Finanzierungskosten und sofort abziehbare Kosten) sind hier im Jahr der Zahlung "
                         "berücksichtigt. Nicht zusätzlich als Ausgabe erfassen (Doppelerfassung).")
         # Mögliche Doppelerfassung gegen früher als Ausgabe erfasste Geldbeschaffungskosten
