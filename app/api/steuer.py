@@ -6,7 +6,7 @@ from decimal import Decimal
 from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
-from fastapi.responses import Response
+from fastapi.responses import Response, StreamingResponse
 from sqlalchemy.orm import Session
 
 from app.db import get_db
@@ -26,13 +26,13 @@ Schluessel = Literal["flaeche", "kaufpreis"]
 
 
 def _laden(db: Session, immobilie_id: Optional[int], jahr: Optional[int], eigentuemer_id: Optional[int] = None,
-           aktenzeichen: Optional[str] = None, schluessel: str = "flaeche") -> dict:
+           aktenzeichen: Optional[str] = None, schluessel: str = "flaeche", posten: Optional[list] = None) -> dict:
     jahr = jahr or date.today().year - 1
     if immobilie_id is None:
         if aktenzeichen is None:
             raise HTTPException(status_code=422, detail="Bitte ein Objekt oder Aktenzeichen wählen.")
         try:
-            return aufstellung_je_aktenzeichen(db, jahr, aktenzeichen, schluessel, eigentuemer_id)
+            return aufstellung_je_aktenzeichen(db, jahr, aktenzeichen, schluessel, eigentuemer_id, posten=posten)
         except ValueError as f:
             raise HTTPException(status_code=422, detail=str(f)) from f
 
@@ -50,7 +50,7 @@ def _laden(db: Session, immobilie_id: Optional[int], jahr: Optional[int], eigent
     if gesperrt:
         raise HTTPException(status_code=422, detail=hinweis)
     try:
-        a = aufstellung(db, immobilie, jahr, aktenzeichen, schluessel)
+        a = aufstellung(db, immobilie, jahr, aktenzeichen, schluessel, posten=posten)
     except ValueError as f:
         raise HTTPException(status_code=422, detail=str(f))
     if aktenzeichen is not None:
@@ -95,9 +95,8 @@ def _csv_zeile(writer: csv.writer, werte: list[str]) -> None:
     writer.writerow([_csv_text(w) if i < 3 else w for i, w in enumerate(werte)])
 
 
-@router.get("/aufstellung/csv", dependencies=[nur_admin], response_class=Response)
-def als_csv(immobilie_id: Optional[int] = None, jahr: Optional[int] = None, eigentuemer_id: Optional[int] = None, db: Session = Depends(get_db), aktenzeichen: Optional[str] = None, schluessel: Schluessel = "flaeche"):
-    a = _laden(db, immobilie_id, jahr, eigentuemer_id, aktenzeichen, schluessel)
+def aufstellung_csv(a: dict) -> bytes:
+    """Aufstellung als CSV (Semikolon, BOM für Excel)."""
     puffer = io.StringIO()
     w = csv.writer(puffer, delimiter=";", lineterminator="\r\n")
     _csv_zeile(w, ["Bereich", "Gruppe", "Posten", "Betrag (EUR)"])
@@ -115,8 +114,13 @@ def als_csv(immobilie_id: Optional[int] = None, jahr: Optional[int] = None, eige
     _csv_zeile(w, ["Ergebnis", "", "Überschuss (+) / Verlust (−)", _zahl(a["ergebnis"])])
     for h in a["hinweise"]:
         _csv_zeile(w, ["Hinweis", "", h, ""])
-    inhalt = "﻿" + puffer.getvalue()  # BOM, damit Excel UTF-8 erkennt
-    return Response(inhalt.encode("utf-8"), media_type="text/csv; charset=utf-8",
+    return ("﻿" + puffer.getvalue()).encode("utf-8")  # BOM, damit Excel UTF-8 erkennt
+
+
+@router.get("/aufstellung/csv", dependencies=[nur_admin], response_class=Response)
+def als_csv(immobilie_id: Optional[int] = None, jahr: Optional[int] = None, eigentuemer_id: Optional[int] = None, db: Session = Depends(get_db), aktenzeichen: Optional[str] = None, schluessel: Schluessel = "flaeche"):
+    a = _laden(db, immobilie_id, jahr, eigentuemer_id, aktenzeichen, schluessel)
+    return Response(aufstellung_csv(a), media_type="text/csv; charset=utf-8",
                     headers={"Content-Disposition": f'attachment; filename="{_dateiname(a, "csv")}"'})
 
 
@@ -124,3 +128,18 @@ def als_csv(immobilie_id: Optional[int] = None, jahr: Optional[int] = None, eige
 def als_pdf(immobilie_id: Optional[int] = None, jahr: Optional[int] = None, eigentuemer_id: Optional[int] = None, db: Session = Depends(get_db), aktenzeichen: Optional[str] = None, schluessel: Schluessel = "flaeche"):
     a = _laden(db, immobilie_id, jahr, eigentuemer_id, aktenzeichen, schluessel)
     return Response(pdf(a), media_type="application/pdf", headers={"Content-Disposition": f'inline; filename="{_dateiname(a, "pdf")}"'})
+
+
+@router.get("/paket.zip", dependencies=[nur_admin], response_class=StreamingResponse,
+            responses={200: {"content": {"application/zip": {"schema": {"type": "string", "format": "binary"}}}}})
+def uebergabepaket(immobilie_id: Optional[int] = None, jahr: Optional[int] = None, aktenzeichen: Optional[str] = None,
+                   schluessel: Schluessel = "flaeche", db: Session = Depends(get_db)):
+    """Übergabepaket für die Steuerberatung: Aufstellung, Einzelposten mit Belegnummern, AfA-Verzeichnis und Belege."""
+    from app.reports.steuerpaket import paket
+
+    posten: list = []
+    a = _laden(db, immobilie_id, jahr, None, aktenzeichen, schluessel, posten=posten)
+    datei = paket(db, a, posten, pdf(a), aufstellung_csv(a))
+    name = _dateiname(a, "zip").replace("anlage_v_", "uebergabe_", 1)
+    return StreamingResponse(datei, media_type="application/zip",
+                             headers={"Content-Disposition": f'attachment; filename="{name}"', "Cache-Control": "no-store"})

@@ -7,6 +7,7 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- Übergabepaket für die Steuerberatung unter Steuer: ZIP mit Aufstellung (PDF, CSV), Einzelposten mit Belegnummern, AfA-Verzeichnis, hinterlegten Belegen und Liste fehlender Belege; ohne Mieternamen
 - Zinsszenarien unter Finanzierung → Zinsszenarien: Anschlussraten je Darlehen zum Ende der Zinsbindung bei frei wählbaren Anschlusszinsen und Tilgung, Kapitaldienst und Kapitaldienstdeckung je Objekt und im Portfolio; auch als PDF
 
 ## [0.1.0] – Unveröffentlicht

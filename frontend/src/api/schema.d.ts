@@ -4761,6 +4761,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/steuer/paket.zip": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Uebergabepaket
+         * @description Übergabepaket für die Steuerberatung: Aufstellung, Einzelposten mit Belegnummern, AfA-Verzeichnis und Belege.
+         */
+        get: operations["uebergabepaket_steuer_paket_zip_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/steuer/q5/abschnittsbestaetigungen": {
         parameters: {
             query?: never;
@@ -26470,6 +26490,40 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    uebergabepaket_steuer_paket_zip_get: {
+        parameters: {
+            query?: {
+                immobilie_id?: number | null;
+                jahr?: number | null;
+                aktenzeichen?: string | null;
+                schluessel?: "flaeche" | "kaufpreis";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/zip": string;
+                };
             };
             /** @description Validation Error */
             422: {
