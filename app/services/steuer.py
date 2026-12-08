@@ -246,6 +246,7 @@ def aufstellung(db: Session, immobilie: Immobilie, jahr: int, aktenzeichen: Opti
     Mit `posten` (Liste) sammelt die Funktion jeden Einzelposten so, wie er in die Summen eingeht
     (Beträge nach Aufteilung), für Übergabepaket und Belegverweis.
     """
+    sammeln = posten  # „posten“ ist weiter unten auch der Name der Ausgabenpositionen
     von, bis = date(jahr, 1, 1), date(jahr, 12, 31)
     alle_einheiten = db.query(Einheit).filter(Einheit.immobilie_id == immobilie.id).order_by(Einheit.id).all()
     gruppe = alle_einheiten if aktenzeichen is None else [e for e in alle_einheiten if az(e) == aktenzeichen.strip()]
@@ -294,8 +295,8 @@ def aufstellung(db: Session, immobilie: Immobilie, jahr: int, aktenzeichen: Opti
                 ohne_zuordnung += p["betrag"]
             if p["jahreswechsel"]:
                 pruefen_jahreswechsel.append(p["jahreswechsel"])
-            if posten is not None:
-                posten.append({"bereich": "Einnahmen", "zeile": EINNAHME_ZEILEN.get(p["art"], EINNAHME_ZEILEN["ohne_zuordnung"]),
+            if sammeln is not None:
+                sammeln.append({"bereich": "Einnahmen", "zeile": EINNAHME_ZEILEN.get(p["art"], EINNAHME_ZEILEN["ohne_zuordnung"]),
                                "gruppe": "", "datum": p["datum"], "betrag": p["betrag"], "objekt": immobilie.name,
                                "einheit": einheit_namen.get(p["einheit_id"], ""), "text": f"Zahlung zu Mietvertrag Nr. {v.id}",
                                "rechnungsnummer": "", "quelle": f"{p['quelle']}:{p['quelle_id']}", "dokument_id": None})
@@ -358,8 +359,8 @@ def aufstellung(db: Session, immobilie: Immobilie, jahr: int, aktenzeichen: Opti
                 pruefen_jahreswechsel.append(
                     f"Ausgabe {a.lieferant or ''} vom {p['datum']:%d.%m.%Y} {periode}".replace("  ", " ")
                 )
-            if posten is not None:
-                posten.append({"bereich": "Werbungskosten" if p["abziehbar"] else "Nicht abgezogen", "zeile": p["bezeichnung"],
+            if sammeln is not None:
+                sammeln.append({"bereich": "Werbungskosten" if p["abziehbar"] else "Nicht abgezogen", "zeile": p["bezeichnung"],
                                "gruppe": p["gruppe"] if p["abziehbar"] else "", "datum": p["datum"], "betrag": _r(p["betrag"] * f),
                                "objekt": immobilie.name, "einheit": einheit_namen.get(a.einheit_id, "") if a.einheit_id else "",
                                "text": a.lieferant or a.beschreibung or "", "rechnungsnummer": a.rechnungsnummer or "",
@@ -396,8 +397,8 @@ def aufstellung(db: Session, immobilie: Immobilie, jahr: int, aktenzeichen: Opti
                 continue
             betrag_anteil = _r(auf_cent(p.betrag) * anteil * g_anteil)
             finanz_sofort += betrag_anteil
-            if posten is not None:
-                posten.append({"bereich": "Werbungskosten", "zeile": FINANZ_SOFORT_ZEILE, "gruppe": K.GRUPPE_FINANZIERUNG,
+            if sammeln is not None:
+                sammeln.append({"bereich": "Werbungskosten", "zeile": FINANZ_SOFORT_ZEILE, "gruppe": K.GRUPPE_FINANZIERUNG,
                                "datum": p.bezahlt_am, "betrag": betrag_anteil, "objekt": immobilie.name, "einheit": "",
                                "text": p.bezeichnung or p.art, "rechnungsnummer": "", "quelle": f"erwerbsnebenkosten:{p.id}",
                                "dokument_id": p.beleg_dokument_id})
