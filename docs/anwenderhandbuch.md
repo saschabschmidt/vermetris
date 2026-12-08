@@ -305,6 +305,12 @@ Fehlt ein Wert, bleibt das Feld leer statt 0, und ein Hinweis nennt den Grund. E
 
 Der Download liefert alle drei Tabellen als Excel-Datei oder jede einzeln als CSV. Der Portfoliobericht (PDF) enthält die Tabellen für alle Einheiten mit gekürzter IBAN. Die Schätzung ist eine interne Orientierung, keine Wertermittlung.
 
+### Mietaufstellung
+
+Unter den drei Tabellen steht die **Mietaufstellung** zum selben Stichtag und für dieselbe Auswahl: je Einheit Art, Wohnfläche, Mietpartei, Mietbeginn, Vertragsende oder Kündigung, Mietart (fest, Index- oder Staffelmiete), Kaltmiete, Kaltmiete je m², Nebenkostenvorauszahlung, Stellplatzmiete, letzte Mietänderung und Rückstand. Leere Wohnungen erscheinen mit „Leerstand seit“. Darunter stehen die Summen: vermietete und leere Einheiten, Leerstand nach Fläche, Kaltmiete, Jahresnettokaltmiete und Rückstände.
+
+Mietparteien erscheinen standardmäßig als „Mietpartei 1, 2, …“. Die Namen kommen nur hinein, wenn **Mieternamen ausgeben** angehakt ist. Der Rückstand umfasst alle vor dem Stichtag fälligen Beträge, die bis zum Stichtag nicht gezahlt waren; am Stichtag selbst fällige Beträge gelten noch nicht als rückständig, und eine spätere Zahlung ändert die Aufstellung für einen früheren Stichtag nicht. Offene Beträge aus beendeten Verträgen derselben Einheit zählen mit, auch wenn die Einheit inzwischen leer steht oder neu vermietet ist; die Besonderheit nennt sie gesondert. Die Mietaufstellung gibt es als Excel-Datei und als PDF.
+
 ## Beleihung (LTV) und Wertbasis
 
 Der LTV (Loan-to-Value, Beleihungsgrad) ist die Restschuld zum Stichtag geteilt durch eine Wertbasis. Welche Wertbasis verwendet wird, legt als Admin unter **Einstellungen → Kennzahlen** die Auswahl „Wertbasis für den LTV“ fest (Standard: „Bewertung bzw. Kaufpreis“).

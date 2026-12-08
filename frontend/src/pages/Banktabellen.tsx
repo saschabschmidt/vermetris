@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { csvHerunterladen, excelHerunterladen, useBankvorschau } from "../api/banktabellen";
-import type { AdressZeile, BankAuswahl, Bankvorschau, EigentumZeile, FinanzierungZeile } from "../api/banktabellen";
-import { Betrag, Button, Eingabe, FehlerAnzeige, Feld, Hinweis, Laden, Panel, SeitenKopf, Tabelle } from "../design";
+import { csvHerunterladen, excelHerunterladen, mietaufstellungExcel, mietaufstellungPdf, useBankvorschau, useMietaufstellung } from "../api/banktabellen";
+import type { AdressZeile, BankAuswahl, Bankvorschau, EigentumZeile, FinanzierungZeile, Mietaufstellung, MietaufstellungZeile } from "../api/banktabellen";
+import { Betrag, Button, Datum, Eingabe, FehlerAnzeige, Feld, Hinweis, Laden, Panel, SeitenKopf, Tabelle } from "../design";
 import { LtvLegende } from "../components/LtvWert";
 import { ltvKuerzel } from "../lib/ltv";
 import type { Spalte } from "../design";
@@ -48,6 +48,34 @@ const eigentumsspalten: Spalte<EigentumZeile>[] = [
   { kopf: "Besonderheit", breite: "minmax(180px, 2fr)", zelle: (z) => text(z.besonderheit) },
 ];
 
+const mietaufstellungsspalten: Spalte<MietaufstellungZeile>[] = [
+  { kopf: "Kürzel", breite: "minmax(110px, 1fr)", zelle: (z) => kuerzel(z.kuerzel) },
+  { kopf: "Art", breite: "100px", zelle: (z) => z.typ },
+  { kopf: "Wohnfläche [m²]", breite: "100px", rechts: true, zelle: (z) => (z.wohnflaeche == null ? "–" : flaeche.format(Number(z.wohnflaeche))) },
+  { kopf: "Mietpartei", breite: "minmax(150px, 1.5fr)", zelle: (z) => text(z.mietpartei) },
+  { kopf: "Mietbeginn", breite: "100px", zelle: (z) => (z.mietbeginn ? <Datum iso={z.mietbeginn} /> : "–") },
+  { kopf: "Vertragsende", breite: "minmax(120px, 1fr)", zelle: (z) => text(z.vertragsende) },
+  { kopf: "Mietart", breite: "100px", zelle: (z) => text(z.mietart) },
+  { kopf: "Kaltmiete", breite: "110px", rechts: true, zelle: (z) => <Betrag wert={zahl(z.kaltmiete)} /> },
+  { kopf: "je m²", breite: "80px", rechts: true, zelle: (z) => <Betrag wert={zahl(z.kaltmiete_je_qm)} /> },
+  { kopf: "NK-Vorauszahlung", breite: "120px", rechts: true, zelle: (z) => <Betrag wert={zahl(z.nk_vorauszahlung)} /> },
+  { kopf: "Stellplatz", breite: "100px", rechts: true, zelle: (z) => <Betrag wert={zahl(z.stellplatz)} /> },
+  { kopf: "Letzte Mietänderung", breite: "120px", zelle: (z) => (z.letzte_mietaenderung ? <Datum iso={z.letzte_mietaenderung} /> : "–") },
+  { kopf: "Rückstand", breite: "110px", rechts: true, zelle: (z) => <Betrag wert={zahl(z.rueckstand)} /> },
+  { kopf: "Besonderheit", breite: "minmax(180px, 2fr)", zelle: (z) => text(z.besonderheit) },
+];
+
+function MietaufstellungSumme({ m }: { m: Mietaufstellung }) {
+  const s = m.summe;
+  const quote = s.leerstandsquote == null ? null : prozent.format(Number(s.leerstandsquote));
+  return <dl className="m-0 grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 px-4 pb-4 text-sm">
+    <dt className="text-muted">Einheiten</dt><dd className="m-0">{s.einheiten}, davon vermietet {s.vermietet}, Leerstand {s.leerstand}{quote ? ` (${quote} der Wohnfläche)` : ""}</dd>
+    <dt className="text-muted">Kaltmiete monatlich</dt><dd className="m-0"><Betrag wert={zahl(s.kaltmiete)} waehrung /> zuzüglich Stellplätze <Betrag wert={zahl(s.stellplatz)} waehrung /></dd>
+    <dt className="text-muted">Jahresnettokaltmiete</dt><dd className="m-0"><Betrag wert={zahl(s.jahresnettokaltmiete)} waehrung /></dd>
+    <dt className="text-muted">Rückstände zum Stichtag</dt><dd className="m-0"><Betrag wert={zahl(s.rueckstand)} waehrung /></dd>
+  </dl>;
+}
+
 // Banktabelle 3 zeigt die am Stichtag beteiligten Parteien (über den aktiven Vertrag der Einheit)
 function adressspalten(stichtag: string, vertraege: Mietvertrag[] | undefined, mieter: Mieter[] | undefined): Spalte<AdressZeile>[] {
   return [
@@ -71,6 +99,9 @@ export default function Banktabellen() {
   const [download, setDownload] = useState<string | null>(null);
   const [downloadFehler, setDownloadFehler] = useState("");
   const vorschau = useBankvorschau(auswahl);
+  const [mieterNamen, setMieterNamen] = useState(false);
+  const mietAuswahl = { stichtag: auswahl.stichtag, einheit_ids: auswahl.einheit_ids, mieter_namen: mieterNamen };
+  const mietaufstellung = useMietaufstellung(mietAuswahl);
   const v = vorschau.data;
   const objekte = useMemo(() => {
     const gruppen = new Map<number, { name: string; einheiten: Bankvorschau["einheiten"] }>();
@@ -108,7 +139,7 @@ export default function Banktabellen() {
   }
 
   return <>
-    <SeitenKopf titel="Banktabellen" unter="Finanzierung, Eigentum und Mieter je Einheit zum Stichtag – Vorschau, CSV und Excel"
+    <SeitenKopf titel="Banktabellen" unter="Finanzierung, Eigentum, Mieter und Mietaufstellung je Einheit zum Stichtag – Vorschau, CSV, Excel und PDF"
       zurueck={<Link to="/finanzierung" className="text-[13px] text-muted no-underline hover:text-ink">← Finanzierung</Link>} />
     <Panel titel="Auswahl">
       <div className="flex flex-col gap-4 px-4 pb-4 text-sm">
@@ -163,6 +194,23 @@ export default function Banktabellen() {
       </Panel>
       <Panel titel="3. Adressen und Mieter">
         <Tabelle spalten={adressspalten(auswahl.stichtag, vertraege.data, mieter.data)} zeilen={v.adressen} schluessel={(z) => z.einheit_id} mindestbreite={600} leer="Keine Einheit ausgewählt." />
+      </Panel>
+      <Panel titel="Mietaufstellung">
+        <div className="flex flex-wrap items-center gap-2 px-4 pb-4 text-sm">
+          <label className="mr-2 flex items-center gap-2">
+            <input type="checkbox" checked={mieterNamen} onChange={(e) => setMieterNamen(e.target.checked)} />
+            Mieternamen ausgeben (sonst Mietpartei 1, 2, …)
+          </label>
+          {(["xlsx", "pdf"] as const).map((art) => <Button key={art} disabled={!mietaufstellung.data?.zeilen.length || mietaufstellung.isPlaceholderData || download !== null}
+            onClick={() => void laden(`miet-${art}`, () => (art === "xlsx" ? mietaufstellungExcel(mietAuswahl) : mietaufstellungPdf(mietAuswahl)))}>
+            {download === `miet-${art}` ? "Wird erstellt …" : art === "xlsx" ? "Mietaufstellung Excel" : "Mietaufstellung PDF"}
+          </Button>)}
+        </div>
+        {mietaufstellung.isPending ? <Laden /> : mietaufstellung.isError ? <FehlerAnzeige fehler={mietaufstellung.error} erneut={() => mietaufstellung.refetch()} /> : mietaufstellung.data ? <>
+          <Tabelle spalten={mietaufstellungsspalten} zeilen={mietaufstellung.data.zeilen} schluessel={(z) => z.einheit_id} mindestbreite={1500} leer="Keine Einheit ausgewählt." />
+          <MietaufstellungSumme m={mietaufstellung.data} />
+          {mietaufstellung.data.hinweise.length > 0 && <ul className="m-0 px-8 pb-4 text-sm text-muted">{mietaufstellung.data.hinweise.map((h) => <li key={h}>{h}</li>)}</ul>}
+        </> : null}
       </Panel>
       {v.hinweise.length > 0 && <Panel titel="Hinweise">
         <ul className="m-0 px-8 pb-4 text-sm text-muted">{v.hinweise.map((h) => <li key={h}>{h}</li>)}</ul>
