@@ -9632,6 +9632,7 @@ export interface components {
             gebaeudeanteil?: number | null;
             /** Gebaeudeanteil Methode */
             gebaeudeanteil_methode?: ("frei" | "kaufvertrag" | "arbeitshilfe") | null;
+            haltefrist: components["schemas"]["Haltefrist"];
             /** Hinweise */
             hinweise: string[];
             /** Id */
@@ -10688,6 +10689,35 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /**
+         * Haltefrist
+         * @description Hinweis zur Haltefrist nach § 23 Abs. 1 Satz 1 Nr. 1 EStG; keine steuerliche Entscheidung.
+         */
+        Haltefrist: {
+            /** Anschaffung Am */
+            anschaffung_am?: string | null;
+            /** Ausserhalb Ab */
+            ausserhalb_ab?: string | null;
+            /** Frist Endet Am */
+            frist_endet_am?: string | null;
+            /**
+             * Hinweise
+             * @default []
+             */
+            hinweise: string[];
+            /**
+             * Quelle
+             * @enum {string}
+             */
+            quelle: "vertragsdatum" | "erwerbsdatum" | "vorgaenger" | "keine";
+            /** Restmonate */
+            restmonate?: number | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "laeuft" | "abgelaufen" | "unbekannt";
         };
         /** Immobilie */
         Immobilie: {
