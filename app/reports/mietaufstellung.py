@@ -144,10 +144,19 @@ def pdf_bytes(e: Ergebnis) -> bytes:
     klein = st["BodyText"].clone("ma_klein", fontSize=7, leading=9)
     kopf_stil = klein.clone("ma_kopf", fontName="Helvetica-Bold")
     rechts = klein.clone("ma_rechts", alignment=2)
+    from reportlab.pdfbase.pdfmetrics import stringWidth
+
     verfuegbar = (landscape(A4)[0] - 30 * mm) / mm
-    breiten = [b for *_, b in SPALTEN]
-    breiten[-1] = max(20, verfuegbar - sum(breiten))
-    daten = [[Paragraph(escape(k), kopf_stil) for k, *_ in SPALTEN]]
+    # Mindestens so breit, dass kein Kopfwort mitten im Wort umbricht; die Besonderheit bekommt den Rest.
+    pdf_kopf = [k.replace("Vorauszahlung", "Voraus-\nzahlung") for k, *_ in SPALTEN]
+    breiten = [max(b, (max(stringWidth(w, "Helvetica-Bold", 7) for w in k.split()) + 6) / mm) if b else 0
+               for k, (_, _, _, b) in zip(pdf_kopf, SPALTEN)]
+    breiten[-1] = max(24, verfuegbar - sum(breiten))
+    if sum(breiten) > verfuegbar:  # zur Not die Objektspalte schmaler machen
+        breiten[1] = max(18, breiten[1] - (sum(breiten) - verfuegbar))
+    kopf_rechts = kopf_stil.clone("ma_kopf_rechts", alignment=2)
+    daten = [[Paragraph(escape(k).replace("\n", "<br/>"), kopf_rechts if a in ("geld", "flaeche") else kopf_stil)
+              for k, (_, _, a, _) in zip(pdf_kopf, SPALTEN)]]
     for z in e.zeilen:
         daten.append([Paragraph(escape(_text(z.get(s), a)), rechts if a in ("geld", "flaeche") else klein)
                       for _, s, a, _ in SPALTEN])
