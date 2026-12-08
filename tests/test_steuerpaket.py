@@ -83,7 +83,7 @@ def test_uebergabepaket_mit_belegen_und_summen(client):
 
     liesmich = z.read("liesmich.txt").decode("utf-8")
     assert "Übergabepaket Vermietung und Verpachtung 2025" in liesmich
-    assert "Ohne hinterlegten Beleg (1 Werbungskosten-Posten)" in liesmich and "TEST-Gemeinde" in liesmich
+    assert "Ohne hinterlegten Beleg (2 Posten" in liesmich and "TEST-Gemeinde" in liesmich
 
     # Keine Mieternamen im Paket
     for name in namen - {"aufstellung.pdf"} - set(belege):
@@ -93,3 +93,68 @@ def test_uebergabepaket_mit_belegen_und_summen(client):
 def test_uebergabepaket_ohne_auswahl(client):
     assert client.get("/steuer/paket.zip", params={"jahr": 2025}).status_code == 422
     assert client.get("/steuer/paket.zip", params={"immobilie_id": 999999, "jahr": 2025}).status_code == 404
+
+
+def _paket(client, **params):
+    antwort = client.get("/steuer/paket.zip", params={"jahr": 2025, **params})
+    assert antwort.status_code == 200, antwort.text
+    return zipfile.ZipFile(io.BytesIO(antwort.content))
+
+
+def _aufstellung(client, **params):
+    antwort = client.get("/steuer/aufstellung", params={"jahr": 2025, **params})
+    assert antwort.status_code == 200, antwort.text
+    return antwort.json()
+
+
+def _summen_passen(z, a):
+    posten = _csv(z.read("einzelposten.csv"))
+    assert _summe(posten, "Einnahmen") == Decimal(str(a["einnahmen_summe"]))
+    assert _summe(posten, "Werbungskosten") == Decimal(str(a["werbungskosten_summe"]))
+    assert _summe(posten, "Nicht abgezogen") == sum((Decimal(str(x["betrag"])) for x in a["nicht_abziehbar"]), Decimal(0))
+    return posten
+
+
+def test_aktenzeichen_mit_schluessel_und_ueber_zwei_objekte(client):
+    o = client.post("/immobilien/", json={"name": "TEST-MFH", "adresse": "TEST-Weg 1"}).json()["id"]
+    p = client.post("/immobilien/", json={"name": "TEST-Garagenhof", "adresse": "TEST-Weg 2"}).json()["id"]
+    we = client.post("/einheiten/", json={"immobilie_id": o, "typ": "Wohnung", "bezeichnung": "TEST-WE", "flaeche": 80,
+                                          "grundsteuer_aktenzeichen": "TEST-AZ"}).json()["id"]
+    client.post("/einheiten/", json={"immobilie_id": o, "typ": "Garage", "bezeichnung": "TEST-GA", "flaeche": 20,
+                                     "grundsteuer_aktenzeichen": "TEST-AZ2"})
+    sp = client.post("/einheiten/", json={"immobilie_id": p, "typ": "Stellplatz", "bezeichnung": "TEST-SP",
+                                          "grundsteuer_aktenzeichen": "TEST-AZ"}).json()["id"]
+    for objekt, einheit, betrag in ((o, we, 1000), (o, None, 500), (p, sp, 120)):
+        r = client.post("/ausgaben", json={"datum": "2025-03-01", "bezahlt_am": "2025-03-01", "immobilie_id": objekt,
+                                           "einheit_id": einheit, "lieferant": f"TEST-Firma {betrag}",
+                                           "positionen": [{"kategorie": "instandhaltung", "betrag": betrag}]})
+        assert r.status_code == 201, r.text
+
+    # Ein Objekt, ein Aktenzeichen: gemeinsame Kosten nach Wohnfläche aufgeteilt (80 %)
+    a = _aufstellung(client, immobilie_id=o, aktenzeichen="TEST-AZ")
+    posten = _summen_passen(_paket(client, immobilie_id=o, aktenzeichen="TEST-AZ"), a)
+    gemeinsam = next(z for z in posten if z[8] == "TEST-Firma 500")
+    assert gemeinsam[5] == "400,00" and gemeinsam[7] == ""
+
+    # Aktenzeichen über beide Objekte
+    a = _aufstellung(client, aktenzeichen="TEST-AZ")
+    posten = _summen_passen(_paket(client, aktenzeichen="TEST-AZ"), a)
+    assert {z[6] for z in posten[1:] if z[2] != "Summe"} == {"TEST-MFH", "TEST-Garagenhof"}
+
+
+def test_erwerbsnebenkosten_mit_beleg(client):
+    o, e, _ = _stamm(client)
+    erwerb = client.post("/erwerbe", json={"datum": "2024-12-01", "kaufpreis": 200000, "einheit_ids": [e]}).json()
+    dok = client.post("/dokumente", data={"objekt_typ": "erwerb", "objekt_id": str(erwerb["id"]), "kategorie": "sonstiges"},
+                      files={"datei": ("TEST-Notar.pdf", BELEG, "application/pdf")}).json()["id"]
+    pos = [{"art": "notar_grundschuld", "betrag": 800, "bezahlt_am": "2025-01-20", "beleg_dokument_id": dok}]
+    r = client.patch(f"/erwerbe/{erwerb['id']}", json={"nebenkosten_positionen": pos})
+    assert r.status_code == 200, r.text
+    assert r.json()["nebenkosten_positionen"][0]["steuer"] in ("finanzierung", "sofort")
+
+    a = _aufstellung(client, immobilie_id=o)
+    z = _paket(client, immobilie_id=o)
+    posten = _summen_passen(z, a)
+    notar = next(x for x in posten if x[2] == "Finanzierungs- und sofort abziehbare Kosten aus dem Erwerb")
+    assert notar[5] == "800,00" and notar[0] == "B0001" and notar[11].startswith("belege/B0001_2025-01-20_")
+    assert z.read(notar[11]) == BELEG

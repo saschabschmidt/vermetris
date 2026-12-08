@@ -363,7 +363,7 @@ def aufstellung(db: Session, immobilie: Immobilie, jahr: int, aktenzeichen: Opti
                 sammeln.append({"bereich": "Werbungskosten" if p["abziehbar"] else "Nicht abgezogen", "zeile": p["bezeichnung"],
                                "gruppe": p["gruppe"] if p["abziehbar"] else "", "datum": p["datum"], "betrag": _r(p["betrag"] * f),
                                "objekt": immobilie.name, "einheit": einheit_namen.get(a.einheit_id, "") if a.einheit_id else "",
-                               "text": a.lieferant or a.beschreibung or "", "rechnungsnummer": a.rechnungsnummer or "",
+                               "text": a.lieferant or "", "rechnungsnummer": a.rechnungsnummer or "",
                                "quelle": f"ausgabe:{a.id}",
                                "dokument_id": a.dokument_id or _gruppenbeleg(db, a.gruppe_id)})
             if not p["abziehbar"]:

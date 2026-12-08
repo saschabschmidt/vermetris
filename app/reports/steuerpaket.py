@@ -59,7 +59,10 @@ def einzelposten_csv(posten: list[dict], belegnummern: dict[int, str], dateien: 
     zeilen = [kopf]
     for p in sorted(posten, key=lambda p: (BEREICHE.index(p["bereich"]), p["zeile"], p["datum"] or date.min, p["quelle"])):
         d = p.get("dokument_id")
-        zeilen.append([belegnummern.get(d, "") if d else "", p["bereich"], csv_text(p["zeile"]), csv_text(p["gruppe"] or ""),
+        nummer = belegnummern.get(d, "") if d else ""
+        if nummer and d not in dateien:
+            nummer += " (Datei fehlt)"
+        zeilen.append([nummer, p["bereich"], csv_text(p["zeile"]), csv_text(p["gruppe"] or ""),
                        _datum(p["datum"]), _zahl(p["betrag"]), csv_text(p["objekt"]), csv_text(p["einheit"] or ""),
                        csv_text(p["text"] or ""), csv_text(p["rechnungsnummer"] or ""), p["quelle"],
                        dateien.get(d, "") if d else ""])
@@ -105,7 +108,7 @@ def _liesmich(a: dict, posten: list[dict], fehlend_ohne: list[dict], fehlend_dat
         teile.append(f"- {bereich}: {_zahl(summe)} EUR")
     teile.append(f"- AfA: {_zahl(a['afa_summe'])} EUR (siehe afa-verzeichnis.csv)")
     if fehlend_ohne:
-        teile += ["", f"Ohne hinterlegten Beleg ({len(fehlend_ohne)} Werbungskosten-Posten):"]
+        teile += ["", f"Ohne hinterlegten Beleg ({len(fehlend_ohne)} Posten der Werbungskosten bzw. nicht abgezogenen Kosten):"]
         teile += [f"- {_datum(p['datum'])} {p['zeile']}: {_zahl(p['betrag'])} EUR ({p['text'] or p['quelle']})" for p in fehlend_ohne]
     if fehlend_datei:
         teile += ["", "Beleg hinterlegt, aber Datei nicht im Ablageort gefunden:"] + [f"- {x}" for x in fehlend_datei]
@@ -152,7 +155,7 @@ def paket(db: Session, a: dict, posten: list[dict], aufstellung_pdf: bytes, aufs
             z.write(pfad, name)
             dateien[dok_id] = name
         z.writestr("einzelposten.csv", einzelposten_csv(posten, belegnummern, dateien))
-        fehlend_ohne = [p for p in posten if p["bereich"] == "Werbungskosten" and not p.get("dokument_id")]
+        fehlend_ohne = [p for p in posten if p["bereich"] != "Einnahmen" and not p.get("dokument_id")]
         z.writestr("liesmich.txt", _liesmich(a, posten, fehlend_ohne, fehlend_datei, len(dateien)))
     datei.seek(0)
     return datei

@@ -62,6 +62,8 @@ def _afa_summieren(teile: list[dict]) -> list[dict]:
 
 def aufstellung_je_aktenzeichen(db: Session, jahr: int, aktenzeichen: str, schluessel: str = "flaeche",
                                 eigentuemer_id: int | None = None, posten: list | None = None) -> dict:
+    if posten is not None and eigentuemer_id is not None:
+        raise ValueError("Einzelposten gibt es nur für die Aufstellung aller Beteiligten.")
     zeichen = aktenzeichen.strip()
     if not zeichen:
         raise ValueError("Für die Aufstellung über mehrere Objekte bitte ein Aktenzeichen wählen.")
@@ -96,7 +98,7 @@ def aufstellung_je_aktenzeichen(db: Session, jahr: int, aktenzeichen: str, schlu
     teile = []
     for objekt in gruppe:
         teil = aufstellung(db, objekt, jahr, zeichen, schluessel, objektuebergreifend=True,
-                           posten=posten if eigentuemer_id is None else None)
+                           posten=posten)
         if d12[objekt]:
             teil["hinweise"].append(d12[objekt])
         if eigentuemer is not None:
