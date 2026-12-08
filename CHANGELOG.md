@@ -3,6 +3,12 @@
 Alle nennenswerten Änderungen an Vermetris sind in diesem Dokument festgehalten.
 Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## [Unveröffentlicht]
+
+### Neu
+
+- Übergabepaket für die Steuerberatung unter Steuer: ZIP mit Aufstellung (PDF, CSV), Einzelposten mit Belegnummern, AfA-Verzeichnis, hinterlegten Belegen und Liste fehlender Belege; ohne Mieternamen
+
 ## [0.1.0] – Unveröffentlicht
 
 Erste geplante öffentliche Version. Funktionsüberblick:
