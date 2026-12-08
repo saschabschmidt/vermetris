@@ -4,8 +4,10 @@ Eine Zeile je Einheit wie in den Banktabellen 2 und 3: Ein mitvermieteter Stellp
 Zeile seiner Haupteinheit. Mieternamen werden standardmäßig durch „Mietpartei 1, 2, …“ ersetzt
 (Datensparsamkeit); mit ``mieter_namen=True`` stehen die Namen der Vertragsparteien am Stichtag drin.
 
-Rückstand: offene Beträge aller Forderungen, die vor dem Stichtag fällig waren. Es zählen nur
-Zahlungen mit Datum bis zum Stichtag, Erlasse und Ablösungen nach ihrem Wirksamwerden.
+Rückstand: offene Beträge aller Forderungen, die vor dem Stichtag fällig waren (am Stichtag fällige
+Beträge sind noch nicht überfällig). Es zählen nur Zahlungen mit Datum bis zum Stichtag, Erlasse
+und Ablösungen nach ihrem Wirksamwerden. Rückstände früherer, beendeter Verträge derselben Einheit
+zählen mit, auch bei Leerstand.
 """
 from __future__ import annotations
 
@@ -46,11 +48,26 @@ def rueckstand(v: Mietvertrag, tag: date) -> Decimal:
     return sum((max(NULL, offen_am(f, tag)) for f in v.forderungen if f.faellig_am < tag), NULL)
 
 
+def _rueckstand_frueher(db: Session, e: Einheit, tag: date, laufend: Mietvertrag | None) -> Decimal | None:
+    """Rückstände früherer (beendeter) Verträge der Einheit; None, wenn es keinen gab."""
+    vertraege = db.scalars(select(Mietvertrag).where(
+        Mietvertrag.einheit_id == e.id, Mietvertrag.startdatum <= tag,
+    ).order_by(Mietvertrag.startdatum)).all()
+    frueher = [v for v in vertraege if laufend is None or v.id != laufend.id]
+    if not frueher:
+        return None
+    return sum((rueckstand(v, tag) for v in frueher), NULL)
+
+
 def _leer_seit(db: Session, e: Einheit, tag: date) -> date | None:
     ende = db.scalar(select(Mietvertrag.enddatum).where(
         Mietvertrag.einheit_id == e.id, Mietvertrag.enddatum.is_not(None), Mietvertrag.enddatum < tag,
     ).order_by(Mietvertrag.enddatum.desc()).limit(1))
     return ende + timedelta(days=1) if ende else None
+
+
+def _euro(betrag: Decimal) -> str:
+    return f"{betrag:,.2f} €".replace(",", "X").replace(".", ",").replace("X", ".")
 
 
 def _vertragsende(v: Mietvertrag) -> str | None:
@@ -92,6 +109,12 @@ def berechnen(db: Session, tag: date, auswahl: list[int] | None = None, mieter_n
                 besonderheiten.insert(0, f"Leerstand seit {seit:%d.%m.%Y}" if seit else "Leerstand")
             else:
                 besonderheiten.insert(0, "ohne Vertrag")
+            alt = _rueckstand_frueher(db, e, tag, None)
+            if alt is not None:
+                zeile["rueckstand"] = alt
+                rueck_summe += alt
+                if alt > 0:
+                    besonderheiten.append("Rückstand aus beendetem Vertrag")
         else:
             vermietet += 1
             nummer += 1
@@ -121,6 +144,10 @@ def berechnen(db: Session, tag: date, auswahl: list[int] | None = None, mieter_n
             aenderungen = [d for d, _ in kaltmiete_aenderungen(db, vertrag)[1:] if d <= tag]
             zeile["letzte_mietaenderung"] = max(aenderungen) if aenderungen else None
             r = rueckstand(vertrag, tag)
+            alt = _rueckstand_frueher(db, e, tag, vertrag)
+            if alt:
+                r += alt
+                besonderheiten.append(f"davon {_euro(alt)} aus beendetem Vertrag")
             zeile["rueckstand"] = r
             rueck_summe += r
             if vertrag.konto_ab and vertrag.konto_ab > vertrag.startdatum and not vertrag.anfangssaldo:

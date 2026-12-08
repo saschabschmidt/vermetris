@@ -69,7 +69,7 @@ def fussnote(e: Ergebnis) -> str:
     teile = ["Beträge monatlich laut Mietkondition am Stichtag."]
     if not e.mieter_namen:
         teile.append("Mietparteien pseudonymisiert.")
-    teile.append("Rückstand: vor dem Stichtag fällige, bis dahin nicht gezahlte Beträge.")
+    teile.append("Rückstand: vor dem Stichtag fällige, bis dahin nicht gezahlte Beträge, einschließlich beendeter Verträge der Einheit.")
     return " ".join(teile)
 
 

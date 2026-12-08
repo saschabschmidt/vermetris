@@ -112,3 +112,60 @@ def test_mietaufstellung_exporte(client):
 
     assert client.get("/banktabellen/mietaufstellung", params={"stichtag": "2999-01-01"}).status_code == 422
     assert client.get("/banktabellen/mietaufstellung.xlsx", params={"einheit_ids": [999999]}).status_code == 422
+
+
+def _offen_vor(client, vertrag, tag):
+    konto = client.get(f"/miete/vertraege/{vertrag}/mietkonto").json()
+    return sum((Decimal(str(f["betrag"])) for f in konto["forderungen"] if f["faellig_am"] < tag), Decimal(0)), konto
+
+
+def test_mietaufstellung_beendete_vertraege_erlass_kuendigung(client):
+    o = _post(client, "/immobilien/", {"name": "TEST-Haus2", "adresse": "TEST-Gasse 3, TEST-Ort"})
+    a = _post(client, "/einheiten/", {"immobilie_id": o, "typ": "Wohnung", "bezeichnung": "TEST-A", "flaeche": 60})
+    b = _post(client, "/einheiten/", {"immobilie_id": o, "typ": "Wohnung", "bezeichnung": "TEST-B", "flaeche": 40})
+    m1 = _post(client, "/miete/mieter", {"vorname": "TEST", "nachname": "Eins"})
+    m2 = _post(client, "/miete/mieter", {"vorname": "TEST", "nachname": "Zwei"})
+    m3 = _post(client, "/miete/mieter", {"vorname": "TEST", "nachname": "Drei"})
+    alt = _post(client, "/miete/vertraege", {"einheit_id": a, "mieter_id": m1, "startdatum": "2024-01-01",
+                                            "enddatum": "2025-02-28", "erste_kondition": {"kaltmiete": 500}})
+    neu = _post(client, "/miete/vertraege", {"einheit_id": a, "mieter_id": m2, "startdatum": "2025-03-01",
+                                            "kuendigung_zum": "2025-12-31", "erste_kondition": {"kaltmiete": 600}})
+    leer = _post(client, "/miete/vertraege", {"einheit_id": b, "mieter_id": m3, "startdatum": "2024-06-01",
+                                             "enddatum": "2025-01-31", "erste_kondition": {"kaltmiete": 400}})
+    for v, bis in ((alt, "2025-02-01"), (neu, "2025-07-01"), (leer, "2025-01-01")):
+        assert client.post(f"/miete/vertraege/{v}/sollstellung", params={"bis_monat": bis}).status_code in (200, 201)
+    erhoehung = client.post("/miete/kondition", params={"vorherige_beenden": True},
+                            json={"mietvertrag_id": neu, "gueltig_ab": "2025-06-01", "kaltmiete": 650})
+    assert erhoehung.status_code == 201, erhoehung.text
+
+    alt_offen, _ = _offen_vor(client, alt, "2025-06-30")
+    neu_offen, konto_neu = _offen_vor(client, neu, "2025-06-30")
+    leer_offen, konto_leer = _offen_vor(client, leer, "2025-06-30")
+    erste = konto_leer["forderungen"][0]
+    erlass = client.post(f"/miete/forderungen/{erste['id']}/erlasse",
+                         json={"betrag": 100, "wirksam_am": "2025-02-15", "grund": "TEST-Erlass"})
+    assert erlass.status_code == 201, erlass.text
+
+    m = client.get("/banktabellen/mietaufstellung", params={"stichtag": "2025-06-30", "einheit_ids": [a, b]}).json()
+    zeile_a, zeile_b = m["zeilen"]
+    assert zeile_a["mietpartei"] == "Mietpartei 1"
+    assert zeile_a["vertragsende"] == "gekündigt zum 31.12.2025"
+    assert zeile_a["letzte_mietaenderung"] == "2025-06-01" and Decimal(zeile_a["kaltmiete"]) == 650
+    assert Decimal(zeile_a["rueckstand"]) == alt_offen + neu_offen
+    assert f"davon {alt_offen:,.2f} €".replace(",", "X").replace(".", ",").replace("X", ".") in zeile_a["besonderheit"]
+    assert zeile_b["leerstand"] is True and zeile_b["besonderheit"].startswith("Leerstand seit 01.02.2025")
+    assert "Rückstand aus beendetem Vertrag" in zeile_b["besonderheit"]
+    assert Decimal(zeile_b["rueckstand"]) == leer_offen - 100
+    assert Decimal(m["summe"]["rueckstand"]) == alt_offen + neu_offen + leer_offen - 100
+
+    # Vor dem Wirksamwerden des Erlasses zählt der volle Betrag.
+    frueh = client.get("/banktabellen/mietaufstellung", params={"stichtag": "2025-02-10", "einheit_ids": [b]}).json()
+    vorher, _ = _offen_vor(client, leer, "2025-02-10")
+    assert Decimal(frueh["zeilen"][0]["rueckstand"]) == vorher
+
+    # Am Stichtag selbst fällige Beträge sind noch nicht rückständig.
+    juni = next(f for f in konto_neu["forderungen"] if f["monat"] == "2025-06-01")
+    am_tag = client.get("/banktabellen/mietaufstellung", params={"stichtag": juni["faellig_am"], "einheit_ids": [a]}).json()
+    erwartet, _ = _offen_vor(client, neu, juni["faellig_am"])
+    alt_am_tag, _ = _offen_vor(client, alt, juni["faellig_am"])
+    assert Decimal(am_tag["zeilen"][0]["rueckstand"]) == erwartet + alt_am_tag
