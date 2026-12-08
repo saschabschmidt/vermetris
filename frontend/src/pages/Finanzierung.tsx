@@ -115,7 +115,7 @@ export default function Finanzierung() {
 
   return (
     <BlockSeite seite="finanzierung">
-      <SeitenKopf titel="Finanzierung" unter="Darlehen, Restschuld aus dem Tilgungsplan und Beleihung je Objekt oder Einheit" aktionen={<><Link to="/finanzierung/banktabellen" className="rounded-md border border-line px-3 py-2 text-sm font-semibold text-accent-text hover:bg-raised">Banktabellen</Link><FinanzierungsvorschlagLink /><Button variante="primaer" onClick={() => setNeu(true)}>Darlehen anlegen</Button><BlockAnordnenKnopf /></>} />
+      <SeitenKopf titel="Finanzierung" unter="Darlehen, Restschuld aus dem Tilgungsplan und Beleihung je Objekt oder Einheit" aktionen={<><Link to="/finanzierung/banktabellen" className="rounded-md border border-line px-3 py-2 text-sm font-semibold text-accent-text hover:bg-raised">Banktabellen</Link><Link to="/finanzierung/zinsszenario" className="rounded-md border border-line px-3 py-2 text-sm font-semibold text-accent-text hover:bg-raised">Zinsszenarien</Link><FinanzierungsvorschlagLink /><Button variante="primaer" onClick={() => setNeu(true)}>Darlehen anlegen</Button><BlockAnordnenKnopf /></>} />
       <BlockListe>
       <Block id="kacheln" titel="Kennzahlen" frei>
       <div className="grid grid-cols-[repeat(auto-fit,minmax(170px,1fr))] gap-3">

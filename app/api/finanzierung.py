@@ -660,3 +660,90 @@ def portfolio_kpis(db: Session = Depends(get_db)):
         },
         "pro_objekt": per_objekt,
     }
+
+
+# --- Zinsszenarien zum Ende der Zinsbindung -----------------------------------------------------
+
+class ZinsszenarioRate(BaseModel):
+    zinssatz: Decimal
+    rate: Decimal
+    differenz: Optional[Decimal] = None
+
+
+class ZinsszenarioDarlehen(BaseModel):
+    darlehen_id: int
+    immobilie_id: int
+    bezeichnung: str
+    end_zinsbindung: Optional[date] = None
+    zinssatz: Optional[Decimal] = None
+    rate_heute: Optional[Decimal] = None
+    restschuld_zinsbindungsende: Optional[Decimal] = None
+    im_szenario: bool
+    szenarien: List[ZinsszenarioRate]
+    hinweise: List[str]
+
+
+class ZinsszenarioDeckung(BaseModel):
+    zinssatz: Decimal
+    kapitaldienst: Optional[Decimal] = None
+    dscr_zahlungsfluss: Optional[Decimal] = None
+    dscr_kaltmiete: Optional[Decimal] = None
+
+
+class ZinsszenarioKapitaldienst(BaseModel):
+    immobilie_id: Optional[int] = None
+    name: str
+    kapitaldienst_heute: Optional[Decimal] = None
+    ertrag_zahlungsfluss: Optional[Decimal] = None
+    ertrag_kaltmiete: Optional[Decimal] = None
+    dscr_zahlungsfluss_heute: Optional[Decimal] = None
+    dscr_kaltmiete_heute: Optional[Decimal] = None
+    szenarien: List[ZinsszenarioDeckung]
+    hinweise: List[str]
+
+
+class Zinsszenario(BaseModel):
+    stichtag: date
+    zinssaetze: List[Decimal]
+    tilgung: Decimal
+    basisjahr: int
+    darlehen: List[ZinsszenarioDarlehen]
+    objekte: List[ZinsszenarioKapitaldienst]
+    portfolio: Optional[ZinsszenarioKapitaldienst] = None
+    hinweise: List[str]
+
+
+def _zinsszenario(db: Session, immobilie_id: Optional[int], zinssaetze: Optional[List[Decimal]], tilgung: Decimal):
+    from app.models import Immobilie
+    from app.services import zinsszenario
+
+    if immobilie_id is not None and db.get(Immobilie, immobilie_id) is None:
+        raise HTTPException(status_code=404, detail="Objekt nicht gefunden.")
+    if zinssaetze is not None:
+        if not 1 <= len(zinssaetze) <= 6:
+            raise HTTPException(status_code=422, detail="Bitte einen bis sechs Zinssätze angeben.")
+        if any(z < 0 or z > 20 for z in zinssaetze):
+            raise HTTPException(status_code=422, detail="Zinssätze müssen zwischen 0 und 20 % liegen.")
+    return zinsszenario.berechnen(db, immobilie_id=immobilie_id, zinssaetze=zinssaetze, tilgung=tilgung)
+
+
+@router.get("/zinsszenario", dependencies=[nur_admin], response_model=Zinsszenario)
+def zinsszenario_lesen(immobilie_id: Optional[int] = None,
+                       zinssaetze: Optional[List[Decimal]] = Query(None, description="Anschlusszinsen in % p. a."),
+                       tilgung: Decimal = Query(Decimal(2), ge=0, le=10, description="Anfängliche Tilgung in % p. a."),
+                       db: Session = Depends(get_db)):
+    """Anschlussraten und Kapitaldienstdeckung bei angenommenen Zinssätzen zum Ende der Zinsbindung."""
+    return _zinsszenario(db, immobilie_id, zinssaetze, tilgung).__dict__
+
+
+@router.get("/zinsszenario.pdf", dependencies=[nur_admin], response_class=StreamingResponse,
+            responses={200: {"content": {"application/pdf": {"schema": {"type": "string", "format": "binary"}}}}})
+def zinsszenario_pdf(immobilie_id: Optional[int] = None,
+                     zinssaetze: Optional[List[Decimal]] = Query(None, description="Anschlusszinsen in % p. a."),
+                     tilgung: Decimal = Query(Decimal(2), ge=0, le=10, description="Anfängliche Tilgung in % p. a."),
+                     db: Session = Depends(get_db)):
+    from app.reports.zinsszenario import pdf_bytes
+
+    e = _zinsszenario(db, immobilie_id, zinssaetze, tilgung)
+    return StreamingResponse(BytesIO(pdf_bytes(e)), media_type="application/pdf", headers={
+        "Content-Disposition": f'attachment; filename="zinsszenario_{e.stichtag.isoformat()}.pdf"', "Cache-Control": "no-store"})
