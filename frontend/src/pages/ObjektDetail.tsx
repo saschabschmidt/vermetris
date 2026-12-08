@@ -273,6 +273,16 @@ export default function ObjektDetail() {
                   <Link to={`/erwerbe/${e.id}/assistent`} className="text-accent-text underline">Im Assistenten fortsetzen</Link>
                   <Button groesse="klein" variante="leise" onClick={() => setErwerbDialog(e)}>Bearbeiten</Button>
                 </span>
+                {e.haltefrist ? (
+                  <span className="w-full text-[12.5px] text-muted" title={e.haltefrist.hinweise.join(" ")}>
+                    Haltefrist § 23 EStG:{" "}
+                    {!e.haltefrist.frist_endet_am || e.haltefrist.status === "unbekannt"
+                      ? `unbekannt – ${e.haltefrist.hinweise[0] ?? ""}`
+                      : e.haltefrist.status === "abgelaufen"
+                        ? <>bis <Datum iso={e.haltefrist.frist_endet_am} /> – abgelaufen</>
+                        : <>bis <Datum iso={e.haltefrist.frist_endet_am} /> – läuft noch {e.haltefrist.restmonate ?? 0} {(e.haltefrist.restmonate ?? 0) === 1 ? "Monat" : "Monate"}</>}
+                  </span>
+                ) : null}
                 {e.offene_punkte?.length ? <details className="w-full">
                   <summary className="cursor-pointer text-warn">{e.offene_punkte.length === 1 ? "1 offener Punkt" : `${e.offene_punkte.length} offene Punkte`}</summary>
                   <ul className="mb-0 mt-1 list-disc pl-5">

@@ -3,6 +3,12 @@
 Alle nennenswerten Änderungen an Vermetris sind in diesem Dokument festgehalten.
 Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## [Unveröffentlicht]
+
+### Neu
+
+- Hinweis zur zehnjährigen Haltefrist für private Veräußerungsgeschäfte (§ 23 Abs. 1 Satz 1 Nr. 1 EStG) je Erwerb auf der Objektseite und in der Erwerbs-API: Anschaffungsdatum nach Art des Erwerbs (Beurkundung, bzw. Zurechnung des Rechtsvorgängers bei Erbschaft/Schenkung nach § 23 Abs. 1 Satz 3 EStG, Grundstückskauf bei Neubau), Fristende nach §§ 187, 188 BGB, Status „läuft“/„abgelaufen“ mit verbleibenden Monaten. Reiner Hinweis, keine steuerliche Entscheidung.
+
 ## [0.1.0] – Unveröffentlicht
 
 Erste geplante öffentliche Version. Funktionsüberblick:

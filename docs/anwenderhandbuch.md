@@ -44,6 +44,10 @@ Die **Übersicht** und der Block **Erwerbe** auf der Objektseite zeigen die offe
 
 Bei einem Kauf erscheint der fehlende Kaufvertrag als offener Punkt. Unterlagen zu einer Erbschaft oder Schenkung können Sie im Schritt **Vertrag** unter **Unterlagen zum Erwerb** ablegen.
 
+### Haltefrist nach § 23 EStG am Erwerb
+
+Im Block **Erwerbe** auf der Objektseite zeigt Vermetris zu jedem Erwerb einen Hinweis zur zehnjährigen Haltefrist für private Veräußerungsgeschäfte (§ 23 Abs. 1 Satz 1 Nr. 1 EStG), etwa „Haltefrist § 23 EStG: bis 15.03.2026 – läuft noch 14 Monate“. Der vollständige Hinweistext steht als Tooltip auf der Zeile. Maßgeblich ist das Datum des notariellen Vertrags (Beurkundung), nicht der Übergang von Nutzen und Lasten; fehlt das Beurkundungsdatum, rechnet Vermetris vorläufig ab Erwerbsdatum und kennzeichnet das. Bei Erbschaft oder Schenkung wird die Anschaffung des Rechtsvorgängers zugerechnet (§ 23 Abs. 1 Satz 3 EStG); fehlt deren Anschaffungsdatum, gibt es keine Frist, sondern einen entsprechenden Hinweis. Bei Neubau zählt die Anschaffung des Grundstücks. Die Frist endet nach §§ 187, 188 BGB mit Ablauf des Tages, der dem Anschaffungstag zehn Jahre später entspricht (bei Anschaffung am 29.02. am letzten Februartag). Diese Angaben sind Hinweise; ob ein privates Veräußerungsgeschäft steuerpflichtig ist, entscheidet nicht Vermetris, sondern die Steuerberatung.
+
 ### Mietverwaltung
 
 1. Unter **Objekte** eine Immobilie mit Adresse anlegen.
