@@ -58,3 +58,34 @@ export function excelHerunterladen(auswahl: BankAuswahl) {
     params: { query: abfrage(auswahl) }, parseAs: "blob", cache: "no-store",
   }), "banktabellen.xlsx");
 }
+
+export type Mietaufstellung = Schemas["Mietaufstellung"];
+export type MietaufstellungZeile = Schemas["MietaufstellungZeile"];
+
+export type MietaufstellungAuswahl = { stichtag: string; einheit_ids: number[] | null; mieter_namen: boolean };
+
+function mietaufstellungAbfrage(a: MietaufstellungAuswahl) {
+  return { stichtag: a.stichtag, einheit_ids: a.einheit_ids ?? undefined, mieter_namen: a.mieter_namen };
+}
+
+export function useMietaufstellung(auswahl: MietaufstellungAuswahl) {
+  return useQuery({
+    queryKey: ["mietaufstellung", auswahl],
+    staleTime: 0,
+    gcTime: 0,
+    placeholderData: keepPreviousData,
+    queryFn: () => auspacken(api.GET("/banktabellen/mietaufstellung", { params: { query: mietaufstellungAbfrage(auswahl) }, cache: "no-store" })),
+  });
+}
+
+export function mietaufstellungExcel(auswahl: MietaufstellungAuswahl) {
+  return speichern(api.GET("/banktabellen/mietaufstellung.xlsx", {
+    params: { query: mietaufstellungAbfrage(auswahl) }, parseAs: "blob", cache: "no-store",
+  }), "mietaufstellung.xlsx");
+}
+
+export function mietaufstellungPdf(auswahl: MietaufstellungAuswahl) {
+  return speichern(api.GET("/banktabellen/mietaufstellung.pdf", {
+    params: { query: mietaufstellungAbfrage(auswahl) }, parseAs: "blob", cache: "no-store",
+  }), "mietaufstellung.pdf");
+}

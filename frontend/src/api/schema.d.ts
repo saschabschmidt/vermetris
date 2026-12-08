@@ -766,6 +766,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/banktabellen/mietaufstellung": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mietaufstellung Vorschau */
+        get: operations["mietaufstellung_vorschau_banktabellen_mietaufstellung_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/banktabellen/mietaufstellung.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mietaufstellung Pdf */
+        get: operations["mietaufstellung_pdf_banktabellen_mietaufstellung_pdf_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/banktabellen/mietaufstellung.xlsx": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mietaufstellung Xlsx */
+        get: operations["mietaufstellung_xlsx_banktabellen_mietaufstellung_xlsx_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/banktabellen/vorschau": {
         parameters: {
             query?: never;
@@ -11874,6 +11925,81 @@ export interface components {
             /** Wohnraum */
             wohnraum: boolean;
         };
+        /** Mietaufstellung */
+        Mietaufstellung: {
+            /** Hinweise */
+            hinweise: string[];
+            /** Mieter Namen */
+            mieter_namen: boolean;
+            /**
+             * Stichtag
+             * Format: date
+             */
+            stichtag: string;
+            summe: components["schemas"]["MietaufstellungSumme"];
+            /** Zeilen */
+            zeilen: components["schemas"]["MietaufstellungZeile"][];
+        };
+        /** MietaufstellungSumme */
+        MietaufstellungSumme: {
+            /** Einheiten */
+            einheiten: number;
+            /** Jahresnettokaltmiete */
+            jahresnettokaltmiete: string;
+            /** Kaltmiete */
+            kaltmiete: string;
+            /** Leerstand */
+            leerstand: number;
+            /** Leerstandsquote */
+            leerstandsquote: string | null;
+            /** Nk Vorauszahlung */
+            nk_vorauszahlung: string;
+            /** Rueckstand */
+            rueckstand: string;
+            /** Stellplatz */
+            stellplatz: string;
+            /** Vermietet */
+            vermietet: number;
+            /** Wohnflaeche */
+            wohnflaeche: string | null;
+        };
+        /** MietaufstellungZeile */
+        MietaufstellungZeile: {
+            /** Besonderheit */
+            besonderheit: string | null;
+            /** Einheit Id */
+            einheit_id: number;
+            /** Kaltmiete */
+            kaltmiete: string | null;
+            /** Kaltmiete Je Qm */
+            kaltmiete_je_qm: string | null;
+            /** Kuerzel */
+            kuerzel: string;
+            /** Leerstand */
+            leerstand: boolean;
+            /** Letzte Mietaenderung */
+            letzte_mietaenderung: string | null;
+            /** Mietart */
+            mietart: string | null;
+            /** Mietbeginn */
+            mietbeginn: string | null;
+            /** Mietpartei */
+            mietpartei: string | null;
+            /** Nk Vorauszahlung */
+            nk_vorauszahlung: string | null;
+            /** Objekt */
+            objekt: string;
+            /** Rueckstand */
+            rueckstand: string | null;
+            /** Stellplatz */
+            stellplatz: string | null;
+            /** Typ */
+            typ: string;
+            /** Vertragsende */
+            vertragsende: string | null;
+            /** Wohnflaeche */
+            wohnflaeche: string | null;
+        };
         /** MieteMonatPunkt */
         MieteMonatPunkt: {
             /** Erfuellt */
@@ -17180,6 +17306,108 @@ export interface operations {
                 /** @description Objekte, die in Tabelle 1 als ein Haus erscheinen */
                 haeuser?: number[] | null;
                 iban_voll?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mietaufstellung_vorschau_banktabellen_mietaufstellung_get: {
+        parameters: {
+            query?: {
+                stichtag?: string | null;
+                /** @description Ausgewählte Einheiten; leer = alle */
+                einheit_ids?: number[] | null;
+                mieter_namen?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Mietaufstellung"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mietaufstellung_pdf_banktabellen_mietaufstellung_pdf_get: {
+        parameters: {
+            query?: {
+                stichtag?: string | null;
+                /** @description Ausgewählte Einheiten; leer = alle */
+                einheit_ids?: number[] | null;
+                mieter_namen?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mietaufstellung_xlsx_banktabellen_mietaufstellung_xlsx_get: {
+        parameters: {
+            query?: {
+                stichtag?: string | null;
+                /** @description Ausgewählte Einheiten; leer = alle */
+                einheit_ids?: number[] | null;
+                mieter_namen?: boolean;
             };
             header?: never;
             path?: never;

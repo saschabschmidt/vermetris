@@ -122,3 +122,93 @@ def export_xlsx(stichtag: date | None = None, einheit_ids: Einheiten = None, hae
         "Content-Disposition": f'attachment; filename="banktabellen_{e.stichtag.isoformat()}.xlsx"',
         "Cache-Control": "no-store",
     })
+
+
+# --- Mietaufstellung zum Stichtag -------------------------------------------------------------
+
+class MietaufstellungZeile(BaseModel):
+    kuerzel: str
+    einheit_id: int
+    objekt: str
+    typ: str
+    wohnflaeche: Decimal | None
+    mietpartei: str | None
+    mietbeginn: date | None
+    vertragsende: str | None
+    mietart: str | None
+    kaltmiete: Decimal | None
+    kaltmiete_je_qm: Decimal | None
+    nk_vorauszahlung: Decimal | None
+    stellplatz: Decimal | None
+    letzte_mietaenderung: date | None
+    rueckstand: Decimal | None
+    leerstand: bool
+    besonderheit: str | None
+
+
+class MietaufstellungSumme(BaseModel):
+    einheiten: int
+    vermietet: int
+    leerstand: int
+    wohnflaeche: Decimal | None
+    kaltmiete: Decimal
+    jahresnettokaltmiete: Decimal
+    nk_vorauszahlung: Decimal
+    stellplatz: Decimal
+    rueckstand: Decimal
+    leerstandsquote: Decimal | None
+
+
+class Mietaufstellung(BaseModel):
+    stichtag: date
+    mieter_namen: bool
+    zeilen: list[MietaufstellungZeile]
+    summe: MietaufstellungSumme
+    hinweise: list[str]
+
+
+def _mietaufstellung(db: Session, stichtag: date | None, einheit_ids: list[int] | None, mieter_namen: bool):
+    from app.services import mietaufstellung
+
+    tag = stichtag or date.today()
+    if tag > date.today():
+        raise HTTPException(422, "Der Berichtsstichtag darf höchstens bis heute reichen.")
+    return mietaufstellung.berechnen(db, tag, einheit_ids, mieter_namen)
+
+
+def _mietaufstellung_export(db: Session, stichtag: date | None, einheit_ids: list[int] | None, mieter_namen: bool):
+    e = _mietaufstellung(db, stichtag, einheit_ids, mieter_namen)
+    if not e.zeilen:
+        raise HTTPException(422, "Es ist keine Einheit ausgewählt.")
+    return e
+
+
+@router.get("/mietaufstellung", response_model=Mietaufstellung)
+def mietaufstellung_vorschau(response: Response, stichtag: date | None = None, einheit_ids: Einheiten = None,
+                             mieter_namen: bool = False, db: Session = Depends(get_db)):
+    response.headers["Cache-Control"] = "no-store"
+    return Mietaufstellung(**_mietaufstellung(db, stichtag, einheit_ids, mieter_namen).__dict__)
+
+
+@router.get("/mietaufstellung.xlsx", response_class=Response, responses={200: {"content": {
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {"schema": {"type": "string", "format": "binary"}}}}})
+def mietaufstellung_xlsx(stichtag: date | None = None, einheit_ids: Einheiten = None, mieter_namen: bool = False,
+                         db: Session = Depends(get_db)):
+    from app.reports.mietaufstellung import xlsx_bytes as mietaufstellung_xlsx_bytes
+
+    e = _mietaufstellung_export(db, stichtag, einheit_ids, mieter_namen)
+    return Response(mietaufstellung_xlsx_bytes(e), media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    headers={"Content-Disposition": f'attachment; filename="mietaufstellung_{e.stichtag.isoformat()}.xlsx"',
+                             "Cache-Control": "no-store"})
+
+
+@router.get("/mietaufstellung.pdf", response_class=Response,
+            responses={200: {"content": {"application/pdf": {"schema": {"type": "string", "format": "binary"}}}}})
+def mietaufstellung_pdf(stichtag: date | None = None, einheit_ids: Einheiten = None, mieter_namen: bool = False,
+                        db: Session = Depends(get_db)):
+    from app.reports.mietaufstellung import pdf_bytes
+
+    e = _mietaufstellung_export(db, stichtag, einheit_ids, mieter_namen)
+    return Response(pdf_bytes(e), media_type="application/pdf",
+                    headers={"Content-Disposition": f'attachment; filename="mietaufstellung_{e.stichtag.isoformat()}.pdf"',
+                             "Cache-Control": "no-store"})
