@@ -5,6 +5,10 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ## [Unveröffentlicht]
 
+## [0.2.0] – 2026-12-08
+
+Unterlagen für Steuerberatung und Bank.
+
 ### Neu
 
 - Übergabepaket für die Steuerberatung unter Steuer: ZIP mit Aufstellung (PDF, CSV), Einzelposten mit Belegnummern, AfA-Verzeichnis, hinterlegten Belegen und Liste fehlender Belege; ohne Mieternamen
@@ -12,9 +16,9 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 - Mietaufstellung zum Stichtag unter Finanzierung → Banktabellen: je Einheit Fläche, Mietpartei (standardmäßig pseudonymisiert), Mietbeginn, Vertragsende, Mietart, Kaltmiete und Kaltmiete je m², Vorauszahlung, Stellplatz, letzte Mietänderung, Rückstand und Leerstand, mit Summen; als Excel-Datei und PDF
 - Zinsszenarien unter Finanzierung → Zinsszenarien: Anschlussraten je Darlehen zum Ende der Zinsbindung bei frei wählbaren Anschlusszinsen und Tilgung, Kapitaldienst und Kapitaldienstdeckung je Objekt und im Portfolio; auch als PDF
 
-## [0.1.0] – Unveröffentlicht
+## [0.1.0] – 2026-12-07
 
-Erste geplante öffentliche Version. Funktionsüberblick:
+Erste öffentliche Version. Funktionsüberblick:
 
 ### Erfasst und verwaltet
 

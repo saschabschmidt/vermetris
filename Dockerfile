@@ -26,7 +26,7 @@ VOLUME ["/app/data"]
 
 # Version und Commit des Builds: Anzeige unter Einstellungen > System. Bewusst spät im
 # Dockerfile, damit ein neuer Commit nicht die Schichten mit Systempaketen und pip neu baut.
-ARG VERMETRIS_VERSION=0.1.0
+ARG VERMETRIS_VERSION=0.2.0
 ARG VERMETRIS_COMMIT=unbekannt
 ENV VERMETRIS_VERSION=${VERMETRIS_VERSION}
 ENV VERMETRIS_COMMIT=${VERMETRIS_COMMIT}
