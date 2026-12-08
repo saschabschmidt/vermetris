@@ -2952,6 +2952,43 @@ export interface paths {
         patch: operations["update_zinsperiode_finanzierung_zinsperioden__zinsperiode_id__patch"];
         trace?: never;
     };
+    "/finanzierung/zinsszenario": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Zinsszenario Lesen
+         * @description Anschlussraten und Kapitaldienstdeckung bei angenommenen Zinssätzen zum Ende der Zinsbindung.
+         */
+        get: operations["zinsszenario_lesen_finanzierung_zinsszenario_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/finanzierung/zinsszenario.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Zinsszenario Pdf */
+        get: operations["zinsszenario_pdf_finanzierung_zinsszenario_pdf_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/grundsteuerbescheide": {
         parameters: {
             query?: never;
@@ -15276,6 +15313,91 @@ export interface components {
             /** Zinssatz */
             zinssatz?: number | null;
         };
+        /** Zinsszenario */
+        Zinsszenario: {
+            /** Basisjahr */
+            basisjahr: number;
+            /** Darlehen */
+            darlehen: components["schemas"]["ZinsszenarioDarlehen"][];
+            /** Hinweise */
+            hinweise: string[];
+            /** Objekte */
+            objekte: components["schemas"]["ZinsszenarioKapitaldienst"][];
+            portfolio?: components["schemas"]["ZinsszenarioKapitaldienst"] | null;
+            /**
+             * Stichtag
+             * Format: date
+             */
+            stichtag: string;
+            /** Tilgung */
+            tilgung: string;
+            /** Zinssaetze */
+            zinssaetze: string[];
+        };
+        /** ZinsszenarioDarlehen */
+        ZinsszenarioDarlehen: {
+            /** Bezeichnung */
+            bezeichnung: string;
+            /** Darlehen Id */
+            darlehen_id: number;
+            /** End Zinsbindung */
+            end_zinsbindung?: string | null;
+            /** Hinweise */
+            hinweise: string[];
+            /** Im Szenario */
+            im_szenario: boolean;
+            /** Immobilie Id */
+            immobilie_id: number;
+            /** Rate Heute */
+            rate_heute?: string | null;
+            /** Restschuld Zinsbindungsende */
+            restschuld_zinsbindungsende?: string | null;
+            /** Szenarien */
+            szenarien: components["schemas"]["ZinsszenarioRate"][];
+            /** Zinssatz */
+            zinssatz?: string | null;
+        };
+        /** ZinsszenarioDeckung */
+        ZinsszenarioDeckung: {
+            /** Dscr Kaltmiete */
+            dscr_kaltmiete?: string | null;
+            /** Dscr Zahlungsfluss */
+            dscr_zahlungsfluss?: string | null;
+            /** Kapitaldienst */
+            kapitaldienst?: string | null;
+            /** Zinssatz */
+            zinssatz: string;
+        };
+        /** ZinsszenarioKapitaldienst */
+        ZinsszenarioKapitaldienst: {
+            /** Dscr Kaltmiete Heute */
+            dscr_kaltmiete_heute?: string | null;
+            /** Dscr Zahlungsfluss Heute */
+            dscr_zahlungsfluss_heute?: string | null;
+            /** Ertrag Kaltmiete */
+            ertrag_kaltmiete?: string | null;
+            /** Ertrag Zahlungsfluss */
+            ertrag_zahlungsfluss?: string | null;
+            /** Hinweise */
+            hinweise: string[];
+            /** Immobilie Id */
+            immobilie_id?: number | null;
+            /** Kapitaldienst Heute */
+            kapitaldienst_heute?: string | null;
+            /** Name */
+            name: string;
+            /** Szenarien */
+            szenarien: components["schemas"]["ZinsszenarioDeckung"][];
+        };
+        /** ZinsszenarioRate */
+        ZinsszenarioRate: {
+            /** Differenz */
+            differenz?: string | null;
+            /** Rate */
+            rate: string;
+            /** Zinssatz */
+            zinssatz: string;
+        };
         /** ZuordnungOut */
         ZuordnungOut: {
             /** Benutzer Id */
@@ -22215,6 +22337,76 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Zinsperiode"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    zinsszenario_lesen_finanzierung_zinsszenario_get: {
+        parameters: {
+            query?: {
+                immobilie_id?: number | null;
+                /** @description Anschlusszinsen in % p. a. */
+                zinssaetze?: (number | string)[] | null;
+                /** @description Anfängliche Tilgung in % p. a. */
+                tilgung?: number | string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Zinsszenario"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    zinsszenario_pdf_finanzierung_zinsszenario_pdf_get: {
+        parameters: {
+            query?: {
+                immobilie_id?: number | null;
+                /** @description Anschlusszinsen in % p. a. */
+                zinssaetze?: (number | string)[] | null;
+                /** @description Anfängliche Tilgung in % p. a. */
+                tilgung?: number | string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
                 };
             };
             /** @description Validation Error */
