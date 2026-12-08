@@ -11,7 +11,7 @@ Dieser Plan zeigt, woran nach der ersten Version gearbeitet wird. Er ist eine Ab
 ## Steuer und Zusammenarbeit mit der Steuerberatung
 
 - **Steuerjahr abschließen.** Ein Jahr wird nach der Übergabe festgeschrieben. Spätere Änderungen bleiben möglich, werden aber sichtbar gekennzeichnet und als Nachtrag ausgewiesen.
-- **Übergabepaket je Steuerjahr.** Ein ZIP mit der Aufstellung für die Anlage V, der Einzelpostenliste, dem AfA-Verzeichnis, Zinsbescheinigungen, Grundsteuer- und Hausgeldabrechnungen und den zugehörigen Belegen. Jede Summe verweist auf ihre Belege.
+- **Übergabepaket erweitern:** Zinsbescheinigungen, Grundsteuerbescheide sowie Hausgeld- und Betriebskostenabrechnungen des Jahres mit ins Paket; Abschlussversion im Paket, sobald es den Jahresabschluss gibt.
 - **Anlage V nach Zeilen des aktuellen Vordrucks**, damit die Werte ohne Umrechnung übernommen werden können.
 - **Weitere Hinweise** neben der Prüfung der 15-%-Grenze: verbilligte Vermietung unter 66 % der ortsüblichen Miete (dafür eine Vergleichsmiete je Einheit). Es bleiben Hinweise; die Bewertung trifft die Steuerberatung.
 - **Zugang für die Steuerberatung.** Eine eigene Rolle mit anpassbaren Rechten: Steuerdaten und freigegebene Dokumente einsehen, Übergabepakete selbst herunterladen und auf Wunsch Buchungen erfassen oder korrigieren. Änderungen durch die Kanzlei werden protokolliert und kenntlich gemacht, abgeschlossene Jahre bleiben geschützt. Der Eigentümer legt fest, welche Objekte und Jahre sichtbar sind.

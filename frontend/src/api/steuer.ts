@@ -33,6 +33,16 @@ export function steuerExportUrl(immobilieId: number | undefined, jahr: number, f
   return `/api/steuer/aufstellung/${format}?${p.toString()}`;
 }
 
+/** Übergabepaket für die Steuerberatung (ZIP) – immer für alle Beteiligten, daher ohne Eigentümerauswahl. */
+export function steuerPaketUrl(immobilieId: number | undefined, jahr: number, auswahl: SteuerAuswahl = {}): string {
+  const p = new URLSearchParams();
+  if (immobilieId !== undefined) p.set("immobilie_id", String(immobilieId));
+  p.set("jahr", String(jahr));
+  if (auswahl.aktenzeichen !== undefined) p.set("aktenzeichen", auswahl.aktenzeichen);
+  if (auswahl.schluessel) p.set("schluessel", auswahl.schluessel);
+  return `/api/steuer/paket.zip?${p.toString()}`;
+}
+
 /** Üblicher linearer AfA-Satz nach § 7 Abs. 4 EStG für Wohngebäude nach dem Jahr der Fertigstellung. */
 export function afaSatzUeblich(baujahr: number | null | undefined): string | null {
   if (!baujahr) return null;
