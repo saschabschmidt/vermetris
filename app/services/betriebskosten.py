@@ -365,7 +365,29 @@ def saldo_veraltet(a: Abrechnung) -> Decimal | None:
         return None
     betrag = sum((auf_cent(b.betrag) - mietkonto.abgeloest_wirksam(b)
                  for b in f.abloesungen if b.aufgehoben_am is None), NULL)
-    return betrag if betrag > 0 else None
+    if betrag <= 0:
+        return None
+    if f.berechnung is None and f.vorauszahlungen is not None:
+        # Erfasste Abrechnung (09.12.2026): Der Saldo stammt aus dem Dokument. Veraltet ist er nur,
+        # wenn im Mietkonto inzwischen mehr Vorauszahlungen gebucht sind, als die Fassung anrechnet.
+        gebucht = _gebuchte_vorauszahlungen(a, f)
+        if gebucht is None:
+            return betrag
+        differenz = gebucht - auf_cent(f.vorauszahlungen)
+        return differenz if differenz > 0 else None
+    return betrag
+
+
+def _gebuchte_vorauszahlungen(a: Abrechnung, f: Fassung) -> Decimal | None:
+    """Vorauszahlungen im Mietkonto für die Fassung, wie sie der Erfassungsdialog vorschlägt."""
+    try:
+        betrag, _ = vorauszahlungen_vorschlagen(
+            a.mietvertrag, a.von, a.bis, a.umfang, nutzung_von=f.nutzung_von, nutzung_bis=f.nutzung_bis,
+            abrechnungsdatum=f.abrechnungsdatum,
+        )
+    except HTTPException:
+        return None
+    return None if betrag is None else auf_cent(betrag)
 
 
 def saldo_veraltet_hinweis(a: Abrechnung) -> str | None:
@@ -373,7 +395,7 @@ def saldo_veraltet_hinweis(a: Abrechnung) -> str | None:
     if betrag is None:
         return None
     return (f"Betriebskostenabrechnung {a.von.year}: Seit der Übernahme wurden Vorauszahlungen von "
-            f"{mietkonto.fmt_euro(betrag)} nachträglich zugeordnet – Saldo veraltet, bitte neu berechnen.")
+            f"{mietkonto.fmt_euro(betrag)} nachträglich zugeordnet – Saldo veraltet, bitte an der Abrechnung korrigieren.")
 
 
 def abgeloeste_vorauszahlungen(db: Session, vertrag: Mietvertrag) -> list[dict]:
