@@ -5,6 +5,10 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ## [Unveröffentlicht]
 
+### Neu
+
+- Objekt- und Portfoliobericht mit Diagrammen: Ertrag und Kapitaldienst je Jahr mit DSCR sowie Verlauf der Restschuld mit Zinsbindungsenden und Wertbasis
+
 ## [0.2.0] – 2026-12-08
 
 Unterlagen für Steuerberatung und Bank.
