@@ -38,6 +38,10 @@ def plus_monate(d: date, n: int, tag: Optional[int] = None) -> date:
     return date(jahr, monat, min(tag or d.day, calendar.monthrange(jahr, monat)[1]))
 
 
+def monatsletzter(d: date) -> date:
+    return date(d.year, d.month, calendar.monthrange(d.year, d.month)[1])
+
+
 def _tag360(d: date) -> int:
     letzter = calendar.monthrange(d.year, d.month)[1]
     return 30 if d.day == 31 or (d.month == 2 and d.day == letzter) else d.day
@@ -101,6 +105,9 @@ class Plan:
     hinweise: list[str] = field(default_factory=list)
     rate: Optional[Decimal] = None
     abgeloest_am: Optional[date] = None
+    # Zinsbelastung zum Monatsende (09.12.2026): Saldo nach jedem Zinszuschlag (Monatsletzter, Tagesende).
+    # Keine Planzeilen, damit Zins- und Zahlungssummen der Verbraucher unverändert bleiben.
+    zuschlaege: list[tuple[date, Decimal]] = field(default_factory=list)
 
     def restschuld_zum(self, stichtag: date, ursprung: Decimal, beginn: Optional[date]) -> Optional[Decimal]:
         if self.abgeloest_am is not None and stichtag >= self.abgeloest_am:
@@ -108,10 +115,14 @@ class Plan:
         if beginn and stichtag < beginn:
             return NULL
         rest = ursprung
-        for z in self.zeilen:
-            if z.datum > stichtag:
+        punkte = [(z.datum, 0, z.restschuld) for z in self.zeilen]
+        if self.zuschlaege:
+            # Zuschläge am Tagesende, also nach den Planzeilen desselben Tages (stabile Sortierung)
+            punkte = sorted(punkte + [(t, 1, s) for t, s in self.zuschlaege], key=lambda p: (p[0], p[1]))
+        for datum, _, wert in punkte:
+            if datum > stichtag:
                 break
-            rest = z.restschuld
+            rest = wert
         return rest
 
 
@@ -245,6 +256,32 @@ def _berechnen(d: Darlehen, bis: Optional[date] = None, *, anschlusszins: Option
     ev_index = 0
     freie = d.tilgungsfreie_monate or 0
     rate_hinweis = False
+    # Zinsbelastung zum Monatsende (09.12.2026): Zinsen werden am Monatsletzten (Tagesende) dem Saldo
+    # zugeschlagen und mit der nächsten Rate bezahlt; bis dahin verzinsen sie sich mit. Der Ratentag
+    # zählt dadurch noch mit dem Saldo vor der Rate (Zeitraum letzte < Tag <= Termin).
+    zum_monatsende = d.zinsbelastung == "monatsende"
+    zugeschlagen = Decimal(0)
+    naechstes_monatsende = monatsletzter(beginn) if zum_monatsende and beginn else None
+
+    def zuschlagen_vor(datum: date) -> bool:
+        """Zinszuschläge aller Monatsletzten vor datum; False, wenn ein Zinssatz fehlt."""
+        nonlocal saldo, letzte, aufgelaufen, zugeschlagen, naechstes_monatsende
+        while naechstes_monatsende is not None and naechstes_monatsende < datum:
+            m = naechstes_monatsende
+            naechstes_monatsende = monatsletzter(plus_monate(m, 1, 1))
+            z = zinsen(saldo, letzte, m)
+            if z is None:
+                plan.hinweise.append(f"Für den {m:%d.%m.%Y} ist kein Zinssatz bekannt; der Plan endet dort.")
+                return False
+            aufgelaufen += z
+            letzte = max(letzte, m)
+            betrag = _r(aufgelaufen)
+            aufgelaufen = Decimal(0)
+            if betrag:
+                saldo += betrag
+                zugeschlagen += betrag
+                plan.zuschlaege.append((m, saldo))
+        return True
 
     def naechstes_ereignis_im_horizont() -> bool:
         return ev_index < len(ereignisse) and (ende is None or ereignisse[ev_index][0] <= ende)
@@ -255,7 +292,7 @@ def _berechnen(d: Darlehen, bis: Optional[date] = None, *, anschlusszins: Option
 
     def verarbeite_ereignis(ev) -> bool:
         """False, wenn der Plan wegen fehlenden Zinssatzes endet."""
-        nonlocal saldo, letzte, aufgelaufen
+        nonlocal saldo, letzte, aufgelaufen, zugeschlagen
         datum, typ, obj = ev
         if beginn and datum < beginn:
             if typ != AUSZAHLUNG:
@@ -266,6 +303,8 @@ def _berechnen(d: Darlehen, bis: Optional[date] = None, *, anschlusszins: Option
                     "und bleibt im Plan unberücksichtigt. Bitte Datum prüfen."
                 )
             return True
+        if not zuschlagen_vor(datum):
+            return False
         z = zinsen(saldo, letzte, datum)
         if z is None:
             plan.hinweise.append(f"Für den {datum:%d.%m.%Y} ist kein Zinssatz bekannt; der Plan endet dort.")
@@ -287,11 +326,16 @@ def _berechnen(d: Darlehen, bis: Optional[date] = None, *, anschlusszins: Option
                     f"{betrag:.2f} € und wird nur in dieser Höhe berücksichtigt. Bitte Betrag und Datum prüfen."
                 )
             saldo -= betrag
+            if zum_monatsende:
+                # Was über das Kapital hinausgeht, begleicht zugeschlagene Zinsen
+                zugeschlagen = max(NULL, min(zugeschlagen, saldo))
             if hat_tranchen and not hat_folgerate(datum):
                 # Ohne Folgerate im realen Horizont: aufgelaufene Zinsen in der Zeile sichtbar ausgleichen,
                 # sonst verschwänden sie aus dem Plan – unabhängig von bis
-                zins_st = _r(aufgelaufen)
+                zins_st = _r(aufgelaufen) + zugeschlagen
                 aufgelaufen = Decimal(0)
+                saldo -= zugeschlagen
+                zugeschlagen = Decimal(0)
                 plan.zeilen.append(PlanZeile(datum, "sondertilgung", None, zins_st, betrag, betrag + zins_st, saldo))
             else:
                 plan.zeilen.append(PlanZeile(datum, "sondertilgung", None, NULL, betrag, betrag, saldo))
@@ -332,6 +376,8 @@ def _berechnen(d: Darlehen, bis: Optional[date] = None, *, anschlusszins: Option
                     ev_index += 1
                     if not verarbeite_ereignis(ev):
                         return plan
+        if not zuschlagen_vor(termin):
+            return plan
         z = zinsen(saldo, letzte, termin)
         satz = satz_am(termin)
         if z is None:
@@ -339,8 +385,11 @@ def _berechnen(d: Darlehen, bis: Optional[date] = None, *, anschlusszins: Option
             return plan
         aufgelaufen += z
         letzte = termin
-        zins = _r(aufgelaufen)
-        aufgelaufen = Decimal(0)
+        if zum_monatsende:
+            zins = zugeschlagen  # die Rate bezahlt die bis zum letzten Monatsende zugeschlagenen Zinsen
+        else:
+            zins = _r(aufgelaufen)
+            aufgelaufen = Decimal(0)
         # Neue Rate ab Beginn einer Zinsperiode oder ab einer Ratenänderung (erster Termin >= ab);
         # bei gleichem Wirksamkeitsdatum gilt die Ratenänderung (05.12.2026).
         kand = [(p.beginn, 0, auf_cent(p.rate)) for p in perioden if p.rate is not None and p.beginn <= termin]
@@ -369,11 +418,23 @@ def _berechnen(d: Darlehen, bis: Optional[date] = None, *, anschlusszins: Option
                     plan.hinweise.append(f"Ab {termin:%m/%Y} deckt die Rate die Zinsen nicht; der Plan rechnet ohne Tilgung.")
                     rate_hinweis = True
                 tilgung = NULL
-            tilgung = min(tilgung, saldo)
+            kapital = saldo - zugeschlagen
+            if zum_monatsende and tilgung >= kapital:
+                # Schlussrate: auch die seit dem Monatsende aufgelaufenen Zinsen begleichen
+                zins += _r(aufgelaufen)
+                aufgelaufen = Decimal(0)
+            tilgung = min(tilgung, kapital)
         saldo -= tilgung
-        if auss is not None and auss.art == "ratenaussetzung":
-            # Ratenaussetzung: keine Zahlung; die Zinsen werden dem Saldo zugeschlagen (Zinseszins ab Folgemonat)
-            saldo += zins
+        ratenaussetzung = auss is not None and auss.art == "ratenaussetzung"
+        if zum_monatsende:
+            if not ratenaussetzung:
+                saldo -= zugeschlagen  # die Rate bezahlt die zugeschlagenen Zinsen
+            zugeschlagen = Decimal(0)
+        if ratenaussetzung:
+            # Ratenaussetzung: keine Zahlung; die Zinsen werden dem Saldo zugeschlagen (Zinseszins ab Folgemonat),
+            # bei Zinsbelastung zum Monatsende sind sie es schon
+            if not zum_monatsende:
+                saldo += zins
             plan.zeilen.append(PlanZeile(termin, "aussetzung", float(satz) if satz is not None else None, zins, NULL, NULL, saldo, auss.art))
         else:
             plan.zeilen.append(PlanZeile(termin, "rate", float(satz) if satz is not None else None, zins, tilgung, zins + tilgung, saldo,

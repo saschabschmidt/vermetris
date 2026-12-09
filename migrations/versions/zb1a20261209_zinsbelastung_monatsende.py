@@ -1,0 +1,23 @@
+"""Zinsbelastung zum Monatsende je Darlehen.
+
+Neue Spalte ``darlehen.zinsbelastung``: leer = Zinsen werden mit der Rate
+abgerechnet (bisheriges Verhalten), ``monatsende`` = die Bank schlägt die
+Zinsen am Monatsletzten dem Darlehen zu und die Rate bezahlt sie.
+"""
+
+import sqlalchemy as sa
+from alembic import op
+
+
+revision = "zb1a20261209"
+down_revision = "am1a20261206"
+branch_labels = None
+depends_on = None
+
+
+def upgrade() -> None:
+    op.add_column("darlehen", sa.Column("zinsbelastung", sa.String(), nullable=True))
+
+
+def downgrade() -> None:
+    op.drop_column("darlehen", "zinsbelastung")

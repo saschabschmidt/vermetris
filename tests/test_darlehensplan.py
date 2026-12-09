@@ -1455,3 +1455,48 @@ def test_belastung_nach_tilgung_als_hinweis(client, db_session):
     plan = _plan(client, d)
     assert not any(z["art"] == "belastung" for z in plan["zeilen"])
     assert any("Belastung am 01.06.2024 liegt nach der Tilgung" in h for h in plan["hinweise"])
+
+
+# --- Zinsbelastung zum Monatsende (09.12.2026) ---
+
+def test_zinsbelastung_monatsende_rate_am_ersten(client):
+    p = _plan(client, _darlehen(client, _objekt(client), zinsbelastung="monatsende", erste_rate_am="2024-02-01"))
+    z1, z2 = p["zeilen"][:2]
+    # 31.01.: Zinsen 02.–31.01. (29 Zinstage) zugeschlagen, die Rate am 01.02. bezahlt sie
+    assert (z1["datum"], z1["zinsen"], z1["tilgung"], z1["restschuld"]) == ("2024-02-01", 241.67, 258.33, 99741.67)
+    # Februar: der Ratentag zählt mit dem Saldo vor der Rate, danach 29 Tage mit dem Saldo nach der Rate
+    feb = round(100241.67 * 0.03 / 360 + 99741.67 * 0.03 * 29 / 360, 2)
+    assert (z2["datum"], z2["zinsen"], z2["tilgung"]) == ("2024-03-01", feb, round(500 - feb, 2)) == ("2024-03-01", 249.40, 250.60)
+    assert z2["restschuld"] == 99491.07
+    letzte = p["zeilen"][-1]
+    assert letzte["restschuld"] == 0 and p["getilgt_am"] == letzte["datum"]
+    assert round(sum(z["tilgung"] for z in p["zeilen"]), 2) == 100000
+
+
+def test_zinsbelastung_monatsende_rate_zur_monatsmitte(client):
+    p = _plan(client, _darlehen(client, _objekt(client), zinsbelastung="monatsende", erste_rate_am="2024-02-15"))
+    z1, z2 = p["zeilen"][:2]
+    assert (z1["datum"], z1["zinsen"], z1["restschuld"]) == ("2024-02-15", 241.67, 99741.67)
+    # Zugeschlagene Januarzinsen verzinsen sich bis zur Rate am 15.02. mit
+    assert z2["zinsen"] == round(100241.67 * 0.03 * 15 / 360 + 99741.67 * 0.03 * 15 / 360, 2) == 249.98
+
+
+def test_zinsbelastung_monatsende_restschuld_am_monatsende_mit_zinsen():
+    from types import SimpleNamespace as NS
+    from app.services import darlehensplan as dp
+
+    d = NS(id=1, art="annuitaet", laufzeit_beginn=date(2024, 1, 1), ursprungsbetrag=Decimal(100000), rate=Decimal(500),
+           anfaengliche_tilgung=None, tilgungsfreie_monate=1, zinsmethode="30/360", erste_rate_am=date(2024, 2, 1),
+           laufzeitende=None, zinssatz=3.0, end_zinsbindung=None, zinsperioden=[], ratenaenderungen=[], sondertilgungen=[],
+           belastungen=[], auszahlungen=[], tilgungsplan=[], abgeloest_am=None, restschuld=None, zinsbelastung="monatsende")
+    plan = dp.berechnen(d, bis=date(2024, 6, 30))
+    z1 = plan.zeilen[0]
+    assert (z1.zinsen, z1.tilgung, z1.restschuld) == (Decimal("241.67"), 0, Decimal("100000.00"))  # tilgungsfrei
+    # Am Monatsletzten steht die Restschuld einschließlich der zugeschlagenen Zinsen:
+    # 1 Tag auf 100.241,67 € (vor der Rate) und 29 Tage auf 100.000 €
+    assert plan.restschuld_zum(date(2024, 2, 29), Decimal(100000), date(2024, 1, 1)) == Decimal("100250.02")
+    assert plan.restschuld_zum(date(2024, 2, 28), Decimal(100000), date(2024, 1, 1)) == Decimal(100000)
+    # Ohne die Einstellung: bisheriges Verhalten, keine Zuschläge
+    d.zinsbelastung = None
+    standard = dp.berechnen(d, bis=date(2024, 6, 30))
+    assert standard.zuschlaege == [] and standard.zeilen[1].zinsen == Decimal("250.00")

@@ -6292,6 +6292,8 @@ export interface components {
             tilgungsmodalitaet?: string | null;
             /** Ursprungsbetrag */
             ursprungsbetrag: number;
+            /** Zinsbelastung */
+            zinsbelastung?: ("ratentermin" | "monatsende") | null;
             /** Zinsmethode */
             zinsmethode?: ("30/360" | "act/365" | "act/360") | null;
             /** Zinssatz */
@@ -8168,6 +8170,8 @@ export interface components {
             ursprungsbetrag: number;
             /** Vertragsdatum */
             vertragsdatum?: string | null;
+            /** Zinsbelastung */
+            zinsbelastung?: ("ratentermin" | "monatsende") | null;
             /** Zinsmethode */
             zinsmethode?: ("30/360" | "act/365" | "act/360") | null;
             /** Zinssatz */
@@ -8215,6 +8219,8 @@ export interface components {
             ursprungsbetrag: number;
             /** Vertragsdatum */
             vertragsdatum?: string | null;
+            /** Zinsbelastung */
+            zinsbelastung?: ("ratentermin" | "monatsende") | null;
             /** Zinsmethode */
             zinsmethode?: ("30/360" | "act/365" | "act/360") | null;
             /** Zinssatz */
@@ -8303,6 +8309,8 @@ export interface components {
             ursprungsbetrag: number;
             /** Vertragsdatum */
             vertragsdatum?: string | null;
+            /** Zinsbelastung */
+            zinsbelastung?: ("ratentermin" | "monatsende") | null;
             /** Zinsmethode */
             zinsmethode?: ("30/360" | "act/365" | "act/360") | null;
             /** Zinssatz */
@@ -8346,6 +8354,8 @@ export interface components {
             ursprungsbetrag?: number | null;
             /** Vertragsdatum */
             vertragsdatum?: string | null;
+            /** Zinsbelastung */
+            zinsbelastung?: ("ratentermin" | "monatsende") | null;
             /** Zinsmethode */
             zinsmethode?: ("30/360" | "act/365" | "act/360") | null;
             /** Zinssatz */
@@ -9881,6 +9891,8 @@ export interface components {
             ursprungsbetrag: number;
             /** Vertragsdatum */
             vertragsdatum?: string | null;
+            /** Zinsbelastung */
+            zinsbelastung?: ("ratentermin" | "monatsende") | null;
             /** Zinsmethode */
             zinsmethode?: ("30/360" | "act/365" | "act/360") | null;
             /** Zinssatz */
@@ -10448,6 +10460,8 @@ export interface components {
             ursprungsbetrag: number;
             /** Vertragsdatum */
             vertragsdatum?: string | null;
+            /** Zinsbelastung */
+            zinsbelastung?: ("ratentermin" | "monatsende") | null;
             /** Zinsmethode */
             zinsmethode?: ("30/360" | "act/365" | "act/360") | null;
             /** Zinssatz */

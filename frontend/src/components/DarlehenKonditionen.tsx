@@ -1,6 +1,6 @@
 // Eingabefelder der Darlehenskonditionen; Kreditgeber mit Auswahl der bisher verwendeten (23.11.2026).
 import { Auswahl, BetragEingabe, Eingabe, Feld } from "../design";
-import { ARTEN, ZINSMETHODEN, useKreditgeber } from "../api/finanzierung";
+import { ARTEN, ZINSBELASTUNGEN, ZINSMETHODEN, useKreditgeber } from "../api/finanzierung";
 import { einheitName, erwerbName, useEinheiten, useErwerbe, useImmobilien } from "../api/stammdaten";
 import { einheitIds } from "../lib/darlehen";
 import type { Werte } from "../lib/darlehen";
@@ -86,6 +86,11 @@ export function KonditionenFelder({ w, setW, objektWaehlbar, ohneErwerb = false,
       <Feld label="Zinsmethode">
         <Auswahl value={w.zinsmethode} onChange={s("zinsmethode")}>
           {ZINSMETHODEN.map(([k, n]) => <option key={k} value={k}>{n}</option>)}
+        </Auswahl>
+      </Feld>
+      <Feld label="Zinsen abgerechnet" hinweis="laut Kontoauszug; Ratentag = Tag der ersten Rate">
+        <Auswahl value={w.zinsbelastung} onChange={s("zinsbelastung")}>
+          {ZINSBELASTUNGEN.map(([k, n]) => <option key={k} value={k}>{n}</option>)}
         </Auswahl>
       </Feld>
       <Feld label="Auszahlung"><Eingabe type="date" value={w.laufzeit_beginn} onChange={s("laufzeit_beginn")} /></Feld>

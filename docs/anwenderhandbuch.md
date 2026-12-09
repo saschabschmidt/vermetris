@@ -242,6 +242,18 @@ Zwischenzeitliche Änderungen der Darlehensrate pflegen Sie im Darlehensdetail (
 
 Sondertilgungen, Belastungen und Auszahlungen innerhalb eines Aussetzungszeitraums wirken unverändert. Bankvorschläge erkennen die Rate laut Plan zum jeweiligen Buchungsdatum – in einer Ratenaussetzung ist die erwartete Rate 0, in einer Tilgungsaussetzung nur der Zins. In der Steueraufstellung des Jahres erscheint bei zugeschlagenen Zinsen der Hinweis, dass diese erst bei Zahlung als Werbungskosten abziehbar sind; in der Zinsbescheinigung (Oberfläche, nicht im PDF) der Hinweis auf zugeschlagene, nicht gezahlte Zinsen. Keine Steuerberatung.
 
+### Zinsen zum Monatsende (09.12.2026)
+
+Viele Banken rechnen die Zinsen nicht mit der Rate ab, sondern belasten sie am Monatsletzten dem Darlehenskonto; die nächste Rate bezahlt sie. Das sehen Sie am Kontoauszug des Darlehens: Am Monatsende steht eine Zinsbuchung, am Ratentag die Rate. Wählen Sie dann in den Konditionen bei **Zinsen abgerechnet** die Einstellung **zum Monatsende**. Den Ratentag – zum Beispiel den 1., 15. oder 30. – bestimmt wie bisher das Datum bei **Erste Rate**.
+
+So rechnet der Plan dann:
+
+- Am Monatsletzten werden die Zinsen seit der letzten Buchung dem Saldo zugeschlagen und verzinsen sich bis zur Rate mit.
+- Die Rate bezahlt die zugeschlagenen Zinsen; der Rest ist Tilgung. Der Ratentag selbst zählt noch mit dem Saldo vor der Rate.
+- Die Restschuld zu einem Monatsletzten enthält die an diesem Tag zugeschlagenen Zinsen, so wie auf dem Jahreskontoauszug.
+
+Ohne die Einstellung bleibt alles wie bisher: Die Zinsen laufen von Rate zu Rate und werden mit der Rate abgerechnet. Der Unterschied liegt meist bei wenigen Cent im Monat, summiert sich über die Jahre aber auf.
+
 ### Ratenmonat einer gezahlten Rate (06.12.2026)
 
 Wird eine Rate über den Bankabgleich als **Darlehensrate** zugeordnet (oder von Hand erfasst), rechnet Vermetris sie zunächst dem Monat des **Buchungstags** zu. Bucht die Bank die Dezemberrate erst am 02.01., können Sie im Zuordnungsdialog über **Ratenmonat** (z. B. per Klick auf **Vormonat**) einen anderen Monat wählen; nachträglich geht das im Darlehensdetail unter **Gezahlte Raten (Ist)** über **Ratenmonat ändern**. Leer bedeutet: Monat des Zahlungsdatums. Bankreferenz, Betrag und Zahlungsdatum bleiben unverändert; die Änderung steht im Änderungsprotokoll.
