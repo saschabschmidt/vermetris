@@ -229,6 +229,17 @@ EINNAHME_ZEILEN = {
 FINANZ_SOFORT_ZEILE = "Finanzierungs- und sofort abziehbare Kosten aus dem Erwerb"
 
 
+def _bescheidbeleg(db: Session, a: Ausgabe) -> Optional[int]:
+    """Bei Raten aus einem Grundsteuerbescheid ist der Bescheid selbst der Beleg."""
+    bescheid_id = a.grundsteuerbescheid_id
+    if bescheid_id is None:
+        return None
+    from app.models import Grundsteuerbescheid
+
+    b = db.get(Grundsteuerbescheid, bescheid_id)
+    return b.dokument_id if b is not None else None
+
+
 def _gruppenbeleg(db: Session, gruppe_id: Optional[int]) -> Optional[int]:
     """Gemeinsamer Beleg einer Ausgabengruppe (ein Beleg für mehrere Teilausgaben)."""
     if gruppe_id is None:
@@ -365,7 +376,7 @@ def aufstellung(db: Session, immobilie: Immobilie, jahr: int, aktenzeichen: Opti
                                "objekt": immobilie.name, "einheit": einheit_namen.get(a.einheit_id, "") if a.einheit_id else "",
                                "text": a.lieferant or "", "rechnungsnummer": a.rechnungsnummer or "",
                                "quelle": f"ausgabe:{a.id}",
-                               "dokument_id": a.dokument_id or _gruppenbeleg(db, a.gruppe_id)})
+                               "dokument_id": a.dokument_id or _gruppenbeleg(db, a.gruppe_id) or _bescheidbeleg(db, a)})
             if not p["abziehbar"]:
                 nicht_abziehbar[p["bezeichnung"]] += _r(p["betrag"] * f)
                 continue

@@ -4,6 +4,8 @@ import io
 import zipfile
 from decimal import Decimal
 
+from test_kostenserien import stamm  # noqa: F401  (Fixture für den Grundsteuerbescheid)
+
 BELEG = b"%PDF-1.4\nTEST-Rechnung Dachrinne\n%%EOF\n"
 
 
@@ -158,3 +160,27 @@ def test_erwerbsnebenkosten_mit_beleg(client):
     notar = next(x for x in posten if x[2] == "Finanzierungs- und sofort abziehbare Kosten aus dem Erwerb")
     assert notar[5] == "800,00" and notar[0] == "B0001" and notar[11].startswith("belege/B0001_2025-01-20_")
     assert z.read(notar[11]) == BELEG
+
+
+def test_grundsteuerrate_mit_bescheid_als_beleg(client, stamm):
+    from test_grundsteuer import PFAD, bescheiddaten
+    from test_grundsteuer_abgleich import _beleg
+    from test_kostenserien import importieren, post
+
+    werte = stamm
+    immo, einheit, _, konto, _ = werte
+    bank = importieren(client, konto, ("15.02.2026", "-490,00", "TEST-Stadtkasse"))[0]
+    detail = post(client, f"/bankumsaetze/{bank['id']}/zuordnungen", {
+        "anteile": [{"ziel": "ausgabe", "ausgabe_neu": {"immobilie_id": immo, "einheit_id": einheit, "kategorie": "grundsteuer"}}],
+    })
+    ausgabe = detail["zuordnungen"][0]["ausgabe_id"]
+    bescheid_beleg = _beleg(client, "immobilie", immo, "TEST-Bescheid")
+    post(client, PFAD, bescheiddaten(werte, dokument_id=bescheid_beleg,
+                                     auswahl=[{"termin": "2026-02-15", "ausgabe_id": ausgabe}]))
+    assert client.get(f"/ausgaben/{ausgabe}").json()["dokument_id"] is None  # Rate ohne eigenen Beleg
+
+    z = _paket(client, immobilie_id=immo, jahr=2026)
+    posten = _csv(z.read("einzelposten.csv"))
+    rate = next(p for p in posten if p[10] == f"ausgabe:{ausgabe}")
+    assert rate[0] == "B0001" and rate[11].startswith("belege/B0001_2026-02-15_")
+    assert z.read(rate[11]).startswith(b"%PDF-1.4\n%TEST-Bescheid")

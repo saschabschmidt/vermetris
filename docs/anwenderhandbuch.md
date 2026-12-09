@@ -266,7 +266,7 @@ Neben **CSV** und **PDF** lädt **Übergabepaket** alles für die Steuerberatung
 - `aufstellung.pdf` und `aufstellung.csv`: die Aufstellung wie auf der Seite;
 - `einzelposten.csv`: jeder Posten, der in die Summen eingeht, mit Datum, Betrag, Zeile der Aufstellung, Einheit, Gegenseite, Rechnungsnummer und Belegnummer; Kosten ohne Einheitsbezug stehen mit dem aufgeteilten Betrag darin, die Summen stimmen mit der Aufstellung überein;
 - `afa-verzeichnis.csv`: Bemessungsgrundlage, Gebäudeanteil, AfA-Satz, AfA des Jahres und Restwert je Erwerb;
-- `belege/`: die an den Ausgaben hinterlegten Belege (auch gemeinsame Belege einer Ausgabengruppe und Belege von Erwerbsnebenkosten), benannt nach Belegnummer, Datum, Posten und Betrag, z. B. `B0001_2025-05-28_Instandhaltung_412,50.pdf`;
+- `belege/`: die an den Ausgaben hinterlegten Belege (auch gemeinsame Belege einer Ausgabengruppe, Belege von Erwerbsnebenkosten und bei Grundsteuerraten ohne eigenen Beleg der hinterlegte Grundsteuerbescheid), benannt nach Belegnummer, Datum, Posten und Betrag, z. B. `B0001_2025-05-28_Instandhaltung_412,50.pdf`;
 - `liesmich.txt`: Inhalt, Summen, Hinweise der Aufstellung und eine Liste der Werbungskosten ohne hinterlegten Beleg.
 
 Das Paket enthält keine Mieternamen; Einnahmen sind mit Einheit und Vertragsnummer bezeichnet. Es gilt immer für alle Beteiligten (ohne Auswahl eines Eigentümers). Fehlt ein Beleg, wird das Paket trotzdem erstellt und die Lücke in `liesmich.txt` genannt.
