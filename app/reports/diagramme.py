@@ -31,10 +31,19 @@ HORIZONT_JAHRE = 30
 
 
 def _tausend(wert: float) -> str:
-    """Achsenbeschriftung in Tausend Euro, deutsch formatiert."""
+    """Achsenbeschriftung in Tausend Euro (ab 1 Mio. in Mio.), deutsch formatiert."""
     if abs(wert) >= 1_000_000:
-        return f"{wert / 1_000_000:.1f} Mio. €".replace(".", ",")
-    return f"{wert / 1000:,.0f} T€".replace(",", ".")
+        return f"{wert / 1_000_000:.1f}".replace(".", ",") + " Mio. €"
+    return f"{wert / 1000:,.0f}".replace(",", ".") + " T€"
+
+
+def _euro(wert: float) -> str:
+    return f"{wert:,.0f}".replace(",", ".") + " €"
+
+
+def _achsenformat(hoechst: float):
+    """Bei kleinen Beträgen ganze Euro statt Tausend Euro, damit die Achse nicht nur „0 T€“ zeigt."""
+    return _euro if hoechst < 5000 else _tausend
 
 
 def _legende(d: Drawing, x: float, y: float, eintraege: list[tuple[str, colors.Color, str]]) -> float:
@@ -70,26 +79,37 @@ def _achse_max(werte: list[float]) -> float:
 
 # --- A: Ertrag und Kapitaldienst --------------------------------------------------------------
 
-def daten_ertrag(db: Session, immobilie=None, bis_jahr: int | None = None, stichtag: date | None = None) -> list[dict]:
+def daten_ertrag(db: Session, immobilie=None, bis_jahr: int | None = None, stichtag: date | None = None,
+                 vorhanden: dict | None = None) -> list[dict]:
     """Je volles Jahr: Ertrag (Einnahmen − nicht umlagefähige Kosten) und Kapitaldienst, wie in den Kennzahlen.
 
-    Mit `immobilie` für ein Objekt, sonst für das Portfolio. Jahre ohne Einnahmen und ohne Kapitaldienst
-    entfallen, damit das Diagramm nicht mit leeren Jahren vor dem Erwerb beginnt.
+    Mit `immobilie` für ein Objekt, sonst für das Portfolio. `vorhanden` nimmt schon berechnete Kennzahlen
+    je Jahr auf (spart einen Durchlauf). Leere Jahre am Anfang und Ende entfallen.
     """
-    from app.services import kennzahlen
-
     stichtag = stichtag or date.today()
     bis_jahr = bis_jahr or stichtag.year - 1
+    vorhanden = vorhanden or {}
     jahre = []
     for jahr in range(bis_jahr - JAHRE_ZURUECK + 1, bis_jahr + 1):
+        if jahr in vorhanden:
+            k = vorhanden[jahr]
+            jahre.append({"jahr": jahr, "ertrag": float(k["einnahmen"]) - float(k["bewirtschaftungskosten"]),
+                          "kapitaldienst": float(k["kapitaldienst"]), "leer": not k["einnahmen"] and not k["kapitaldienst"]})
+            continue
+        from app.services import kennzahlen
+
         if immobilie is not None:
             k = kennzahlen.objekt_kennzahlen(db, immobilie, jahr, stichtag)
         else:
             k = kennzahlen.portfolio(db, jahr, stichtag)["summe"]
-        if not k["einnahmen"] and not k["kapitaldienst"]:
-            continue
+        leer = not k["einnahmen"] and not k["kapitaldienst"]
         jahre.append({"jahr": jahr, "ertrag": float(k["einnahmen"]) - float(k["bewirtschaftungskosten"]),
-                      "kapitaldienst": float(k["kapitaldienst"])})
+                      "kapitaldienst": float(k["kapitaldienst"]), "leer": leer})
+    # Leere Jahre nur am Anfang und Ende weglassen (vor dem Erwerb); Lücken dazwischen bleiben sichtbar.
+    while jahre and jahre[0]["leer"]:
+        jahre.pop(0)
+    while jahre and jahre[-1]["leer"]:
+        jahre.pop()
     return jahre
 
 
@@ -111,7 +131,7 @@ def ertrag_kapitaldienst(jahre: list[dict], breite_mm: float, hoehe_mm: float = 
     c.valueAxis.valueMin = -_achse_max([-tief]) if tief < 0 else 0
     c.categoryAxis.joinAxisMode = "bottom"
     c.valueAxis.valueMax = _achse_max([max(r) for r in c.data])
-    c.valueAxis.labelTextFormat = _tausend
+    c.valueAxis.labelTextFormat = _achsenformat(c.valueAxis.valueMax)
     c.valueAxis.labels.fontName = SCHRIFT
     c.valueAxis.labels.fontSize = 7.5
     c.valueAxis.strokeColor = None
@@ -155,15 +175,30 @@ def daten_restschuld(db: Session, immobilie_ids: list[int] | None, heute: date |
         return {"punkte": [], "zinsbindungen": [], "hinweise": []}
     plaene = {d.id: dp.berechnen(d) for d in laufend}
     hinweise: list[str] = []
+    # Unbekannte Restschuld heute (z. B. widersprüchlicher Bankstand): Darlehen nicht als 0 zählen, sondern weglassen.
+    unbekannt = [d for d in laufend if dp.stichtagssaldo(d, heute, plaene[d.id]) is None]
+    if unbekannt:
+        hinweise.append(f"{len(unbekannt)} Darlehen ohne bekannte Restschuld sind im Verlauf nicht enthalten.")
+        laufend = [d for d in laufend if d not in unbekannt]
+        if not laufend:
+            return {"punkte": [], "zinsbindungen": [], "hinweise": hinweise}
     ohne_plan = [d for d in laufend if plaene[d.id].quelle == "keiner"]
     if ohne_plan:
         hinweise.append(f"{len(ohne_plan)} Darlehen ohne Tilgungsplan mit heutiger Restschuld fortgeschrieben.")
+    for d in laufend:
+        if plaene[d.id].quelle == "bank":
+            zeilen = [t.datum for t in (getattr(d, "tilgungsplan", []) or [])]
+            if zeilen and max(zeilen) < date(heute.year + HORIZONT_JAHRE, 12, 31):
+                hinweise.append(f"Tilgungsplan der Bank für {d.kreditgeber or 'ein Darlehen'} reicht bis "
+                                f"{max(zeilen):%m/%Y}; danach bleibt der letzte Bankstand stehen.")
     punkte: list[tuple[float, float]] = []
     for jahr in range(heute.year, heute.year + HORIZONT_JAHRE + 1):
         tag = heute if jahr == heute.year else date(jahr, 12, 31)
         summe = Decimal(0)
         for d in laufend:
             stand = dp.stichtagssaldo(d, heute if d in ohne_plan else tag, plaene[d.id])
+            if stand is None:  # später unbekannt: letzten bekannten Stand halten statt 0
+                stand = dp.stichtagssaldo(d, heute, plaene[d.id])
             summe += Decimal(str(stand or 0))
         punkte.append((jahr if jahr > heute.year else heute.year + (heute.timetuple().tm_yday - 1) / 365, float(summe)))
         if summe <= 0 and jahr > heute.year:
@@ -206,7 +241,7 @@ def restschuld_verlauf(daten: dict, wertbasis: float | None, breite_mm: float, h
     p.xValueAxis.strokeColor = GRAU
     p.yValueAxis.valueMin = 0
     p.yValueAxis.valueMax = _achse_max([y for _, y in punkte] + ([wertbasis] if wertbasis else []))
-    p.yValueAxis.labelTextFormat = _tausend
+    p.yValueAxis.labelTextFormat = _achsenformat(p.yValueAxis.valueMax)
     p.yValueAxis.labels.fontName, p.yValueAxis.labels.fontSize = SCHRIFT, 7.5
     p.yValueAxis.strokeColor = None
     p.yValueAxis.visibleGrid = True
@@ -220,8 +255,16 @@ def restschuld_verlauf(daten: dict, wertbasis: float | None, breite_mm: float, h
         return punkte[-1][1]
     skala_x = p.width / (x_bis - x_von)
     skala_y = p.height / (p.yValueAxis.valueMax - p.yValueAxis.valueMin)
+    letzte_beschriftung = None
+    versatz = 0
     for x, ende in daten["zinsbindungen"]:
+        if not punkte[0][0] <= x <= punkte[-1][0]:
+            continue  # außerhalb des gezeichneten Zeitraums
         px, py = p.x + (x - x_von) * skala_x, p.y + _y(x) * skala_y
         d.add(Circle(px, py, 2.6, fillColor=colors.white, strokeColor=BLAU, strokeWidth=1.4))
-        d.add(String(px + 4, py + 4, f"Zinsbindung {ende:%m/%Y}", fontName=SCHRIFT, fontSize=6.5, fillColor=TEXT))
+        # Dicht beieinanderliegende Beschriftungen versetzt untereinander statt übereinander
+        versatz = versatz + 1 if letzte_beschriftung is not None and px - letzte_beschriftung < 55 else 0
+        letzte_beschriftung = px
+        d.add(String(px + 4, py + 4 + 8 * versatz, f"Zinsbindung {ende:%m/%Y}", fontName=SCHRIFT, fontSize=6.5,
+                     fillColor=TEXT))
     return d

@@ -172,13 +172,16 @@ def portfolio_pdf(db: Session, jahr: int, stichtag: date) -> bytes:
     from app.reports import diagramme
 
     halb = (BREITE_QUER_MM - 8) / 2
-    verlauf = diagramme.daten_restschuld(db, [o["immobilie_id"] for o in k["objekte"] if not o["nur_angemietet"]], stichtag)
-    bilder = [diagramme.ertrag_kapitaldienst(diagramme.daten_ertrag(db, None, jahr, stichtag), halb),
+    # Dieselbe Objektmenge wie die Summenzeile „Restschuld“ und „Wertbasis“ der Tabelle
+    verlauf = diagramme.daten_restschuld(db, [o["immobilie_id"] for o in k["objekte"]], stichtag)
+    bilder = [diagramme.ertrag_kapitaldienst(diagramme.daten_ertrag(db, None, jahr, stichtag, {jahr: k["summe"]}), halb),
               diagramme.restschuld_verlauf(verlauf, float(ltv_summe_basis) if ltv_summe_basis else None, halb)]
     bilder = [x for x in bilder if x is not None]
     if bilder:
-        raster = Table([bilder], colWidths=[(halb + 8) * mm] * len(bilder))
-        raster.setStyle(TableStyle([("LEFTPADDING", (0, 0), (-1, -1), 0), ("VALIGN", (0, 0), (-1, -1), "TOP")]))
+        zelle = [bilder[0], ""] + bilder[1:]
+        raster = Table([zelle], colWidths=[halb * mm, 8 * mm, halb * mm][:len(zelle)], hAlign="LEFT")
+        raster.setStyle(TableStyle([("LEFTPADDING", (0, 0), (-1, -1), 0), ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+                                    ("VALIGN", (0, 0), (-1, -1), "TOP")]))
         teile += [Paragraph("Entwicklung", ueberschrift), raster]
         teile += [Paragraph(escape(h), klein) for h in verlauf["hinweise"]]
         teile.append(Spacer(1, 5 * mm))

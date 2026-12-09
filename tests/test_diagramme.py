@@ -53,3 +53,38 @@ def test_berichte_mit_diagrammen(client):
     assert bank.status_code == 200 and bank.content.startswith(b"%PDF")
     portfolio = client.get("/reports/portfolio/bank")
     assert portfolio.status_code == 200 and portfolio.content.startswith(b"%PDF")
+
+
+def _texte(zeichnung):
+    from reportlab.graphics.shapes import Group, String
+
+    gefunden, offen = [], list(zeichnung.contents)
+    while offen:
+        x = offen.pop()
+        if isinstance(x, String):
+            gefunden.append(x.text)
+        elif isinstance(x, Group):
+            offen.extend(x.contents)
+    return gefunden
+
+
+def test_achsenbeschriftung_und_luecken():
+    assert diagramme._tausend(2_500_000) == "2,5 Mio. €"
+    assert diagramme._tausend(48_000) == "48 T€"
+    assert diagramme._achsenformat(3000)(1500) == "1.500 €"
+    leer = {"einnahmen": 0, "bewirtschaftungskosten": 0, "kapitaldienst": 0}
+    voll = {"einnahmen": 9000, "bewirtschaftungskosten": 1000, "kapitaldienst": 6000}
+    negativ = {"einnahmen": 1000, "bewirtschaftungskosten": 4000, "kapitaldienst": 6000}
+    jahre = diagramme.daten_ertrag(None, bis_jahr=2025, vorhanden={2021: leer, 2022: voll, 2023: leer, 2024: negativ, 2025: leer})
+    assert [j["jahr"] for j in jahre] == [2022, 2023, 2024]  # Lücke 2023 bleibt, Ränder entfallen
+    zeichnung = diagramme.ertrag_kapitaldienst(jahre, 120)
+    assert "DSCR -0,50" in _texte(zeichnung)
+
+
+def test_zinsbindung_ausserhalb_des_zeitraums():
+    daten = {"punkte": [(2026.9, 100000.0), (2027, 99000.0), (2056, 60000.0)],
+             "zinsbindungen": [(2030.0, date(2030, 1, 1)), (2030.1, date(2030, 2, 1)), (2058.9, date(2058, 12, 1))],
+             "hinweise": []}
+    texte = _texte(diagramme.restschuld_verlauf(daten, None, 170))
+    assert "Zinsbindung 01/2030" in texte and "Zinsbindung 02/2030" in texte
+    assert "Zinsbindung 12/2058" not in texte
