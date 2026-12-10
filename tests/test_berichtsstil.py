@@ -3,7 +3,7 @@ import re
 from pathlib import Path
 
 BERICHTE = Path(__file__).resolve().parents[1] / "app" / "reports"
-VERBOTEN = re.compile(r'HexColor\(|"Helvetica|colors\.(grey|gray|whitesmoke|lightgrey|black)\b')
+VERBOTEN = re.compile(r"""HexColor\(|["']Helvetica|colors\.(white|grey|gray|whitesmoke|lightgrey|black)\b""")
 
 
 def test_keine_eigenen_farben_oder_schriften_in_berichten():

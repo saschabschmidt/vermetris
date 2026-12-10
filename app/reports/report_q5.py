@@ -88,7 +88,7 @@ def pdf_bytes(zeilen):
                       colWidths=[35*mm, 36*mm, 34*mm, 16*mm, 27*mm, 41*mm, 55*mm, 23*mm], repeatRows=1)
     table.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, 0), berichtsstil.KOPF_HINTERGRUND),
                               ("VALIGN", (0, 0), (-1, -1), "TOP"),
-                              ("LINEBELOW", (0, 0), (-1, -1), .25, berichtsstil.LINIE)]))
+                              ("LINEBELOW", (0, 0), (-1, -1), berichtsstil.LINIE_DUENN, berichtsstil.LINIE)]))
     story.append(table)
     doc.build(story)
     return puffer.getvalue()

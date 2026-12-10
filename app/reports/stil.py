@@ -9,8 +9,9 @@ from reportlab.lib import colors
 SCHRIFT = "Helvetica"
 SCHRIFT_FETT = "Helvetica-Bold"
 
-# Text
+# Text und Grundfarbe
 TEXT = colors.HexColor("#444441")  # Beschriftungen in Diagrammen
+WEISS = colors.white
 
 # Tabellen
 KOPF_HINTERGRUND = colors.HexColor("#f2f2f2")  # Kopfzeile, Gruppen- und Summenzeilen
@@ -19,7 +20,9 @@ LINIE = colors.HexColor("#dddddd")  # feine Trennlinien
 GITTER = colors.grey  # vollständige Tabellengitter
 LINIE_KRAEFTIG = colors.black  # Linie unter dem Kopf bzw. über der Summe
 LINIE_DUENN = 0.25  # Stärke in pt
+LINIE_MITTEL = 0.4
 LINIE_STARK = 0.6
+RAHMEN = 0.8
 
 # Schreiben an Dritte (Betriebskostenabrechnung, Zinsbescheinigung)
 FLAECHE_HELL = colors.HexColor("#EAEFF4")

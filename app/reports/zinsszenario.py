@@ -39,7 +39,6 @@ def _differenz(wert) -> str:
 
 
 def pdf_bytes(e: Ergebnis) -> bytes:
-    from reportlab.lib import colors
     from reportlab.lib.pagesizes import A4, landscape
     from reportlab.lib.styles import getSampleStyleSheet
     from reportlab.lib.units import mm
@@ -55,10 +54,10 @@ def pdf_bytes(e: Ergebnis) -> bytes:
     rechts = klein.clone("zs_rechts", alignment=2)
     fett_rechts = fett.clone("zs_fett_rechts", alignment=2)
     breite = (landscape(A4)[0] - 30 * mm) / mm
-    stil = TableStyle([
+    tabellenstil = TableStyle([
         ("VALIGN", (0, 0), (-1, -1), "TOP"),
         ("LINEBELOW", (0, 0), (-1, 0), berichtsstil.LINIE_STARK, berichtsstil.LINIE_KRAEFTIG),
-        ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, berichtsstil.ZEILE_WECHSEL]),
+        ("ROWBACKGROUNDS", (0, 1), (-1, -1), [berichtsstil.WEISS, berichtsstil.ZEILE_WECHSEL]),
         ("LEFTPADDING", (0, 0), (-1, -1), 2), ("RIGHTPADDING", (0, 0), (-1, -1), 2),
     ])
     p = lambda t, s=klein: Paragraph(escape(t).replace("\n", "<br/>"), s)  # noqa: E731
@@ -87,7 +86,7 @@ def pdf_bytes(e: Ergebnis) -> bytes:
     spalte = min(24.0, (breite - 50 - sum(feste)) / n)
     feste += [spalte] * len(e.zinssaetze)
     t = Table(daten, colWidths=[(breite - sum(feste)) * mm] + [b * mm for b in feste], repeatRows=1, splitInRow=1)
-    t.setStyle(stil)
+    t.setStyle(tabellenstil)
     teile += [t, Spacer(1, 5 * mm), Paragraph("Kapitaldienst und Kapitaldienstdeckung (DSCR)", st["Heading3"])]
 
     kopf = ["Objekt", f"Ertrag {e.basisjahr} Zahlungsfluss / Nettokaltmiete [EUR]", "Kapitaldienst heute p. a. [EUR]",
@@ -107,7 +106,7 @@ def pdf_bytes(e: Ergebnis) -> bytes:
     spalte = min(30.0, (breite - 40 - sum(feste)) / n)
     feste += [spalte] * len(e.zinssaetze)
     t = Table(daten, colWidths=[(breite - sum(feste)) * mm] + [b * mm for b in feste], repeatRows=1, splitInRow=1)
-    t.setStyle(stil)
+    t.setStyle(tabellenstil)
     teile += [t, Spacer(1, 2 * mm), p("DSCR: Zahlungsfluss / Nettokaltmiete.")]
     teile += [Spacer(1, 3 * mm)] + [p(h) for h in e.hinweise]
     teile += [Spacer(1, 3 * mm), p(f"Erstellt am {date.today():%d.%m.%Y} mit Vermetris.")]

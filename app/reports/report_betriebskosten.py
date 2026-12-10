@@ -18,13 +18,13 @@ from app.reports import stil as berichtsstil
 
 def pdfs(vertrag: Mietvertrag, daten: BerechnungIn, ergebnis: BerechnungRead, datum: date, nummer: int) -> tuple[bytes, bytes]:
     stile = getSampleStyleSheet()
-    stil = stile["BodyText"]
+    textstil = stile["BodyText"]
     hell = berichtsstil.FLAECHE_HELL
     mieter = namen_vertrag(vertrag, datum)  # alle Parteien am Ausstellungstag
     periode = f"{fmt_datum(daten.von)} bis {fmt_datum(daten.bis)}"
     nutzung = f"{fmt_datum(ergebnis.nutzung_von)} bis {fmt_datum(ergebnis.nutzung_bis)}"
 
-    def absatz(text, variante=stil):
+    def absatz(text, variante=textstil):
         return Paragraph(escape(str(text)).replace("\n", "<br/>").replace("\r", ""), variante)
 
     def erzeugen(titel, inhalt):
@@ -85,7 +85,7 @@ def pdfs(vertrag: Mietvertrag, daten: BerechnungIn, ergebnis: BerechnungRead, da
     tabelle.setStyle(TableStyle([
         ("BACKGROUND", (0, 0), (-1, 0), hell),
         ("VALIGN", (0, 0), (-1, -1), "TOP"),
-        ("LINEBELOW", (0, 0), (-1, -1), 0.25, berichtsstil.LINIE_BLAUGRAU),
+        ("LINEBELOW", (0, 0), (-1, -1), berichtsstil.LINIE_DUENN, berichtsstil.LINIE_BLAUGRAU),
         ("TOPPADDING", (0, 0), (-1, -1), 6),
         ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
     ]))

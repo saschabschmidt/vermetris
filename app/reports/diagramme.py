@@ -17,7 +17,7 @@ from reportlab.graphics.shapes import Circle, Drawing, Line, Rect, String
 from reportlab.lib import colors
 from reportlab.lib.units import mm
 
-from app.reports.stil import BLAU, GRAU, ORANGE, RASTER, SCHRIFT, TEXT
+from app.reports.stil import BLAU, GRAU, ORANGE, RASTER, SCHRIFT, TEXT, WEISS
 
 if TYPE_CHECKING:
     from sqlalchemy.orm import Session
@@ -257,7 +257,7 @@ def restschuld_verlauf(daten: dict, wertbasis: float | None, breite_mm: float, h
         if not punkte[0][0] <= x <= punkte[-1][0]:
             continue  # außerhalb des gezeichneten Zeitraums
         px, py = p.x + (x - x_von) * skala_x, p.y + _y(x) * skala_y
-        d.add(Circle(px, py, 2.6, fillColor=colors.white, strokeColor=BLAU, strokeWidth=1.4))
+        d.add(Circle(px, py, 2.6, fillColor=WEISS, strokeColor=BLAU, strokeWidth=1.4))
         # Dicht beieinanderliegende Beschriftungen versetzt untereinander statt übereinander
         versatz = versatz + 1 if letzte_beschriftung is not None and px - letzte_beschriftung < 55 else 0
         letzte_beschriftung = px

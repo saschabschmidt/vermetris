@@ -80,7 +80,7 @@ STIL = TableStyle([
     ("FONTSIZE", (0, 0), (-1, -1), 8),
     ("BACKGROUND", (0, 0), (-1, 0), berichtsstil.KOPF_HINTERGRUND),
     ("FONTNAME", (0, 0), (-1, 0), berichtsstil.SCHRIFT_FETT),
-    ("LINEBELOW", (0, 0), (-1, -1), 0.25, berichtsstil.LINIE),
+    ("LINEBELOW", (0, 0), (-1, -1), berichtsstil.LINIE_DUENN, berichtsstil.LINIE),
     ("ALIGN", (1, 0), (-1, -1), "RIGHT"),
     ("VALIGN", (0, 0), (-1, -1), "TOP"),
 ])

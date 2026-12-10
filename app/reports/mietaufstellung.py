@@ -132,7 +132,6 @@ def xlsx_bytes(e: Ergebnis) -> bytes:
 
 
 def pdf_bytes(e: Ergebnis) -> bytes:
-    from reportlab.lib import colors
     from reportlab.lib.pagesizes import A4, landscape
     from reportlab.lib.styles import getSampleStyleSheet
     from reportlab.lib.units import mm
@@ -176,7 +175,7 @@ def pdf_bytes(e: Ergebnis) -> bytes:
         ("VALIGN", (0, 0), (-1, -1), "TOP"),
         ("LINEBELOW", (0, 0), (-1, 0), berichtsstil.LINIE_STARK, berichtsstil.LINIE_KRAEFTIG),
         ("LINEABOVE", (0, -1), (-1, -1), berichtsstil.LINIE_STARK, berichtsstil.LINIE_KRAEFTIG),
-        ("ROWBACKGROUNDS", (0, 1), (-1, -2), [colors.white, berichtsstil.ZEILE_WECHSEL]),
+        ("ROWBACKGROUNDS", (0, 1), (-1, -2), [berichtsstil.WEISS, berichtsstil.ZEILE_WECHSEL]),
         ("LEFTPADDING", (0, 0), (-1, -1), 2), ("RIGHTPADDING", (0, 0), (-1, -1), 2),
     ]))
     teile = [Paragraph(escape(titel(e)), st["Title"]), Paragraph(escape(fussnote(e)), klein), Spacer(1, 4 * mm), t,
