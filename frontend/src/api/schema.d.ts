@@ -8301,10 +8301,10 @@ export interface components {
             plan_quelle: string;
             /** Rate */
             rate?: number | null;
-            /** Ratentag */
-            ratentag?: ("erste_rate" | "monatsende") | null;
             /** Rate Aktuell */
             rate_aktuell?: number | null;
+            /** Ratentag */
+            ratentag?: ("erste_rate" | "monatsende") | null;
             /** Restschuld */
             restschuld?: number | null;
             /** Restschuld Aktuell */
