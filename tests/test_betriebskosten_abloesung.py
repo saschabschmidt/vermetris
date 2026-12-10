@@ -194,3 +194,84 @@ def test_reihenfolgeunabhaengig_zwei_jahre(client):
         )
 
     assert zustand(v_chrono) == zustand(v_nach)
+
+
+# --- Nachpflegen in der Mietübersicht und erfasste Abrechnungen (09.12.2026) ---
+
+def _zeile(client, vid, jahr, monat):
+    zeilen = _daten(client.get("/miete/uebersicht", params={"jahr": jahr, "monat": monat}))["zeilen"]
+    return next(z for z in zeilen if z["mietvertrag_id"] == vid)
+
+
+def test_mietuebersicht_bucht_monat_auch_bei_abgeloester_vorauszahlung(client, stamm):
+    _, vid = stamm
+    _abrechnung_uebernehmen(client, vid, 480)
+    zeile = _zeile(client, vid, 2023, 3)
+    nk = next(p for p in zeile["soll_positionen"] if p["typ"] == "nk_vorauszahlung")
+    assert (nk["offen"], nk["abgeloest"], nk["abgeloest_bis"]) == (0, 100, ZUGANG)
+
+    # Zahlung vor dem Zugang: Kaltmiete und NK-Vorauszahlung landen im Monat
+    z = _daten(client.post("/miete/zahlungen", json={
+        "mietvertrag_id": vid, "datum": "2023-03-01", "betrag": 900, "status": "bezahlt", "mietmonat": "2023-03-01",
+    }), 201)
+    zu, rest = _zuordnungen(client, vid, z["id"])
+    assert zu == {("2023-03-01", "kaltmiete"): 800, ("2023-03-01", "nk_vorauszahlung"): 100} and rest == 0
+
+    # Zahlung nach dem Zugang: der NK-Anteil bleibt Guthaben
+    z2 = _daten(client.post("/miete/zahlungen", json={
+        "mietvertrag_id": vid, "datum": "2025-04-01", "betrag": 900, "status": "bezahlt", "mietmonat": "2023-04-01",
+    }), 201)
+    zu2, rest2 = _zuordnungen(client, vid, z2["id"])
+    assert zu2 == {("2023-04-01", "kaltmiete"): 800} and rest2 == 100
+
+
+def test_mietmonat_nur_allein_und_nur_fuer_miete(client, stamm):
+    _, vid = stamm
+    basis = {"mietvertrag_id": vid, "datum": "2023-03-01", "betrag": 900, "status": "bezahlt", "mietmonat": "2023-03-01"}
+    assert client.post("/miete/zahlungen", json={**basis, "nach_vorschlag_zuordnen": True}).status_code == 422
+    assert client.post("/miete/zahlungen", json={**basis, "art": "sonstiges"}).status_code == 422
+
+
+def test_erfasste_abrechnung_ohne_fehlalarm_wenn_vorauszahlungen_laut_dokument(client, stamm):
+    _, vid = stamm
+    # Dokument rechnet alle 12 Vorauszahlungen an, im Mietkonto ist noch nichts gebucht
+    a = _daten(_uebernahme(client, _entwurf(client, vid, 480, kosten=1680, vorauszahlungen=1200)))
+    _zahlung(client, vid, "2023-03-01", 900, kommentar="Miete März 2023", vorschlag=True)
+    assert _abrechnung(client, vid)["saldo_veraltet"] is None
+    konto = _konto(client, vid)
+    assert konto["saldo_veraltet"] == [] and not any("Saldo veraltet" in h for h in konto["hinweise"])
+    assert _abrechnung(client, vid)["offen"] == a["offen"] == 480
+
+
+def test_erfasste_abrechnung_mit_zu_wenig_angerechneten_vorauszahlungen_korrigieren(client, stamm):
+    _, vid = stamm
+    # Beim Erfassen war das Mietkonto leer: 0 € angerechnet, Saldo zu hoch
+    _daten(_uebernahme(client, _entwurf(client, vid, 1680, kosten=1680, vorauszahlungen=0)))
+    _zahlung(client, vid, "2023-03-01", 900, kommentar="Miete März 2023", vorschlag=True)
+    assert _abrechnung(client, vid)["saldo_veraltet"] == {"jahr": 2023, "betrag": 100}
+
+    a = _abrechnung(client, vid)
+    letzte = a["fassungen"][-1]
+    fassung = {k: v for k, v in letzte.items() if k not in {
+        "id", "nummer", "erstellt_am", "uebernommen_am", "kondition_id", "abloesungen", "berechnung",
+    }}
+    fassung.update(saldo=1580, vorauszahlungen=100, korrekturgrund="Nachträglich gebuchte Vorauszahlungen eingerechnet.")
+    a = _daten(client.post(f"/betriebskosten/{a['id']}/fassungen", json=fassung), 201)
+    a = _daten(_uebernahme(client, a))
+    assert a["saldo_veraltet"] is None and a["offen"] == 1580
+
+
+def test_mietmonat_fehlerfaelle_und_monat_ohne_offene_forderung(client, stamm):
+    _, vid = stamm
+    basis = {"mietvertrag_id": vid, "datum": "2023-03-01", "betrag": 900, "status": "bezahlt"}
+    # außerhalb des Mietkontos, kein Monatserster, zusammen mit festen Zuordnungen
+    assert client.post("/miete/zahlungen", json={**basis, "mietmonat": "2022-06-01"}).status_code == 422
+    assert client.post("/miete/zahlungen", json={**basis, "mietmonat": "2023-03-15"}).status_code == 422
+    forderung = _konto(client, vid)["forderungen"][0]["id"]
+    assert client.post("/miete/zahlungen", json={
+        **basis, "mietmonat": "2023-03-01", "zuordnungen": [{"forderung_id": forderung, "betrag": 100}],
+    }).status_code == 422
+    # Monat bereits bezahlt: Buchung klappt, der Betrag bleibt Guthaben
+    _daten(client.post("/miete/zahlungen", json={**basis, "mietmonat": "2023-03-01"}), 201)
+    z = _daten(client.post("/miete/zahlungen", json={**basis, "mietmonat": "2023-03-01"}), 201)
+    assert _zuordnungen(client, vid, z["id"]) == ({}, 900)

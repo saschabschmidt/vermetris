@@ -14468,6 +14468,13 @@ export interface components {
         };
         /** UebersichtPosition */
         UebersichtPosition: {
+            /**
+             * Abgeloest
+             * @default 0
+             */
+            abgeloest: number;
+            /** Abgeloest Bis */
+            abgeloest_bis?: string | null;
             /** Betrag */
             betrag: number;
             /** Bezeichnung */
@@ -15244,6 +15251,8 @@ export interface components {
             kautionsanteil_id?: number | null;
             /** Kommentar */
             kommentar?: string | null;
+            /** Mietmonat */
+            mietmonat?: string | null;
             /** Mietvertrag Id */
             mietvertrag_id: number;
             /**
