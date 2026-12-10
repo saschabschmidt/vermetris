@@ -308,7 +308,7 @@ def berechnen(db: Session, von: date, ebene: str = "portfolio", immobilie_id: Op
             # erster vereinbarter bzw. aus dem effektiven Beginn abgeleiteter Termin – nie die Valuta
             letzte = max((z.datum for z in plan_ist.zeilen if z.art in ("rate", "bank", "aussetzung")), default=None)
             if letzte is not None:
-                naechste = dp.plus_monate(letzte, 1)
+                naechste = dp.naechster_ratentermin(d, letzte, letzte)
             else:
                 beginn = dp.effektiver_beginn(d)
                 naechste = d.erste_rate_am or (dp.plus_monate(beginn, 1) if beginn else None)
@@ -368,7 +368,7 @@ def berechnen(db: Session, von: date, ebene: str = "portfolio", immobilie_id: Op
         if not plan.zeilen or (plan.zeilen[-1].restschuld is not None and plan.zeilen[-1].restschuld > 0):
             # If the plan covers the horizon normally, the last scheduled rate can precede the month end.
             beginn = dp.effektiver_beginn(d)
-            naechste = dp.plus_monate(letzte, 1) if letzte else (d.erste_rate_am or (dp.plus_monate(beginn, 1) if beginn else None))
+            naechste = dp.naechster_ratentermin(d, letzte, letzte) if letzte else (d.erste_rate_am or (dp.plus_monate(beginn, 1) if beginn else None))
             if naechste is None:
                 continue
             grenze = _monat(naechste)

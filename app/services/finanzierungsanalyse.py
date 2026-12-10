@@ -104,7 +104,10 @@ def _planstand(ix: _PlanIndex, tag):
     naechste = dp.naechster_ratentermin(ix.d, ix.raten[r], ix.erste) if r >= 0 else ix.erste
     if naechste is None or naechste <= tag:
         return None
-    # Wie Plan.restschuld_zum: letzte Planzeile bis zum Stichtag, sonst Anfangssaldo (0 bei Tranchen).
+    # Wie Plan.restschuld_zum: letzte Planzeile bis zum Stichtag, sonst Anfangssaldo (0 bei Tranchen);
+    # bei Zinsen zum Monatsende einschließlich der Zuschläge (10.12.2026)
+    if plan.zuschlaege:
+        return plan.restschuld_zum(tag, dp.anfangssaldo(d), None)
     return letzte.restschuld if letzte else dp.anfangssaldo(d)
 
 

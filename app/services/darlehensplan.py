@@ -492,6 +492,10 @@ def _berechnen(d: Darlehen, bis: Optional[date] = None, *, anschlusszins: Option
             ev_index += 1
             if not verarbeite_ereignis(ev):
                 return plan
+    if zum_monatsende and ende is not None and saldo > 0:
+        # Zuschläge bis einschließlich zum Ende des Ausschnitts (10.12.2026): Sonst fehlte bei
+        # berechnen(d, bis=stichtag) der Zuschlag am Stichtag selbst, z. B. zum 31.12.
+        zuschlagen_vor(ende, einschliesslich=True)
     if saldo <= 0:
         # Nach der Tilgung endet der Plan; eine spätere Belastung nicht still übergehen (30.11.2026).
         for datum, typ, _ in ereignisse[ev_index:]:

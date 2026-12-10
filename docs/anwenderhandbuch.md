@@ -256,6 +256,8 @@ So rechnet der Plan dann:
 - Die Rate bezahlt die zugeschlagenen Zinsen; der Rest ist Tilgung. Der Ratentag selbst zählt noch mit dem Saldo vor der Rate.
 - Fällt die Rate auf den Monatsletzten, wird zuerst zugeschlagen; der Plan ist dann derselbe wie bei **mit jeder Rate**.
 - Die Restschuld zu einem Monatsletzten enthält die an diesem Tag zugeschlagenen Zinsen, so wie auf dem Jahreskontoauszug.
+- Die Schlussrate begleicht auch die Zinsen seit dem letzten Monatsende und kann deshalb etwas höher sein als die übliche Rate.
+- Eine Sondertilgung am Monatsletzten wird vor dem Zinszuschlag gebucht.
 
 Mit **mit jeder Rate** laufen die Zinsen von Rate zu Rate und werden mit der Rate abgerechnet. Bei Raten am 1. oder 15. liegt der Unterschied meist bei wenigen Cent im Monat, summiert sich über die Jahre aber auf.
 
