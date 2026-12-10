@@ -26,6 +26,9 @@ from app.services import kaution
 
 
 BASIS_REVISION = "am1a20261206"
+# Revisionen nach der Basis, älteste zuerst
+FOLGE_REVISIONEN = ["zb1a20261209"]
+HEAD_REVISION = FOLGE_REVISIONEN[-1]
 
 
 def _alembic_config(pfad: Path) -> Config:
@@ -54,8 +57,8 @@ def basis_engine(basis_datei):
 def test_basis_hat_die_revision_der_alten_kette(tmp_path):
     skripte = ScriptDirectory.from_config(_alembic_config(tmp_path / "basis.sqlite"))
     assert skripte.get_bases() == [BASIS_REVISION]
-    assert skripte.get_heads() == [BASIS_REVISION]
-    assert [revision.revision for revision in skripte.walk_revisions()] == [BASIS_REVISION]
+    assert skripte.get_heads() == [HEAD_REVISION]
+    assert [revision.revision for revision in skripte.walk_revisions()] == [*reversed(FOLGE_REVISIONEN), BASIS_REVISION]
     assert skripte.get_revision(BASIS_REVISION).down_revision is None
 
 
@@ -75,19 +78,49 @@ def test_upgrade_head_auf_leerer_datenbank(basis_datei, basis_engine):
     assert set(inspect(basis_engine).get_table_names()) == set(Base.metadata.tables) | {"alembic_version"}
 
 
-def test_bestand_auf_altem_head_bleibt_bytegenau_erhalten(basis_datei, basis_engine):
+def test_bestand_auf_der_basis_wird_ohne_datenverlust_migriert(tmp_path):
+    pfad = tmp_path / "bestand.sqlite"
+    cfg = _alembic_config(pfad)
+    command.upgrade(cfg, BASIS_REVISION)
+    with closing(sqlite3.connect(pfad)) as db:
+        db.execute("INSERT INTO immobilien (name, adresse) VALUES ('TEST-Bestandsobjekt', 'TEST-Anschrift')")
+        db.execute("UPDATE kennzahl_einstellungen SET ltv_wertbasis = 'ertragswert'")
+        db.commit()
+
+    command.upgrade(cfg, "head")
+
+    engine = make_engine(f"sqlite:///{pfad.as_posix()}")
+    try:
+        assert assert_database_at_head(engine) == HEAD_REVISION
+        with engine.connect() as conn:
+            assert conn.exec_driver_sql("SELECT name, adresse FROM immobilien").all() == [
+                ("TEST-Bestandsobjekt", "TEST-Anschrift"),
+            ]
+            assert conn.exec_driver_sql("SELECT ltv_wertbasis FROM kennzahl_einstellungen").scalar() == "ertragswert"
+            assert conn.exec_driver_sql("PRAGMA foreign_key_check").all() == []
+    finally:
+        engine.dispose()
+
+
+def test_bestand_auf_head_bleibt_bytegenau_erhalten(basis_datei, basis_engine):
     with basis_engine.begin() as conn:
-        conn.exec_driver_sql("UPDATE alembic_version SET version_num = ?", (BASIS_REVISION,))
         conn.exec_driver_sql(
             "INSERT INTO immobilien (name, adresse) VALUES ('TEST-Bestandsobjekt', 'TEST-Anschrift')"
         )
-        conn.exec_driver_sql("UPDATE kennzahl_einstellungen SET ltv_wertbasis = 'ertragswert'")
     vorher = basis_datei.read_bytes()
 
     command.upgrade(_alembic_config(basis_datei), "head")
 
     assert basis_datei.read_bytes() == vorher
-    assert assert_database_at_head(basis_engine) == BASIS_REVISION
+    assert assert_database_at_head(basis_engine) == HEAD_REVISION
+
+
+def test_zinsbelastung_hin_und_zurueck(basis_datei, basis_engine):
+    cfg = _alembic_config(basis_datei)
+    command.downgrade(cfg, BASIS_REVISION)
+    assert "zinsbelastung" not in {s["name"] for s in inspect(basis_engine).get_columns("darlehen")}
+    command.upgrade(cfg, "head")
+    assert "zinsbelastung" in {s["name"] for s in inspect(basis_engine).get_columns("darlehen")}
 
 
 def _vergleiche_server_default(_context, _spalte, modellspalte, sqlite_default, modell_default, _modell_sql):
@@ -114,6 +147,7 @@ def test_schema_nach_migration_entspricht_den_modellen(basis_engine):
 
 
 def test_downgrade_der_basis_wird_ohne_dateiaenderung_abgelehnt(basis_datei):
+    command.downgrade(_alembic_config(basis_datei), BASIS_REVISION)
     vorher = basis_datei.read_bytes()
     with pytest.raises(RuntimeError, match=r"Basis-Migration 0\.1\.0 kann nicht zurückgenommen werden"):
         command.downgrade(_alembic_config(basis_datei), "base")

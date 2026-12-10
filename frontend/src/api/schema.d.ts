@@ -6286,14 +6286,18 @@ export interface components {
             objekt_index: number;
             /** Rate */
             rate?: number | null;
+            /** Ratentag */
+            ratentag?: ("erste_rate" | "monatsende") | null;
             /** Tilgungsfreie Monate */
             tilgungsfreie_monate?: number | null;
             /** Tilgungsmodalitaet */
             tilgungsmodalitaet?: string | null;
             /** Ursprungsbetrag */
             ursprungsbetrag: number;
+            /** Zinsbelastung */
+            zinsbelastung?: ("ratentermin" | "monatsende") | null;
             /** Zinsmethode */
-            zinsmethode?: ("30/360" | "act/365" | "act/360") | null;
+            zinsmethode?: ("30/360" | "act/365" | "act/360" | "act/act") | null;
             /** Zinssatz */
             zinssatz?: number | null;
         };
@@ -8158,6 +8162,8 @@ export interface components {
             laufzeitende?: string | null;
             /** Rate */
             rate?: number | null;
+            /** Ratentag */
+            ratentag?: ("erste_rate" | "monatsende") | null;
             /** Restschuld */
             restschuld?: number | null;
             /** Tilgungsfreie Monate */
@@ -8168,8 +8174,10 @@ export interface components {
             ursprungsbetrag: number;
             /** Vertragsdatum */
             vertragsdatum?: string | null;
+            /** Zinsbelastung */
+            zinsbelastung?: ("ratentermin" | "monatsende") | null;
             /** Zinsmethode */
-            zinsmethode?: ("30/360" | "act/365" | "act/360") | null;
+            zinsmethode?: ("30/360" | "act/365" | "act/360" | "act/act") | null;
             /** Zinssatz */
             zinssatz?: number | null;
         };
@@ -8205,6 +8213,8 @@ export interface components {
             laufzeitende?: string | null;
             /** Rate */
             rate?: number | null;
+            /** Ratentag */
+            ratentag?: ("erste_rate" | "monatsende") | null;
             /** Restschuld */
             restschuld?: number | null;
             /** Tilgungsfreie Monate */
@@ -8215,8 +8225,10 @@ export interface components {
             ursprungsbetrag: number;
             /** Vertragsdatum */
             vertragsdatum?: string | null;
+            /** Zinsbelastung */
+            zinsbelastung?: ("ratentermin" | "monatsende") | null;
             /** Zinsmethode */
-            zinsmethode?: ("30/360" | "act/365" | "act/360") | null;
+            zinsmethode?: ("30/360" | "act/365" | "act/360" | "act/act") | null;
             /** Zinssatz */
             zinssatz?: number | null;
         };
@@ -8291,6 +8303,8 @@ export interface components {
             rate?: number | null;
             /** Rate Aktuell */
             rate_aktuell?: number | null;
+            /** Ratentag */
+            ratentag?: ("erste_rate" | "monatsende") | null;
             /** Restschuld */
             restschuld?: number | null;
             /** Restschuld Aktuell */
@@ -8303,8 +8317,10 @@ export interface components {
             ursprungsbetrag: number;
             /** Vertragsdatum */
             vertragsdatum?: string | null;
+            /** Zinsbelastung */
+            zinsbelastung?: ("ratentermin" | "monatsende") | null;
             /** Zinsmethode */
-            zinsmethode?: ("30/360" | "act/365" | "act/360") | null;
+            zinsmethode?: ("30/360" | "act/365" | "act/360" | "act/act") | null;
             /** Zinssatz */
             zinssatz?: number | null;
         };
@@ -8336,6 +8352,8 @@ export interface components {
             laufzeitende?: string | null;
             /** Rate */
             rate?: number | null;
+            /** Ratentag */
+            ratentag?: ("erste_rate" | "monatsende") | null;
             /** Restschuld */
             restschuld?: number | null;
             /** Tilgungsfreie Monate */
@@ -8346,8 +8364,10 @@ export interface components {
             ursprungsbetrag?: number | null;
             /** Vertragsdatum */
             vertragsdatum?: string | null;
+            /** Zinsbelastung */
+            zinsbelastung?: ("ratentermin" | "monatsende") | null;
             /** Zinsmethode */
-            zinsmethode?: ("30/360" | "act/365" | "act/360") | null;
+            zinsmethode?: ("30/360" | "act/365" | "act/360" | "act/act") | null;
             /** Zinssatz */
             zinssatz?: number | null;
         };
@@ -9871,6 +9891,8 @@ export interface components {
             laufzeitende?: string | null;
             /** Rate */
             rate?: number | null;
+            /** Ratentag */
+            ratentag?: ("erste_rate" | "monatsende") | null;
             /** Restschuld */
             restschuld?: number | null;
             /** Tilgungsfreie Monate */
@@ -9881,8 +9903,10 @@ export interface components {
             ursprungsbetrag: number;
             /** Vertragsdatum */
             vertragsdatum?: string | null;
+            /** Zinsbelastung */
+            zinsbelastung?: ("ratentermin" | "monatsende") | null;
             /** Zinsmethode */
-            zinsmethode?: ("30/360" | "act/365" | "act/360") | null;
+            zinsmethode?: ("30/360" | "act/365" | "act/360" | "act/act") | null;
             /** Zinssatz */
             zinssatz?: number | null;
         };
@@ -10438,6 +10462,8 @@ export interface components {
             laufzeitende?: string | null;
             /** Rate */
             rate?: number | null;
+            /** Ratentag */
+            ratentag?: ("erste_rate" | "monatsende") | null;
             /** Restschuld */
             restschuld?: number | null;
             /** Tilgungsfreie Monate */
@@ -10448,8 +10474,10 @@ export interface components {
             ursprungsbetrag: number;
             /** Vertragsdatum */
             vertragsdatum?: string | null;
+            /** Zinsbelastung */
+            zinsbelastung?: ("ratentermin" | "monatsende") | null;
             /** Zinsmethode */
-            zinsmethode?: ("30/360" | "act/365" | "act/360") | null;
+            zinsmethode?: ("30/360" | "act/365" | "act/360" | "act/act") | null;
             /** Zinssatz */
             zinssatz?: number | null;
         };

@@ -249,6 +249,25 @@ Zwischenzeitliche Änderungen der Darlehensrate pflegen Sie im Darlehensdetail (
 
 Sondertilgungen, Belastungen und Auszahlungen innerhalb eines Aussetzungszeitraums wirken unverändert. Bankvorschläge erkennen die Rate laut Plan zum jeweiligen Buchungsdatum – in einer Ratenaussetzung ist die erwartete Rate 0, in einer Tilgungsaussetzung nur der Zins. In der Steueraufstellung des Jahres erscheint bei zugeschlagenen Zinsen der Hinweis, dass diese erst bei Zahlung als Werbungskosten abziehbar sind; in der Zinsbescheinigung (Oberfläche, nicht im PDF) der Hinweis auf zugeschlagene, nicht gezahlte Zinsen. Keine Steuerberatung.
 
+### Ratentag, Zinsmethode und Zinsen zum Monatsende (09./10.12.2026)
+
+**Ratentag.** Standardmäßig ist jede Rate am Tag der ersten Rate fällig, zum Beispiel am 1. oder 15. Wählen Sie **Monatsletzter**, wenn die Rate am Monatsende abgebucht wird (28./29.02., 30., 31.).
+
+**Zinsmethode.** Neben 30/360, act/365 und act/360 gibt es **act/act**: taggenau, mit 366 Tagen in Schaltjahren. In Monaten mit 31 Tagen fallen dann mehr Zinsen an als in Monaten mit 30 Tagen.
+
+**Zinsen abgerechnet.** Viele Banken rechnen die Zinsen nicht mit der Rate ab, sondern belasten sie am Monatsletzten dem Darlehenskonto (bei 30/360 am 30.); die nächste Rate bezahlt sie. Das sehen Sie am Kontoauszug des Darlehens: Am Monatsende steht eine Zinsbuchung, am Ratentag die Rate. Neue Darlehen stehen auf **zum Monatsende**; bei bestehenden wählen Sie es in den Konditionen.
+
+So rechnet der Plan dann:
+
+- Am Monatsletzten werden die Zinsen seit der letzten Buchung dem Saldo zugeschlagen und verzinsen sich bis zur Rate mit.
+- Die Rate bezahlt die zugeschlagenen Zinsen; der Rest ist Tilgung. Der Ratentag selbst zählt noch mit dem Saldo vor der Rate.
+- Fällt die Rate auf den Monatsletzten, wird zuerst zugeschlagen; der Plan ist dann derselbe wie bei **mit jeder Rate**.
+- Die Restschuld zu einem Monatsletzten enthält die an diesem Tag zugeschlagenen Zinsen, so wie auf dem Jahreskontoauszug.
+- Die Schlussrate begleicht auch die Zinsen seit dem letzten Monatsende und kann deshalb etwas höher sein als die übliche Rate.
+- Eine Sondertilgung am Monatsletzten wird vor dem Zinszuschlag gebucht.
+
+Mit **mit jeder Rate** laufen die Zinsen von Rate zu Rate und werden mit der Rate abgerechnet. Bei Raten am 1. oder 15. liegt der Unterschied meist bei wenigen Cent im Monat, summiert sich über die Jahre aber auf.
+
 ### Ratenmonat einer gezahlten Rate (06.12.2026)
 
 Wird eine Rate über den Bankabgleich als **Darlehensrate** zugeordnet (oder von Hand erfasst), rechnet Vermetris sie zunächst dem Monat des **Buchungstags** zu. Bucht die Bank die Dezemberrate erst am 02.01., können Sie im Zuordnungsdialog über **Ratenmonat** (z. B. per Klick auf **Vormonat**) einen anderen Monat wählen; nachträglich geht das im Darlehensdetail unter **Gezahlte Raten (Ist)** über **Ratenmonat ändern**. Leer bedeutet: Monat des Zahlungsdatums. Bankreferenz, Betrag und Zahlungsdatum bleiben unverändert; die Änderung steht im Änderungsprotokoll.

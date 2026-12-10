@@ -23,7 +23,7 @@ const namen: Record<string, string> = {
   kreditgeber: "Kreditgeber", ursprungsbetrag: "Ursprungsbetrag", restschuld: "Restschuld", zinssatz: "Zinssatz p. a.",
   laufzeit_beginn: "Laufzeitbeginn", laufzeitende: "Laufzeitende", end_zinsbindung: "Zinsbindung bis", tilgungsmodalitaet: "Tilgungsmodalität",
   art: "Darlehensart", rate: "Rate", anfaengliche_tilgung: "Anfängliche Tilgung", tilgungsfreie_monate: "Tilgungsfreie Monate",
-  zinsmethode: "Zinsmethode", erste_rate_am: "Erste Rate am", einheit_ids: "Finanzierte Einheiten", erwerb_id: "Erwerbsbezug",
+  zinsmethode: "Zinsmethode", zinsbelastung: "Zinsen abgerechnet", ratentag: "Ratentag", erste_rate_am: "Erste Rate am", einheit_ids: "Finanzierte Einheiten", erwerb_id: "Erwerbsbezug",
   abgeloest_am: "Ablösedatum", zinsperioden: "Zinsperioden", auszahlungen: "Auszahlungen",
 };
 type Ansicht = "offen" | "eigene" | "alle";
