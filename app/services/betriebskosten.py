@@ -370,6 +370,8 @@ def saldo_veraltet(a: Abrechnung) -> Decimal | None:
     if f.berechnung is None and f.vorauszahlungen is not None:
         # Erfasste Abrechnung (09.12.2026): Der Saldo stammt aus dem Dokument. Veraltet ist er nur,
         # wenn im Mietkonto inzwischen mehr Vorauszahlungen gebucht sind, als die Fassung anrechnet.
+        # Rechnet das Dokument mehr an, als gebucht ist, gilt das Dokument (die übrigen Vorauszahlungen
+        # sind abgelöst) – kein Hinweis.
         gebucht = _gebuchte_vorauszahlungen(a, f)
         if gebucht is None:
             return betrag
@@ -383,7 +385,7 @@ def _gebuchte_vorauszahlungen(a: Abrechnung, f: Fassung) -> Decimal | None:
     try:
         betrag, _ = vorauszahlungen_vorschlagen(
             a.mietvertrag, a.von, a.bis, a.umfang, nutzung_von=f.nutzung_von, nutzung_bis=f.nutzung_bis,
-            abrechnungsdatum=f.abrechnungsdatum,
+            abrechnungsdatum=f.abrechnungsdatum or f.zugegangen_am,  # ohne Abrechnungsdatum: Stand bei Zugang
         )
     except HTTPException:
         return None

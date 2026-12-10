@@ -259,3 +259,19 @@ def test_erfasste_abrechnung_mit_zu_wenig_angerechneten_vorauszahlungen_korrigie
     a = _daten(client.post(f"/betriebskosten/{a['id']}/fassungen", json=fassung), 201)
     a = _daten(_uebernahme(client, a))
     assert a["saldo_veraltet"] is None and a["offen"] == 1580
+
+
+def test_mietmonat_fehlerfaelle_und_monat_ohne_offene_forderung(client, stamm):
+    _, vid = stamm
+    basis = {"mietvertrag_id": vid, "datum": "2023-03-01", "betrag": 900, "status": "bezahlt"}
+    # außerhalb des Mietkontos, kein Monatserster, zusammen mit festen Zuordnungen
+    assert client.post("/miete/zahlungen", json={**basis, "mietmonat": "2022-06-01"}).status_code == 422
+    assert client.post("/miete/zahlungen", json={**basis, "mietmonat": "2023-03-15"}).status_code == 422
+    forderung = _konto(client, vid)["forderungen"][0]["id"]
+    assert client.post("/miete/zahlungen", json={
+        **basis, "mietmonat": "2023-03-01", "zuordnungen": [{"forderung_id": forderung, "betrag": 100}],
+    }).status_code == 422
+    # Monat bereits bezahlt: Buchung klappt, der Betrag bleibt Guthaben
+    _daten(client.post("/miete/zahlungen", json={**basis, "mietmonat": "2023-03-01"}), 201)
+    z = _daten(client.post("/miete/zahlungen", json={**basis, "mietmonat": "2023-03-01"}), 201)
+    assert _zuordnungen(client, vid, z["id"]) == ({}, 900)
