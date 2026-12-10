@@ -2,7 +2,7 @@
 
 Entscheidungen vom 21.11.2026:
 - Darlehensarten: Annuität, tilgungsfreie Anlaufmonate, endfällig.
-- Zinsmethode 30/360 (Standard), je Darlehen act/365 oder act/360.
+- Zinsmethode 30/360 (Standard), je Darlehen act/365, act/360 oder act/act (taggenau, 365/366).
 - Sondertilgungen: Die Rate bleibt, die Laufzeit wird kürzer.
 - Ein Tilgungsplan der Bank (Import) dient dem Abgleich; ohne berechenbaren
   Plan wird er als Ersatz verwendet.
@@ -42,6 +42,25 @@ def monatsletzter(d: date) -> date:
     return date(d.year, d.month, calendar.monthrange(d.year, d.month)[1])
 
 
+def ratentermin(d, erste: date, k: int) -> date:
+    """k-ter Ratentermin: am Tag der ersten Rate oder, bei ratentag = monatsende, am Monatsletzten (10.12.2026)."""
+    if getattr(d, "ratentag", None) == "monatsende":
+        return monatsletzter(plus_monate(erste, k, 1))
+    return plus_monate(erste, k, erste.day)
+
+
+def naechster_ratentermin(d, termin: date, erste: date) -> date:
+    if getattr(d, "ratentag", None) == "monatsende":
+        return monatsletzter(plus_monate(termin, 1, 1))
+    return plus_monate(termin, 1, erste.day)
+
+
+def zuschlagstag(d: date, methode: str) -> date:
+    """Tag des Zinszuschlags im Monat von d: Monatsletzter, bei 30/360 höchstens der 30."""
+    letzter = monatsletzter(d)
+    return letzter.replace(day=min(letzter.day, 30)) if methode == "30/360" else letzter
+
+
 def _tag360(d: date) -> int:
     letzter = calendar.monthrange(d.year, d.month)[1]
     return 30 if d.day == 31 or (d.month == 2 and d.day == letzter) else d.day
@@ -59,10 +78,18 @@ def tage_und_basis(von: date, bis: date, methode: str) -> tuple[int, int]:
         return (bis - von).days, 365
     if methode == "act/360":
         return (bis - von).days, 360
+    if methode == "act/act":
+        # Taggenau mit 365 bzw. 366 Tagen im Jahr von bis; Zeiträume über einen Jahreswechsel
+        # teilt die Zinsberechnung am 31.12. (10.12.2026)
+        return (bis - von).days, 366 if calendar.isleap(bis.year) else 365
     return (bis.year - von.year) * 360 + (bis.month - von.month) * 30 + (_tag360(bis) - _tag360(von)), 360
 
 
 def zinsfaktor(von: date, bis: date, methode: str) -> Decimal:
+    if methode == "act/act" and von.year < bis.year:
+        grenzen = [von, *(date(j, 12, 31) for j in range(von.year, bis.year)), bis]
+        teile = (tage_und_basis(a, b, methode) for a, b in zip(grenzen, grenzen[1:]))
+        return sum((Decimal(t) / Decimal(j) for t, j in teile), Decimal(0))
     tage, basis = tage_und_basis(von, bis, methode)
     return Decimal(tage) / Decimal(basis)
 
@@ -197,10 +224,10 @@ def _berechnen(d: Darlehen, bis: Optional[date] = None, *, anschlusszins: Option
         Maßgeblich ist der tatsächliche Zahlungsablauf, nicht die Abfragegrenze bis,
         die nur die Ausgabe begrenzt.
         """
-        k, termin = 0, plus_monate(erste, 0, erste.day)
+        k, termin = 0, ratentermin(d, erste, 0)
         while termin <= datum and k < MAX_MONATE:
             k += 1
-            termin = plus_monate(erste, k, erste.day)
+            termin = ratentermin(d, erste, k)
         if d.laufzeitende is None:
             return k < MAX_MONATE
         return termin <= d.laufzeitende
@@ -225,6 +252,8 @@ def _berechnen(d: Darlehen, bis: Optional[date] = None, *, anschlusszins: Option
         if saldo == 0 and hat_tranchen:
             return Decimal(0)  # Nullsaldo: Nullzins auch über mehrere Zinstage, ohne Zinssatz (nur Tranchenpfad)
         schnitte = {z.beginn - timedelta(days=1) for z in perioden if a < z.beginn - timedelta(days=1) < b}
+        if methode == "act/act":
+            schnitte.update(date(j, 12, 31) for j in range(a.year, b.year + 1) if a < date(j, 12, 31) < b)
         if prognose:
             schnitte.update(z.ende for z in perioden if a < z.ende < b)
             if d.end_zinsbindung and a < d.end_zinsbindung < b:
@@ -256,19 +285,25 @@ def _berechnen(d: Darlehen, bis: Optional[date] = None, *, anschlusszins: Option
     ev_index = 0
     freie = d.tilgungsfreie_monate or 0
     rate_hinweis = False
-    # Zinsbelastung zum Monatsende (09.12.2026): Zinsen werden am Monatsletzten (Tagesende) dem Saldo
-    # zugeschlagen und mit der nächsten Rate bezahlt; bis dahin verzinsen sie sich mit. Der Ratentag
-    # zählt dadurch noch mit dem Saldo vor der Rate (Zeitraum letzte < Tag <= Termin).
+    # Zinsbelastung zum Monatsende (09.12.2026): Zinsen werden am Monatsletzten (bei 30/360 am 30.)
+    # dem Saldo zugeschlagen und mit der nächsten Rate bezahlt; bis dahin verzinsen sie sich mit. Der
+    # Ratentag zählt dadurch noch mit dem Saldo vor der Rate (Zeitraum letzte < Tag <= Termin). Fällt
+    # die Rate auf den Zuschlagstag, wird zuerst zugeschlagen; die Rate bezahlt dann die Zinsen des
+    # laufenden Monats (wie ohne die Einstellung, 10.12.2026).
     zum_monatsende = d.zinsbelastung == "monatsende"
     zugeschlagen = Decimal(0)
-    naechstes_monatsende = monatsletzter(beginn) if zum_monatsende and beginn else None
+    naechstes_monatsende = zuschlagstag(beginn, methode) if zum_monatsende and beginn else None
+    if naechstes_monatsende is not None and naechstes_monatsende < beginn:
+        naechstes_monatsende = zuschlagstag(plus_monate(beginn, 1, 1), methode)
 
-    def zuschlagen_vor(datum: date) -> bool:
-        """Zinszuschläge aller Monatsletzten vor datum; False, wenn ein Zinssatz fehlt."""
+    def zuschlagen_vor(datum: date, einschliesslich: bool = False) -> bool:
+        """Zinszuschläge aller Zuschlagstage vor datum (am Ratentermin: bis einschließlich); False,
+        wenn ein Zinssatz fehlt."""
         nonlocal saldo, letzte, aufgelaufen, zugeschlagen, naechstes_monatsende
-        while naechstes_monatsende is not None and naechstes_monatsende < datum:
+        while naechstes_monatsende is not None and (
+                naechstes_monatsende < datum or (einschliesslich and naechstes_monatsende == datum)):
             m = naechstes_monatsende
-            naechstes_monatsende = monatsletzter(plus_monate(m, 1, 1))
+            naechstes_monatsende = zuschlagstag(plus_monate(m, 1, 1), methode)
             z = zinsen(saldo, letzte, m)
             if z is None:
                 plan.hinweise.append(f"Für den {m:%d.%m.%Y} ist kein Zinssatz bekannt; der Plan endet dort.")
@@ -346,7 +381,7 @@ def _berechnen(d: Darlehen, bis: Optional[date] = None, *, anschlusszins: Option
         return True
 
     for k in range(MAX_MONATE):
-        termin = plus_monate(erste, k, erste.day)
+        termin = ratentermin(d, erste, k)
         if ende and termin > ende:
             break
         # Ereignisse strikt vor dem Ratentermin, chronologisch
@@ -376,7 +411,7 @@ def _berechnen(d: Darlehen, bis: Optional[date] = None, *, anschlusszins: Option
                     ev_index += 1
                     if not verarbeite_ereignis(ev):
                         return plan
-        if not zuschlagen_vor(termin):
+        if not zuschlagen_vor(termin, einschliesslich=True):
             return plan
         z = zinsen(saldo, letzte, termin)
         satz = satz_am(termin)

@@ -1500,3 +1500,35 @@ def test_zinsbelastung_monatsende_restschuld_am_monatsende_mit_zinsen():
     d.zinsbelastung = None
     standard = dp.berechnen(d, bis=date(2024, 6, 30))
     assert standard.zuschlaege == [] and standard.zeilen[1].zinsen == Decimal("250.00")
+
+
+# --- Ratentag Monatsletzter und act/act (10.12.2026) ---
+
+def test_act_act_teilt_am_jahreswechsel():
+    from app.services.darlehensplan import zinsfaktor
+    assert tage_und_basis(date(2024, 1, 31), date(2024, 2, 29), "act/act") == (29, 366)
+    assert tage_und_basis(date(2025, 1, 31), date(2025, 2, 28), "act/act") == (28, 365)
+    assert zinsfaktor(date(2023, 12, 15), date(2024, 1, 15), "act/act") == Decimal(16) / 365 + Decimal(15) / 366
+
+
+def test_ratentag_monatsletzter_mit_act_act(client):
+    p = _plan(client, _darlehen(client, _objekt(client), laufzeit_beginn="2024-01-10", erste_rate_am="2024-01-31",
+                                ratentag="monatsende", zinsmethode="act/act"))
+    z = p["zeilen"]
+    assert [x["datum"] for x in z[:4]] == ["2024-01-31", "2024-02-29", "2024-03-31", "2024-04-30"]
+    assert z[0]["zinsen"] == round(100000 * 0.03 * 21 / 366, 2)
+    assert z[1]["zinsen"] == round(z[0]["restschuld"] * 0.03 * 29 / 366, 2)
+    assert z[2]["zinsen"] == round(z[1]["restschuld"] * 0.03 * 31 / 366, 2)
+
+
+@pytest.mark.parametrize("extra", [
+    {"ratentag": "monatsende", "zinsmethode": "act/365", "erste_rate_am": "2024-01-31"},
+    {"zinsmethode": "30/360", "erste_rate_am": "2024-01-30"},
+])
+def test_rate_am_zuschlagstag_rechnet_wie_ohne_monatsende(client, extra):
+    # Fällt die Rate auf den Zuschlagstag, wird zuerst zugeschlagen: gleicher Plan wie mit Zinsen je Rate
+    o = _objekt(client)
+    ohne = _plan(client, _darlehen(client, o, **extra))
+    mit = _plan(client, _darlehen(client, o, zinsbelastung="monatsende", **extra))
+    felder = ("datum", "zinsen", "tilgung", "restschuld")
+    assert [[x[f] for f in felder] for x in mit["zeilen"]] == [[x[f] for f in felder] for x in ohne["zeilen"]]

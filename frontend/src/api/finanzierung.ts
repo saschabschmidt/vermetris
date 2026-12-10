@@ -220,9 +220,10 @@ export function useZinsenUebernehmen() {
 }
 
 export const ARTEN: [string, string][] = [["annuitaet", "Annuitätendarlehen"], ["endfaellig", "Endfällig / Tilgungsaussetzung"]];
-export const ZINSMETHODEN: [string, string][] = [["30/360", "30/360 (üblich)"], ["act/365", "act/365"], ["act/360", "act/360"]];
+export const ZINSMETHODEN: [string, string][] = [["30/360", "30/360 (üblich)"], ["act/365", "act/365"], ["act/360", "act/360"], ["act/act", "act/act (taggenau, 365/366)"]];
 // Wann die Bank die Zinsen abrechnet (09.12.2026); der Ratentag ergibt sich aus „Erste Rate“
-export const ZINSBELASTUNGEN: [string, string][] = [["ratentermin", "mit jeder Rate"], ["monatsende", "zum Monatsende (dem Darlehen belastet)"]];
+export const ZINSBELASTUNGEN: [string, string][] = [["monatsende", "zum Monatsende (dem Darlehen belastet)"], ["ratentermin", "mit jeder Rate"]];
+export const RATENTAGE: [string, string][] = [["erste_rate", "Tag der ersten Rate (z. B. 1. oder 15.)"], ["monatsende", "Monatsletzter"]];
 
 // --- Tatsächlich gezahlte Raten ---
 export type DarlehensZahlung = Schemas["DarlehensZahlungRead"];

@@ -441,8 +441,9 @@ class Einheit(EinheitBase):
 # -------------------------
 
 DarlehenArt = Literal["annuitaet", "endfaellig"]
-Zinsmethode = Literal["30/360", "act/365", "act/360"]
+Zinsmethode = Literal["30/360", "act/365", "act/360", "act/act"]
 Zinsbelastung = Literal["ratentermin", "monatsende"]
+Ratentag = Literal["erste_rate", "monatsende"]
 KreditgeberArt = Literal["bank", "privat"]
 
 
@@ -469,6 +470,8 @@ class DarlehenBase(BaseModel):
     # leer/ratentermin = Zinsen mit der Rate; monatsende = am Monatsletzten zugeschlagen (09.12.2026)
     zinsbelastung: Optional[Zinsbelastung] = None
     erste_rate_am: Optional[date] = None
+    # leer/erste_rate = am Tag der ersten Rate; monatsende = jeweils am Monatsletzten (10.12.2026)
+    ratentag: Optional[Ratentag] = None
     # Finanzierte Einheiten (23.11.2026); leer = Einheiten des Erwerbs im Objekt, sonst alle des Objekts.
     einheit_ids: Optional[list[int]] = None
 
@@ -506,6 +509,8 @@ class DarlehenUpdate(BaseModel):
     # leer/ratentermin = Zinsen mit der Rate; monatsende = am Monatsletzten zugeschlagen (09.12.2026)
     zinsbelastung: Optional[Zinsbelastung] = None
     erste_rate_am: Optional[date] = None
+    # leer/erste_rate = am Tag der ersten Rate; monatsende = jeweils am Monatsletzten (10.12.2026)
+    ratentag: Optional[Ratentag] = None
     einheit_ids: Optional[list[int]] = None
     if V2:
         model_config = ConfigDict(extra="forbid")
@@ -1174,6 +1179,8 @@ class AssistentDarlehen(BaseModel):
     # leer/ratentermin = Zinsen mit der Rate; monatsende = am Monatsletzten zugeschlagen (09.12.2026)
     zinsbelastung: Optional[Zinsbelastung] = None
     erste_rate_am: Optional[date] = None
+    # leer/erste_rate = am Tag der ersten Rate; monatsende = jeweils am Monatsletzten (10.12.2026)
+    ratentag: Optional[Ratentag] = None
     # Veraltet: Finanzierungskosten bitte als Nebenkostenposition des Assistenten mit darlehen_neu_index
     # erfassen (z. B. Notar und Grundbuch für die Grundschuld). Bleibt aus Kompatibilitätsgründen
     # erhalten; das Frontend nutzt es nicht mehr.

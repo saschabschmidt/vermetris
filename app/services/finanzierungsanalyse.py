@@ -101,7 +101,7 @@ def _planstand(ix: _PlanIndex, tag):
         return NULL
     # Eine Sondertilgung ersetzt nicht den nächsten regelmäßigen Ratentermin.
     r = bisect_right(ix.raten, tag) - 1
-    naechste = dp.plus_monate(ix.raten[r], 1, ix.erste.day) if r >= 0 else ix.erste
+    naechste = dp.naechster_ratentermin(ix.d, ix.raten[r], ix.erste) if r >= 0 else ix.erste
     if naechste is None or naechste <= tag:
         return None
     # Wie Plan.restschuld_zum: letzte Planzeile bis zum Stichtag, sonst Anfangssaldo (0 bei Tranchen).

@@ -442,6 +442,7 @@ class Darlehen(Base):
     zinsmethode = Column(String)  # 30/360 (Standard) | act/365 | act/360
     erste_rate_am = Column(Date)  # leer = einen Monat nach Auszahlung (laufzeit_beginn)
     zinsbelastung = Column(String)  # leer = Zinsen mit der Rate | monatsende = am Monatsletzten zugeschlagen (09.12.2026)
+    ratentag = Column(String)  # leer = Tag der ersten Rate | monatsende = jeweils am Monatsletzten (10.12.2026)
 
     immobilie = relationship('Immobilie', back_populates='darlehen')
     tilgungsplan = relationship('Tilgungsplan', back_populates='darlehen')
