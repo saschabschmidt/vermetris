@@ -6,13 +6,13 @@ from datetime import date
 from decimal import Decimal
 from xml.sax.saxutils import escape
 
-from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import getSampleStyleSheet
 from reportlab.lib.units import mm
 from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
 from app.services.mietkonto import fmt_euro
+from app.reports import stil
 
 
 def _e(d) -> str:
@@ -51,10 +51,10 @@ def pdf(a: dict) -> bytes:
     zeilen.append(["Überschuss (+) / Verlust (-)", _e(a["ergebnis"])]); stark.append(len(zeilen) - 1)
     t = Table([[Paragraph(escape(l), klein), r] for l, r in zeilen], colWidths=[130 * mm, 40 * mm])
     stil = [("ALIGN", (1, 0), (1, -1), "RIGHT"), ("FONTSIZE", (0, 0), (-1, -1), 8.5),
-            ("LINEBELOW", (0, 0), (-1, -1), 0.25, colors.HexColor("#dddddd")), ("VALIGN", (0, 0), (-1, -1), "TOP")]
+            ("LINEBELOW", (0, 0), (-1, -1), 0.25, stil.LINIE), ("VALIGN", (0, 0), (-1, -1), "TOP")]
     for i in stark:
-        stil.append(("FONTNAME", (1, i), (1, i), "Helvetica-Bold"))
-        stil.append(("BACKGROUND", (0, i), (-1, i), colors.HexColor("#f2f2f2")))
+        stil.append(("FONTNAME", (1, i), (1, i), stil.SCHRIFT_FETT))
+        stil.append(("BACKGROUND", (0, i), (-1, i), stil.KOPF_HINTERGRUND))
     t.setStyle(TableStyle(stil))
     teile.append(t)
     if a["nicht_abziehbar"]:

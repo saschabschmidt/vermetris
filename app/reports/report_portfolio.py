@@ -11,7 +11,6 @@ from datetime import date
 from decimal import Decimal
 from xml.sax.saxutils import escape
 
-from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4, landscape
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import mm
@@ -23,12 +22,13 @@ from app.models import Darlehen, Immobilie
 from app.services import darlehensplan, kennzahlen
 from app.services.finanzierung import beleihung, ltv_fussnote, ltv_kuerzel
 from app.services.mietkonto import fmt_euro
+from app.reports import stil
 
 # Tatsächlich verfügbare Satzspiegelbreite: A4 hoch mit 20 mm Rand bzw. A4 quer mit 15 mm Rand.
 BREITE_HOCH_MM = (A4[0] - 40 * mm) / mm
 BREITE_QUER_MM = (landscape(A4)[0] - 30 * mm) / mm
 
-_ZELLE = ParagraphStyle("zelle", fontName="Helvetica", fontSize=8, leading=10)
+_ZELLE = ParagraphStyle("zelle", fontName=stil.SCHRIFT, fontSize=8, leading=10)
 
 
 def _zelle(text: str, fett: bool = False) -> Paragraph:
@@ -40,20 +40,20 @@ def _spaltenbreite_mm(kopf: str, mindest_mm: float = 0.0, size: float = 8.0) -> 
     """Spaltenbreite, bei der das längste Kopf-Wort nicht mitten im Wort umbricht (Zell-Padding + Puffer)."""
     from reportlab.pdfbase.pdfmetrics import stringWidth
 
-    w = max(stringWidth(part, "Helvetica-Bold", size) for part in kopf.split())
+    w = max(stringWidth(part, stil.SCHRIFT_FETT, size) for part in kopf.split())
     return max(mindest_mm, (w + 13) / mm)
 
 
 def _geld_mm(size: float = 8.0) -> float:
     from reportlab.pdfbase.pdfmetrics import stringWidth
 
-    return (stringWidth("1.000.000,00 €", "Helvetica", size) + 13) / mm
+    return (stringWidth("1.000.000,00 €", stil.SCHRIFT, size) + 13) / mm
 
 
 def _datum_mm(size: float = 8.0) -> float:
     from reportlab.pdfbase.pdfmetrics import stringWidth
 
-    return (stringWidth("31.12.2030", "Helvetica", size) + 13) / mm
+    return (stringWidth("31.12.2030", stil.SCHRIFT, size) + 13) / mm
 
 
 def _e(wert) -> str:
@@ -78,9 +78,9 @@ def _d(tag) -> str:
 
 STIL = TableStyle([
     ("FONTSIZE", (0, 0), (-1, -1), 8),
-    ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#f2f2f2")),
-    ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
-    ("LINEBELOW", (0, 0), (-1, -1), 0.25, colors.HexColor("#dddddd")),
+    ("BACKGROUND", (0, 0), (-1, 0), stil.KOPF_HINTERGRUND),
+    ("FONTNAME", (0, 0), (-1, 0), stil.SCHRIFT_FETT),
+    ("LINEBELOW", (0, 0), (-1, -1), 0.25, stil.LINIE),
     ("ALIGN", (1, 0), (-1, -1), "RIGHT"),
     ("VALIGN", (0, 0), (-1, -1), "TOP"),
 ])
@@ -163,7 +163,7 @@ def portfolio_pdf(db: Session, jahr: int, stichtag: date) -> bytes:
                    _e(s["soll_kaltmiete"]), _e(s["cashflow"]), f"{s['dscr']:.2f}".replace(".", ",") if s["dscr"] is not None else "—", _p(s["nettorendite"])])
     t = Table(zeilen, colWidths=[w * mm for w in spalten_mm], repeatRows=1, splitInRow=1)
     t.setStyle(STIL)
-    t.setStyle(TableStyle([("FONTNAME", (0, -1), (-1, -1), "Helvetica-Bold")]))
+    t.setStyle(TableStyle([("FONTNAME", (0, -1), (-1, -1), stil.SCHRIFT_FETT)]))
     ueberschrift = st["Heading3"].clone("Heading3MitTabelle", keepWithNext=True)
     teile += [Paragraph("Objekte", ueberschrift), t]
     for name, g in grundlagen:

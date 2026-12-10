@@ -12,7 +12,6 @@ from decimal import Decimal
 from io import BytesIO
 from xml.sax.saxutils import escape
 
-from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import getSampleStyleSheet
 from reportlab.lib.units import mm
@@ -20,8 +19,9 @@ from reportlab.platypus import LongTable, Paragraph, SimpleDocTemplate, Spacer, 
 
 from app.services.mietkonto import fmt_datum, fmt_euro
 from app.services.zinsbescheinigung import HINWEIS_STEUERABZUG
+from app.reports import stil
 
-HELL = colors.HexColor("#EAEFF4")
+HELL = stil.FLAECHE_HELL
 
 
 def _eur(wert) -> str:
@@ -44,7 +44,7 @@ def pdf(daten: dict, datum: date) -> bytes:
 
     def seitennummer(canvas, seite):
         canvas.saveState()
-        canvas.setFont("Helvetica", 8)
+        canvas.setFont(stil.SCHRIFT, 8)
         canvas.drawRightString(A4[0] - 19 * mm, 12 * mm, f"Seite {seite.page}")
         canvas.restoreState()
 
@@ -89,7 +89,7 @@ def pdf(daten: dict, datum: date) -> bytes:
         t = LongTable(data, colWidths=[95 * mm, 77 * mm] if not kopf else None, repeatRows=1 if kopf else 0)
         t.setStyle(TableStyle([
             ("BACKGROUND", (0, 0), (-1, 0), HELL),
-            ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#B9C4CE")),
+            ("GRID", (0, 0), (-1, -1), 0.4, stil.LINIE_BLAUGRAU),
             ("VALIGN", (0, 0), (-1, -1), "TOP"),
             ("LEFTPADDING", (0, 0), (-1, -1), 4), ("RIGHTPADDING", (0, 0), (-1, -1), 4),
             ("TOPPADDING", (0, 0), (-1, -1), 3), ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
@@ -103,7 +103,7 @@ def pdf(daten: dict, datum: date) -> bytes:
         colWidths=[35 * mm, 45 * mm, 45 * mm, 45 * mm], repeatRows=1)
     zahlung_tabelle.setStyle(TableStyle([
         ("BACKGROUND", (0, 0), (-1, 0), HELL),
-        ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#B9C4CE")),
+        ("GRID", (0, 0), (-1, -1), 0.4, stil.LINIE_BLAUGRAU),
         ("ALIGN", (1, 0), (-1, -1), "RIGHT"),
         ("VALIGN", (0, 0), (-1, -1), "TOP"),
         ("LEFTPADDING", (0, 0), (-1, -1), 4), ("RIGHTPADDING", (0, 0), (-1, -1), 4),
@@ -112,8 +112,8 @@ def pdf(daten: dict, datum: date) -> bytes:
 
     hinweis = LongTable([[absatz(HINWEIS_STEUERABZUG)]], colWidths=[172 * mm])
     hinweis.setStyle(TableStyle([
-        ("BOX", (0, 0), (-1, -1), 0.8, colors.HexColor("#8A6D1D")),
-        ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#FBF6E4")),
+        ("BOX", (0, 0), (-1, -1), 0.8, stil.HINWEIS_RAHMEN),
+        ("BACKGROUND", (0, 0), (-1, -1), stil.HINWEIS_FLAECHE),
         ("LEFTPADDING", (0, 0), (-1, -1), 6), ("RIGHTPADDING", (0, 0), (-1, -1), 6),
         ("TOPPADDING", (0, 0), (-1, -1), 5), ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
     ]))

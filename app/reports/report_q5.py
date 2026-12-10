@@ -3,7 +3,6 @@ import csv
 import io
 from xml.sax.saxutils import escape
 
-from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4, landscape
 from reportlab.lib.styles import getSampleStyleSheet
 from reportlab.lib.units import mm
@@ -11,6 +10,7 @@ from reportlab.platypus import LongTable, Paragraph, SimpleDocTemplate, Spacer, 
 
 from app.api.steuer import _csv_text, _zahl
 from app.services.q5.regeln import HINWEIS
+from app.reports import stil
 
 SPALTEN = ["Bereich", "Person", "Quelle", "Quelle-ID", "Datum ISO", "Art", "Kategorie", "Betrag"]
 FELDER = {"einnahmen": "Gemeinsame Einnahmen", "werbungskosten": "Gemeinsame Werbungskosten",
@@ -86,9 +86,9 @@ def pdf_bytes(zeilen):
     daten = [SPALTEN, *[row for row in zeilen if row[0] not in {"Metadaten", "Hinweis"}]]
     table = LongTable([[Paragraph(escape(str(x)), klein) for x in row] for row in daten],
                       colWidths=[35*mm, 36*mm, 34*mm, 16*mm, 27*mm, 41*mm, 55*mm, 23*mm], repeatRows=1)
-    table.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#eeeeee")),
+    table.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, 0), stil.KOPF_HINTERGRUND),
                               ("VALIGN", (0, 0), (-1, -1), "TOP"),
-                              ("LINEBELOW", (0, 0), (-1, -1), .25, colors.HexColor("#dddddd"))]))
+                              ("LINEBELOW", (0, 0), (-1, -1), .25, stil.LINIE)]))
     story.append(table)
     doc.build(story)
     return puffer.getvalue()

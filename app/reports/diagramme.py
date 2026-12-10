@@ -17,15 +17,11 @@ from reportlab.graphics.shapes import Circle, Drawing, Line, Rect, String
 from reportlab.lib import colors
 from reportlab.lib.units import mm
 
+from app.reports.stil import BLAU, GRAU, ORANGE, RASTER, SCHRIFT, TEXT
+
 if TYPE_CHECKING:
     from sqlalchemy.orm import Session
 
-BLAU = colors.HexColor("#257de0")
-ORANGE = colors.HexColor("#f47230")
-GRAU = colors.HexColor("#888780")
-RASTER = colors.HexColor("#e7e7e7")
-TEXT = colors.HexColor("#444441")
-SCHRIFT = "Helvetica"
 JAHRE_ZURUECK = 5
 HORIZONT_JAHRE = 30
 
