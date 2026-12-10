@@ -22,6 +22,13 @@ Dieser Plan zeigt, woran nach der ersten Version gearbeitet wird. Er ist eine Ab
 - **Unterlagen je Objekt** mit Übersicht, was vorliegt und wie aktuell es ist (etwa Grundbuchauszug, Flurkarte, Wohnflächenberechnung, Energieausweis, Teilungserklärung, Versicherungsnachweis), dazu die Energieeffizienzklasse als Stammdatum.
 - Alle Unterlagen entstehen als freigegebener Ausschnitt: Der Eigentümer entscheidet, was weitergegeben wird.
 
+## Mahnwesen
+
+- **Zahlungserinnerung und Mahnung in Stufen.** Aus den offenen Forderungen eines Mietkontos entsteht ein Schreiben als PDF: offene Posten mit Fälligkeit, Gesamtbetrag, Zahlungsfrist und Bankverbindung. Stufe, Datum und Frist werden im Mietkonto vermerkt; eine Übersicht zeigt, welche Mahnungen offen sind und wann eine Frist abläuft.
+- **Verzugszinsen und Mahnkosten.** Verzugszinsen nach § 288 BGB mit dem jeweils geltenden Basiszinssatz berechnen und auf Wunsch als Forderung anlegen; Mahnkosten nur, soweit sie erstattungsfähig sind.
+- **Hinweise bei Zahlungsverzug.** Vermetris zeigt an, wenn Rückstände eine mietrechtlich bedeutsame Höhe erreichen (etwa nach § 543 Abs. 2 Satz 1 Nr. 3 BGB), und wann eine Zahlung den Rückstand wieder ausgleicht. Es bleibt ein Hinweis; über Kündigung oder Klage entscheidet der Vermieter, gegebenenfalls mit rechtlicher Beratung.
+- **Vorbereitung des gerichtlichen Mahnverfahrens.** Die Angaben für einen Mahnantrag (Schuldner, Hauptforderung mit Zeitraum, Zinsen, Kosten) werden zusammengestellt und lassen sich übernehmen; den Antrag selbst stellt der Vermieter beim zuständigen Mahngericht.
+
 ## Datenschutz, Sicherheit und Betrieb
 
 - Auskunft und Löschung personenbezogener Daten über die Oberfläche, Lösch- und Aufbewahrungsfristen mit Voreinstellungen.
