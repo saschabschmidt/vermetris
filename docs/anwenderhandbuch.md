@@ -79,7 +79,14 @@ Beim Nachpflegen historischer Zeiträume spielt die Erfassungsreihenfolge von Mi
 
 Wird eine Zahlung mit Datum nach dem Zugang der Abrechnung einem Monat zugeordnet, dessen NK-Vorauszahlung bereits abgelöst ist, weist Vermetris mit einem Hinweis darauf hin („… ist durch die Betriebskostenabrechnung … abgelöst“); der Betrag wird nicht still in andere Monate umgeleitet.
 
-Werden Vorauszahlungen erst **nach** der Übernahme zugeordnet, erscheint an der Abrechnung, im Mietkonto und in der Startseiten-Kachel **Hinweise**: „Betriebskostenabrechnung 2025: Seit der Übernahme wurden Vorauszahlungen von x € nachträglich zugeordnet – Saldo veraltet, bitte neu berechnen.“ Klicken Sie dann auf **„Neu berechnen“** und übernehmen Sie die neue Fassung; damit sind die verbleibenden offenen Vorauszahlungen wieder korrekt abgelöst. Empfehlung trotzdem: Beim Nachpflegen zuerst die Zahlungen und dann die Abrechnungen erfassen – dann entfällt der Zwischenschritt.
+**Mieten ohne Bankumsatz nachbuchen (09.12.2026).** Unter **Mieten** den Monat der Miete wählen, beim Vertrag als Datum das tatsächliche Zahlungsdatum und als Zuordnung **„Offene Beträge des <Monat>“** wählen. Liegt das Zahlungsdatum vor dem Zugang der Abrechnung, schlägt Vermetris den vollen Betrag aus Kaltmiete und Vorauszahlung vor und ordnet beides dem Monat zu, auch wenn die Vorauszahlung schon durch die Abrechnung abgelöst ist. Ein Hinweis im Formular nennt den Zugang. Liegt das Zahlungsdatum danach, gehört der NK-Anteil zur Nachzahlung: Er bleibt zunächst Guthaben und wird an der Abrechnung über **„Ausgleich erfassen“** mit **„Vorhandene Zahlung verwenden“** zugeordnet.
+
+**Saldo danach prüfen.** Werden Vorauszahlungen erst **nach** der Übernahme zugeordnet, prüft Vermetris, ob der Saldo der Abrechnung noch stimmt:
+
+- Bei einer **in Vermetris erstellten** Abrechnung ist der Saldo veraltet. An der Abrechnung, im Mietkonto und in der Startseiten-Kachel **Hinweise** erscheint „Betriebskostenabrechnung 2025: Seit der Übernahme wurden Vorauszahlungen von x € nachträglich zugeordnet – Saldo veraltet …“. Klicken Sie auf **„Neu berechnen“** und übernehmen Sie die neue Fassung.
+- Bei einer **erfassten** Abrechnung stammt der Saldo aus dem Dokument. Der Hinweis erscheint nur, wenn im Mietkonto inzwischen mehr Vorauszahlungen gebucht sind, als die Fassung anrechnet – typischerweise, weil beim Erfassen der Vorschlag aus dem noch leeren Mietkonto übernommen wurde. Ein Klick auf **„Korrigieren“** öffnet eine neue Fassung mit dem Betrag aus dem Mietkonto und vorbelegtem Grund. Prüfen Sie den Betrag gegen das Dokument und speichern Sie; Vermetris übernimmt die neue Fassung dabei gleich ins Mietkonto. Nur bei einer Abrechnung über einen Teil der Kosten öffnet sich noch der Übernahmedialog zur Auswahl. Rechnet das Dokument die Vorauszahlungen schon richtig an, erscheint kein Hinweis.
+
+Danach sind die verbleibenden offenen Vorauszahlungen wieder korrekt abgelöst. Empfehlung trotzdem: Beim Nachpflegen zuerst die Zahlungen und dann die Abrechnungen erfassen – dann entfällt der Zwischenschritt.
 
 ### Mehrere Mieter und Kautionsanteile je Vertrag
 
