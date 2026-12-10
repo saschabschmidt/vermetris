@@ -7,7 +7,7 @@ from decimal import Decimal
 from xml.sax.saxutils import escape
 
 from app.services.zinsszenario import Ergebnis
-from app.reports import stil
+from app.reports import stil as berichtsstil
 
 
 def _geld(wert) -> str:
@@ -51,14 +51,14 @@ def pdf_bytes(e: Ergebnis) -> bytes:
                             topMargin=14 * mm, bottomMargin=14 * mm, title=titel)
     st = getSampleStyleSheet()
     klein = st["BodyText"].clone("zs_klein", fontSize=7.5, leading=9.5)
-    fett = klein.clone("zs_fett", fontName=stil.SCHRIFT_FETT)
+    fett = klein.clone("zs_fett", fontName=berichtsstil.SCHRIFT_FETT)
     rechts = klein.clone("zs_rechts", alignment=2)
     fett_rechts = fett.clone("zs_fett_rechts", alignment=2)
     breite = (landscape(A4)[0] - 30 * mm) / mm
     stil = TableStyle([
         ("VALIGN", (0, 0), (-1, -1), "TOP"),
-        ("LINEBELOW", (0, 0), (-1, 0), stil.LINIE_STARK, stil.LINIE_KRAEFTIG),
-        ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, stil.ZEILE_WECHSEL]),
+        ("LINEBELOW", (0, 0), (-1, 0), berichtsstil.LINIE_STARK, berichtsstil.LINIE_KRAEFTIG),
+        ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, berichtsstil.ZEILE_WECHSEL]),
         ("LEFTPADDING", (0, 0), (-1, -1), 2), ("RIGHTPADDING", (0, 0), (-1, -1), 2),
     ])
     p = lambda t, s=klein: Paragraph(escape(t).replace("\n", "<br/>"), s)  # noqa: E731

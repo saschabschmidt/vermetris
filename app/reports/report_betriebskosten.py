@@ -13,13 +13,13 @@ from app.models import Mietvertrag
 from app.schemas_betriebskosten import BerechnungIn, BerechnungRead
 from app.services.mietkonto import fmt_datum, fmt_euro
 from app.services.vertragsparteien import namen_vertrag
-from app.reports import stil
+from app.reports import stil as berichtsstil
 
 
 def pdfs(vertrag: Mietvertrag, daten: BerechnungIn, ergebnis: BerechnungRead, datum: date, nummer: int) -> tuple[bytes, bytes]:
     stile = getSampleStyleSheet()
     stil = stile["BodyText"]
-    hell = stil.FLAECHE_HELL
+    hell = berichtsstil.FLAECHE_HELL
     mieter = namen_vertrag(vertrag, datum)  # alle Parteien am Ausstellungstag
     periode = f"{fmt_datum(daten.von)} bis {fmt_datum(daten.bis)}"
     nutzung = f"{fmt_datum(ergebnis.nutzung_von)} bis {fmt_datum(ergebnis.nutzung_bis)}"
@@ -33,7 +33,7 @@ def pdfs(vertrag: Mietvertrag, daten: BerechnungIn, ergebnis: BerechnungRead, da
                                      topMargin=19 * mm, bottomMargin=17 * mm, title=titel)
         def seitennummer(canvas, seite):
             canvas.saveState()
-            canvas.setFont(stil.SCHRIFT, 8)
+            canvas.setFont(berichtsstil.SCHRIFT, 8)
             canvas.drawRightString(A4[0] - 19 * mm, 12 * mm, f"Seite {seite.page}")
             canvas.restoreState()
 
@@ -85,7 +85,7 @@ def pdfs(vertrag: Mietvertrag, daten: BerechnungIn, ergebnis: BerechnungRead, da
     tabelle.setStyle(TableStyle([
         ("BACKGROUND", (0, 0), (-1, 0), hell),
         ("VALIGN", (0, 0), (-1, -1), "TOP"),
-        ("LINEBELOW", (0, 0), (-1, -1), 0.25, stil.LINIE_BLAUGRAU),
+        ("LINEBELOW", (0, 0), (-1, -1), 0.25, berichtsstil.LINIE_BLAUGRAU),
         ("TOPPADDING", (0, 0), (-1, -1), 6),
         ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
     ]))
