@@ -8,6 +8,7 @@ from xml.sax.saxutils import escape
 
 from app.services.banktabellen import Ergebnis
 from app.services.csv_export import csv_text
+from app.reports import stil as berichtsstil
 
 TITEL = {1: "Finanzierung und Marktwert", 2: "Eigentum und Mietkonditionen", 3: "Adressen und Mieter"}
 
@@ -136,7 +137,7 @@ def pdf_teile(ergebnis: Ergebnis, stile, verfuegbar_mm: float | None = None) -> 
     klein = stile["BodyText"].clone("bank_klein", fontSize=7, leading=9)
 
     def _mindest_mm(text: str) -> float:
-        return (stringWidth(text, "Helvetica", 7) + 13) / mm
+        return (stringWidth(text, berichtsstil.SCHRIFT, 7) + 13) / mm
 
     geld, flaeche, datum, ltv = _mindest_mm("1.000.000,00"), _mindest_mm("999,99"), _mindest_mm("31.12.2030"), _mindest_mm("99,99 % (G)")
     # Mindestbreiten je Spalte (Kürzel, Kennzahlen, Beträge); Kopf-Wörter bestimmen die Breite,
