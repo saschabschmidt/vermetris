@@ -5,6 +5,10 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ## [Unveröffentlicht]
 
+### Neu
+
+- Objekt- und Portfoliobericht mit Diagrammen: Ertrag und Kapitaldienst je Jahr mit DSCR sowie Verlauf der Restschuld mit Zinsbindungsenden und Wertbasis
+
 ### Behoben
 
 - Mieten: Beim manuellen Nachbuchen in der Mietübersicht wird die NK-Vorauszahlung wieder dem Monat zugeordnet, wenn die Zahlung vor dem Zugang einer Betriebskostenabrechnung lag. Bisher passte nur die Kaltmiete.
