@@ -5,7 +5,6 @@ from xml.sax.saxutils import escape
 
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.units import mm
-from reportlab.lib import colors
 from reportlab.lib.styles import getSampleStyleSheet
 import io
 from typing import Optional
@@ -17,6 +16,7 @@ from sqlalchemy.orm import Session
 
 from app.models import Immobilie
 from app.services.objektaenderungen import abloesedatum_im_vorschlag, auszahlungen_im_vorschlag, erwerbswechsel_ziel, offene_aenderungen
+from app.reports import stil as berichtsstil
 
 
 # --------- Helpers ---------
@@ -176,8 +176,8 @@ def generate_bank_report(db: Session, immobilie_id: int) -> bytes:
     ]
     table_obj = Table(data_obj, colWidths=[45 * mm, 120 * mm])
     table_obj.setStyle(TableStyle([
-        ('GRID', (0,0), (-1,-1), 0.25, colors.grey),
-        ('BACKGROUND', (0,0), (-1,0), colors.whitesmoke),
+        ('GRID', (0,0), (-1,-1), berichtsstil.LINIE_DUENN, berichtsstil.GITTER),
+        ('BACKGROUND', (0,0), (-1,0), berichtsstil.KOPF_HINTERGRUND),
         ('VALIGN', (0,0), (-1,-1), 'MIDDLE'),
     ]))
     story.append(Paragraph("Objektdaten", styles["Heading2"]))
@@ -189,7 +189,7 @@ def generate_bank_report(db: Session, immobilie_id: int) -> bytes:
     if owners:
         owners_tbl = Table([[_wert(n), _wert(p)] for n, p in owners], colWidths=[120 * mm, 45 * mm])
         owners_tbl.setStyle(TableStyle([
-            ('GRID', (0,0), (-1,-1), 0.25, colors.grey),
+            ('GRID', (0,0), (-1,-1), berichtsstil.LINIE_DUENN, berichtsstil.GITTER),
             ('VALIGN', (0,0), (-1,-1), 'MIDDLE'),
         ]))
         story.append(owners_tbl)
@@ -209,7 +209,7 @@ def generate_bank_report(db: Session, immobilie_id: int) -> bytes:
         data_fin.append(["Verschuldungsgrad (LTV)", _wert(ltv_text)])
     table_fin = Table(data_fin, colWidths=[60 * mm, 105 * mm])
     table_fin.setStyle(TableStyle([
-        ('GRID', (0,0), (-1,-1), 0.25, colors.grey),
+        ('GRID', (0,0), (-1,-1), berichtsstil.LINIE_DUENN, berichtsstil.GITTER),
         ('VALIGN', (0,0), (-1,-1), 'MIDDLE'),
     ]))
     story.append(table_fin)
@@ -228,8 +228,8 @@ def generate_bank_report(db: Session, immobilie_id: int) -> bytes:
             ])
         table_e = Table(data_e, colWidths=[55 * mm, 30 * mm, 30 * mm, 24 * mm, 26 * mm], repeatRows=1)
         table_e.setStyle(TableStyle([
-            ('GRID', (0,0), (-1,-1), 0.25, colors.grey),
-            ('BACKGROUND', (0,0), (-1,0), colors.whitesmoke),
+            ('GRID', (0,0), (-1,-1), berichtsstil.LINIE_DUENN, berichtsstil.GITTER),
+            ('BACKGROUND', (0,0), (-1,0), berichtsstil.KOPF_HINTERGRUND),
             ('VALIGN', (0,0), (-1,-1), 'MIDDLE'),
             ('ALIGN', (1,0), (3,-1), 'RIGHT'),
         ]))
@@ -258,7 +258,7 @@ def generate_bank_report(db: Session, immobilie_id: int) -> bytes:
         ["Kapitaldienstdeckung (DSCR)", f"{k['dscr']:.2f}".replace(".", ",") if k["dscr"] is not None else "—"],
     ]
     table_ertrag = Table(data_ertrag, colWidths=[60 * mm, 105 * mm])
-    table_ertrag.setStyle(TableStyle([('GRID', (0,0), (-1,-1), 0.25, colors.grey), ('VALIGN', (0,0), (-1,-1), 'MIDDLE')]))
+    table_ertrag.setStyle(TableStyle([('GRID', (0,0), (-1,-1), berichtsstil.LINIE_DUENN, berichtsstil.GITTER), ('VALIGN', (0,0), (-1,-1), 'MIDDLE')]))
     story.append(table_ertrag)
     from app.reports import diagramme
 
@@ -335,8 +335,8 @@ def generate_eigentuemer_bank_report(
         ["Bezahlte Ausgabenpositionen", ausgaben["ausgaben_anzahl"], _fmt_eur(ausgaben["ausgaben_summe"])],
     ]
     story.append(Table(zeilen, colWidths=[95 * mm, 25 * mm, 45 * mm], style=TableStyle([
-        ("BACKGROUND", (0, 0), (-1, 0), colors.whitesmoke),
-        ("GRID", (0, 0), (-1, -1), 0.25, colors.grey),
+        ("BACKGROUND", (0, 0), (-1, 0), berichtsstil.KOPF_HINTERGRUND),
+        ("GRID", (0, 0), (-1, -1), berichtsstil.LINIE_DUENN, berichtsstil.GITTER),
         ("ALIGN", (1, 0), (-1, -1), "RIGHT"),
     ])))
     return _pdf(story)

@@ -8,6 +8,7 @@ from xml.sax.saxutils import escape
 
 from app.services.csv_export import csv_text
 from app.services.mietaufstellung import Ergebnis
+from app.reports import stil as berichtsstil
 
 # Kopf, Schlüssel, Art (text | geld | flaeche | datum), Breite im PDF [mm]
 SPALTEN = [
@@ -131,7 +132,6 @@ def xlsx_bytes(e: Ergebnis) -> bytes:
 
 
 def pdf_bytes(e: Ergebnis) -> bytes:
-    from reportlab.lib import colors
     from reportlab.lib.pagesizes import A4, landscape
     from reportlab.lib.styles import getSampleStyleSheet
     from reportlab.lib.units import mm
@@ -142,14 +142,14 @@ def pdf_bytes(e: Ergebnis) -> bytes:
                             topMargin=14 * mm, bottomMargin=14 * mm, title=titel(e))
     st = getSampleStyleSheet()
     klein = st["BodyText"].clone("ma_klein", fontSize=7, leading=9)
-    kopf_stil = klein.clone("ma_kopf", fontName="Helvetica-Bold")
+    kopf_stil = klein.clone("ma_kopf", fontName=berichtsstil.SCHRIFT_FETT)
     rechts = klein.clone("ma_rechts", alignment=2)
     from reportlab.pdfbase.pdfmetrics import stringWidth
 
     verfuegbar = (landscape(A4)[0] - 30 * mm) / mm
     # Mindestens so breit, dass kein Kopfwort mitten im Wort umbricht; die Besonderheit bekommt den Rest.
     pdf_kopf = [k.replace("Vorauszahlung", "Voraus-\nzahlung") for k, *_ in SPALTEN]
-    breiten = [max(b, (max(stringWidth(w, "Helvetica-Bold", 7) for w in k.split()) + 6) / mm) if b else 0
+    breiten = [max(b, (max(stringWidth(w, berichtsstil.SCHRIFT_FETT, 7) for w in k.split()) + 6) / mm) if b else 0
                for k, (_, _, _, b) in zip(pdf_kopf, SPALTEN)]
     breiten[-1] = max(24, verfuegbar - sum(breiten))
     if sum(breiten) > verfuegbar:  # zur Not die Objektspalte schmaler machen
@@ -173,9 +173,9 @@ def pdf_bytes(e: Ergebnis) -> bytes:
     t = Table(daten, colWidths=[b * mm for b in breiten], repeatRows=1, splitInRow=1)
     t.setStyle(TableStyle([
         ("VALIGN", (0, 0), (-1, -1), "TOP"),
-        ("LINEBELOW", (0, 0), (-1, 0), 0.6, colors.black),
-        ("LINEABOVE", (0, -1), (-1, -1), 0.6, colors.black),
-        ("ROWBACKGROUNDS", (0, 1), (-1, -2), [colors.white, colors.HexColor("#F3F4F6")]),
+        ("LINEBELOW", (0, 0), (-1, 0), berichtsstil.LINIE_STARK, berichtsstil.LINIE_KRAEFTIG),
+        ("LINEABOVE", (0, -1), (-1, -1), berichtsstil.LINIE_STARK, berichtsstil.LINIE_KRAEFTIG),
+        ("ROWBACKGROUNDS", (0, 1), (-1, -2), [berichtsstil.WEISS, berichtsstil.ZEILE_WECHSEL]),
         ("LEFTPADDING", (0, 0), (-1, -1), 2), ("RIGHTPADDING", (0, 0), (-1, -1), 2),
     ]))
     teile = [Paragraph(escape(titel(e)), st["Title"]), Paragraph(escape(fussnote(e)), klein), Spacer(1, 4 * mm), t,
