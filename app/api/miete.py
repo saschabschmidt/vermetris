@@ -398,9 +398,11 @@ def create_zahlung(payload: ZahlungCreate, db: Session = Depends(get_db)):
     """Zahlung buchen; mit `zuordnungen` wird sie gleich Forderungen zugeordnet (3.3)."""
     if payload.art == mietkonto.ANFANGSGUTHABEN:
         raise HTTPException(status_code=422, detail="Ein Anfangsguthaben wird über den Anfangssaldo des Vertrags gepflegt.")
-    if payload.zuordnungen and payload.nach_vorschlag_zuordnen:
-        raise HTTPException(status_code=422, detail="Entweder feste Zuordnungen oder Zuordnung nach Vorschlag, nicht beides.")
-    daten = payload.model_dump(exclude={"zuordnungen", "nach_vorschlag_zuordnen"})
+    if sum((bool(payload.zuordnungen), payload.nach_vorschlag_zuordnen, payload.mietmonat is not None)) > 1:
+        raise HTTPException(status_code=422, detail="Bitte nur eine Art der Zuordnung wählen: feste Zuordnungen, Mietmonat oder Vorschlag.")
+    if payload.mietmonat is not None and (payload.art or "miete") != "miete":
+        raise HTTPException(status_code=422, detail="Ein Mietmonat gehört nur zu einer Mietzahlung.")
+    daten = payload.model_dump(exclude={"zuordnungen", "nach_vorschlag_zuordnen", "mietmonat"})
     # Kautionsanteil bei art="kaution“ – Pflicht bei mehreren, sonst automatisch der einzige
     if (daten.get("art") or "miete") == "kaution":
         vertrag = db.get(MietvertragModel, daten["mietvertrag_id"])
@@ -414,6 +416,8 @@ def create_zahlung(payload: ZahlungCreate, db: Session = Depends(get_db)):
         db.flush()
         if payload.zuordnungen:
             mietkonto.zuordnen(db, zahlung, [(z.forderung_id, z.betrag) for z in payload.zuordnungen], "buchung")
+        elif payload.mietmonat is not None:
+            mietkonto.zielmonat_zuordnen(db, zahlung, payload.mietmonat)
         elif payload.nach_vorschlag_zuordnen and (zahlung.art or "miete") == "miete":
             # 06.12.2026 (Mietguthaben): nur den Zielmonat zuordnen (genannter Monat im Kommentar,
             # sonst laufender Monat, sofern dort offen); ein Überschuss bleibt als Guthaben.
@@ -550,8 +554,9 @@ def mietuebersicht(
             "gekuendigt_zum": v.kuendigung_zum,
             "soll_positionen": [
                 {"forderung_id": f.id, "typ": f.typ, "bezeichnung": uebersicht_service.position_text(f), "betrag": float(f.betrag),
-                 "offen": float(mietkonto.offen(f)), "faellig_am": f.faellig_am, "tage": f.tage, "tage_im_monat": f.tage_im_monat}
-                for f in z.forderungen
+                 "offen": float(mietkonto.offen(f)), "faellig_am": f.faellig_am, "tage": f.tage, "tage_im_monat": f.tage_im_monat,
+                 "abgeloest": float(abl[0]), "abgeloest_bis": abl[1]}
+                for f in z.forderungen for abl in [mietkonto.abloesung_fuer_zahlung(f)]
             ],
             "soll": None if z.soll is None else float(z.soll),
             "ist": float(z.ist),

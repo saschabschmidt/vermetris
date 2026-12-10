@@ -166,7 +166,7 @@ export function MietkontoBereich({ vertragId }: { vertragId: number }) {
         {k.hinweise.map((h) => <Hinweis key={h} art="warnung">{h}</Hinweis>)}
         {k.saldo_veraltet.map((s) => (
           <Hinweis key={s.abrechnung_id} art="warnung">
-            Betriebskostenabrechnung {s.jahr}: Seit der Übernahme wurden Vorauszahlungen von {formatEUR(s.betrag)} nachträglich zugeordnet – Saldo veraltet, bitte neu berechnen.{" "}
+            Betriebskostenabrechnung {s.jahr}: Seit der Übernahme wurden Vorauszahlungen von {formatEUR(s.betrag)} nachträglich zugeordnet – Saldo veraltet, bitte an der Abrechnung korrigieren.{" "}
             <Link to={`/vertraege/${vertragId}`} className="underline">Zur Abrechnung</Link>
           </Hinweis>
         ))}

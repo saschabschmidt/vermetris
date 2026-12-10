@@ -358,6 +358,9 @@ class ZahlungCreate(ZahlungBase):
     # Statt fester Zuordnung: nur den Zielmonat zuordnen (im Verwendungszweck genannter Monat,
     # sonst laufender Monat, sofern dort offen); ein Überschuss bleibt Guthaben (06.12.2026).
     nach_vorschlag_zuordnen: bool = False
+    # Oder: diesem Mietmonat zuordnen (Monatserster), serverseitig wie „Mietmonat ändern“ – auch
+    # NK-Vorauszahlungen, die eine Abrechnung erst nach dem Zahlungsdatum abgelöst hat (09.12.2026).
+    mietmonat: Optional[date] = None
     if V2:
         model_config = ConfigDict(extra="forbid")
 
@@ -812,6 +815,10 @@ class UebersichtPosition(BaseModel):
     faellig_am: date
     tage: int
     tage_im_monat: int
+    # Durch eine Betriebskostenabrechnung abgelöst, aber für Zahlungen bis `abgeloest_bis`
+    # (Zugang der Abrechnung) weiter buchbar (09.12.2026)
+    abgeloest: float = 0.0
+    abgeloest_bis: Optional[date] = None
 
 
 class UebersichtZahlung(BaseModel):

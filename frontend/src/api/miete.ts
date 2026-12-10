@@ -31,8 +31,10 @@ export type NeueZahlung = {
   zuordnungen: { forderung_id: number; betrag: number }[];
   /** bei Art „kaution“ Pflicht, wenn der Vertrag mehrere Kautionsanteile hat (sonst automatisch der einzige). */
   kautionsanteil_id?: number | null;
-  /** Statt fester Zuordnung: Vorschlag des Mietkontos (genannter Monat, sonst älteste fällige Forderung). */
+  /** Statt fester Zuordnung: Vorschlag des Mietkontos (genannter Monat, sonst laufender Monat; Rest bleibt Guthaben). */
   nach_vorschlag_zuordnen?: boolean;
+  /** Oder: diesem Mietmonat (Monatserster) zuordnen; der Server verteilt auf dessen offene Forderungen. */
+  mietmonat?: string | null;
 };
 
 export function useZahlungBuchen() {

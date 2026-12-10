@@ -204,6 +204,18 @@ def offen_fuer_zahlung(forderung: Forderung, zahlungs_datum: date | None, sticht
     return wert
 
 
+def abloesung_fuer_zahlung(forderung: Forderung, stichtag: date | None = None) -> tuple[Decimal, date | None]:
+    """Wirksam abgelöster Betrag, den eine Zahlung bis zum Wirksamwerden der Ablösung noch
+    aufnehmen kann, und der späteste Zahlungstag dafür (09.12.2026, für den Betragsvorschlag
+    der Mietübersicht). Gleiche Regel wie `offen_fuer_zahlung`."""
+    stichtag = stichtag or date.today()
+    aktive = [a for a in forderung.betriebskosten_abloesungen
+              if a.wirksam_am <= stichtag and (a.aufgehoben_am is None or a.aufgehoben_am > stichtag)]
+    if not aktive:
+        return NULL, None
+    return sum((abgeloest_wirksam(a, stichtag) for a in aktive), NULL), min(a.wirksam_am for a in aktive)
+
+
 def rest_der_zahlung(zahlung: Zahlung) -> Decimal:
     return auf_cent(zahlung.betrag) - sum((auf_cent(z.betrag) for z in zahlung.zuordnungen), NULL)
 

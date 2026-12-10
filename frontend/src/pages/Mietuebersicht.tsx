@@ -269,12 +269,21 @@ function VertragDetail({ zeile, jahr, monat, mieterText, schliessen }: { zeile: 
   const [zuordnen, setZuordnen] = useState<ZuzuordnendeZahlung | null>(null);
   const [gebucht, setGebucht] = useState<string | null>(null);
 
-  const vorschlag = zeile.offen && zeile.offen > 0 ? betragAlsText(zeile.offen) : "";
+  // Abgelöste NK-Vorauszahlungen bleiben für Zahlungen bis zum Zugang der Abrechnung buchbar (09.12.2026)
+  const abgeloest = zeile.soll_positionen.filter((p) => p.abgeloest > 0 && p.abgeloest_bis);
+  const buchbar = (datum: string) => zeile.soll_positionen.reduce((summe, p) =>
+    summe + p.offen + (p.abgeloest_bis && datum && datum <= p.abgeloest_bis ? p.abgeloest : 0), 0);
+  const vorschlagFuer = (datum: string) => { const b = buchbar(datum); return b > 0 ? betragAlsText(b) : ""; };
+  const startDatum = datumImMonat(jahr, monat);
   const formular = useForm<ZahlungsFormular>({
     resolver: zodResolver(zahlungsSchema),
-    defaultValues: { datum: datumImMonat(jahr, monat), betrag: vorschlag, art: "miete", kommentar: "", ziel: "monat", kautionsanteil: "" },
+    defaultValues: { datum: startDatum, betrag: vorschlagFuer(startDatum), art: "miete", kommentar: "", ziel: "monat", kautionsanteil: "" },
   });
-  const { register, handleSubmit, formState, reset, watch, setError } = formular;
+  const { register, handleSubmit, formState, reset, watch, setError, setValue } = formular;
+  const datumFeld = register("datum");
+  const betragFeld = register("betrag");
+  const [betragGeaendert, setBetragGeaendert] = useState(false);
+  const datum = watch("datum");
   // Kautionsanteile des Vertrags für die Auswahl bei Art „Kaution“
   const anteile = useKautionsanteile(zeile.mietvertrag_id);
   const vertraege = useVertraege();
@@ -290,16 +299,10 @@ function VertragDetail({ zeile, jahr, monat, mieterText, schliessen }: { zeile: 
   const absenden = handleSubmit(async (werte) => {
     setGebucht(null);
     const betrag = parseBetrag(werte.betrag) ?? 0;
-    // Den offenen Forderungen des angezeigten Monats zuordnen, der Reihe nach (3.3, vom Nutzer bestätigt)
-    const zuordnungen: { forderung_id: number; betrag: number }[] = [];
-    if (werte.art === "miete" && werte.ziel === "monat") {
-      let rest = Math.round(betrag * 100);
-      for (const p of zeile.soll_positionen) {
-        const teil = Math.min(rest, Math.round(p.offen * 100));
-        if (teil > 0) zuordnungen.push({ forderung_id: p.forderung_id, betrag: teil / 100 });
-        rest -= teil;
-      }
-    }
+    // Dem angezeigten Monat zuordnen: der Server verteilt auf dessen offene Forderungen und
+    // berücksichtigt dabei das Zahlungsdatum gegenüber abgelösten NK-Vorauszahlungen (09.12.2026)
+    const imMonat = werte.art === "miete" && werte.ziel === "monat" && zeile.soll_positionen.length > 0;
+    const zugeordnet = imMonat ? Math.min(betrag, buchbar(werte.datum)) : 0;
     if (werte.art === "kaution" && mehrereAnteile && !werte.kautionsanteil) {
       setError("kautionsanteil", { message: "Bitte den Kautionsanteil wählen." });
       return;
@@ -310,20 +313,21 @@ function VertragDetail({ zeile, jahr, monat, mieterText, schliessen }: { zeile: 
       betrag,
       art: werte.art,
       kommentar: werte.kommentar.trim() || null,
-      zuordnungen,
+      zuordnungen: [],
+      mietmonat: imMonat ? `${jahr}-${String(monat).padStart(2, "0")}-01` : null,
       nach_vorschlag_zuordnen: werte.art === "miete" && werte.ziel === "vorschlag",
       kautionsanteil_id: werte.art === "kaution" && werte.kautionsanteil ? Number(werte.kautionsanteil) : null,
     });
     if (werte.art === "miete" && werte.ziel === "vorschlag") {
-      setGebucht(`${formatEUR(betrag)} gebucht und nach Vorschlag zugeordnet (im Kommentar genannte Monate, sonst älteste fällige zuerst). Einzelheiten im Mietkonto.`);
+      setGebucht(`${formatEUR(betrag)} gebucht und nach Vorschlag zugeordnet (im Kommentar genannter Monat, sonst laufender Monat; ein Rest bleibt Guthaben). Einzelheiten im Mietkonto.`);
     } else {
-      const zugeordnet = zuordnungen.reduce((s, z) => s + z.betrag, 0);
       setGebucht(
-        `${formatEUR(betrag)} gebucht${zuordnungen.length ? `, ${formatEUR(zugeordnet)} dem ${MONATE[monat - 1]} zugeordnet` : ""}.` +
+        `${formatEUR(betrag)} gebucht${zugeordnet > 0 ? `, ${formatEUR(zugeordnet)} dem ${MONATE[monat - 1]} zugeordnet` : ""}.` +
           (werte.art === "miete" && betrag - zugeordnet > 0.004 ? ` ${formatEUR(betrag - zugeordnet)} sind noch nicht zugeordnet (Mietkonto).` : ""),
       );
     }
     reset({ datum: werte.datum, betrag: "", art: "miete", kommentar: "", ziel: werte.ziel, kautionsanteil: "" });
+    setBetragGeaendert(false);
   });
 
   const zahlung = zeile.zahlungen.find((z) => z.id === zuLoeschen);
@@ -403,10 +407,16 @@ function VertragDetail({ zeile, jahr, monat, mieterText, schliessen }: { zeile: 
           <h3 className="m-0 text-[13px] font-semibold text-ink">Zahlung buchen</h3>
           <div className="grid grid-cols-2 gap-3">
             <Feld label="Datum" fehler={formState.errors.datum?.message}>
-              <Eingabe type="date" {...register("datum")} aria-invalid={!!formState.errors.datum} />
+              <Eingabe type="date" {...datumFeld} aria-invalid={!!formState.errors.datum} onChange={(e) => {
+                void datumFeld.onChange(e);
+                if (!betragGeaendert) setValue("betrag", vorschlagFuer(e.target.value));
+              }} />
             </Feld>
             <Feld label="Betrag (€)" fehler={formState.errors.betrag?.message}>
-              <BetragEingabe placeholder="0,00" {...register("betrag")} aria-invalid={!!formState.errors.betrag} />
+              <BetragEingabe placeholder="0,00" {...betragFeld} aria-invalid={!!formState.errors.betrag} onChange={(e) => {
+                setBetragGeaendert(true);
+                void betragFeld.onChange(e);
+              }} />
             </Feld>
             <Feld label="Art">
               <Auswahl {...register("art")}>
@@ -432,10 +442,23 @@ function VertragDetail({ zeile, jahr, monat, mieterText, schliessen }: { zeile: 
           <Feld label="Zuordnung" hinweis="gilt nur für Mietzahlungen">
             <Auswahl {...register("ziel")}>
               <option value="monat">Offene Beträge des {MONATE[monat - 1]}</option>
-              <option value="vorschlag">Nach Vorschlag: genannter Monat, sonst älteste fällige</option>
+              <option value="vorschlag">Nach Vorschlag: im Kommentar genannter Monat, sonst laufender Monat</option>
               <option value="keine">Nicht zuordnen (später im Mietkonto)</option>
             </Auswahl>
           </Feld>
+          {art === "miete" && abgeloest.length ? (
+            datum && datum <= abgeloest[0].abgeloest_bis! ? (
+              <Hinweis art="info">
+                Die NK-Vorauszahlung dieses Monats ist durch eine Betriebskostenabrechnung abgelöst. Eine Zahlung bis zum Zugang der
+                Abrechnung (<Datum iso={abgeloest[0].abgeloest_bis!} />) zählt trotzdem als Vorauszahlung und wird voll diesem Monat zugeordnet.
+              </Hinweis>
+            ) : (
+              <Hinweis art="warnung">
+                Die NK-Vorauszahlung dieses Monats ist durch eine Betriebskostenabrechnung abgelöst (Zugang <Datum iso={abgeloest[0].abgeloest_bis!} />).
+                Eine spätere Zahlung deckt hier nur die übrigen Beträge. Den Rest bitte an der Abrechnung über „Ausgleich erfassen“ der Nachzahlung zuordnen.
+              </Hinweis>
+            )
+          ) : null}
           {zeile.rueckstand > 0 ? (
             <Hinweis art="warnung" titel="Ältere Forderungen sind offen">
               Aus {zeile.rueckstand_monate === 1 ? "1 früheren Monat" : `${zeile.rueckstand_monate} früheren Monaten`} sind{" "}

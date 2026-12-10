@@ -29,8 +29,10 @@ const periodenFelder = {
   nutzung_von: "Nutzung von", nutzung_bis: "Nutzung bis",
 } as const;
 
-function FassungFormular({ vertrag, einheiten, a, schliessen }: {
+function FassungFormular({ vertrag, einheiten, a, schliessen, korrektur = false, nachSpeichern }: {
   vertrag: Mietvertrag; einheiten: Einheit[]; a?: BetriebskostenAbrechnung; schliessen: () => void;
+  /** Korrektur nach nachgebuchten Vorauszahlungen: Betrag aus dem Mietkonto, Grund vorbelegt (09.12.2026). */
+  korrektur?: boolean; nachSpeichern?: (neu: BetriebskostenAbrechnung) => void;
 }) {
   const vorher = a?.fassungen.at(-1);
   const berechnet = Boolean(vorher?.berechnung);
@@ -50,7 +52,7 @@ function FassungFormular({ vertrag, einheiten, a, schliessen }: {
   const [umfang, setUmfang] = useState<BetriebskostenAbrechnung["umfang"]>(a?.umfang ?? "gesamt");
   const [kostenText, setKostenText] = useState(betragAlsText(vorher?.kosten));
   const [vorauszahlungenManuell, setVorauszahlungenManuell] = useState<string | null>(
-    vorher ? betragAlsText(vorher.vorauszahlungen) : null,
+    vorher && !korrektur ? betragAlsText(vorher.vorauszahlungen) : null,
   );
   const vorschlag = useBetriebskostenVorauszahlungsvorschlag(vertrag.id, {
     von: zeitraum.von, bis: zeitraum.bis, umfang,
@@ -113,11 +115,11 @@ function FassungFormular({ vertrag, einheiten, a, schliessen }: {
     speichern.mutate(a ? { art: "fassung", id: a.id, body: fassung } : {
       art: "anlegen", vertragId: vertrag.id, body: { von: wert("von"), bis: wert("bis"), umfang,
         einheit_id: Number(wert("einheit_id")) || null, fassung },
-    }, { onSuccess: schliessen });
+    }, { onSuccess: (neu) => (nachSpeichern ? nachSpeichern(neu as BetriebskostenAbrechnung) : schliessen()) });
   }
 
   return (
-    <Dialog offen titel={berechnet ? "Versand und Zugang erfassen" : a ? "Neue Abrechnungsfassung" : "Vorhandene Abrechnung erfassen"} beiSchliessen={schliessen} schliessenGesperrt={speichern.isPending}>
+    <Dialog offen titel={berechnet ? "Versand und Zugang erfassen" : korrektur ? "Abrechnung korrigieren" : a ? "Neue Abrechnungsfassung" : "Vorhandene Abrechnung erfassen"} beiSchliessen={schliessen} schliessenGesperrt={speichern.isPending}>
       <form className="flex flex-col gap-4" onSubmit={absenden}>
         {!a ? <div className="grid gap-2 sm:grid-cols-2">
           <Feld label="Abrechnungszeitraum von"><Eingabe name="von" type="date" required value={zeitraum.von} onChange={(e) => datumSetzen("von", e.target.value)} /></Feld>
@@ -133,7 +135,10 @@ function FassungFormular({ vertrag, einheiten, a, schliessen }: {
               {einheitIds.map((id) => <option key={id} value={id}>{einheitName(einheiten.find((einheit) => einheit.id === id))}</option>)}
             </Auswahl>
           </Feld> : null}
-        </div> : <Feld label="Grund der neuen Fassung"><Eingabe name="korrekturgrund" required maxLength={2000} /></Feld>}
+        </div> : <Feld label="Grund der neuen Fassung"><Eingabe name="korrekturgrund" required maxLength={2000}
+          defaultValue={korrektur ? "Nachträglich gebuchte Vorauszahlungen eingerechnet." : undefined} /></Feld>}
+        {korrektur ? <Hinweis art="info">Die angerechneten Vorauszahlungen sind mit dem Betrag aus dem Mietkonto vorbelegt.
+          Prüfe ihn gegen die Abrechnung. Beim Speichern wird die neue Fassung gleich ins Mietkonto übernommen.</Hinweis> : null}
         <div className="grid gap-2 sm:grid-cols-2">
           {!berechnet && <>
             <Feld label="Kostenanteil laut Abrechnung (€)">
@@ -344,7 +349,7 @@ function BelegLinks({ fassung }: { fassung: BetriebskostenFassung }) {
 }
 
 function AbrechnungsZeile({ a, vertrag, einheiten }: { a: BetriebskostenAbrechnung; vertrag: Mietvertrag; einheiten: Einheit[] }) {
-  const [dialog, setDialog] = useState<"berechnen" | "fassung" | "uebernehmen" | "ausgleich" | "vorauszahlung" | number | null>(null);
+  const [dialog, setDialog] = useState<"berechnen" | "fassung" | "korrektur" | "uebernehmen" | "ausgleich" | "vorauszahlung" | number | null>(null);
   const aendern = useBetriebskostenAendern();
   const letzte = a.fassungen.at(-1)!;
   const wirksam = a.fassungen.find((f) => f.id === a.wirksame_fassung_id);
@@ -372,8 +377,9 @@ function AbrechnungsZeile({ a, vertrag, einheiten }: { a: BetriebskostenAbrechnu
       {a.hinweise.map((hinweis) => <Hinweis key={hinweis} art="warnung">{hinweis}</Hinweis>)}
       {a.saldo_veraltet ? (
         <Hinweis art="warnung">
-          Betriebskostenabrechnung {a.saldo_veraltet.jahr}: Seit der Übernahme wurden Vorauszahlungen von {formatEUR(a.saldo_veraltet.betrag)} nachträglich zugeordnet – Saldo veraltet, bitte neu berechnen.{" "}
-          {letzte.berechnung ? <Button groesse="klein" variante="leise" onClick={() => setDialog("berechnen")}>Neu berechnen</Button> : null}
+          Betriebskostenabrechnung {a.saldo_veraltet.jahr}: Seit der Übernahme wurden Vorauszahlungen von {formatEUR(a.saldo_veraltet.betrag)} nachträglich zugeordnet – Saldo veraltet.{" "}
+          {letzte.berechnung ? <Button groesse="klein" variante="leise" onClick={() => setDialog("berechnen")}>Neu berechnen</Button>
+            : <Button groesse="klein" variante="leise" onClick={() => setDialog("korrektur")}>Korrigieren</Button>}
         </Hinweis>
       ) : null}
       {wirksam?.kondition_id ? <span>Vorauszahlung <Betrag wert={wirksam.vorschuss_neu} waehrung /> ab <Datum iso={wirksam.vorschuss_ab} /> übernommen</span> : null}
@@ -409,7 +415,21 @@ function AbrechnungsZeile({ a, vertrag, einheiten }: { a: BetriebskostenAbrechnu
       </details> : null}
       {dialog === "berechnen" && <BerechnungsDialog a={a} vertrag={vertrag} einheiten={einheiten} schliessen={schliessen} />}
       {dialog === "fassung" ? <FassungFormular vertrag={vertrag} einheiten={einheiten} a={a} schliessen={schliessen} /> : null}
-      {dialog === "uebernehmen" ? <UebernahmeDialog a={a} schliessen={schliessen} /> : null}
+      {dialog === "korrektur" ? <FassungFormular vertrag={vertrag} einheiten={einheiten} a={a} schliessen={schliessen}
+        korrektur nachSpeichern={(neu) => {
+          // Korrektur in einem Schritt (10.12.2026): neue Fassung gleich übernehmen und dabei – wie die
+          // Vorbelegung des Übernahmedialogs – alle offenen Vorauszahlungen ablösen. Nur bei
+          // Teilumfang oder Fehler bleibt der Dialog zur Auswahl.
+          const fassung = neu.fassungen.at(-1)!;
+          if (neu.umfang !== "gesamt") { setDialog("uebernehmen"); return; }
+          setDialog(null);
+          aendern.reset();
+          aendern.mutate({ art: "uebernehmen", id: neu.id, body: {
+            fassung_id: fassung.id, abloesungen: neu.abloesbar.map((f) => ({ forderung_id: f.id, betrag: f.betrag })),
+          } }, { onError: () => setDialog("uebernehmen") });
+        }} /> : null}
+      {/* Nach einer Korrektur erst öffnen, wenn die neue Fassung geladen ist */}
+      {dialog === "uebernehmen" && !letzte.uebernommen_am ? <UebernahmeDialog key={letzte.id} a={a} schliessen={schliessen} /> : null}
       {dialog === "ausgleich" ? <AusgleichDialog a={a} schliessen={schliessen} /> : null}
       {dialog === "vorauszahlung" && wirksam ? <Dialog offen titel="Vorauszahlung übernehmen" beiSchliessen={schliessen} schliessenGesperrt={aendern.isPending}>
         <p className="text-sm">Neue monatliche Vorauszahlung <Betrag wert={wirksam.vorschuss_neu} waehrung /> ab <Datum iso={wirksam.vorschuss_ab} />.</p>
