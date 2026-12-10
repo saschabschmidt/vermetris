@@ -169,6 +169,22 @@ def portfolio_pdf(db: Session, jahr: int, stichtag: date) -> bytes:
     for name, g in grundlagen:
         teile.append(Paragraph(escape(f"Grundlage {name}: {g}"), klein))
     teile.append(Spacer(1, 5 * mm))
+    from app.reports import diagramme
+
+    halb = (BREITE_QUER_MM - 8) / 2
+    # Dieselbe Objektmenge wie die Summenzeile „Restschuld“ und „Wertbasis“ der Tabelle
+    verlauf = diagramme.daten_restschuld(db, [o["immobilie_id"] for o in k["objekte"]], stichtag)
+    bilder = [diagramme.ertrag_kapitaldienst(diagramme.daten_ertrag(db, None, jahr, stichtag, {jahr: k["summe"]}), halb),
+              diagramme.restschuld_verlauf(verlauf, float(ltv_summe_basis) if ltv_summe_basis else None, halb)]
+    bilder = [x for x in bilder if x is not None]
+    if bilder:
+        zelle = [bilder[0], ""] + bilder[1:]
+        raster = Table([zelle], colWidths=[halb * mm, 8 * mm, halb * mm][:len(zelle)], hAlign="LEFT")
+        raster.setStyle(TableStyle([("LEFTPADDING", (0, 0), (-1, -1), 0), ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+                                    ("VALIGN", (0, 0), (-1, -1), "TOP")]))
+        teile += [Paragraph("Entwicklung", ueberschrift), raster]
+        teile += [Paragraph(escape(h), klein) for h in verlauf["hinweise"]]
+        teile.append(Spacer(1, 5 * mm))
     dt = darlehen_tabelle(db, [o["immobilie_id"] for o in k["objekte"]], stichtag)
     teile += [Paragraph("Darlehen", ueberschrift), dt if dt is not None else Paragraph("Keine Darlehen erfasst.", klein), Spacer(1, 4 * mm)]
     # Banktabellen (30.11.2026): alle Einheiten, IBAN gekürzt, keine Hauszusammenfassung.

@@ -260,12 +260,25 @@ def generate_bank_report(db: Session, immobilie_id: int) -> bytes:
     table_ertrag = Table(data_ertrag, colWidths=[60 * mm, 105 * mm])
     table_ertrag.setStyle(TableStyle([('GRID', (0,0), (-1,-1), 0.25, colors.grey), ('VALIGN', (0,0), (-1,-1), 'MIDDLE')]))
     story.append(table_ertrag)
+    from app.reports import diagramme
+
+    bild = diagramme.ertrag_kapitaldienst(diagramme.daten_ertrag(db, immo), BREITE_HOCH_MM)
+    if bild is not None:
+        story.append(Spacer(1, 4 * mm))
+        story.append(bild)
     story.append(Spacer(1, 6 * mm))
 
     # Darlehen mit Zinsbindung (5.5)
     story.append(Paragraph("Darlehen", styles["Heading2"]))
     dt = darlehen_tabelle(db, [immo.id], date.today(), mit_objekt=False, verfuegbar_mm=BREITE_HOCH_MM)
     story.append(dt if dt is not None else Paragraph("Keine Darlehen erfasst.", styles["Italic"]))
+    verlauf = diagramme.daten_restschuld(db, [immo.id])
+    bild = diagramme.restschuld_verlauf(verlauf, ltv_basis_wert, BREITE_HOCH_MM)
+    if bild is not None:
+        story.append(Spacer(1, 4 * mm))
+        story.append(bild)
+        for h in verlauf["hinweise"]:
+            story.append(Paragraph(escape(h), styles["Italic"]))
 
     # Einheiten mit Foto und Grundriss (23.11.2026); keine Mieterdaten
     from app.models import Einheit
