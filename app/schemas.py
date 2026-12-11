@@ -1335,6 +1335,34 @@ class SaldoVeraltet(BaseModel):
     betrag: float
 
 
+class KontoauszugZeile(BaseModel):
+    datum: date
+    art: str  # vortrag | anfang | forderung | abloesung | guthaben | erlass | zahlung | ausgleich
+    text: str
+    soll: float
+    haben: float
+    saldo: float
+    details: list[str] = []
+
+
+class KontoauszugSummen(BaseModel):
+    soll: float
+    haben: float
+    saldo: float
+
+
+class Kontoauszug(BaseModel):
+    """Kontoauszug zum Mietkonto: chronologisch, Soll/Haben, laufender Saldo (11.12.2026)."""
+    mietvertrag_id: int
+    mieter: Optional[str] = None
+    objekt: Optional[str] = None
+    von: Optional[date] = None
+    bis: date
+    zeilen: list[KontoauszugZeile]
+    summen: KontoauszugSummen
+    hinweise: list[str] = []
+
+
 class Mietkonto(BaseModel):
     mietvertrag_id: int
     stichtag: date
