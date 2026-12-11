@@ -378,3 +378,14 @@ def test_korrigierte_fassung_mit_vorzeichenwechsel_liest_bisherige_zahlung_ein(c
     assert a["offen"] == 0
     assert _steuer(client, immo, 2024)["einnahmen_summe"] == 150
     assert _steuer(client, immo, 2025)["einnahmen_summe"] == -180
+
+
+def test_einheitsnamen_intern_und_extern():
+    from types import SimpleNamespace as NS
+    from app.services import einheitsnamen
+
+    e = NS(id=3, bezeichnung="ETW3", typ="Wohnung", nummer_im_haus="Whg. 7")
+    assert (einheitsnamen.intern(e), einheitsnamen.extern(e)) == ("ETW3", "Whg. 7")
+    # Ohne Nummer im Haus erscheint im Schreiben nur der Typ, nie die eigene Nummerierung
+    e.nummer_im_haus = " "
+    assert einheitsnamen.extern(e) == "Wohnung"

@@ -106,6 +106,7 @@ function Stammdaten({ einheit: e, bearbeiten, anmieten }: { einheit: Einheit; be
   </>}>
     <dl className="m-0 grid grid-cols-[repeat(auto-fit,minmax(130px,1fr))] gap-3 px-4 pb-4 text-sm [&_dd]:m-0 [&_dt]:text-muted">
       <div><dt>Typ</dt><dd>{e.typ}</dd></div>
+      {e.nummer_im_haus ? <div><dt>Nummer im Haus</dt><dd>{e.nummer_im_haus}</dd></div> : null}
       <div><dt>Fläche</dt><dd>{e.flaeche == null ? "–" : `${e.flaeche.toLocaleString("de-DE")} m²`}</dd></div>
       <div><dt>Zimmer</dt><dd>{e.zimmeranzahl ?? "–"}</dd></div>
       <div><dt>Miteigentumsanteil</dt><dd>{meaText(e.mea_zaehler, e.mea_nenner) || "–"}</dd></div>

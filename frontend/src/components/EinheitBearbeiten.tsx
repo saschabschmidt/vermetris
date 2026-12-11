@@ -15,6 +15,7 @@ export function EinheitBearbeiten({ einheit, erwerbe, schliessen }: { einheit: E
     defaultValues: {
       typ: einheit.typ,
       bezeichnung: einheit.bezeichnung ?? "",
+      nummer_im_haus: einheit.nummer_im_haus ?? "",
       flaeche: einheit.flaeche ? String(einheit.flaeche).replace(".", ",") : "",
       zimmeranzahl: einheit.zimmeranzahl ? String(einheit.zimmeranzahl) : "",
       erwerb_id: einheit.erwerb_id ? String(einheit.erwerb_id) : "",
@@ -31,6 +32,7 @@ export function EinheitBearbeiten({ einheit, erwerbe, schliessen }: { einheit: E
       body: {
         typ: w.typ,
         bezeichnung: w.bezeichnung.trim() || null,
+        nummer_im_haus: w.nummer_im_haus?.trim() || null,
         flaeche: parseBetrag(w.flaeche),
         zimmeranzahl: w.zimmeranzahl.trim() ? Number(w.zimmeranzahl) : null,
         erwerb_id: w.erwerb_id ? Number(w.erwerb_id) : null,
@@ -51,7 +53,8 @@ export function EinheitBearbeiten({ einheit, erwerbe, schliessen }: { einheit: E
               {EINHEIT_TYPEN.map((t) => <option key={t} value={t}>{t}</option>)}
             </Auswahl>
           </Feld>
-          <Feld label="Bezeichnung" fehler={f.bezeichnung?.message}><Eingabe {...register("bezeichnung")} /></Feld>
+          <Feld label="Bezeichnung" fehler={f.bezeichnung?.message} hinweis="eigene Nummerierung, nur intern"><Eingabe {...register("bezeichnung")} /></Feld>
+          <Feld label="Nummer im Haus" fehler={f.nummer_im_haus?.message} hinweis="laut Hausverwaltung, Klingel, Briefkasten; für Schreiben an Mieter"><Eingabe {...register("nummer_im_haus")} placeholder="z. B. Whg. 7" /></Feld>
           <Feld label="Fläche (m²)" fehler={f.flaeche?.message}><BetragEingabe {...register("flaeche")} /></Feld>
           <Feld label="Zimmer" fehler={f.zimmeranzahl?.message}><Eingabe {...register("zimmeranzahl")} inputMode="numeric" /></Feld>
           <Feld label="Erwerb">

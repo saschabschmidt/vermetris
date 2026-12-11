@@ -27,7 +27,7 @@ from app.services import kaution
 
 BASIS_REVISION = "am1a20261206"
 # Revisionen nach der Basis, älteste zuerst
-FOLGE_REVISIONEN = ["zb1a20261209"]
+FOLGE_REVISIONEN = ["zb1a20261209", "nh1a20261211"]
 HEAD_REVISION = FOLGE_REVISIONEN[-1]
 
 
@@ -119,8 +119,10 @@ def test_zinsbelastung_hin_und_zurueck(basis_datei, basis_engine):
     cfg = _alembic_config(basis_datei)
     command.downgrade(cfg, BASIS_REVISION)
     assert "zinsbelastung" not in {s["name"] for s in inspect(basis_engine).get_columns("darlehen")}
+    assert "nummer_im_haus" not in {s["name"] for s in inspect(basis_engine).get_columns("einheiten")}
     command.upgrade(cfg, "head")
     assert "zinsbelastung" in {s["name"] for s in inspect(basis_engine).get_columns("darlehen")}
+    assert "nummer_im_haus" in {s["name"] for s in inspect(basis_engine).get_columns("einheiten")}
 
 
 def _vergleiche_server_default(_context, _spalte, modellspalte, sqlite_default, modell_default, _modell_sql):

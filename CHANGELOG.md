@@ -7,6 +7,7 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- Einheiten: Feld „Nummer im Haus“ (Hausverwaltung, Klingel, Briefkasten). Die Betriebskostenabrechnung zeigt diese Nummer statt der eigenen Bezeichnung.
 - Objekt- und Portfoliobericht mit Diagrammen: Ertrag und Kapitaldienst je Jahr mit DSCR sowie Verlauf der Restschuld mit Zinsbindungsenden und Wertbasis
 - Darlehen: Einstellung „Zinsen abgerechnet: zum Monatsende“ für Banken, die die Zinsen am Monatsletzten dem Darlehen belasten und mit der nächsten Rate verrechnen. Neue Darlehen stehen darauf.
 - Darlehen: Ratentag „Monatsletzter“ für Raten am Monatsende sowie Zinsmethode act/act (taggenau, 365/366 Tage).

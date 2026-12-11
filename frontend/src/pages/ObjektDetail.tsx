@@ -368,7 +368,7 @@ function NeueEinheit({ immobilieId, erwerbe }: { immobilieId: number; erwerbe: E
   const anlegen = useEinheitAnlegen();
   const { register, handleSubmit, formState, reset } = useForm<EinheitFormular>({
     resolver: zodResolver(einheitSchema),
-    defaultValues: { typ: "Wohnung", bezeichnung: "", flaeche: "", zimmeranzahl: "", erwerb_id: "", kaufpreisanteil: "", mea: "", aktenzeichen: "" },
+    defaultValues: { typ: "Wohnung", bezeichnung: "", nummer_im_haus: "", flaeche: "", zimmeranzahl: "", erwerb_id: "", kaufpreisanteil: "", mea: "", aktenzeichen: "" },
   });
   const f = formState.errors;
   const absenden = handleSubmit(async (w) => {
@@ -378,11 +378,12 @@ function NeueEinheit({ immobilieId, erwerbe }: { immobilieId: number; erwerbe: E
       immobilie_id: immobilieId,
       typ: w.typ,
       bezeichnung: w.bezeichnung.trim() || null,
+      nummer_im_haus: w.nummer_im_haus?.trim() || null,
       flaeche: parseBetrag(w.flaeche),
       zimmeranzahl: w.zimmeranzahl.trim() ? Number(w.zimmeranzahl) : null,
       ...meaFuerApi(w.mea),
     });
-    reset({ typ: w.typ, bezeichnung: "", flaeche: "", zimmeranzahl: "", erwerb_id: w.erwerb_id, kaufpreisanteil: "", mea: "", aktenzeichen: "" });
+    reset({ typ: w.typ, bezeichnung: "", nummer_im_haus: "", flaeche: "", zimmeranzahl: "", erwerb_id: w.erwerb_id, kaufpreisanteil: "", mea: "", aktenzeichen: "" });
   });
   return (
     <form onSubmit={absenden} noValidate aria-label="Einheit anlegen" className="flex flex-col gap-3 border-t border-line px-4 py-4">
@@ -394,6 +395,7 @@ function NeueEinheit({ immobilieId, erwerbe }: { immobilieId: number; erwerbe: E
           </Auswahl>
         </Feld>
         <Feld label="Bezeichnung" fehler={f.bezeichnung?.message}><Eingabe {...register("bezeichnung")} placeholder="z. B. WE 3 oder TG 4" className="w-44" /></Feld>
+        <Feld label="Nummer im Haus" fehler={f.nummer_im_haus?.message}><Eingabe {...register("nummer_im_haus")} placeholder="optional, z. B. Whg. 7" className="w-36" /></Feld>
         <Feld label="Fläche (m²)" fehler={f.flaeche?.message}><BetragEingabe {...register("flaeche")} placeholder="optional" className="w-28" aria-invalid={!!f.flaeche} /></Feld>
         <Feld label="Zimmer" fehler={f.zimmeranzahl?.message}><Eingabe {...register("zimmeranzahl")} inputMode="numeric" placeholder="optional" className="w-24" aria-invalid={!!f.zimmeranzahl} /></Feld>
         <Feld label="Erwerb">

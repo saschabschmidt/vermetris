@@ -392,7 +392,9 @@ class Zahlung(ZahlungBase):
 class EinheitBase(BaseModel):
     immobilie_id: int
     typ: str  # z.B. wohnung, garage, stellplatz
-    bezeichnung: Optional[str] = None  # z. B. "WE 12"
+    bezeichnung: Optional[str] = None  # z. B. "WE 12"; eigene Nummerierung, nur intern
+    # Nummer der Hausverwaltung, an Klingel und Briefkasten; nur in Schreiben an Mieter und Verwaltung (11.12.2026)
+    nummer_im_haus: Optional[str] = Field(None, max_length=40)
     flaeche: Optional[float] = None  # bei Stellplätzen oft ohne Angabe
     erwerb_id: Optional[int] = None
     kaufpreisanteil: Optional[float] = None  # Anteil am Kaufpreis des Erwerbs
@@ -413,6 +415,7 @@ class EinheitUpdate(BaseModel):
     immobilie_id: Optional[int] = None
     typ: Optional[str] = None
     bezeichnung: Optional[str] = None
+    nummer_im_haus: Optional[str] = Field(None, max_length=40)
     flaeche: Optional[float] = None
     zimmeranzahl: Optional[int] = None
     erwerb_id: Optional[int] = None

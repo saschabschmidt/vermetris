@@ -7,6 +7,8 @@ export const EINHEIT_TYPEN = ["Wohnung", "Stellplatz", "Garage", "Gewerbe", "Son
 export const einheitSchema = z.object({
   typ: z.string().min(1),
   bezeichnung: z.string().trim().max(40, "Höchstens 40 Zeichen"),
+  // Nummer der Hausverwaltung, an Klingel und Briefkasten; nur in Schreiben an Mieter und Verwaltung
+  nummer_im_haus: z.string().trim().max(40, "Höchstens 40 Zeichen").optional(),
   flaeche: betragOptional,
   zimmeranzahl: z.string().refine((t) => !t.trim() || /^\d{1,2}$/.test(t.trim()), "Bitte eine ganze Zahl eingeben"),
   erwerb_id: z.string(),
