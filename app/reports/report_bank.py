@@ -292,7 +292,7 @@ def generate_bank_report(db: Session, immobilie_id: int) -> bytes:
             if e.flaeche:
                 teile.append(f"{str(e.flaeche).replace('.', ',')} m²")
             if e.zimmeranzahl:
-                teile.append(f"{e.zimmeranzahl} Zimmer")
+                teile.append(f"{e.zimmeranzahl:g}".replace(".", ",") + " Zimmer")
             name = escape(e.bezeichnung or e.typ or "Einheit")
             details = escape(" · ".join(teile))
             kopf = Paragraph(f"<b>{name}</b> · {details}", styles["Normal"])

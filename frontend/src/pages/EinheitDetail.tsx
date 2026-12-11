@@ -15,6 +15,7 @@ import { useAnmietungen } from "../api/anmietungen";
 import { LtvWert } from "../components/LtvWert";
 import { Betrag, Block, BlockAnordnenKnopf, BlockListe, BlockSeite, Button, Datum, Dialog, FehlerAnzeige, Hinweis, Laden, Leer, Panel, SeitenKopf } from "../design";
 import { meaText } from "../lib/mea";
+import { zimmerText } from "../lib/einheit";
 import { heute } from "../lib/zahlen";
 
 const link = "text-ink underline decoration-line underline-offset-2 hover:decoration-ink";
@@ -108,7 +109,7 @@ function Stammdaten({ einheit: e, bearbeiten, anmieten }: { einheit: Einheit; be
       <div><dt>Typ</dt><dd>{e.typ}</dd></div>
       {e.nummer_im_haus ? <div><dt>Nummer im Haus</dt><dd>{e.nummer_im_haus}</dd></div> : null}
       <div><dt>Fläche</dt><dd>{e.flaeche == null ? "–" : `${e.flaeche.toLocaleString("de-DE")} m²`}</dd></div>
-      <div><dt>Zimmer</dt><dd>{e.zimmeranzahl ?? "–"}</dd></div>
+      <div><dt>Zimmer</dt><dd>{zimmerText(e.zimmeranzahl) || "–"}</dd></div>
       <div><dt>Miteigentumsanteil</dt><dd>{meaText(e.mea_zaehler, e.mea_nenner) || "–"}</dd></div>
       {e.besonderheit ? <div><dt>Besonderheit</dt><dd>{e.besonderheit}</dd></div> : null}
     </dl>

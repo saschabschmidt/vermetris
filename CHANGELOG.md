@@ -8,6 +8,7 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 ### Neu
 
 - Einheiten: Feld „Nummer im Haus“ (Hausverwaltung, Klingel, Briefkasten). Die Betriebskostenabrechnung zeigt diese Nummer statt der eigenen Bezeichnung.
+- Einheiten: Zimmeranzahl auch mit Nachkommastelle, z. B. 2,5.
 - Objekt- und Portfoliobericht mit Diagrammen: Ertrag und Kapitaldienst je Jahr mit DSCR sowie Verlauf der Restschuld mit Zinsbindungsenden und Wertbasis
 - Darlehen: Einstellung „Zinsen abgerechnet: zum Monatsende“ für Banken, die die Zinsen am Monatsletzten dem Darlehen belasten und mit der nächsten Rate verrechnen. Neue Darlehen stehen darauf.
 - Darlehen: Ratentag „Monatsletzter“ für Raten am Monatsende sowie Zinsmethode act/act (taggenau, 365/366 Tage).
@@ -18,6 +19,7 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Behoben
 
+- Erwerb anlegen: Ungültige Angaben bei Fläche oder Zimmern einer neuen Einheit werden gemeldet statt stillschweigend verworfen.
 - Mieten: Beim manuellen Nachbuchen in der Mietübersicht wird die NK-Vorauszahlung wieder dem Monat zugeordnet, wenn die Zahlung vor dem Zugang einer Betriebskostenabrechnung lag. Bisher passte nur die Kaltmiete.
 - Betriebskosten: Bei erfassten Abrechnungen erscheint „Saldo veraltet“ nur noch, wenn die Fassung weniger Vorauszahlungen anrechnet, als im Mietkonto gebucht sind. Die Korrektur geht über „Korrigieren“ direkt am Hinweis.
 

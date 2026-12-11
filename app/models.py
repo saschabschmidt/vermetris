@@ -112,7 +112,7 @@ class Einheit(Base):
     # Nummer der Hausverwaltung, an Klingel und Briefkasten (11.12.2026); nur in Schreiben an Mieter und Verwaltung
     nummer_im_haus = Column(String)
     flaeche = Column(Float)
-    zimmeranzahl = Column(Integer)
+    zimmeranzahl = Column(Float)  # auch halbe Zimmer, z. B. 2,5 (11.12.2026)
     erwerb_id = Column(Integer, ForeignKey("erwerbe.id", name="fk_einheiten_erwerb_id"), index=True)
     # Anteil am Kaufpreis des Erwerbs; nötig, wenn ein Erwerb mehrere Objekte umfasst.
     kaufpreisanteil = Column(Geld())

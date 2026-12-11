@@ -18,6 +18,7 @@ import { Konditionen } from "../components/DarlehenKonditionen";
 import { body as darlehenBody, startWerte } from "../lib/darlehen";
 import type { Werte } from "../lib/darlehen";
 import { useZugriff } from "../auth/kontext";
+import { ZIMMER_FEHLER, zimmerParsen, zimmerText } from "../lib/einheit";
 import { erwerbsentwurfEntfernen, erwerbsentwurfLesen, erwerbsentwurfSichern } from "../lib/erwerbsentwurf";
 
 const SCHRITTE = ["Vertrag", "Objekte und Einheiten", "Eigentümer", "Nebenkosten", "Steuer und Darlehen", "Übersicht"];
@@ -81,7 +82,7 @@ function standObjekte(stand: AssistentStand): ObjektEntwurf[] {
     schluessel: `objekt-${o.id}`, id: o.id, name: o.name, adresse: o.adresse, bundesland: o.bundesland ?? "",
     einheiten: stand.einheiten.filter((e) => e.immobilie_id === o.id).map((e) => ({
       schluessel: `einheit-${e.id}`, id: e.id, gespeichert: true, typ: e.typ, bezeichnung: e.bezeichnung ?? "",
-      flaeche: betragAlsText(e.flaeche), zimmer: e.zimmeranzahl?.toString() ?? "", anteil: betragAlsText(e.kaufpreisanteil),
+      flaeche: betragAlsText(e.flaeche), zimmer: zimmerText(e.zimmeranzahl), anteil: betragAlsText(e.kaufpreisanteil),
     })),
   }));
 }
@@ -348,6 +349,12 @@ function ErwerbAssistentFormular({ stand }: { stand?: AssistentStand }) {
       for (const [i, o] of objekte.entries()) {
         if (!o.id && (!o.name.trim() || !o.adresse.trim())) return `Objekt ${i + 1}: Name und Adresse sind nötig.`;
         if (o.einheiten.length === 0) return `${objektName(o)}: Bitte mindestens eine Einheit wählen oder anlegen.`;
+        // Ungültige Eingaben nicht still verwerfen (11.12.2026)
+        for (const e of o.einheiten.filter((x) => !x.id)) {
+          const name = `${objektName(o)}, ${e.bezeichnung.trim() || e.typ}`;
+          if (e.flaeche.trim() && (parseBetrag(e.flaeche) ?? -1) < 0) return `${name}: Fläche als Zahl, z. B. 62,5.`;
+          if (zimmerParsen(e.zimmer) === "fehler") return `${name}: ${ZIMMER_FEHLER}.`;
+        }
       }
     }
     if (s === 2 && eigentumEinheiten.length) {
@@ -383,7 +390,7 @@ function ErwerbAssistentFormular({ stand }: { stand?: AssistentStand }) {
   const objekteFuerApi = () => objekte.map((o) => ({
     ...(o.id ? { id: o.id } : { name: o.name.trim(), adresse: o.adresse.trim(), bundesland: o.bundesland || null }),
     einheiten: o.einheiten.map((e) => ({
-      ...(e.id ? { id: e.id } : { typ: e.typ, bezeichnung: e.bezeichnung.trim() || null, flaeche: parseBetrag(e.flaeche), zimmeranzahl: e.zimmer ? Number(e.zimmer) : null }),
+      ...(e.id ? { id: e.id } : { typ: e.typ, bezeichnung: e.bezeichnung.trim() || null, flaeche: parseBetrag(e.flaeche), zimmeranzahl: zimmerParsen(e.zimmer) as number | null }),
       kaufpreisanteil: parseBetrag(e.anteil),
     })),
   }));
@@ -639,7 +646,7 @@ function ErwerbAssistentFormular({ stand }: { stand?: AssistentStand }) {
                         <Feld label="Typ"><Auswahl value={e.typ} onChange={(x) => einheitAendern(o.schluessel, e.schluessel, { typ: x.target.value })}>{EINHEIT_TYPEN.map((t) => <option key={t}>{t}</option>)}</Auswahl></Feld>
                         <Feld label="Bezeichnung"><Eingabe value={e.bezeichnung} onChange={(x) => einheitAendern(o.schluessel, e.schluessel, { bezeichnung: x.target.value })} placeholder="z. B. WE 3" className="w-36" /></Feld>
                         <Feld label="Fläche (m²)"><BetragEingabe value={e.flaeche} onChange={(x) => einheitAendern(o.schluessel, e.schluessel, { flaeche: x.target.value })} placeholder="optional" className="w-24" /></Feld>
-                        <Feld label="Zimmer"><Eingabe value={e.zimmer} onChange={(x) => einheitAendern(o.schluessel, e.schluessel, { zimmer: x.target.value })} inputMode="numeric" placeholder="optional" className="w-20" /></Feld>
+                        <Feld label="Zimmer"><Eingabe value={e.zimmer} onChange={(x) => einheitAendern(o.schluessel, e.schluessel, { zimmer: x.target.value })} inputMode="decimal" placeholder="optional" className="w-20" /></Feld>
                         <Button groesse="klein" variante="leise" onClick={() => objektAendern(o.schluessel, { einheiten: o.einheiten.filter((x) => x.schluessel !== e.schluessel) })}>Entfernen</Button>
                       </div>
                     ))}
