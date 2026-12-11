@@ -1346,6 +1346,7 @@ class KontoauszugZeile(BaseModel):
 
 
 class KontoauszugSummen(BaseModel):
+    vortrag: float = 0  # Saldo vor „von“; Endsaldo = vortrag + soll − haben
     soll: float
     haben: float
     saldo: float

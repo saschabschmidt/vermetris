@@ -49,6 +49,7 @@ export default function Kontoauszug() {
       </div>
       {auszug.isPending ? <Laden /> : auszug.isError ? <FehlerAnzeige fehler={auszug.error} erneut={() => void auszug.refetch()} /> : <>
         <div className="flex flex-wrap gap-6 px-4 py-3">
+          {von ? <Kennzahl label="Saldovortrag" wert={<Betrag wert={auszug.data.summen.vortrag ?? 0} waehrung />} /> : null}
           <Kennzahl label="Soll" wert={<Betrag wert={auszug.data.summen.soll} waehrung />} />
           <Kennzahl label="Haben" wert={<Betrag wert={auszug.data.summen.haben} waehrung />} />
           <Kennzahl label={auszug.data.summen.saldo > 0 ? "Rückstand" : auszug.data.summen.saldo < 0 ? "Guthaben" : "Saldo"}

@@ -717,7 +717,10 @@ def _kontoauszug(db: Session, vertrag_id: int, von: date | None, bis: date | Non
 
     if von and bis and von > bis:
         raise HTTPException(422, detail="„Von“ liegt nach „Bis“.")
-    return kontoauszug.erstellen(db, konditionen_service.vertrag_oder_404(db, vertrag_id), von, bis)
+    vertrag = kontoauszug.laden(db, vertrag_id)
+    if vertrag is None:
+        raise HTTPException(status_code=404, detail="Mietvertrag nicht gefunden")
+    return kontoauszug.erstellen(db, vertrag, von, bis)
 
 
 @router.get("/vertraege/{vertrag_id}/kontoauszug", dependencies=[nur_admin], response_model=Kontoauszug)
@@ -727,7 +730,8 @@ def kontoauszug_lesen(vertrag_id: int, von: date | None = None, bis: date | None
 
 
 def _datei(inhalt: bytes, typ: str, a: dict, endung: str) -> Response:
-    name = f"kontoauszug_vertrag_{a['mietvertrag_id']}_{a['bis'].isoformat()}.{endung}"
+    zeitraum = f"{a['von'].isoformat()}_bis_" if a["von"] else ""
+    name = f"kontoauszug_vertrag_{a['mietvertrag_id']}_{zeitraum}{a['bis'].isoformat()}.{endung}"
     return Response(inhalt, media_type=typ, headers={"Content-Disposition": f'attachment; filename="{name}"',
                                                      "Cache-Control": "private, no-store"})
 

@@ -18,10 +18,10 @@ from dataclasses import dataclass, field
 from datetime import date, timedelta
 from decimal import Decimal
 
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.geld import auf_cent
-from app.models import Mietvertrag
+from app.models import Forderung, Mietvertrag, Zahlung, ZahlungZuordnung
 from app.models_betriebskosten import BetriebskostenAbrechnung
 from app.services import betriebskosten, mietkonto
 
@@ -67,6 +67,23 @@ def mietkonto_saldo(db: Session, vertrag: Mietvertrag, stichtag: date) -> Decima
     erstattung = sum((max(-(betriebskosten.offen(a) or NULL), NULL)
                       for a in db.query(BetriebskostenAbrechnung).filter_by(mietvertrag_id=vertrag.id)), NULL)
     return offen_faellig - mietkonto.guthaben(vertrag) - erstattung
+
+
+def laden(db: Session, vertrag_id: int) -> Mietvertrag | None:
+    """Vertrag mit allem, was der Auszug liest, in wenigen Abfragen (statt je Forderung/Zahlung einzeln)."""
+    zuordnung_mit_zahlung = selectinload(Forderung.zuordnungen).selectinload(ZahlungZuordnung.zahlung)
+    return db.query(Mietvertrag).options(
+        selectinload(Mietvertrag.forderungen).options(
+            zuordnung_mit_zahlung, selectinload(Forderung.erlasse), selectinload(Forderung.betriebskosten_abloesungen),
+        ),
+        selectinload(Mietvertrag.zahlungen).selectinload(Zahlung.zuordnungen).selectinload(ZahlungZuordnung.forderung),
+    ).filter(Mietvertrag.id == vertrag_id).one_or_none()
+
+
+def _abrechnungen(db: Session, vertrag: Mietvertrag):
+    return db.query(BetriebskostenAbrechnung).options(
+        selectinload(BetriebskostenAbrechnung.fassungen), selectinload(BetriebskostenAbrechnung.ausgleiche),
+    ).filter_by(mietvertrag_id=vertrag.id).all()
 
 
 def _zeilen(db: Session, vertrag: Mietvertrag, bis: date) -> list[Zeile]:
@@ -133,7 +150,7 @@ def _zeilen(db: Session, vertrag: Mietvertrag, bis: date) -> list[Zeile]:
         zeilen.append(Zeile(zahlung.datum, "zahlung", text, haben=haben, details=details))
 
     # Betriebskostenabrechnungen: Guthaben und dessen Auszahlung bzw. Aufrechnung
-    for a in db.query(BetriebskostenAbrechnung).filter_by(mietvertrag_id=vertrag.id):
+    for a in _abrechnungen(db, vertrag):
         f = betriebskosten.wirksame_fassung(a)
         if f is None:
             continue
@@ -165,6 +182,7 @@ def erstellen(db: Session, vertrag: Mietvertrag, von: date | None = None, bis: d
         ausgabe.append(z)
     if von is not None and vorher != NULL:
         ausgabe.insert(0, Zeile(von - timedelta(days=1), "vortrag", "Saldovortrag", saldo=vorher))
+    # Soll und Haben sind Summen des Zeitraums; Endsaldo = Vortrag + Soll − Haben
 
     hinweise = []
     if bis >= date.today():
@@ -189,6 +207,7 @@ def erstellen(db: Session, vertrag: Mietvertrag, von: date | None = None, bis: d
             for z in ausgabe
         ],
         "summen": {
+            "vortrag": float(vorher),
             "soll": float(sum((z.soll for z in ausgabe), NULL)),
             "haben": float(sum((z.haben for z in ausgabe), NULL)),
             "saldo": float(saldo),

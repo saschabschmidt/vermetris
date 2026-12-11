@@ -14,6 +14,10 @@ def _geld(wert: float) -> str:
     return f"{wert:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".") if wert else ""
 
 
+def _saldo(wert: float) -> str:
+    return f"{wert:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+
+
 def _datum(d) -> str:
     return d.strftime("%d.%m.%Y") if d else ""
 
@@ -33,9 +37,9 @@ def csv_bytes(a: dict) -> bytes:
     w.writerow(["Datum", "Vorgang", "Soll (EUR)", "Haben (EUR)", "Saldo (EUR)", "Einzelheiten"])
     for z in a["zeilen"]:
         w.writerow([_datum(z["datum"]), csv_text(z["text"]), _geld(z["soll"]), _geld(z["haben"]),
-                    f"{z['saldo']:.2f}".replace(".", ","), csv_text(" | ".join(z["details"]))])
+                    _saldo(z["saldo"]), csv_text(" | ".join(z["details"]))])
     s = a["summen"]
-    w.writerow(["", "Summe", _geld(s["soll"]), _geld(s["haben"]), f"{s['saldo']:.2f}".replace(".", ","), ""])
+    w.writerow(["", "Summe des Zeitraums / Endsaldo", _geld(s["soll"]), _geld(s["haben"]), _saldo(s["saldo"]), ""])
     return puffer.getvalue().encode("utf-8-sig")
 
 
@@ -61,12 +65,11 @@ def pdf_bytes(a: dict) -> bytes:
         vorgang = [Paragraph(escape(z["text"]), klein)]
         vorgang += [Paragraph(escape(d), detail) for d in z["details"]]
         daten.append([Paragraph(_datum(z["datum"]), klein), vorgang, Paragraph(_geld(z["soll"]), rechts),
-                      Paragraph(_geld(z["haben"]), rechts), Paragraph(f"{z['saldo']:,.2f}".replace(",", "X")
-                                                                      .replace(".", ",").replace("X", "."), rechts)])
+                      Paragraph(_geld(z["haben"]), rechts), Paragraph(_saldo(z["saldo"]), rechts)])
     s = a["summen"]
     daten.append(["", Paragraph("<b>Summe / Endsaldo</b>", klein), Paragraph(f"<b>{_geld(s['soll'])}</b>", rechts),
                   Paragraph(f"<b>{_geld(s['haben'])}</b>", rechts),
-                  Paragraph(f"<b>{_geld(s['saldo']) or '0,00'}</b>", rechts)])
+                  Paragraph(f"<b>{_saldo(s['saldo'])}</b>", rechts)])
     t = Table(daten, colWidths=[20 * mm, 96 * mm, 22 * mm, 22 * mm, 22 * mm], repeatRows=1, splitInRow=1)
     t.setStyle(TableStyle([
         ("VALIGN", (0, 0), (-1, -1), "TOP"),
