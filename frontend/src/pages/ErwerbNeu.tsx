@@ -24,6 +24,8 @@ import { erwerbsentwurfEntfernen, erwerbsentwurfLesen, erwerbsentwurfSichern } f
 const SCHRITTE = ["Vertrag", "Objekte und Einheiten", "Eigentümer", "Nebenkosten", "Steuer und Darlehen", "Übersicht"];
 const EINHEIT_TYPEN = ["Wohnung", "Stellplatz", "Garage", "Gewerbe", "Sonstiges"];
 const DATUM = /^\d{4}-\d{2}-\d{2}$/;
+/** Leer oder ein gültiger, nicht negativer Betrag. */
+const betragGueltig = (text: string) => !text.trim() || (parseBetrag(text) ?? -1) >= 0;
 
 type EinheitEntwurf = { schluessel: string; id?: number; gespeichert?: boolean; typ: string; bezeichnung: string; flaeche: string; zimmer: string; anteil: string };
 type ObjektEntwurf = { schluessel: string; id?: number; name: string; adresse: string; bundesland: string; einheiten: EinheitEntwurf[] };
@@ -343,6 +345,9 @@ function ErwerbAssistentFormular({ stand }: { stand?: AssistentStand }) {
     if (s === 0) {
       if (!DATUM.test(v.datum)) return "Bitte den Übergang von Nutzen und Lasten eintragen.";
       if (kaufpreis === null || kaufpreis < 0) return "Bitte einen Kaufpreis eintragen (bei Erbschaft oder Schenkung 0).";
+      // Ungültige Angaben nicht still verwerfen (11.12.2026)
+      if (unentgeltlich && !betragGueltig(v.vorgaenger_afa_basis)) return "AfA-Bemessungsgrundlage des Rechtsvorgängers: Bitte einen Betrag eingeben, z. B. 150.000,00.";
+      if (unentgeltlich && !betragGueltig(v.vorgaenger_afa_bisher)) return "Bisher abgeschrieben: Bitte einen Betrag eingeben, z. B. 12.000,00.";
     }
     if (s === 1) {
       if (!objekte.length) return "Bitte mindestens ein Objekt mit einer Einheit hinzufügen.";
@@ -369,6 +374,9 @@ function ErwerbAssistentFormular({ stand }: { stand?: AssistentStand }) {
     }
     if (s === 3) return positionenFuerApi(positionen).fehler;
     if (s === 4) {
+      if (!betragGueltig(steuer.gebaeudeanteil)) return "Gebäudeanteil: Bitte einen Betrag eingeben.";
+      if (!betragGueltig(steuer.afa_satz)) return "AfA-Satz: Bitte eine Zahl eingeben, z. B. 2 oder 2,5.";
+      if (steuer.baujahr.trim() && !/^\d{4}$/.test(steuer.baujahr.trim())) return "Baujahr: Bitte vierstellig eingeben, z. B. 1965.";
       for (const [i, d] of neueDarlehen.entries()) {
         if (!objekte[d.objekt]?.id) return "Bitte das Objekt des Darlehens zuerst im Schritt Objekte und Einheiten speichern.";
         if (!d.werte.kreditgeber.trim()) return `Neues Darlehen ${i + 1}: Kreditgeber fehlt.`;
@@ -460,7 +468,7 @@ function ErwerbAssistentFormular({ stand }: { stand?: AssistentStand }) {
         const gebaeudeanteil = parseBetrag(steuer.gebaeudeanteil);
         await aendern.mutateAsync({ id, body: {
           gebaeudeanteil, gebaeudeanteil_methode: gebaeudeanteil === null ? null : stand.erwerb.gebaeudeanteil_methode ?? "frei",
-          afa_satz: parseBetrag(steuer.afa_satz), afa_beginn: steuer.afa_beginn || null, baujahr: steuer.baujahr ? Number(steuer.baujahr) : null,
+          afa_satz: parseBetrag(steuer.afa_satz), afa_beginn: steuer.afa_beginn || null, baujahr: steuer.baujahr.trim() ? Number(steuer.baujahr.trim()) : null,
         } });
         await finanzierungSpeichern.mutateAsync({ id, body: {
           darlehen_ids: darlehen,

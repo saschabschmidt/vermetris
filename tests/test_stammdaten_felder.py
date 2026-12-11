@@ -35,6 +35,7 @@ def test_nummer_im_haus(client):
                                          "nummer_im_haus": "Whg. 7"}).json()
     assert (e["bezeichnung"], e["nummer_im_haus"]) == ("ETW3", "Whg. 7")
     assert client.patch(f"/einheiten/{e['id']}", json={"nummer_im_haus": None}).json()["nummer_im_haus"] is None
+    assert client.patch(f"/einheiten/{e['id']}", json={"nummer_im_haus": "x" * 41}).status_code == 422
 
 
 def test_halbe_zimmer(client):
@@ -43,3 +44,4 @@ def test_halbe_zimmer(client):
     assert e["zimmeranzahl"] == 2.5
     assert client.patch(f"/einheiten/{e['id']}", json={"zimmeranzahl": 3}).json()["zimmeranzahl"] == 3
     assert client.patch(f"/einheiten/{e['id']}", json={"zimmeranzahl": 0}).status_code == 422
+    assert client.patch(f"/einheiten/{e['id']}", json={"zimmeranzahl": 2.3}).status_code == 422

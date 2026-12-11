@@ -115,6 +115,25 @@ def test_bestand_auf_head_bleibt_bytegenau_erhalten(basis_datei, basis_engine):
     assert assert_database_at_head(basis_engine) == HEAD_REVISION
 
 
+def test_halbe_zimmer_ueber_die_migration(tmp_path):
+    pfad = tmp_path / "zimmer.sqlite"
+    cfg = _alembic_config(pfad)
+    command.upgrade(cfg, "zb1a20261209")
+    with closing(sqlite3.connect(pfad)) as db:
+        db.execute("INSERT INTO immobilien (id, name, adresse) VALUES (1, 'TEST', 'TEST')")
+        db.execute("INSERT INTO einheiten (id, immobilie_id, typ, zimmeranzahl) VALUES (1, 1, 'Wohnung', 3)")
+        db.commit()
+    command.upgrade(cfg, "nh1a20261211")
+    with closing(sqlite3.connect(pfad)) as db:
+        assert db.execute("SELECT zimmeranzahl FROM einheiten").fetchone() == (3.0,)
+        db.execute("UPDATE einheiten SET zimmeranzahl = 2.5")
+        db.commit()
+    command.downgrade(cfg, "zb1a20261209")
+    with closing(sqlite3.connect(pfad)) as db:
+        assert db.execute("SELECT zimmeranzahl FROM einheiten").fetchone() == (3,)  # Rückweg rundet
+        assert db.execute("PRAGMA foreign_key_check").fetchall() == []
+
+
 def test_zinsbelastung_hin_und_zurueck(basis_datei, basis_engine):
     cfg = _alembic_config(basis_datei)
     command.downgrade(cfg, BASIS_REVISION)

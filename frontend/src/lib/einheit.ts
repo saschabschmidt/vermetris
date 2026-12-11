@@ -4,13 +4,13 @@ import { meaParsen } from "./mea";
 
 export const EINHEIT_TYPEN = ["Wohnung", "Stellplatz", "Garage", "Gewerbe", "Sonstiges"];
 
-export const ZIMMER_FEHLER = "Zimmer als Zahl, z. B. 3 oder 2,5";
+export const ZIMMER_FEHLER = "Zimmer in ganzen oder halben, z. B. 3 oder 2,5";
 
 /** Zimmeranzahl aus dem Eingabefeld: leer → null, „2,5“ → 2.5, sonst "fehler" (11.12.2026). */
 export function zimmerParsen(text: string): number | null | "fehler" {
   if (!text.trim()) return null;
   const wert = parseBetrag(text, { aufCentRunden: false });
-  if (wert === null || wert <= 0 || wert > 99 || Math.abs(wert * 10 - Math.round(wert * 10)) > 1e-9) return "fehler";
+  if (wert === null || wert <= 0 || wert > 99 || !Number.isInteger(wert * 2)) return "fehler";  // ganze oder halbe Zimmer
   return wert;
 }
 

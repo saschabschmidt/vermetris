@@ -238,3 +238,13 @@ def test_darlehen_neu_index_ausserhalb_des_assistenten_abgelehnt(client, db_sess
     r = client.patch(f"/erwerbe/{e['id']}", json={"nebenkosten_positionen": [
         {"art": "notar_grundschuld", "betrag": 100, "steuer": "finanzierung", "darlehen_neu_index": 0}]})
     assert r.status_code == 422 and "Assistenten" in r.text
+
+
+@pytest.mark.parametrize("zimmer, status", [(2.5, 200), (0, 422), (2.3, 422)])
+def test_assistent_halbe_zimmer(client, db_session, zimmer, status):
+    objekte = _payload()["objekte"]
+    objekte[0]["einheiten"][0]["zimmeranzahl"] = zimmer
+    r = client.post("/erwerbe/assistent", json=_payload(objekte=objekte))
+    assert r.status_code in ((200, 201) if status == 200 else (status,))
+    if status == 200:
+        assert db_session.query(Einheit).filter_by(bezeichnung="WE 3").one().zimmeranzahl == 2.5

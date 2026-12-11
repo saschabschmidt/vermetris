@@ -398,7 +398,7 @@ class EinheitBase(BaseModel):
     flaeche: Optional[float] = None  # bei Stellplätzen oft ohne Angabe
     erwerb_id: Optional[int] = None
     kaufpreisanteil: Optional[float] = None  # Anteil am Kaufpreis des Erwerbs
-    zimmeranzahl: Optional[float] = Field(None, gt=0, le=99)  # auch 2,5 Zimmer
+    zimmeranzahl: Optional[float] = Field(None, gt=0, le=99, multiple_of=0.5)  # auch 2,5 Zimmer
     # Miteigentumsanteil (MEA) bzw. Bruchteil am Flurstück laut Teilungserklärung, z. B. 125/1000
     mea_zaehler: Optional[float] = Field(None, gt=0)  # auch mit Nachkommastellen, z. B. 4,888/1000
     mea_nenner: Optional[float] = Field(None, gt=0)  # MEA bzw. Bruchteil am Flurstück
@@ -417,7 +417,7 @@ class EinheitUpdate(BaseModel):
     bezeichnung: Optional[str] = None
     nummer_im_haus: Optional[str] = Field(None, max_length=40)
     flaeche: Optional[float] = None
-    zimmeranzahl: Optional[float] = Field(None, gt=0, le=99)  # auch 2,5 Zimmer
+    zimmeranzahl: Optional[float] = Field(None, gt=0, le=99, multiple_of=0.5)  # auch 2,5 Zimmer
     erwerb_id: Optional[int] = None
     kaufpreisanteil: Optional[float] = None
     # Miteigentumsanteil (MEA) bzw. Bruchteil am Flurstück
@@ -1144,7 +1144,7 @@ class AssistentEinheit(BaseModel):
     typ: Optional[str] = None
     bezeichnung: Optional[str] = None
     flaeche: Optional[float] = Field(None, ge=0)
-    zimmeranzahl: Optional[float] = Field(None, gt=0, le=99)
+    zimmeranzahl: Optional[float] = Field(None, gt=0, le=99, multiple_of=0.5)
     kaufpreisanteil: Optional[float] = Field(None, ge=0)
     if V2:
         model_config = ConfigDict(extra="forbid")

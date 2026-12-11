@@ -234,3 +234,14 @@ def test_glasfaser_deckel_und_kabel_uebergangsfrist(client, stamm):
 
     daten["positionen"][0].update(kategorie="kabel_grundgebuehren")
     assert _vorschau(client, vid, daten).status_code == 422
+
+
+def test_abrechnung_zeigt_nummer_im_haus_statt_eigener_bezeichnung(client, stamm):
+    _, vid = stamm
+    eid = _vertrag(client, vid)["einheit_id"]
+    bezeichnung = client.get(f"/einheiten/{eid}").json()["bezeichnung"]
+    daten = _eingabe(eid, _beleg(client, vid, "WEG-Einzelabrechnung"))
+    ohne = _daten(_vorschau(client, vid, daten))["ergebnis"]["positionen"][0]["einheit"]
+    assert ohne == "Wohnung" and ohne != bezeichnung
+    assert client.patch(f"/einheiten/{eid}", json={"nummer_im_haus": "Whg. 7"}).status_code == 200
+    assert _daten(_vorschau(client, vid, daten))["ergebnis"]["positionen"][0]["einheit"] == "Whg. 7"
