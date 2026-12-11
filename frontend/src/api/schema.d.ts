@@ -11723,6 +11723,11 @@ export interface components {
             saldo: number;
             /** Soll */
             soll: number;
+            /**
+             * Vortrag
+             * @default 0
+             */
+            vortrag: number;
         };
         /** KontoauszugZeile */
         KontoauszugZeile: {
