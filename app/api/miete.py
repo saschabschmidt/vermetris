@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy.orm import Session
 from typing import List
 
@@ -25,7 +25,7 @@ from app.services import mietuebersicht as uebersicht_service
 from app.services import indexmiete, mietkonto, vertraege_pruefung, vertragsparteien
 from app.geld import auf_cent
 
-from app.schemas import ForderungserlassIn, ForderungserlassRead, MietkonditionCreate, MietkonditionRead, MietkonditionUpdate, Mietuebersicht, Mietkonto, ZuordnungIn, ZuordnungVorschlag, Kautionskonto, KautionsbewegungIn, KautionsbewegungRead, KautionsanteilIn, KautionsanteilUpdate, KautionsanteilRead, KautionsanteileRead, VerrechnungsVorschlag
+from app.schemas import ForderungserlassIn, ForderungserlassRead, MietkonditionCreate, MietkonditionRead, MietkonditionUpdate, Mietuebersicht, Mietkonto, Kontoauszug, ZuordnungIn, ZuordnungVorschlag, Kautionskonto, KautionsbewegungIn, KautionsbewegungRead, KautionsanteilIn, KautionsanteilUpdate, KautionsanteilRead, KautionsanteileRead, VerrechnungsVorschlag
 from app.services import kaution as kaution_service
 from app.models import Kautionsbewegung as KautionsbewegungModel
 from app.services import konditionen as konditionen_service
@@ -710,6 +710,47 @@ def mietkonto_lesen(vertrag_id: int, db: Session = Depends(get_db)):
         "abgeloeste_nk": betriebskosten.abgeloeste_vorauszahlungen(db, vertrag),
         "saldo_veraltet": saldo_veraltet,
     }
+
+
+def _kontoauszug(db: Session, vertrag_id: int, von: date | None, bis: date | None) -> dict:
+    from app.services import kontoauszug
+
+    if von and bis and von > bis:
+        raise HTTPException(422, detail="„Von“ liegt nach „Bis“.")
+    vertrag = kontoauszug.laden(db, vertrag_id)
+    if vertrag is None:
+        raise HTTPException(status_code=404, detail="Mietvertrag nicht gefunden")
+    return kontoauszug.erstellen(db, vertrag, von, bis)
+
+
+@router.get("/vertraege/{vertrag_id}/kontoauszug", dependencies=[nur_admin], response_model=Kontoauszug)
+def kontoauszug_lesen(vertrag_id: int, von: date | None = None, bis: date | None = None, db: Session = Depends(get_db)):
+    """Alle Forderungen und Zahlungen in zeitlicher Reihenfolge mit laufendem Saldo (11.12.2026)."""
+    return _kontoauszug(db, vertrag_id, von, bis)
+
+
+def _datei(inhalt: bytes, typ: str, a: dict, endung: str) -> Response:
+    zeitraum = f"{a['von'].isoformat()}_bis_" if a["von"] else ""
+    name = f"kontoauszug_vertrag_{a['mietvertrag_id']}_{zeitraum}{a['bis'].isoformat()}.{endung}"
+    return Response(inhalt, media_type=typ, headers={"Content-Disposition": f'attachment; filename="{name}"',
+                                                     "Cache-Control": "private, no-store"})
+
+
+@router.get("/vertraege/{vertrag_id}/kontoauszug.csv", dependencies=[nur_admin], response_class=Response)
+def kontoauszug_csv(vertrag_id: int, von: date | None = None, bis: date | None = None, db: Session = Depends(get_db)):
+    from app.reports.kontoauszug import csv_bytes
+
+    a = _kontoauszug(db, vertrag_id, von, bis)
+    return _datei(csv_bytes(a), "text/csv", a, "csv")
+
+
+@router.get("/vertraege/{vertrag_id}/kontoauszug.pdf", dependencies=[nur_admin], response_class=Response,
+            responses={200: {"content": {"application/pdf": {"schema": {"type": "string", "format": "binary"}}}}})
+def kontoauszug_pdf(vertrag_id: int, von: date | None = None, bis: date | None = None, db: Session = Depends(get_db)):
+    from app.reports.kontoauszug import pdf_bytes
+
+    a = _kontoauszug(db, vertrag_id, von, bis)
+    return _datei(pdf_bytes(a), "application/pdf", a, "pdf")
 
 
 @router.post("/forderungen/{forderung_id}/erlasse", dependencies=[nur_admin], response_model=ForderungserlassRead, status_code=201)

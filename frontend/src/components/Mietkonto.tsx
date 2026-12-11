@@ -153,7 +153,10 @@ export function MietkontoBereich({ vertragId }: { vertragId: number }) {
   const zahlungZuordnen = (z: KontoZahlung) => setZuordnen({ id: z.id, datum: z.datum, betrag: z.betrag, rest: z.rest, mietvertrag_id: z.mietvertrag_id, kommentar: z.kommentar });
 
   return (
-    <Panel titel="Mietkonto" aktionen={<Link to="/mieten" className="text-[13px] text-accent-text underline">Zahlung in der Mietübersicht buchen</Link>}>
+    <Panel titel="Mietkonto" aktionen={<div className="flex gap-4">
+      <Link to={`/vertraege/${k.mietvertrag_id}/kontoauszug`} className="text-[13px] text-accent-text underline">Kontoauszug</Link>
+      <Link to="/mieten" className="text-[13px] text-accent-text underline">Zahlung in der Mietübersicht buchen</Link>
+    </div>}>
       <div className="flex flex-col gap-4 px-4 pb-4">
         <StichtagZeile vertragId={vertragId} />
         <div className="grid grid-cols-[repeat(auto-fit,minmax(160px,1fr))] gap-3">
