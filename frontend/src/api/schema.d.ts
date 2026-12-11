@@ -4083,6 +4083,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/miete/vertraege/{vertrag_id}/kontoauszug": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Kontoauszug Lesen
+         * @description Alle Forderungen und Zahlungen in zeitlicher Reihenfolge mit laufendem Saldo (11.12.2026).
+         */
+        get: operations["kontoauszug_lesen_miete_vertraege__vertrag_id__kontoauszug_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/miete/vertraege/{vertrag_id}/kontoauszug.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Kontoauszug Csv */
+        get: operations["kontoauszug_csv_miete_vertraege__vertrag_id__kontoauszug_csv_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/miete/vertraege/{vertrag_id}/kontoauszug.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Kontoauszug Pdf */
+        get: operations["kontoauszug_pdf_miete_vertraege__vertrag_id__kontoauszug_pdf_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/miete/vertraege/{vertrag_id}/mietart": {
         parameters: {
             query?: never;
@@ -11639,6 +11693,70 @@ export interface components {
             typ: string;
             /** Zahlung Id */
             zahlung_id: number;
+        };
+        /**
+         * Kontoauszug
+         * @description Kontoauszug zum Mietkonto: chronologisch, Soll/Haben, laufender Saldo (11.12.2026).
+         */
+        Kontoauszug: {
+            /**
+             * Bis
+             * Format: date
+             */
+            bis: string;
+            /**
+             * Hinweise
+             * @default []
+             */
+            hinweise: string[];
+            /** Mieter */
+            mieter?: string | null;
+            /** Mietvertrag Id */
+            mietvertrag_id: number;
+            /** Objekt */
+            objekt?: string | null;
+            summen: components["schemas"]["KontoauszugSummen"];
+            /** Von */
+            von?: string | null;
+            /** Zeilen */
+            zeilen: components["schemas"]["KontoauszugZeile"][];
+        };
+        /** KontoauszugSummen */
+        KontoauszugSummen: {
+            /** Haben */
+            haben: number;
+            /** Saldo */
+            saldo: number;
+            /** Soll */
+            soll: number;
+            /**
+             * Vortrag
+             * @default 0
+             */
+            vortrag: number;
+        };
+        /** KontoauszugZeile */
+        KontoauszugZeile: {
+            /** Art */
+            art: string;
+            /**
+             * Datum
+             * Format: date
+             */
+            datum: string;
+            /**
+             * Details
+             * @default []
+             */
+            details: string[];
+            /** Haben */
+            haben: number;
+            /** Saldo */
+            saldo: number;
+            /** Soll */
+            soll: number;
+            /** Text */
+            text: string;
         };
         /** KontoinhaberschaftIn */
         KontoinhaberschaftIn: {
@@ -25217,6 +25335,106 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MietkonditionRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    kontoauszug_lesen_miete_vertraege__vertrag_id__kontoauszug_get: {
+        parameters: {
+            query?: {
+                von?: string | null;
+                bis?: string | null;
+            };
+            header?: never;
+            path: {
+                vertrag_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Kontoauszug"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    kontoauszug_csv_miete_vertraege__vertrag_id__kontoauszug_csv_get: {
+        parameters: {
+            query?: {
+                von?: string | null;
+                bis?: string | null;
+            };
+            header?: never;
+            path: {
+                vertrag_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    kontoauszug_pdf_miete_vertraege__vertrag_id__kontoauszug_pdf_get: {
+        parameters: {
+            query?: {
+                von?: string | null;
+                bis?: string | null;
+            };
+            header?: never;
+            path: {
+                vertrag_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
                 };
             };
             /** @description Validation Error */
