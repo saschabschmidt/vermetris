@@ -508,3 +508,4 @@ class VpiAbruf(Base):
 import app.models_q5  # noqa: E402,F401
 import app.models_betriebskosten  # noqa: E402,F401
 import app.models_anschaffungspruefung  # noqa: E402,F401
+import app.models_mahnwesen  # noqa: E402,F401

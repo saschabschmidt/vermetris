@@ -3670,6 +3670,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/mahnwesen/vorgaenge/{vorgang_id}/zahlungen/buchen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Alle Zahlungen Buchen */
+        post: operations["alle_zahlungen_buchen_mahnwesen_vorgaenge__vorgang_id__zahlungen_buchen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/mahnwesen/zahlungen/{mahnzahlung_id}": {
         parameters: {
             query?: never;
@@ -3684,6 +3701,24 @@ export interface paths {
         post?: never;
         /** Zahlung Loeschen */
         delete: operations["zahlung_loeschen_mahnwesen_zahlungen__mahnzahlung_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mahnwesen/zahlungen/{mahnzahlung_id}/buchen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Zahlung Buchen */
+        post: operations["zahlung_buchen_mahnwesen_zahlungen__mahnzahlung_id__buchen_post"];
+        /** Buchung Rueckgaengig */
+        delete: operations["buchung_rueckgaengig_mahnwesen_zahlungen__mahnzahlung_id__buchen_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -12177,10 +12212,14 @@ export interface components {
             id: number;
             /** Kommentar */
             kommentar?: string | null;
+            /** Mahnvorgaenge */
+            mahnvorgaenge?: components["schemas"]["MahnvorgangVerweis"][];
             /** Mietvertrag Id */
             mietvertrag_id: number;
             /** Rest */
             rest: number;
+            /** Verfuegbarer Rest */
+            verfuegbarer_rest: number;
             /** Zuordnungen */
             zuordnungen: components["schemas"]["KontoZuordnung"][];
         };
@@ -12778,10 +12817,19 @@ export interface components {
             /** Betrag */
             betrag: string;
             /**
+             * Buchung Veraltet
+             * @default false
+             */
+            buchung_veraltet: boolean;
+            /**
              * Datum
              * Format: date
              */
             datum: string;
+            /** Gebucht Am */
+            gebucht_am?: string | null;
+            /** Gebucht Rest */
+            gebucht_rest?: string | null;
             /** Id */
             id: number;
             /**
@@ -15408,6 +15456,11 @@ export interface components {
             soll_umlagen: number;
             /** Summe */
             summe: number;
+            /**
+             * Titel
+             * @default 0
+             */
+            titel: number;
             /** Umlagen */
             umlagen: number;
         };
@@ -25366,6 +25419,37 @@ export interface operations {
             };
         };
     };
+    alle_zahlungen_buchen_mahnwesen_vorgaenge__vorgang_id__zahlungen_buchen_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vorgang_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MahnzahlungAnsicht"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     zahlung_lesen_mahnwesen_zahlungen__mahnzahlung_id__get: {
         parameters: {
             query?: never;
@@ -25433,6 +25517,66 @@ export interface operations {
         };
     };
     zahlung_loeschen_mahnwesen_zahlungen__mahnzahlung_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mahnzahlung_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    zahlung_buchen_mahnwesen_zahlungen__mahnzahlung_id__buchen_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mahnzahlung_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MahnzahlungAnsicht"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    buchung_rueckgaengig_mahnwesen_zahlungen__mahnzahlung_id__buchen_delete: {
         parameters: {
             query?: never;
             header?: never;

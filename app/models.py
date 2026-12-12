@@ -323,6 +323,7 @@ class Zahlung(Base):
 
     mietvertrag = relationship('Mietvertrag', back_populates='zahlungen')
     zuordnungen = relationship("ZahlungZuordnung", back_populates="zahlung", cascade="all, delete-orphan")
+    mahnzahlungen = relationship("Mahnzahlung", back_populates="zahlung", lazy="selectin", passive_deletes="all")
     betriebskosten_ausgleiche = relationship("BetriebskostenAusgleich", back_populates="zahlung",
                                             foreign_keys="BetriebskostenAusgleich.zahlung_id")
 
@@ -334,11 +335,15 @@ class Forderung(Base):
     beziehen sich auf die gespeicherte Forderung.
     """
     __tablename__ = "forderungen"
-    __table_args__ = (UniqueConstraint("mietvertrag_id", "monat", "typ", "kondition_id", name="uq_forderung_position"),)
+    __table_args__ = (
+        UniqueConstraint("mietvertrag_id", "monat", "typ", "kondition_id", name="uq_forderung_position"),
+        UniqueConstraint("mahnzahlung_id", "typ", name="uq_forderung_mahnzahlung_typ"),
+    )
     id = Column(Integer, primary_key=True)
     mietvertrag_id = Column(Integer, ForeignKey("mietvertraege.id", name="fk_forderungen_mietvertrag"), nullable=False, index=True)
     monat = Column(Date, nullable=False)  # Monatserster
-    typ = Column(String, nullable=False)  # kaltmiete | nk_vorauszahlung | stellplatzmiete
+    typ = Column(String, nullable=False)  # Mietkondition, Anfangssaldo, Betriebskosten oder Titelbuchung
+    mahnzahlung_id = Column(Integer, ForeignKey("mahnzahlungen.id", name="fk_forderungen_mahnzahlung", ondelete="CASCADE"))
     kondition_id = Column(Integer, ForeignKey("mietkonditionen.id", name="fk_forderungen_kondition"))
     einheit_id = Column(Integer, ForeignKey("einheiten.id", name="fk_forderungen_einheit"))
     betrag = Column(Geld(), nullable=False)
@@ -376,7 +381,8 @@ class ZahlungZuordnung(Base):
     zahlung_id = Column(Integer, ForeignKey("zahlungen.id", name="fk_zuordnungen_zahlung"), nullable=False, index=True)
     forderung_id = Column(Integer, ForeignKey("forderungen.id", name="fk_zuordnungen_forderung"), nullable=False, index=True)
     betrag = Column(Geld(), nullable=False)
-    methode = Column(String, nullable=False)  # manuell | vorschlag | buchung | mietmonat | verrechnung | betriebskosten
+    methode = Column(String, nullable=False)  # manuell | vorschlag | buchung | mietmonat | verrechnung | betriebskosten | mahnwesen
+    mahnzahlung_id = Column(Integer, ForeignKey("mahnzahlungen.id", name="fk_zuordnungen_mahnzahlung", ondelete="CASCADE"), index=True)
     erstellt_am = Column(DateTime)
 
     zahlung = relationship("Zahlung", back_populates="zuordnungen")

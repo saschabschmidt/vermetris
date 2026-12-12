@@ -25,10 +25,10 @@ export function Mahnvorgaenge({ vertragId }: { vertragId: number }) {
   </Panel>;
 }
 
-export function Mahnverweise({ vorgaenge }: { vorgaenge?: Schemas["MahnvorgangVerweis"][] }) {
+export function Mahnverweise({ vorgaenge, label = "tituliert" }: { vorgaenge?: Schemas["MahnvorgangVerweis"][]; label?: string }) {
   if (!vorgaenge?.length) return null;
   return <span className="flex flex-wrap gap-x-2 gap-y-1 text-[12px] text-muted">
-    tituliert
+    {label}
     {vorgaenge.map(v => <Link key={v.id} to={mahndetailPfad(v.id)} className="text-accent-text underline">{v.bezeichnung}</Link>)}
   </span>;
 }

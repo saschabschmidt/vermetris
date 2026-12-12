@@ -26,7 +26,7 @@ from app.models import Ausgabe, Darlehen, EigeneKategorie, Einheit, Erwerb, Immo
 from app.services import anmietung, betriebskosten, darlehensplan
 from app.services import kategorien as K
 from app.services.ausgabe_zahlungen import grundsteuerabfluesse
-from app.services.mietkonto import NULL, fmt_euro, rest_der_zahlung
+from app.services.mietkonto import NULL, TITELFORDERUNGEN, TITELKOSTEN, TITELZINSEN, fmt_euro, rest_der_zahlung
 
 CENT = Decimal("0.01")
 AFA_FEHLT = "Gebäudeanteil oder AfA-Satz fehlt; die AfA ist nicht berechnet."
@@ -159,6 +159,7 @@ def einnahme_einzelposten(vertrag: Mietvertrag, jahr: int):
     Mehrdeutige Einheitsbezüge und Jahreswechsel sind für die Zuordnung je Beteiligtem separat gekennzeichnet;
     die bisherige Objektaufstellung behält ihren bisherigen Zuordnungsvorschlag.
     """
+    nicht_monatlich = (betriebskosten.NACHFORDERUNG, *TITELFORDERUNGEN)
     for z in vertrag.zahlungen:
         if z.datum.year != jahr:
             continue
@@ -180,16 +181,18 @@ def einnahme_einzelposten(vertrag: Mietvertrag, jahr: int):
         for zu in z.zuordnungen:
             f = zu.forderung
             jahreswechsel = None
-            if z.art == "miete" and f.typ != betriebskosten.NACHFORDERUNG and _um_jahreswechsel(z.datum) and f.monat.year != z.datum.year:
+            if z.art == "miete" and f.typ not in nicht_monatlich and _um_jahreswechsel(z.datum) and f.monat.year != z.datum.year:
                 jahreswechsel = f"Mietzahlung vom {z.datum:%d.%m.%Y} für {f.monat:%m/%Y}"
-            art = {"nk_vorauszahlung": "umlagen", betriebskosten.NACHFORDERUNG: "betriebskosten_nachzahlung"}.get(f.typ, "miete")
+            art = {"nk_vorauszahlung": "umlagen", betriebskosten.NACHFORDERUNG: "betriebskosten_nachzahlung",
+                   TITELZINSEN: TITELZINSEN, TITELKOSTEN: TITELKOSTEN}.get(f.typ, "miete")
             yield {"quelle": "zahlung_zuordnung", "quelle_id": zu.id,
                    "einheit_id": f.einheit_id if f.einheit_id is not None else vertrag.einheit_id,
                    "datum": z.datum, "art": art,
                    "betrag": auf_cent(zu.betrag), "mehrdeutig": f.einheit_id is None and len(vertrag.einheit_ids) > 1,
                    "jahreswechsel": jahreswechsel,
                    # Leistungsmonat für die Phase (Untervermietung/Eigentum, 07.12.2026); Steuerjahr bleibt das Zahlungsjahr
-                   "leistung": f.monat, "monatlich": f.typ != betriebskosten.NACHFORDERUNG}
+                   "leistung": z.datum if f.typ in TITELFORDERUNGEN else f.monat,
+                   "monatlich": f.typ not in nicht_monatlich}
         yield {"quelle": "zahlung_rest", "quelle_id": z.id, "einheit_id": vertrag.einheit_id,
                "datum": z.datum, "art": "ohne_zuordnung", "betrag": rest_der_zahlung(z),
                "mehrdeutig": len(vertrag.einheit_ids) > 1, "jahreswechsel": None, "leistung": z.datum, "monatlich": False}
@@ -225,7 +228,10 @@ EINNAHME_ZEILEN = {
     "betriebskosten_erstattung": "Erstattungen aus Betriebskostenabrechnungen",
     "ohne_zuordnung": "Mietzahlungen ohne Zuordnung",
     "sonstige": "Sonstige Zahlungen der Mieter",
+    TITELZINSEN: "Zinsen aus Mietforderungen (Zufluss)",
+    TITELKOSTEN: "Erstattete Verfahrenskosten (Zufluss)",
 }
+TITELSTEUER_HINWEIS = "Steuerliche Zuordnung mit der Steuerberatung klären"
 FINANZ_SOFORT_ZEILE = "Finanzierungs- und sofort abziehbare Kosten aus dem Erwerb"
 
 
@@ -266,6 +272,7 @@ def aufstellung(db: Session, immobilie: Immobilie, jahr: int, aktenzeichen: Opti
 
     # --- Einnahmen ---
     miete = umlagen = ohne_zuordnung = sonstige = nachzahlungen = erstattungen = NULL
+    titel: dict[str, Decimal] = defaultdict(lambda: NULL)
     mehrdeutig = NULL
     for v in vertraege:
         mehrere_objekte = objektuebergreifend and any(e.immobilie_id != v.einheit.immobilie_id for e in v.weitere_einheiten)
@@ -291,6 +298,8 @@ def aufstellung(db: Session, immobilie: Immobilie, jahr: int, aktenzeichen: Opti
                 nachzahlungen += p["betrag"]
             elif p["art"] == "betriebskosten_erstattung":
                 erstattungen += p["betrag"]
+            elif p["art"] in TITELFORDERUNGEN:
+                titel[p["art"]] += p["betrag"]
             else:
                 ohne_zuordnung += p["betrag"]
             if p["jahreswechsel"]:
@@ -319,6 +328,9 @@ def aufstellung(db: Session, immobilie: Immobilie, jahr: int, aktenzeichen: Opti
         einnahmen.append({"zeile": "Mietzahlungen ohne Zuordnung", "betrag": ohne_zuordnung})
     if sonstige:
         einnahmen.append({"zeile": "Sonstige Zahlungen der Mieter", "betrag": sonstige})
+    if titel:
+        hinweise.append(TITELSTEUER_HINWEIS)
+        einnahmen.extend({"zeile": EINNAHME_ZEILEN[art], "betrag": betrag} for art, betrag in sorted(titel.items()))
     einnahmen_summe = sum((x["betrag"] for x in einnahmen), NULL)
 
     # --- Werbungskosten ---

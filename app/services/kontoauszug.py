@@ -54,7 +54,7 @@ def _monat(d: date) -> str:
 
 def forderung_text(f) -> str:
     name = mietkonto.BEZEICHNUNG.get(f.typ, f.typ)
-    if f.typ in (mietkonto.ANFANGSSALDO, mietkonto.NK_NACHFORDERUNG):
+    if f.typ in mietkonto.KEINE_KONDITION:
         return name
     zeitraum = _monat(f.monat)
     if f.tage and f.tage_im_monat and f.tage != f.tage_im_monat:
@@ -92,6 +92,12 @@ def _zeilen(db: Session, vertrag: Mietvertrag, bis: date) -> list[Zeile]:
     zeilen: list[Zeile] = []
     soll_cache: dict = {}
     tituliert = mahnakte.titulierte_forderungen(db, vertrag.id)
+    titelverweise = {m.id: {"id": m.vorgang_id, "bezeichnung": m.vorgang.bezeichnung}
+                    for z in vertrag.zahlungen for m in z.mahnzahlungen if m.gebucht_am is not None}
+    # Die Quelle kann bei einer Sammelzahlung an einem anderen Vertrag hängen.
+    titelverweise.update({m.id: {"id": m.vorgang_id, "bezeichnung": m.vorgang.bezeichnung}
+                        for f in vertrag.forderungen if f.mahnzahlung_id is not None
+                        for zu in f.zuordnungen for m in zu.zahlung.mahnzahlungen if m.id == f.mahnzahlung_id})
     eigene = {f.id for f in vertrag.forderungen}
     faellig = {f.id for f in vertrag.forderungen if f.faellig_am <= bis}
 
@@ -99,12 +105,15 @@ def _zeilen(db: Session, vertrag: Mietvertrag, bis: date) -> list[Zeile]:
         if f.id not in faellig:
             continue
         art = "anfang" if f.typ == mietkonto.ANFANGSSALDO else "forderung"
-        z = Zeile(f.faellig_am, art, forderung_text(f), soll=auf_cent(f.betrag), mahnvorgaenge=tituliert.get(f.id, []))
+        verweise = tituliert.get(f.id, [])
+        if f.mahnzahlung_id in titelverweise:
+            verweise = [titelverweise[f.mahnzahlung_id]]
+        z = Zeile(f.faellig_am, art, forderung_text(f), soll=auf_cent(f.betrag), mahnvorgaenge=verweise)
         rest = mietkonto.offen(f, bis)
         if rest > 0:
             z.details.append(f"davon noch offen: {mietkonto.fmt_euro(rest)}")
         # Abgleich mit den Konditionen (12.12.2026)
-        if f.typ not in (mietkonto.ANFANGSSALDO, mietkonto.NK_NACHFORDERUNG):
+        if f.typ not in mietkonto.KEINE_KONDITION:
             p = mietkonto.laut_kondition(vertrag, f, soll_cache)
             if p is None:
                 z.markierung = "kondition"
@@ -161,7 +170,10 @@ def _zeilen(db: Session, vertrag: Mietvertrag, bis: date) -> list[Zeile]:
             text += " (Sammelzahlung eines anderen Vertrags)"
         if zahlung.kommentar:
             details.insert(0, zahlung.kommentar.strip())
-        zeilen.append(Zeile(zahlung.datum, "zahlung", text, haben=haben, details=details))
+        verweise = {m.vorgang_id: {"id": m.vorgang_id, "bezeichnung": m.vorgang.bezeichnung}
+                    for m in zahlung.mahnzahlungen if m.gebucht_am is not None}
+        zeilen.append(Zeile(zahlung.datum, "zahlung", text, haben=haben, details=details,
+                            mahnvorgaenge=list(verweise.values())))
 
     # Betriebskostenabrechnungen: Guthaben und dessen Auszahlung bzw. Aufrechnung
     for a in _abrechnungen(db, vertrag):

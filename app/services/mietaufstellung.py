@@ -23,7 +23,7 @@ from app.models import Einheit, Forderung, Mietvertrag
 from app.services import vertragsparteien
 from app.services.banktabellen import _flaeche, _hauptvertrag, _name, _wohnen, positionen
 from app.services.indexmiete import kaltmiete_aenderungen, kondition_am
-from app.services.mietkonto import summe_abgeloest, summe_erlassen
+from app.services.mietkonto import TITELFORDERUNGEN, summe_abgeloest, summe_erlassen
 
 NULL = Decimal("0.00")
 MIETART = {"standard": "fest", "index": "Indexmiete", "staffel": "Staffelmiete"}
@@ -45,7 +45,7 @@ def offen_am(f: Forderung, tag: date) -> Decimal:
 
 
 def rueckstand(v: Mietvertrag, tag: date) -> Decimal:
-    return sum((max(NULL, offen_am(f, tag)) for f in v.forderungen if f.faellig_am < tag), NULL)
+    return sum((max(NULL, offen_am(f, tag)) for f in v.forderungen if f.faellig_am < tag and f.typ not in TITELFORDERUNGEN), NULL)
 
 
 def _rueckstand_frueher(db: Session, e: Einheit, tag: date, laufend: Mietvertrag | None) -> Decimal | None:
