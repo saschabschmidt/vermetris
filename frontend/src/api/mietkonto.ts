@@ -74,6 +74,16 @@ export function useForderungserlass() {
   });
 }
 
+/** Betrag einer bezahlten Forderung auf den Betrag laut Kondition setzen (12.12.2026). */
+export function useAnKonditionAngleichen() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) =>
+      auspacken(api.POST("/miete/forderungen/{forderung_id}/an-kondition-angleichen", { params: { path: { forderung_id: id } } })),
+    onSuccess: () => void qc.invalidateQueries(),
+  });
+}
+
 export function useErlassZuruecknehmen() {
   const qc = useQueryClient();
   return useMutation({

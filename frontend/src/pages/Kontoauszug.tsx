@@ -15,7 +15,7 @@ const spalten: Spalte<Zeile>[] = [
   { kopf: "Datum", breite: "7rem", zelle: (z) => <Datum iso={z.datum} /> },
   {
     kopf: "Vorgang", breite: "minmax(18rem, 1fr)", zelle: (z) => <div>
-      <div className={z.art === "zahlung" ? "font-medium" : z.art === "vortrag" ? "italic" : ""}>{z.text}</div>
+      <div className={`${z.art === "zahlung" ? "font-medium" : z.art === "vortrag" ? "italic" : ""} ${z.markierung ? "text-warn" : ""}`}>{z.text}</div>
       {z.details.map((d, i) => <div key={i} className="text-[12px] text-muted">{d}</div>)}
     </div>,
   },

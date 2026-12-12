@@ -40,6 +40,8 @@ def csv_bytes(a: dict) -> bytes:
                     _saldo(z["saldo"]), csv_text(" | ".join(z["details"]))])
     s = a["summen"]
     w.writerow(["", "Summe des Zeitraums / Endsaldo", _geld(s["soll"]), _geld(s["haben"]), _saldo(s["saldo"]), ""])
+    for h in a["hinweise"]:
+        w.writerow(["", csv_text(h), "", "", "", ""])
     return puffer.getvalue().encode("utf-8-sig")
 
 
