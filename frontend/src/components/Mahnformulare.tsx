@@ -73,8 +73,13 @@ export function StufeDialog({ vorgangId, stufe, dokumente, schliessen }: {
       gericht_bundesland: optional(d, "gericht_bundesland"),
       gericht: optional(d, "gericht"), aktenzeichen: optional(d, "aktenzeichen"),
       zinsen_berechnet_bis: optional(d, "zinsen_berechnet_bis"), dokument_id: id(d, "dokument_id"), bemerkung: optional(d, "bemerkung"),
-    }, d.has("gerichtskosten_anlegen"))}>
-    {stufe?.aus_vorstufe && <div className="sm:col-span-2"><Hinweis>Vorschlag aus der vorigen Stufe – Beträge mit dem Bescheid abgleichen.</Hinweis></div>}
+    }, d.has("gerichtskosten_anlegen"), d.get("abgeglichen") === "ja")}>
+    {stufe?.aus_vorstufe && <div className="sm:col-span-2 flex flex-col gap-2">
+      <Hinweis>Vorschlag aus der vorigen Stufe – Beträge mit dem Bescheid abgleichen.</Hinweis>
+      <label className="flex items-center gap-2"><input type="checkbox" name="abgeglichen" value="ja" />
+        Alle Posten entsprechen jetzt dem Bescheid</label>
+      <p className="text-muted text-sm">Erst anhaken, wenn Beträge und „Zinsen berechnet bis“ aus dem Bescheid übernommen sind. Danach rechnet Vermetris die Gerichtszinsen nach und berücksichtigt Zahlungen, die der Bescheid übersehen hat.</p>
+    </div>}
     <Feld label="Art der Stufe"><Auswahl name="art" value={art} onChange={(e) => setArt(e.target.value as Stufe["art"])}>
       {Object.entries(MAHNSTUFEN).map(([wert, label]) => <option key={wert} value={wert}>{label}</option>)}
     </Auswahl></Feld>
