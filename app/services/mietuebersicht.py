@@ -91,7 +91,7 @@ def berechne(db: Session, jahr: int, monat: int, immobilie_id: int | None = None
             continue  # vor dem Stichtag führt Vermetris kein Mietkonto
         abgleich = mietkonto.abgleich_lesen(v, start)
         zeile = Zeile(vertrag=v)
-        zeile.forderungen = sorted((f for f in v.forderungen if f.monat == start and f.typ != mietkonto.NK_NACHFORDERUNG), key=lambda f: (f.von, f.typ))
+        zeile.forderungen = sorted((f for f in v.forderungen if f.monat == start and f.typ not in (mietkonto.NK_NACHFORDERUNG, *mietkonto.TITELFORDERUNGEN)), key=lambda f: (f.von, f.typ))
         _, luecken = mietkonto.soll_berechnen(v, start)
         zeile.hinweise.extend(luecken)
         zeile.hinweise.extend(h for h in abgleich if f"{start:%m/%Y}" in h)
@@ -106,9 +106,9 @@ def berechne(db: Session, jahr: int, monat: int, immobilie_id: int | None = None
             elif art == "sonstiges":
                 zeile.sonstiges += auf_cent(z.betrag)
             else:
-                zeile.unzugeordnet += mietkonto.rest_der_zahlung(z)
+                zeile.unzugeordnet += mietkonto.verfuegbarer_rest(z)
         zeile.guthaben = mietkonto.guthaben(v)
-        frueher = [f for f in v.forderungen if f.typ != mietkonto.NK_NACHFORDERUNG and f.monat < start and f.faellig_am <= heute and mietkonto.offen(f, heute) > 0]
+        frueher = [f for f in v.forderungen if f.typ not in (mietkonto.NK_NACHFORDERUNG, *mietkonto.TITELFORDERUNGEN) and f.monat < start and f.faellig_am <= heute and mietkonto.offen(f, heute) > 0]
         if frueher:
             zeile.rueckstand = sum((mietkonto.offen(f, heute) for f in frueher), NULL)
             zeile.rueckstand_monate = len({f.monat for f in frueher})

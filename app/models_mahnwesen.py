@@ -44,7 +44,7 @@ class Mahnvorgang(Base):
 
     mietvertrag = relationship("Mietvertrag")
     stufen = relationship("Mahnstufe", cascade="all, delete-orphan", order_by="(Mahnstufe.datum, Mahnstufe.id)")
-    zahlungen = relationship("Mahnzahlung", cascade="all, delete-orphan", order_by="(Mahnzahlung.datum, Mahnzahlung.id)")
+    zahlungen = relationship("Mahnzahlung", back_populates="vorgang", cascade="all, delete-orphan", order_by="(Mahnzahlung.datum, Mahnzahlung.id)")
 
 
 class Mahnstufe(Base):
@@ -139,3 +139,10 @@ class Mahnzahlung(Base):
     im_titel_beruecksichtigt = Column(Boolean(create_constraint=True, name="ck_mahnzahlung_beruecksichtigt"),
                                       nullable=False, default=True, server_default=true())
     bemerkung = Column(Text)
+
+    gebucht_fingerabdruck = Column(String(64))
+    gebucht_am = Column(DateTime)
+    gebucht_rest = Column(Geld())
+
+    zahlung = relationship("Zahlung", back_populates="mahnzahlungen")
+    vorgang = relationship("Mahnvorgang", back_populates="zahlungen")

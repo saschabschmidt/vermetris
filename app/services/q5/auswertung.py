@@ -208,6 +208,8 @@ def auswertung(db: Session, kreis: SteuerZurechnungskreis, jahr: int) -> dict:
                 offen = p["mehrdeutig"] or p["einheit_id"] in selbst or (p["jahreswechsel"] is not None and not jk) or (p["betrag"] < 0 and p["art"] != "betriebskosten_erstattung" and key not in korrekturmapping)
                 if offen:
                     fehler.append("Einnahme mit ungeklärter Einheit, Selbstnutzung, Jahreswechsel oder Korrektur; bitte prüfen.")
+                if p["art"] in steuer.TITELFORDERUNGEN:
+                    fehler.append(steuer.TITELSTEUER_HINWEIS)
                 posten.append(_quellen_mod.markieren({**p, "datum": str(p["datum"]), "art": "einnahmen",
                                "betrag_cent": _regeln_mod.cent(p["betrag"]), "offen": offen, "kategorie": p["art"]}, jk, *key))
     eigene = {x.id: x.name for x in db.query(EigeneKategorie)}

@@ -164,6 +164,9 @@ class MahnzahlungAnsicht(MahnzahlungEingabe):
 
     id: int
     vorgang_id: int
+    gebucht_am: datetime | None = None
+    gebucht_rest: Decimal | None = None
+    buchung_veraltet: bool = False
 
 
 class FehlendeMietzahlung(BaseModel):

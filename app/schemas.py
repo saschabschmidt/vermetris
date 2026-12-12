@@ -1319,6 +1319,8 @@ class KontoZahlung(BaseModel):
     kommentar: Optional[str] = None
     rest: float
     zuordnungen: list[KontoZuordnung]
+    mahnvorgaenge: list[MahnvorgangVerweis] = Field(default_factory=list)
+    verfuegbarer_rest: float
 
 
 class KontoSummen(BaseModel):

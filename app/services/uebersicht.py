@@ -23,7 +23,7 @@ from app.models import (Ausgabe, Darlehen, Einheit, Forderung, Immobilie, Massna
 from app.services import darlehensplan
 from app.services import kategorien as K
 from app.services.finanzierung import darlehen_einheiten
-from app.services.mietkonto import NULL, monatserster, naechster_monat, rest_der_zahlung, soll_berechnen
+from app.services.mietkonto import NULL, monatserster, naechster_monat, soll_berechnen, verfuegbarer_rest, TITELFORDERUNGEN
 from app.services.ruecklagen import bestand, flaeche_funktion, flaeche_hinweise, hinweise as ruecklage_hinweise, kaltmiete_funktion, zufuehrung
 
 GRUPPEN = [K.GRUPPE_GRUNDSTEUER, K.GRUPPE_BETRIEB, K.GRUPPE_VERSICHERUNG, K.GRUPPE_ERHALTUNG, K.GRUPPE_VERWALTUNG,
@@ -123,8 +123,10 @@ def objekt_uebersicht(db: Session, immobilie: Immobilie, jahr: int, stichtag: da
             if z.art != "miete" or not (von <= z.datum <= bis):
                 continue
             if v.einheit_id in einheiten:
-                buckets[None]["einnahmen"]["nicht_zugeordnet"] += rest_der_zahlung(z)
+                buckets[None]["einnahmen"]["nicht_zugeordnet"] += verfuegbarer_rest(z)
         for f in v.forderungen:
+            if f.typ in TITELFORDERUNGEN:
+                continue
             for zu in f.zuordnungen:
                 z = zu.zahlung
                 if z.art != "miete" or not (von <= z.datum <= bis):

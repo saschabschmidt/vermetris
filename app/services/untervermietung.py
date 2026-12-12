@@ -94,11 +94,13 @@ def aufstellung(db: Session, jahr: int) -> dict:
     for a in db.query(Anmietung).filter(Anmietung.id.in_(set(einnahmen) | set(kosten) | {
             z.anmietung.id for zr in phasen.je_einheit.values() for z in zr
             if z.von <= bis and (z.bis is None or z.bis >= von)})).order_by(Anmietung.beginn, Anmietung.id):
-        e_zeilen = [{"zeile": EINNAHME_ZEILEN.get(art, art), "betrag": b} for art, b in einnahmen[a.id].items() if b]
+        e_zeilen = [{"zeile": EINNAHME_ZEILEN.get(art, steuer.EINNAHME_ZEILEN.get(art, art)), "betrag": b} for art, b in einnahmen[a.id].items() if b]
         k_zeilen = [{"zeile": name, "betrag": b} for name, b in sorted(kosten[a.id].items()) if b]
         e_summe = sum((x["betrag"] for x in e_zeilen), NULL)
         k_summe = sum((x["betrag"] for x in k_zeilen), NULL)
         h = list(dict.fromkeys(hinweise[a.id]))
+        if any(art in steuer.TITELFORDERUNGEN for art in einnahmen[a.id]):
+            h.append(steuer.TITELSTEUER_HINWEIS)
         miete = einnahmen[a.id].get("miete", NULL)
         wohnungen = [x.einheit for x in a.einheiten if (x.einheit.typ or "").lower().startswith("wohnung")]
         if a.ortsuebliche_miete and wohnungen and miete:

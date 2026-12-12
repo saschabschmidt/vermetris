@@ -7,14 +7,15 @@ from itertools import groupby
 
 from fastapi import HTTPException
 from sqlalchemy import and_, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.geld import auf_cent
-from app.models import AusgabePosition
+from app.models import AusgabePosition, Zahlung, ZahlungZuordnung
 from app.models_extensions import Bankkonto, BankUmsatz, BankZuordnung
 from app.schemas_datev import DatevAuswahl, DatevPosten, DatevPrueffall, DatevVorschau
 from app.services.bankzuordnung import ZIEL_TEXT
 from app.services.kategorien import grundkategorie
+from app.services.mietkonto import TITELKOSTEN, TITELZINSEN, titelanteile, titelrest
 
 NULL = Decimal("0.00")
 GRUPPEN = {
@@ -26,6 +27,7 @@ GRUPPEN = {
     "nk_erstattung": ("betriebskosten", "Betriebskostenabrechnung"),
     "nk_ruecklastschrift": ("betriebskosten", "Betriebskostenabrechnung"),
 }
+TITELGRUPPEN = {TITELZINSEN: "Zinsen laut Titel", TITELKOSTEN: "Kosten laut Titel"}
 MAX_BUCHUNGEN = 99999
 
 
@@ -38,7 +40,7 @@ def _label(gruppe: str) -> str:
         kategorie = gruppe.removeprefix("ausgabe:")
         k = grundkategorie(kategorie)
         return k.name if k else "Ausgabe ohne Grundkategorie"
-    return dict(GRUPPEN.values())[gruppe]
+    return (dict(GRUPPEN.values()) | TITELGRUPPEN)[gruppe]
 
 
 def _ausgabenanteile(anteil: Decimal, positionen: list[AusgabePosition]) -> dict[str, Decimal]:
@@ -52,15 +54,29 @@ def _ausgabenanteile(anteil: Decimal, positionen: list[AusgabePosition]) -> dict
     return {}
 
 
+def _mietzahlung_aufteilen(zahlung: Zahlung, anteil: Decimal) -> tuple[dict[str, Decimal], Decimal]:
+    titel = titelanteile(zahlung)
+    unverteilt = titelrest(zahlung)
+    if any(titel.values()) or unverteilt:
+        if abs(anteil) != zahlung.betrag:
+            return {}, anteil
+        faktor = 1 if anteil > 0 else -1
+        return {"miete": anteil - faktor * (sum(titel.values(), NULL) + unverteilt),
+                **{typ: betrag * faktor for typ, betrag in titel.items()}}, unverteilt * faktor
+    return {"miete": anteil}, NULL
+
+
 def _bankdaten(db: Session, auswahl: DatevAuswahl, bis: date):
     if db.get(Bankkonto, auswahl.bankkonto_id) is None:
         raise HTTPException(404, "Bankkonto nicht gefunden.")
 
     # Umsatz, Zuordnung und Ausgabepositionen aus demselben Datenbankstand lesen.
     abfrage = (
-        select(BankUmsatz, BankZuordnung, AusgabePosition)
+        select(BankUmsatz, BankZuordnung, AusgabePosition, Zahlung)
         .outerjoin(BankZuordnung, and_(BankZuordnung.bankumsatz_id == BankUmsatz.id, BankZuordnung.status == "bestaetigt"))
         .outerjoin(AusgabePosition, AusgabePosition.ausgabe_id == BankZuordnung.ausgabe_id)
+        .outerjoin(Zahlung, Zahlung.id == BankZuordnung.zahlung_id)
+        .options(selectinload(Zahlung.zuordnungen).joinedload(ZahlungZuordnung.forderung))
         .where(BankUmsatz.bankkonto_id == auswahl.bankkonto_id, BankUmsatz.buchungstag.between(auswahl.monat, bis))
         .order_by(BankUmsatz.buchungstag, BankUmsatz.id, BankZuordnung.id, AusgabePosition.id)
         .execution_options(yield_per=1000)
@@ -91,11 +107,22 @@ def _bankdaten(db: Session, auswahl: DatevAuswahl, bis: date):
             vorzeichenanteil = anteil * vorzeichen
             rest -= vorzeichenanteil
             referenz = f"VM-Z{zuordnung_id}"
-            if z.ziel in GRUPPEN:
+            zahlung = zuordnungsliste[0][3]
+            if z.ziel == "mietzahlung" and zahlung is not None:
+                gruppen, titel_pruefen = _mietzahlung_aufteilen(zahlung, vorzeichenanteil)
+                for gruppe, teilbetrag in gruppen.items():
+                    if teilbetrag:
+                        posten.append(DatevPosten(datum=datum, referenz=referenz if gruppe == "miete" else f"{referenz}-{gruppe}",
+                                                  text=ZIEL_TEXT[z.ziel] if gruppe == "miete" else _label(gruppe),
+                                                  gruppe=gruppe, betrag=teilbetrag))
+                if titel_pruefen:
+                    prueffaelle.append(DatevPrueffall(datum=datum, referenz=referenz,
+                        grund="Titelzahlung: Höhe oder Zuordnung des Titelanteils prüfen", betrag=titel_pruefen))
+            elif z.ziel in GRUPPEN:
                 posten.append(DatevPosten(datum=datum, referenz=referenz,
                     text=ZIEL_TEXT[z.ziel], gruppe=GRUPPEN[z.ziel][0], betrag=vorzeichenanteil))
             elif z.ziel == "ausgabe":
-                summen = _ausgabenanteile(anteil, [p for _, _, p in zuordnungsliste if p is not None])
+                summen = _ausgabenanteile(anteil, [p for _, _, p, _ in zuordnungsliste if p is not None])
                 if not summen:
                     prueffaelle.append(DatevPrueffall(datum=datum, referenz=referenz,
                         grund="Ausgabe: Zahlungsanteil nicht eindeutig auf Kategorien aufteilbar", betrag=vorzeichenanteil))
