@@ -37,10 +37,24 @@ def zahlungsanteile(db: Session, zahlung_id: int, ausgenommen: int | None = None
     return db.scalar(abfrage) or mahnwesen.NULL
 
 
-def _rechnung_stufe(stufe: Mahnstufe) -> mahnwesen.Stufe:
+def kosten_entstanden(stufen: list[Mahnstufe], stufe: Mahnstufe, posten: Mahnposten) -> date | None:
+    """Tag, ab dem ein Kostenposten geschuldet ist: Mahnkosten ab der ersten Stufe, Verfahrenskosten ab dem ersten
+    gerichtlichen Bescheid des Vorgangs. Spätere Stufen übernehmen diese Kosten nur."""
+    if posten.art not in ("kosten", "sonstiges"):
+        return None
+    frueher = [s for s in stufen if s.datum <= stufe.datum]
+    if posten.art == "kosten" and posten.kostenart == "mahnkosten":
+        kandidaten = frueher
+    else:
+        kandidaten = [s for s in frueher if s.art != "mahnung"]
+    return min((s.datum for s in kandidaten), default=stufe.datum)
+
+
+def _rechnung_stufe(stufe: Mahnstufe, stufen: list[Mahnstufe]) -> mahnwesen.Stufe:
     return mahnwesen.Stufe(stufe.id, stufe.art, stufe.datum, stufe.zinsen_berechnet_bis, [
         mahnwesen.Posten(p.id, p.art, p.bezeichnung, p.betrag, p.rang, p.zins_art, p.zins_wert,
-                        p.zinsen_ab, p.berechtigt_betrag, p.berechtigt_begruendung) for p in stufe.posten
+                        p.zinsen_ab, p.berechtigt_betrag, p.berechtigt_begruendung,
+                        kosten_entstanden(stufen, stufe, p)) for p in stufe.posten
     ], aus_vorstufe=stufe.aus_vorstufe)
 
 
@@ -49,7 +63,7 @@ def aufstellung_stufe(db: Session, vorgang: Mahnvorgang, stufe: Mahnstufe, stich
                  for z in vorgang.zahlungen]
     saetze = {e.gueltig_ab: basiszins.Satz(e.satz, e.quelle) for e in basiszins.liste(db)}
     try:
-        return mahnwesen.forderungsaufstellung(_rechnung_stufe(stufe), zahlungen, stichtag, vorgang.zinsmethode, saetze)
+        return mahnwesen.forderungsaufstellung(_rechnung_stufe(stufe, list(vorgang.stufen)), zahlungen, stichtag, vorgang.zinsmethode, saetze)
     except (mahnwesen.MahnwesenFehler, basiszins.BasiszinsFehler) as exc:
         raise HTTPException(422, str(exc)) from exc
 

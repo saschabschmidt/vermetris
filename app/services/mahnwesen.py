@@ -42,6 +42,8 @@ class Posten:
     zinsen_ab: date | None = None
     berechtigt_betrag: Decimal | None = None
     berechtigt_begruendung: str | None = None
+    # Kosten: ab diesem Tag geschuldet (z. B. Gerichtskosten ab dem Mahnbescheid); leer = Datum der Stufe.
+    entstanden_am: date | None = None
 
 
 @dataclass(frozen=True)
@@ -198,19 +200,19 @@ class _Konten:
             self.stand[ziel] += sum(neu.values(), NULL)
         return neu
 
-    def gesetzliche_reihenfolge(self, *, ohne_kosten: bool = False) -> list[str]:
+    def gesetzliche_reihenfolge(self, *, ohne: frozenset[str] = frozenset()) -> list[str]:
         prioritaet = {"kosten": 0, "sonstiges": 0, "zinsen": 1, "hauptforderung": 2}
         sortiert = sorted(self.posten, key=lambda p: (
             prioritaet[p.art], p.rang is None, p.rang or 0, p.zinsen_ab or date.max, p.id,
         ))
         davor = [_schluessel(p.id) for p in sortiert if p.art != "hauptforderung"
-                 and not (ohne_kosten and p.art in ("kosten", "sonstiges"))]
+                 and _schluessel(p.id) not in ohne]
         zinsen = [k for k in (NEU_BERECHNETE_ZINSEN, LAUFENDE_ZINSEN) if k in self.stand]
         danach = [_schluessel(p.id) for p in sortiert if p.art == "hauptforderung"]
         return davor + zinsen + danach
 
     def anwenden(self, zahlung: Zahlung, zinsen: dict[str, Decimal], historisches_zinsziel: str | None = None,
-                 *, ohne_kosten: bool = False) -> None:
+                 *, ohne: frozenset[str] = frozenset()) -> None:
         rest = zahlung.betrag
         anrechnung: dict[str, Decimal] = {}
 
@@ -237,7 +239,7 @@ class _Konten:
                     f"Zahlung vom {zahlung.datum:%d.%m.%Y}: Der bestimmte Posten gehört zu einer anderen Stufe. "
                     "Die Zahlung wird gesetzlich angerechnet."
                 )
-        for konto in self.gesetzliche_reihenfolge(ohne_kosten=ohne_kosten):
+        for konto in self.gesetzliche_reihenfolge(ohne=ohne):
             if not rest:
                 break
             tilgen(konto)
@@ -300,13 +302,16 @@ def _berichtigen(stufe: Stufe, zinsen: _Zinsen, eroeffnung_am: date, zahlungen: 
                 neu = konten.verzinsen(bis, zinsziel, nur_hauptforderungen=True)
             else:
                 neu = konten.verzinsen(bis, LAUFENDE_ZINSEN) if seit_zinsbeginn else {}
-            # Eine Zahlung vor dem Titel kann keine Verfahrenskosten tilgen, die erst später entstanden sind.
-            vor_titel = zahlung.datum < stufe.datum
-            konten.anwenden(zahlung, neu, zinsziel if neu_berechnen else None, ohne_kosten=vor_titel)
-            if vor_titel and zahlung.anrechnung == "gesetzlich" and any(p.art in ("kosten", "sonstiges") for p in stufe.posten):
+            # Eine Zahlung tilgt nur Kosten, die an ihrem Tag schon entstanden waren.
+            spaetere = frozenset(
+                _schluessel(p.id) for p in stufe.posten
+                if p.art in ("kosten", "sonstiges") and (p.entstanden_am or stufe.datum) > zahlung.datum
+            )
+            konten.anwenden(zahlung, neu, zinsziel if neu_berechnen else None, ohne=spaetere)
+            if spaetere and zahlung.anrechnung == "gesetzlich":
+                namen = ", ".join(p.bezeichnung for p in stufe.posten if _schluessel(p.id) in spaetere)
                 konten.hinweise.append(
-                    f"Zahlung vom {zahlung.datum:%d.%m.%Y} liegt vor dem Titel und wird nur auf Zinsen und "
-                    "Hauptforderungen angerechnet, nicht auf Kosten des Verfahrens."
+                    f"Zahlung vom {zahlung.datum:%d.%m.%Y} tilgt keine Kosten, die erst danach entstanden sind ({namen})."
                 )
     if neu_berechnen:
         neu = konten.verzinsen(eroeffnung_am, zinsziel, nur_hauptforderungen=True)

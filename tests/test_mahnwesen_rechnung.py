@@ -183,7 +183,7 @@ def test_zahlung_vor_dem_titel_tilgt_keine_verfahrenskosten():
     stufe = Stufe(1, "vollstreckungsbescheid", tag(5, 31), posten=posten)
     a = aufstellung(posten, [Zahlung(1, tag(3, 1), D(100), im_titel_beruecksichtigt=False)], stufe=stufe)
     assert [p.eroeffnung_berichtigt for p in a.posten[:2]] == [D(38), D(400)]
-    assert any("vor dem Titel" in h for h in a.hinweise + list(a.berichtigt.hinweise))
+    assert any("tilgt keine Kosten" in h for h in a.hinweise + list(a.berichtigt.hinweise))
     # Nach dem Titel gilt wieder die volle Reihenfolge nach § 367 BGB.
     a = aufstellung(posten, [Zahlung(1, tag(6, 10), D(100))], stufe=stufe)
     assert [p.stand_berichtigt for p in a.posten[:2]] == [D(0), D(438)]
@@ -195,3 +195,12 @@ def test_vorschlagsstufe_meldet_nicht_angerechnete_zahlung():
     a = aufstellung(posten, [Zahlung(1, tag(3, 1), D(100), im_titel_beruecksichtigt=False)], stufe=stufe)
     assert a.posten[0].eroeffnung_berichtigt == D(500)
     assert any("Vorschlag aus der vorigen Stufe" in h for h in a.hinweise)
+
+
+def test_zahlung_zwischen_mahnbescheid_und_titel_tilgt_zuerst_kosten():
+    # Gerichtskosten seit dem Mahnbescheid vom 01.04.; Zahlung am 15.04., Vollstreckungsbescheid am 31.05.
+    posten = [Posten(1, "kosten", "Gerichtskosten", D(38), entstanden_am=tag(4, 1)),
+              Posten(2, "hauptforderung", "Forderung", D(500), 1)]
+    stufe = Stufe(1, "vollstreckungsbescheid", tag(5, 31), posten=posten)
+    a = aufstellung(posten, [Zahlung(1, tag(4, 15), D(100), im_titel_beruecksichtigt=False)], stufe=stufe)
+    assert [p.eroeffnung_berichtigt for p in a.posten[:2]] == [D(0), D(438)]
