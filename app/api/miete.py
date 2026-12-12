@@ -662,6 +662,15 @@ def mietkonto_lesen(vertrag_id: int, db: Session = Depends(get_db)):
     hinweise = indexmiete.historische_konflikte(db, vertrag) if vertrag.mietart == "index" else []
     hinweise.extend(h for m in monate for h in mietkonto.abgleich_lesen(vertrag, m))
     forderungen = sorted(vertrag.forderungen, key=lambda f: (f.monat, f.von, f.typ), reverse=True)
+    soll_cache: dict = {}
+
+    def kondition_abgleich(f) -> dict:
+        if f.typ in (mietkonto.ANFANGSSALDO, mietkonto.NK_NACHFORDERUNG):
+            return {}
+        p = mietkonto.laut_kondition(vertrag, f, soll_cache)
+        if p is None:
+            return {"passt_zur_kondition": False}
+        return {"laut_kondition": float(p.betrag)} if p.betrag != auf_cent(f.betrag) else {}
     zahlungen = sorted(
         (z for z in vertrag.zahlungen if mietkonto.tilgt_forderungen(z)
          or z.art in (betriebskosten.ERSTATTUNG, betriebskosten.AUFRECHNUNG_ERSTATTUNG)),
@@ -693,7 +702,7 @@ def mietkonto_lesen(vertrag_id: int, db: Session = Depends(get_db)):
             {"id": f.id, "monat": f.monat, "typ": f.typ, "bezeichnung": mietkonto.BEZEICHNUNG.get(f.typ, f.typ), "betrag": float(f.betrag),
              "offen": float(mietkonto.offen(f)), "faellig_am": f.faellig_am, "tage": f.tage, "tage_im_monat": f.tage_im_monat,
              "einheit_id": f.einheit_id, "zuordnungen": [_zuordnung_lesen(z) for z in f.zuordnungen], "erlasse": f.erlasse,
-             "abgeloest": float(mietkonto.summe_abgeloest(f))}
+             "abgeloest": float(mietkonto.summe_abgeloest(f)), **kondition_abgleich(f)}
             for f in forderungen
         ],
         "zahlungen": [
@@ -751,6 +760,17 @@ def kontoauszug_pdf(vertrag_id: int, von: date | None = None, bis: date | None =
 
     a = _kontoauszug(db, vertrag_id, von, bis)
     return _datei(pdf_bytes(a), "application/pdf", a, "pdf")
+
+
+@router.post("/forderungen/{forderung_id}/an-kondition-angleichen", dependencies=[nur_admin], status_code=204)
+def forderung_an_kondition_angleichen(forderung_id: int, db: Session = Depends(get_db)):
+    """Betrag einer bezahlten Forderung auf den Betrag laut Kondition setzen (12.12.2026)."""
+    try:
+        mietkonto.an_kondition_angleichen(db, forderung_id)
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
 
 
 @router.post("/forderungen/{forderung_id}/erlasse", dependencies=[nur_admin], response_model=ForderungserlassRead, status_code=201)

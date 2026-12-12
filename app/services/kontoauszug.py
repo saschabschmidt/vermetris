@@ -44,6 +44,7 @@ class Zeile:
     haben: Decimal = NULL
     saldo: Decimal = NULL
     details: list[str] = field(default_factory=list)
+    markierung: str | None = None
 
 
 def _monat(d: date) -> str:
@@ -88,6 +89,7 @@ def _abrechnungen(db: Session, vertrag: Mietvertrag):
 
 def _zeilen(db: Session, vertrag: Mietvertrag, bis: date) -> list[Zeile]:
     zeilen: list[Zeile] = []
+    soll_cache: dict = {}
     eigene = {f.id for f in vertrag.forderungen}
     faellig = {f.id for f in vertrag.forderungen if f.faellig_am <= bis}
 
@@ -99,6 +101,15 @@ def _zeilen(db: Session, vertrag: Mietvertrag, bis: date) -> list[Zeile]:
         rest = mietkonto.offen(f, bis)
         if rest > 0:
             z.details.append(f"davon noch offen: {mietkonto.fmt_euro(rest)}")
+        # Abgleich mit den Konditionen (12.12.2026)
+        if f.typ not in (mietkonto.ANFANGSSALDO, mietkonto.NK_NACHFORDERUNG):
+            p = mietkonto.laut_kondition(vertrag, f, soll_cache)
+            if p is None:
+                z.markierung = "kondition"
+                z.details.append("Achtung: passt zu keiner aktuellen Kondition – womöglich doppelt")
+            elif p.betrag != auf_cent(f.betrag):
+                z.markierung = "kondition"
+                z.details.append(f"Achtung: laut Kondition {mietkonto.fmt_euro(p.betrag)}")
         zeilen.append(z)
         for e in f.erlasse:
             if e.wirksam_am <= bis:
@@ -110,7 +121,8 @@ def _zeilen(db: Session, vertrag: Mietvertrag, bis: date) -> list[Zeile]:
             betrag = mietkonto.abgeloest_wirksam(a, bis)
             if betrag > 0:
                 zeilen.append(Zeile(a.wirksam_am, "abloesung",
-                                    f"{forderung_text(f)} durch Betriebskostenabrechnung abgelöst", haben=betrag))
+                                    f"{forderung_text(f)} durch Betriebskostenabrechnung abgelöst", haben=betrag,
+                                    markierung="abloesung"))
 
     # Zahlungen: eigene (mit nicht zugeordnetem Rest) und fremde, die Forderungen dieses Vertrags tilgen
     zahlungen = {z.id: z for z in vertrag.zahlungen if mietkonto.tilgt_forderungen(z)}
@@ -185,6 +197,16 @@ def erstellen(db: Session, vertrag: Mietvertrag, von: date | None = None, bis: d
     # Soll und Haben sind Summen des Zeitraums; Endsaldo = Vortrag + Soll − Haben
 
     hinweise = []
+    abweichend = [z for z in ausgabe if z.markierung == "kondition"]
+    if abweichend:
+        hinweise.append(f"{len(abweichend)} Forderung(en) weichen von den Konditionen ab (mit „Achtung“ markiert). Im Mietkonto "
+                        "lassen sie sich mit „An Kondition angleichen“ korrigieren.")
+    abgeloest = sum((z.haben for z in ausgabe if z.art == "abloesung"), NULL)
+    erlassen = sum((z.haben for z in ausgabe if z.art == "erlass"), NULL)
+    if abgeloest or erlassen:
+        hinweise.append(f"Im Zeitraum durch Betriebskostenabrechnungen abgelöst: {mietkonto.fmt_euro(abgeloest)}, "
+                        f"erlassen: {mietkonto.fmt_euro(erlassen)}. Abgelöste Vorauszahlungen sind nur noch über den "
+                        "Saldo der Abrechnung geschuldet.")
     if bis >= date.today():
         konto = mietkonto_saldo(db, vertrag, bis)
         if konto != saldo:
@@ -202,8 +224,8 @@ def erstellen(db: Session, vertrag: Mietvertrag, von: date | None = None, bis: d
         "von": von,
         "bis": bis,
         "zeilen": [
-            {"datum": z.datum, "art": z.art, "text": z.text, "soll": float(z.soll), "haben": float(z.haben),
-             "saldo": float(z.saldo), "details": z.details}
+            {"datum": z.datum, "art": z.art, "markierung": z.markierung, "text": z.text, "soll": float(z.soll),
+             "haben": float(z.haben), "saldo": float(z.saldo), "details": z.details}
             for z in ausgabe
         ],
         "summen": {

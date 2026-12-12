@@ -220,6 +220,24 @@ def rest_der_zahlung(zahlung: Zahlung) -> Decimal:
     return auf_cent(zahlung.betrag) - sum((auf_cent(z.betrag) for z in zahlung.zuordnungen), NULL)
 
 
+def ist_belegt(f: Forderung) -> bool:
+    """Forderung mit Zahlung, Erlass oder Ablösung – Betrag wird nicht mehr still geändert."""
+    return bool(f.zuordnungen or f.erlasse or f.betriebskosten_abloesungen)
+
+
+def _passende_verwaiste(kandidaten: list[Forderung], p: SollPosition) -> Optional[Forderung]:
+    """Verwaiste Forderung desselben Monats und Typs, bevorzugt für dieselbe Einheit und mit dem
+    größten überlappenden Zeitraum."""
+    passend = [f for f in kandidaten if f.typ == p.typ]
+    if not passend:
+        return None
+
+    def ueberlappung(f: Forderung) -> int:
+        return max(0, (min(f.bis, p.bis) - max(f.von, p.von)).days + 1)
+
+    return max(passend, key=lambda f: (f.einheit_id == p.einheit_id, ueberlappung(f), -f.id))
+
+
 def sollstellung(db: Session, vertrag: Mietvertrag, bis_monat: date, *, ab_monat: date | None = None) -> list[str]:
     """Gleicht Forderungen bis einschließlich bis_monat mit den Konditionen ab.
 
@@ -238,10 +256,33 @@ def sollstellung(db: Session, vertrag: Mietvertrag, bis_monat: date, *, ab_monat
     jetzt = datetime.now()
     while monat <= letzter:
         positionen, _ = soll_berechnen(vertrag, monat)
+        erwartet = {(p.monat, p.typ, p.kondition_id) for p in positionen}
+        # Belegte Forderungen dieses Monats, die zu keiner Kondition mehr passen (z. B. weil der Beginn
+        # einer Kondition verschoben wurde). Sie werden der passenden Position zugeordnet, statt eine
+        # zweite Forderung für denselben Monat anzulegen (12.12.2026).
+        verwaist = [f for k, f in vorhanden.items() if k[0] == monat and k not in erwartet
+                    and f.typ != ANFANGSSALDO and ist_belegt(f)]
         for p in positionen:
             schluessel = (p.monat, p.typ, p.kondition_id)
             gesehen.add(schluessel)
             f = vorhanden.get(schluessel)
+            if f is None or not ist_belegt(f):
+                alt = _passende_verwaiste(verwaist, p)
+                if alt is not None:
+                    verwaist.remove(alt)
+                    if f is not None:  # unbelegtes Duplikat aus einem früheren Abgleich
+                        vertrag.forderungen.remove(f)
+                        db.delete(f)
+                    vorhanden.pop((alt.monat, alt.typ, alt.kondition_id), None)
+                    protokollieren(db, alt, "kondition_umgehaengt",
+                                   f"{BEZEICHNUNG.get(alt.typ, alt.typ)} {alt.monat:%m/%Y}: gehört nach Änderung der "
+                                   f"Konditionen zu Kondition {p.kondition_id} (vorher {alt.kondition_id}).")
+                    alt.kondition_id = p.kondition_id
+                    # Zeitraum und Fälligkeit folgen der Kondition; der Betrag bleibt, weil Zahlungen daran hängen
+                    for feld in ("einheit_id", "faellig_am", "von", "bis", "tage", "tage_im_monat"):
+                        setattr(alt, feld, getattr(p, feld))
+                    vorhanden[schluessel] = alt
+                    f = alt
             werte = dict(einheit_id=p.einheit_id, betrag=p.betrag, faellig_am=p.faellig_am, von=p.von, bis=p.bis, tage=p.tage, tage_im_monat=p.tage_im_monat)
             if f is None:
                 f = Forderung(mietvertrag_id=vertrag.id, monat=p.monat, typ=p.typ, kondition_id=p.kondition_id, erstellt_am=jetzt, **werte)
@@ -253,7 +294,8 @@ def sollstellung(db: Session, vertrag: Mietvertrag, bis_monat: date, *, ab_monat
             elif auf_cent(f.betrag) != p.betrag:
                 hinweise.append(
                     f"{BEZEICHNUNG[p.typ]} {p.monat:%m/%Y}: Laut Kondition {fmt_euro(p.betrag)}, gespeichert sind "
-                    f"{fmt_euro(auf_cent(f.betrag))} (bereits Zahlungen oder Erlasse erfasst, daher nicht geändert)."
+                    f"{fmt_euro(auf_cent(f.betrag))} (bereits Zahlungen oder Erlasse erfasst, daher nicht geändert; "
+                    f"im Mietkonto mit „An Kondition angleichen“ übernehmen)."
                 )
         if monat == letzter:
             break
@@ -274,6 +316,44 @@ def sollstellung(db: Session, vertrag: Mietvertrag, bis_monat: date, *, ab_monat
             db.delete(f)
     db.flush()
     return hinweise
+
+
+def laut_kondition(vertrag: Mietvertrag, forderung: Forderung, cache: dict | None = None) -> Optional[SollPosition]:
+    """Soll-Position, zu der die Forderung laut aktuellen Konditionen gehört (12.12.2026)."""
+    if forderung.typ in (ANFANGSSALDO, NK_NACHFORDERUNG):
+        return None
+    cache = {} if cache is None else cache
+    if forderung.monat not in cache:
+        cache[forderung.monat] = soll_berechnen(vertrag, forderung.monat)[0]
+    return next((p for p in cache[forderung.monat]
+                 if (p.typ, p.kondition_id) == (forderung.typ, forderung.kondition_id)), None)
+
+
+def belegt_summe(f: Forderung) -> Decimal:
+    return summe_zugeordnet(f) + summe_erlassen(f) + summe_abgeloest(f)
+
+
+def an_kondition_angleichen(db: Session, forderung_id: int) -> Forderung:
+    """Betrag einer belegten Forderung auf den Betrag laut Kondition setzen (12.12.2026).
+    Zahlungen, Erlasse und Ablösungen bleiben; der neue Betrag darf sie nicht unterschreiten."""
+    sqlite_schreibsperre(db)
+    f = forderungen_sperren(db, [forderung_id]).get(forderung_id)
+    if f is None:
+        raise HTTPException(404, "Forderung nicht gefunden.")
+    p = laut_kondition(f.mietvertrag, f)
+    if p is None:
+        raise HTTPException(422, "Zu dieser Forderung gibt es keine passende Kondition mehr.")
+    belegt = belegt_summe(f)
+    if p.betrag < belegt:
+        raise HTTPException(422, f"Laut Kondition {fmt_euro(p.betrag)}, es sind aber schon {fmt_euro(belegt)} gezahlt, "
+                                 "erlassen oder abgelöst. Bitte zuerst Zuordnungen lösen oder in einen anderen Monat legen.")
+    if auf_cent(f.betrag) != p.betrag:
+        protokollieren(db, f, "an_kondition_angeglichen",
+                       f"{BEZEICHNUNG.get(f.typ, f.typ)} {f.monat:%m/%Y}: {fmt_euro(auf_cent(f.betrag))} → {fmt_euro(p.betrag)}")
+    for feld in ("einheit_id", "betrag", "faellig_am", "von", "bis", "tage", "tage_im_monat"):
+        setattr(f, feld, getattr(p, feld))
+    db.flush()
+    return f
 
 
 def abgleich_lesen(vertrag: Mietvertrag, monat: date) -> list[str]:
