@@ -1,0 +1,133 @@
+"""Erfasste Mahnvorgänge und die Quellen ihrer Forderungsaufstellung."""
+from datetime import datetime, timezone
+
+from sqlalchemy import Boolean, CheckConstraint, Column, Date, DateTime, ForeignKey, Integer, Numeric, String, Text, extract, true
+from sqlalchemy.orm import relationship
+
+from app.geld import Geld
+from app.models import Base
+
+
+def jetzt() -> datetime:
+    return datetime.now(timezone.utc).replace(tzinfo=None)
+
+
+class Basiszinssatz(Base):
+    __tablename__ = "basiszinssaetze"
+    id = Column(Integer, primary_key=True)
+    gueltig_ab = Column(Date, nullable=False, unique=True)
+    __table_args__ = (
+        CheckConstraint((extract("day", gueltig_ab) == 1) & extract("month", gueltig_ab).in_((1, 7)),
+                        name="ck_basiszins_halbjahr"),
+        CheckConstraint("quelle IN ('mitgeliefert', 'bundesbank', 'manuell')", name="ck_basiszins_quelle"),
+    )
+    satz = Column(Numeric(8, 4), nullable=False)
+    quelle = Column(String, nullable=False)
+    geaendert_am = Column(DateTime, nullable=False, default=jetzt, onupdate=jetzt)
+
+
+class Mahnvorgang(Base):
+    __tablename__ = "mahnvorgaenge"
+    __table_args__ = (
+        CheckConstraint("status IN ('offen', 'ruhend', 'erledigt')", name="ck_mahnvorgang_status"),
+        CheckConstraint("zinsmethode IN ('30/360', '30/360 US', 'act/365', 'act/act')", name="ck_mahnvorgang_zinsmethode"),
+    )
+
+    id = Column(Integer, primary_key=True)
+    mietvertrag_id = Column(Integer, ForeignKey("mietvertraege.id"), nullable=False, index=True)
+    bezeichnung = Column(String, nullable=False)
+    status = Column(String, nullable=False, default="offen", server_default="offen")
+    zinsmethode = Column(String, nullable=False, default="30/360 US", server_default="30/360 US")
+    bemerkung = Column(Text)
+    erstellt_am = Column(DateTime, nullable=False, default=jetzt)
+    geaendert_am = Column(DateTime, nullable=False, default=jetzt, onupdate=jetzt)
+
+    stufen = relationship("Mahnstufe", cascade="all, delete-orphan", order_by="(Mahnstufe.datum, Mahnstufe.id)")
+    zahlungen = relationship("Mahnzahlung", cascade="all, delete-orphan", order_by="(Mahnzahlung.datum, Mahnzahlung.id)")
+
+
+class Mahnstufe(Base):
+    __tablename__ = "mahnstufen"
+    __table_args__ = (
+        CheckConstraint(
+            "art IN ('mahnung', 'mahnbescheid', 'vollstreckungsbescheid', 'urteil', 'vergleich', 'sonstiger_titel')",
+            name="ck_mahnstufe_art",
+        ),
+    )
+
+    id = Column(Integer, primary_key=True)
+    vorgang_id = Column(Integer, ForeignKey("mahnvorgaenge.id", ondelete="CASCADE"), nullable=False, index=True)
+    art = Column(String, nullable=False)
+    datum = Column(Date, nullable=False)
+    zugestellt_am = Column(Date)
+    gericht = Column(String)
+    aktenzeichen = Column(String)
+    zinsen_berechnet_bis = Column(Date)
+    dokument_id = Column(Integer, ForeignKey("dokumente.id", ondelete="SET NULL"), index=True)
+    bemerkung = Column(Text)
+
+    posten = relationship("Mahnposten", cascade="all, delete-orphan", order_by="Mahnposten.id")
+
+
+class Mahnposten(Base):
+    __tablename__ = "mahnposten"
+    __table_args__ = (
+        CheckConstraint("art IN ('hauptforderung', 'zinsen', 'kosten', 'sonstiges')", name="ck_mahnposten_art"),
+        CheckConstraint("betrag >= 0", name="ck_mahnposten_betrag"),
+        CheckConstraint("(art = 'hauptforderung' AND rang IS NOT NULL AND rang >= 0) OR "
+                        "(art <> 'hauptforderung' AND rang IS NULL)", name="ck_mahnposten_rang"),
+        CheckConstraint(
+            "(zins_art = 'keine' AND zins_wert IS NULL AND zinsen_ab IS NULL) OR "
+            "(zins_art IN ('basis_plus', 'fest') AND art <> 'zinsen' AND zins_wert IS NOT NULL AND zinsen_ab IS NOT NULL)",
+            name="ck_mahnposten_zinsregel",
+        ),
+        CheckConstraint(
+            "(berechtigt_betrag IS NULL AND berechtigt_begruendung IS NULL) OR "
+            "(art = 'hauptforderung' AND berechtigt_betrag BETWEEN 0 AND betrag "
+            "AND berechtigt_begruendung IS NOT NULL AND length(trim(berechtigt_begruendung)) > 0)",
+            name="ck_mahnposten_berichtigung",
+        ),
+    )
+
+    id = Column(Integer, primary_key=True)
+    stufe_id = Column(Integer, ForeignKey("mahnstufen.id", ondelete="CASCADE"), nullable=False, index=True)
+    art = Column(String, nullable=False)
+    bezeichnung = Column(String, nullable=False)
+    betrag = Column(Geld(), nullable=False)
+    rang = Column(Integer)
+    zins_art = Column(String, nullable=False, default="keine", server_default="keine")
+    zins_wert = Column(Numeric(8, 4))
+    zinsen_ab = Column(Date)
+    berechtigt_betrag = Column(Geld())
+    berechtigt_begruendung = Column(Text)
+
+    forderungen = relationship("MahnpostenForderung", cascade="all, delete-orphan", order_by="MahnpostenForderung.forderung_id")
+
+
+class MahnpostenForderung(Base):
+    __tablename__ = "mahnposten_forderungen"
+
+    posten_id = Column(Integer, ForeignKey("mahnposten.id", ondelete="CASCADE"), primary_key=True)
+    forderung_id = Column(Integer, ForeignKey("forderungen.id", ondelete="CASCADE"), primary_key=True, index=True)
+
+
+class Mahnzahlung(Base):
+    __tablename__ = "mahnzahlungen"
+    __table_args__ = (
+        CheckConstraint("betrag > 0", name="ck_mahnzahlung_betrag"),
+        CheckConstraint(
+            "(anrechnung = 'gesetzlich' AND posten_id IS NULL) OR (anrechnung = 'posten' AND posten_id IS NOT NULL)",
+            name="ck_mahnzahlung_anrechnung",
+        ),
+    )
+
+    id = Column(Integer, primary_key=True)
+    vorgang_id = Column(Integer, ForeignKey("mahnvorgaenge.id", ondelete="CASCADE"), nullable=False, index=True)
+    datum = Column(Date, nullable=False)
+    betrag = Column(Geld(), nullable=False)
+    anrechnung = Column(String, nullable=False, default="gesetzlich", server_default="gesetzlich")
+    posten_id = Column(Integer, ForeignKey("mahnposten.id"), index=True)
+    zahlung_id = Column(Integer, ForeignKey("zahlungen.id"), index=True)
+    im_titel_beruecksichtigt = Column(Boolean(create_constraint=True, name="ck_mahnzahlung_beruecksichtigt"),
+                                      nullable=False, default=True, server_default=true())
+    bemerkung = Column(Text)

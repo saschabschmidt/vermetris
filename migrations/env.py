@@ -14,6 +14,7 @@ from app.config import ensure_sqlite_directory, get_database_url  # noqa: E402
 from app.models import Base  # noqa: E402
 import app.models_auth  # noqa: E402,F401
 import app.models_extensions  # noqa: E402,F401  (registriert die Erweiterungsmodelle)
+import app.models_mahnwesen  # noqa: F401
 
 config = context.config
 

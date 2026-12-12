@@ -12,6 +12,7 @@ from app.models import Base
 # registriert alle Erweiterungsmodelle auf Base.metadata
 import app.models_auth  # noqa: F401
 import app.models_extensions  # noqa: F401
+import app.models_mahnwesen  # noqa: F401
 
 SQLALCHEMY_DATABASE_URL = get_database_url()
 

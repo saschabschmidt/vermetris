@@ -21,8 +21,9 @@ from app.services.audit import protokollieren, sicherheit_protokollieren, akteur
 
 from app.services import betriebskosten
 from app.models_betriebskosten import BetriebskostenAbrechnung
+from app.models_mahnwesen import Mahnvorgang
 from app.services import mietuebersicht as uebersicht_service
-from app.services import indexmiete, mietkonto, vertraege_pruefung, vertragsparteien
+from app.services import indexmiete, mahnakte, mietkonto, vertraege_pruefung, vertragsparteien
 from app.geld import auf_cent
 
 from app.schemas import ForderungserlassIn, ForderungserlassRead, MietkonditionCreate, MietkonditionRead, MietkonditionUpdate, Mietuebersicht, Mietkonto, Kontoauszug, ZuordnungIn, ZuordnungVorschlag, Kautionskonto, KautionsbewegungIn, KautionsbewegungRead, KautionsanteilIn, KautionsanteilUpdate, KautionsanteilRead, KautionsanteileRead, VerrechnungsVorschlag
@@ -266,6 +267,8 @@ def delete_mietvertrag(vertrag_id: int, db: Session = Depends(get_db)):
     dokumente_service.loeschen_verhindern_wenn_dokumente(db, "mietvertrag", vertrag_id)
     if db.query(BetriebskostenAbrechnung.id).filter_by(mietvertrag_id=vertrag_id).first() is not None:
         raise HTTPException(409, "Zu diesem Vertrag sind Betriebskostenabrechnungen erfasst. Bitte beende den Vertrag über das Vertragsende.")
+    if db.query(Mahnvorgang.id).filter_by(mietvertrag_id=vertrag_id).first() is not None:
+        raise HTTPException(409, "Zu diesem Vertrag sind Mahnvorgänge erfasst. Bitte beende den Vertrag über das Vertragsende.")
     if any(f.erlasse for f in obj.forderungen):
         raise HTTPException(status_code=409, detail="Zu diesem Vertrag sind Forderungserlasse erfasst. Bitte beende den Vertrag über das Vertragsende.")
     crud_mietvertrag.remove_mietvertrag(db, obj)
@@ -434,10 +437,17 @@ def create_zahlung(payload: ZahlungCreate, db: Session = Depends(get_db)):
 @router.patch("/zahlungen/{zahlung_id}", dependencies=[nur_admin], response_model=ZahlungSchema)
 @router.put("/zahlungen/{zahlung_id}", dependencies=[nur_admin], response_model=ZahlungSchema)
 def update_zahlung(zahlung_id: int, payload: ZahlungUpdate, db: Session = Depends(get_db)):
+    sqlite_schreibsperre(db)
     obj = db.get(ZahlungModel, zahlung_id)
     if not obj:
         raise HTTPException(status_code=404, detail="Zahlung nicht gefunden.")
     daten = payload.model_dump(exclude_unset=True)
+    if "betrag" in daten or "mietvertrag_id" in daten:
+        mietkonto.zahlung_sperren(db, obj)
+        anteile = mahnakte.zahlungsanteile(db, obj.id)
+        if anteile and (("betrag" in daten and (daten["betrag"] is None or auf_cent(daten["betrag"]) < anteile))
+                        or daten.get("mietvertrag_id", obj.mietvertrag_id) != obj.mietvertrag_id):
+            raise HTTPException(422, "Die Zahlung ist mit Mahnvorgängen verknüpft. Ihre erfassten Anteile müssen gedeckt bleiben.")
     betriebskosten.aenderung_verhindern(db, obj.id)
     if obj.art == mietkonto.ANFANGSGUTHABEN or daten.get("art") == mietkonto.ANFANGSGUTHABEN:
         raise HTTPException(status_code=409, detail="Ein Anfangsguthaben wird über den Anfangssaldo des Vertrags gepflegt.")
@@ -485,9 +495,12 @@ class StornoAnfrage(BaseModel):
 @router.post("/zahlungen/{zahlung_id}/stornieren", dependencies=[nur_admin], status_code=204)
 def zahlung_stornieren(zahlung_id: int, payload: StornoAnfrage, db: Session = Depends(get_db)):
     """Gebuchte Zahlung unter Erhalt eines unveränderlichen Snapshots stornieren."""
+    sqlite_schreibsperre(db)
     obj = db.get(ZahlungModel, zahlung_id)
     if obj is None:
         raise HTTPException(status_code=404, detail="Zahlung nicht gefunden")
+    if mahnakte.zahlungsanteile(db, obj.id):
+        raise HTTPException(409, "Die Zahlung ist mit Mahnvorgängen verknüpft. Bitte zuerst die Verknüpfungen lösen.")
     betriebskosten.aenderung_verhindern(db, obj.id)
     if obj.art == mietkonto.ANFANGSGUTHABEN:
         raise HTTPException(status_code=409, detail="Ein Anfangsguthaben wird über den Anfangssaldo des Vertrags gepflegt.")
@@ -499,9 +512,12 @@ def zahlung_stornieren(zahlung_id: int, payload: StornoAnfrage, db: Session = De
 
 @router.delete("/zahlungen/{zahlung_id}", dependencies=[nur_admin], status_code=204)
 def delete_zahlung(zahlung_id: int, db: Session = Depends(get_db)):
+    sqlite_schreibsperre(db)
     obj = db.get(ZahlungModel, zahlung_id)
     if not obj:
         raise HTTPException(status_code=404, detail="Zahlung nicht gefunden.")
+    if mahnakte.zahlungsanteile(db, obj.id):
+        raise HTTPException(409, "Die Zahlung ist mit Mahnvorgängen verknüpft. Bitte zuerst die Verknüpfungen lösen.")
     betriebskosten.aenderung_verhindern(db, obj.id)
     if obj.art == mietkonto.ANFANGSGUTHABEN:
         raise HTTPException(status_code=409, detail="Ein Anfangsguthaben wird über den Anfangssaldo des Vertrags gepflegt.")
@@ -662,6 +678,7 @@ def mietkonto_lesen(vertrag_id: int, db: Session = Depends(get_db)):
     hinweise = indexmiete.historische_konflikte(db, vertrag) if vertrag.mietart == "index" else []
     hinweise.extend(h for m in monate for h in mietkonto.abgleich_lesen(vertrag, m))
     forderungen = sorted(vertrag.forderungen, key=lambda f: (f.monat, f.von, f.typ), reverse=True)
+    tituliert = mahnakte.titulierte_forderungen(db, vertrag.id)
     soll_cache: dict = {}
 
     def kondition_abgleich(f) -> dict:
@@ -702,7 +719,7 @@ def mietkonto_lesen(vertrag_id: int, db: Session = Depends(get_db)):
             {"id": f.id, "monat": f.monat, "typ": f.typ, "bezeichnung": mietkonto.BEZEICHNUNG.get(f.typ, f.typ), "betrag": float(f.betrag),
              "offen": float(mietkonto.offen(f)), "faellig_am": f.faellig_am, "tage": f.tage, "tage_im_monat": f.tage_im_monat,
              "einheit_id": f.einheit_id, "zuordnungen": [_zuordnung_lesen(z) for z in f.zuordnungen], "erlasse": f.erlasse,
-             "abgeloest": float(mietkonto.summe_abgeloest(f)), **kondition_abgleich(f)}
+             "abgeloest": float(mietkonto.summe_abgeloest(f)), "mahnvorgaenge": tituliert.get(f.id, []), **kondition_abgleich(f)}
             for f in forderungen
         ],
         "zahlungen": [
