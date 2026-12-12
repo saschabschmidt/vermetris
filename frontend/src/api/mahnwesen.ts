@@ -33,15 +33,15 @@ export function useForderungsaufstellung(vorgangId: number, stichtag: string, ak
   });
 }
 
-export function useMahndatenAendern<T>(speichern: (daten: T) => Promise<unknown>, fertig: () => void) {
+export function useMahndatenAendern<T, R>(speichern: (daten: T) => Promise<R>, fertig: (ergebnis: R) => void) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: speichern,
-    onSuccess: () => {
-      for (const bereich of ["mahnvorgaenge", "mahnvorgang", "forderungsaufstellung", "mietkonto", "kontoauszug"]) {
+    onSuccess: (ergebnis) => {
+      for (const bereich of ["mahnvorgaenge", "mahnvorgang", "forderungsaufstellung", "mietkonto", "kontoauszug", "mahnfristwarnungen"]) {
         void qc.invalidateQueries({ queryKey: [bereich] });
       }
-      fertig();
+      fertig(ergebnis);
     },
   });
 }
@@ -52,10 +52,11 @@ export function vorgangSpeichern(vertragId: number, id: number | undefined, body
     : auspacken(api.PUT("/mahnwesen/vorgaenge/{vorgang_id}", { params: { path: { vorgang_id: id } }, body }));
 }
 
-export function stufeSpeichern(vorgangId: number, id: number | undefined, body: Schemas["MahnstufeEingabe"]) {
+export function stufeSpeichern(vorgangId: number, id: number | undefined, body: Schemas["MahnstufeEingabe"], gerichtskosten_anlegen = false) {
+  const query = { gerichtskosten_anlegen };
   return id === undefined
-    ? auspacken(api.POST("/mahnwesen/vorgaenge/{vorgang_id}/stufen", { params: { path: { vorgang_id: vorgangId } }, body }))
-    : auspacken(api.PUT("/mahnwesen/stufen/{stufe_id}", { params: { path: { stufe_id: id } }, body }));
+    ? auspacken(api.POST("/mahnwesen/vorgaenge/{vorgang_id}/stufen", { params: { path: { vorgang_id: vorgangId }, query }, body }))
+    : auspacken(api.PUT("/mahnwesen/stufen/{stufe_id}", { params: { path: { stufe_id: id }, query }, body }));
 }
 
 export function postenSpeichern(stufeId: number, id: number | undefined, body: Schemas["MahnpostenEingabe"]) {
@@ -77,4 +78,33 @@ export function mahnobjektLoeschen(art: "vorgang" | "stufe" | "posten" | "zahlun
     case "posten": return auspacken(api.DELETE("/mahnwesen/posten/{posten_id}", { params: { path: { posten_id: id } } }));
     case "zahlung": return auspacken(api.DELETE("/mahnwesen/zahlungen/{mahnzahlung_id}", { params: { path: { mahnzahlung_id: id } } }));
   }
+}
+
+export function useFristwarnungen() {
+  return useQuery({
+    queryKey: ["mahnfristwarnungen"],
+    queryFn: () => auspacken(api.GET("/mahnwesen/fristwarnungen")),
+  });
+}
+
+export function useGerichtskosten(wert: string, antragsdatum: string, aktiv: boolean) {
+  return useQuery({
+    queryKey: ["gerichtskosten", wert, antragsdatum],
+    enabled: aktiv && Boolean(antragsdatum),
+    queryFn: () => auspacken(api.GET("/mahnwesen/gerichtskosten", { params: { query: { wert, antragsdatum } } })),
+  });
+}
+
+export function postenAusMietkonto(posten_id: number) {
+  return auspacken(api.POST("/mahnwesen/posten/{posten_id}/berechtigt-aus-mietkonto", { params: { path: { posten_id } } }));
+}
+
+export function mietzahlungUebernehmen(vorgang_id: number, zahlung_id: number) {
+  return auspacken(api.POST("/mahnwesen/vorgaenge/{vorgang_id}/mietzahlungen/{zahlung_id}/uebernehmen", {
+    params: { path: { vorgang_id, zahlung_id } },
+  }));
+}
+
+export function folgestufeAnlegen(stufe_id: number, body: Schemas["FolgestufeEingabe"]) {
+  return auspacken(api.POST("/mahnwesen/stufen/{stufe_id}/folgestufe", { params: { path: { stufe_id } }, body }));
 }

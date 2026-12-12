@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { dateiUrl, useDokumente } from "../api/dokumente";
-import { useMahnvorgang } from "../api/mahnwesen";
+import { mietzahlungUebernehmen, useMahndatenAendern, useMahnvorgang } from "../api/mahnwesen";
 import type { Mahnzahlung, Posten, Stufe, Vorgang } from "../api/mahnwesen";
 import { useMietkonto } from "../api/mietkonto";
 import { Forderungsaufstellung } from "../components/Forderungsaufstellung";
-import { MahndatenLoeschen, PostenDialog, StufeDialog, VorgangDialog, ZahlungDialog } from "../components/Mahnformulare";
+import { FolgestufeDialog, MahndatenLoeschen, PostenDialog, StufeDialog, VorgangDialog, ZahlungDialog } from "../components/Mahnformulare";
+import { Mahnfristen } from "../components/Mahnfristen";
 import type { Loeschziel } from "../components/Mahnformulare";
 import { Betrag, Button, Datum, FehlerAnzeige, Laden, Panel, SeitenKopf, Tabelle, formatDatum } from "../design";
 import type { Spalte } from "../design";
@@ -14,6 +15,7 @@ import { MAHNSTATUS, MAHNSTUFEN, POSTENARTEN } from "../lib/mahnwesen";
 type Dialogwahl =
   | { art: "vorgang" }
   | { art: "stufe"; stufe?: Stufe }
+  | { art: "folgestufe"; stufe: Stufe }
   | { art: "posten"; stufeId: number; posten?: Posten }
   | { art: "zahlung"; zahlung?: Mahnzahlung }
   | { art: "loeschen"; ziel: Loeschziel };
@@ -26,6 +28,7 @@ function Akteninhalt({ vorgang }: { vorgang: Vorgang }) {
   const mietkonto = useMietkonto(vorgang.mietvertrag_id);
   const dokumente = useDokumente("mietvertrag", vorgang.mietvertrag_id);
   const vertragPfad = `/vertraege/${vorgang.mietvertrag_id}`;
+  const mietzahlung = useMahndatenAendern((id: number) => mietzahlungUebernehmen(vorgang.id, id), () => undefined);
   const schliessen = () => setDialog(null);
   const loeschen = (ziel: Loeschziel) => setDialog({ art: "loeschen", ziel });
   const zahlungen = mietkonto.data?.zahlungen ?? [];
@@ -69,6 +72,18 @@ function Akteninhalt({ vorgang }: { vorgang: Vorgang }) {
         <Button variante="leise" onClick={() => loeschen({ art: "vorgang", id: vorgang.id, bezeichnung: vorgang.bezeichnung })}>Vorgang löschen</Button>
       </>} />
     {vorgang.bemerkung && <p className="m-0 text-sm text-muted">{vorgang.bemerkung}</p>}
+    {vorgang.fristen && <Panel titel="Fristen">
+      <div className="grid gap-3 px-4 pb-4 text-sm">
+        <Mahnfristen fristen={vorgang.fristen} />
+        {vorgang.stufen.some(s => s.art === "mahnbescheid" && s.zugestellt_am) && <div>
+          <h3 className="m-0 font-semibold">Zahlungen seit Zustellung des Mahnbescheids (§ 699 Abs. 1 ZPO)</h3>
+          <ul className="my-1 pl-5">{vorgang.zahlungen_seit_mahnbescheid.map(z => <li key={z.id}>
+            <Datum iso={z.datum} /> · <Betrag wert={Number(z.betrag)} waehrung />
+          </li>)}</ul>
+          <span>Summe <Betrag wert={Number(vorgang.summe_seit_mahnbescheid)} waehrung /></span>
+        </div>}
+      </div>
+    </Panel>}
     <Forderungsaufstellung vorgangId={vorgang.id} hatStufen={vorgang.stufen.length > 0} />
     <Panel titel="Mahnstufen" aktionen={<Button variante="primaer" groesse="klein" onClick={() => setDialog({ art: "stufe" })}>Stufe erfassen</Button>}>
       <div className="grid gap-3 px-4 pb-4">
@@ -79,6 +94,8 @@ function Akteninhalt({ vorgang }: { vorgang: Vorgang }) {
             <div className="grid gap-1 text-sm">
               <h3 className="m-0 font-semibold">{MAHNSTUFEN[s.art]} · <Datum iso={s.datum} /></h3>
               {(s.gericht || s.aktenzeichen) && <span>{[s.gericht, s.aktenzeichen].filter(Boolean).join(" · ")}</span>}
+              {s.aus_vorstufe && <span className="text-muted">Vorschlag aus der vorigen Stufe – Beträge mit dem Bescheid abgleichen.</span>}
+              {s.beantragt_am && <span>Beantragt am <Datum iso={s.beantragt_am} /></span>}
               {s.zugestellt_am && <span>Zugestellt am <Datum iso={s.zugestellt_am} /></span>}
               {s.zinsen_berechnet_bis && <span>Zinsen berechnet bis <Datum iso={s.zinsen_berechnet_bis} /></span>}
               {s.dokument_id && <a className={link} href={dateiUrl(s.dokument_id)}>Vertragsdokument öffnen</a>}
@@ -87,6 +104,7 @@ function Akteninhalt({ vorgang }: { vorgang: Vorgang }) {
             <div className="flex flex-wrap gap-1">
               <Button groesse="klein" onClick={() => setDialog({ art: "posten", stufeId: s.id })}>Posten erfassen</Button>
               <Button groesse="klein" variante="leise" onClick={() => setDialog({ art: "stufe", stufe: s })}>Stufe bearbeiten</Button>
+              <Button groesse="klein" variante="leise" onClick={() => setDialog({ art: "folgestufe", stufe: s })}>Folgestufe anlegen</Button>
               <Button groesse="klein" variante="leise" onClick={() => loeschen({ art: "stufe", id: s.id, bezeichnung: MAHNSTUFEN[s.art] })}>Stufe löschen</Button>
             </div>
           </div>
@@ -96,10 +114,20 @@ function Akteninhalt({ vorgang }: { vorgang: Vorgang }) {
     </Panel>
     <Panel titel="Zahlungen" aktionen={<Button variante="primaer" groesse="klein" onClick={() => setDialog({ art: "zahlung" })}>Zahlung erfassen</Button>}>
       {mietkonto.isError && <FehlerAnzeige fehler={mietkonto.error} titel="Mietkonto konnte nicht geladen werden" />}
+      {vorgang.fehlende_mietzahlungen.length > 0 && <div className="grid gap-2 px-4 pb-3 text-sm">
+        <h3 className="m-0 font-semibold">Mietkonto-Zahlungen ohne Mahnzahlung</h3>
+        {vorgang.fehlende_mietzahlungen.map(z => <div key={z.id} className="flex flex-wrap items-center gap-2">
+          <span><Datum iso={z.datum} /> · <Betrag wert={Number(z.betrag)} waehrung /></span>
+          <Button groesse="klein" disabled={mietzahlung.isPending} onClick={() => mietzahlung.mutate(z.id)}>In den Vorgang übernehmen</Button>
+        </div>)}
+      </div>}
+      {mietzahlung.isError && <FehlerAnzeige fehler={mietzahlung.error} />}
       <Tabelle zeilen={vorgang.zahlungen} spalten={zahlungsSpalten} schluessel={(z) => z.id} mindestbreite={750} leer="Keine Zahlungen erfasst." />
     </Panel>
     {dialog?.art === "vorgang" && <VorgangDialog vertragId={vorgang.mietvertrag_id} vorgang={vorgang} schliessen={schliessen} />}
     {dialog?.art === "stufe" && <StufeDialog vorgangId={vorgang.id} stufe={dialog.stufe} dokumente={dokumente.data ?? []} schliessen={schliessen} />}
+    {dialog?.art === "folgestufe" && <FolgestufeDialog stufe={dialog.stufe} schliessen={schliessen}
+      pruefen={stufe => setDialog({ art: "stufe", stufe })} />}
     {dialog?.art === "posten" && <PostenDialog stufeId={dialog.stufeId} posten={dialog.posten} forderungen={forderungen} schliessen={schliessen} />}
     {dialog?.art === "zahlung" && <ZahlungDialog vorgangId={vorgang.id} zahlung={dialog.zahlung} stufen={vorgang.stufen}
       mietzahlungen={zahlungen.filter(z => z.betrag > 0)} schliessen={schliessen} />}

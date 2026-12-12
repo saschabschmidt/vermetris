@@ -6,12 +6,13 @@ import type { VorgangKurz } from "../api/mahnwesen";
 import { Button, FehlerAnzeige, Laden, Panel, Tabelle } from "../design";
 import type { Spalte } from "../design";
 import { MAHNSTATUS, mahndetailPfad } from "../lib/mahnwesen";
+import { Mahnfristen } from "./Mahnfristen";
 import { VorgangDialog } from "./Mahnformulare";
 
 const spalten: Spalte<VorgangKurz>[] = [
   { kopf: "Bezeichnung", breite: "minmax(12rem, 2fr)", zelle: (v) => <Link className="text-accent-text underline" to={mahndetailPfad(v.id)}>{v.bezeichnung}</Link> },
   { kopf: "Status", breite: "8rem", zelle: (v) => MAHNSTATUS[v.status] },
-  { kopf: "Zinsmethode", breite: "9rem", zelle: (v) => v.zinsmethode },
+  { kopf: "Fristen", breite: "minmax(19rem, 3fr)", zelle: (v) => <Mahnfristen fristen={v.fristen} /> },
 ];
 
 export function Mahnvorgaenge({ vertragId }: { vertragId: number }) {

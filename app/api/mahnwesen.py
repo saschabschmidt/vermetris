@@ -1,9 +1,10 @@
 """Erfasste Mahnvorgänge und ihre Forderungsaufstellung je Mietvertrag."""
 from datetime import date
+from decimal import Decimal
 
 from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.db import get_db, sqlite_schreibsperre
 from app.models import Forderung, Mietvertrag, Zahlung
@@ -11,12 +12,12 @@ from app.models_extensions import Dokument
 from app.models_mahnwesen import Mahnposten, MahnpostenForderung, Mahnstufe, Mahnvorgang, Mahnzahlung, jetzt
 from app.reports import mahnwesen as bericht
 from app.schemas_mahnwesen import (
-    MahnpostenAnsicht, MahnpostenEingabe, MahnstufeAnsicht, MahnstufeEingabe, MahnvorgangAnsicht,
+    FolgestufeEingabe, MahnpostenAnsicht, MahnpostenEingabe, MahnstufeAnsicht, MahnstufeEingabe, MahnvorgangAnsicht,
     MahnvorgangEingabe, MahnvorgangKurz, MahnzahlungAnsicht, MahnzahlungEingabe,
 )
-from app.services import mahnakte, mietkonto
+from app.services import gkg, mahnakte, mietkonto
 from app.services.audit import protokollieren
-from app.services.mahnwesen import Aufstellung
+from app.services.mahnwesen import NULL, TAG, Aufstellung
 from app.zugriff import nur_admin
 
 router = APIRouter(tags=["mahnwesen"])
@@ -75,18 +76,45 @@ def _stufe_lesen(stufe: Mahnstufe) -> MahnstufeAnsicht:
     return MahnstufeAnsicht(**daten, posten=[_posten_lesen(p) for p in stufe.posten])
 
 
-def _vorgang_lesen(vorgang: Mahnvorgang) -> MahnvorgangAnsicht:
+def _vorgang_kurz(vorgang: Mahnvorgang) -> MahnvorgangKurz:
+    return MahnvorgangKurz.model_validate(vorgang).model_copy(update={"fristen": mahnakte.fristen(vorgang)})
+
+
+def _vorgang_lesen(db: Session, vorgang: Mahnvorgang) -> MahnvorgangAnsicht:
+    seit_mahnbescheid = mahnakte.zahlungen_seit_mahnbescheid(vorgang)
     return MahnvorgangAnsicht(
-        **MahnvorgangKurz.model_validate(vorgang).model_dump(),
+        **_vorgang_kurz(vorgang).model_dump(),
         stufen=[_stufe_lesen(s) for s in vorgang.stufen],
-        zahlungen=[MahnzahlungAnsicht.model_validate(z) for z in vorgang.zahlungen],
+        zahlungen=vorgang.zahlungen,
+        fehlende_mietzahlungen=mahnakte.fehlende_mietzahlungen(db, vorgang),
+        zahlungen_seit_mahnbescheid=seit_mahnbescheid,
+        summe_seit_mahnbescheid=sum((z.betrag for z in seit_mahnbescheid), NULL),
     )
 
 
 @router.get(VERTRAG, dependencies=[nur_admin], response_model=list[MahnvorgangKurz])
 def vorgaenge(vertrag_id: int, db: Session = Depends(get_db)):
     _laden(db, Mietvertrag, vertrag_id, "Mietvertrag")
-    return list(db.scalars(select(Mahnvorgang).filter_by(mietvertrag_id=vertrag_id).order_by(Mahnvorgang.id.desc())))
+    abfrage = (select(Mahnvorgang).filter_by(mietvertrag_id=vertrag_id)
+               .options(selectinload(Mahnvorgang.stufen)).order_by(Mahnvorgang.id.desc()))
+    return [_vorgang_kurz(v) for v in db.scalars(abfrage)]
+
+
+@router.get("/mahnwesen/fristwarnungen", dependencies=[nur_admin], response_model=list[MahnvorgangKurz])
+def fristwarnungen(db: Session = Depends(get_db)):
+    abfrage = (select(Mahnvorgang).filter_by(status="offen")
+               .options(selectinload(Mahnvorgang.stufen)).order_by(Mahnvorgang.id))
+    vorgaenge = [_vorgang_kurz(v) for v in db.scalars(abfrage)]
+    return sorted((v for v in vorgaenge if v.fristen and v.fristen.warnstufe),
+                  key=lambda v: v.fristen.wirkungsverlust_am)
+
+
+@router.get("/mahnwesen/gerichtskosten", dependencies=[nur_admin], response_model=Decimal)
+def gerichtskosten(wert: Decimal, antragsdatum: date):
+    try:
+        return gkg.mahngebuehr(wert, antragsdatum)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
 
 
 @router.post(VERTRAG, dependencies=[nur_admin], response_model=MahnvorgangKurz, status_code=201)
@@ -99,7 +127,7 @@ def vorgang_anlegen(vertrag_id: int, eingabe: MahnvorgangEingabe, db: Session = 
 
 @router.get(VORGANG, dependencies=[nur_admin], response_model=MahnvorgangAnsicht)
 def vorgang_lesen(vorgang_id: int, db: Session = Depends(get_db)):
-    return _vorgang_lesen(_mahnvorgang(db, vorgang_id))
+    return _vorgang_lesen(db, _mahnvorgang(db, vorgang_id))
 
 
 @router.put(VORGANG, dependencies=[nur_admin], response_model=MahnvorgangKurz)
@@ -136,11 +164,26 @@ def _dokument_pruefen(db: Session, vorgang: Mahnvorgang, dokument_id: int | None
             raise HTTPException(422, "Das Dokument muss beim zugehörigen Mietvertrag hinterlegt sein.")
 
 
+def _gerichtskosten_anlegen(db: Session, stufe: Mahnstufe) -> None:
+    if stufe.art != "mahnbescheid":
+        raise HTTPException(422, "Ein Gebührenvorschlag ist nur bei einem Mahnbescheid möglich.")
+    if any(p.kostenart == "gerichtskosten" for p in stufe.posten):
+        raise HTTPException(409, "In dieser Stufe sind bereits Gerichtskosten erfasst.")
+    betrag = gerichtskosten(mahnakte.hauptforderungssumme(stufe), stufe.beantragt_am or stufe.datum)
+    _anlegen(db, Mahnposten, dict(
+        stufe_id=stufe.id, art="kosten", kostenart="gerichtskosten",
+        bezeichnung="Gerichtskosten (Nr. 1100 KV GKG)", betrag=betrag,
+    ), "Vorgeschlagene Gerichtskosten als Posten erfasst.")
+
+
 @router.post(VORGANG + "/stufen", dependencies=[nur_admin], response_model=MahnstufeAnsicht, status_code=201)
-def stufe_anlegen(vorgang_id: int, eingabe: MahnstufeEingabe, db: Session = Depends(get_db)):
+def stufe_anlegen(vorgang_id: int, eingabe: MahnstufeEingabe, gerichtskosten_anlegen: bool = False,
+                  db: Session = Depends(get_db)):
     vorgang = _mahnvorgang(db, vorgang_id, sperren=True)
     _dokument_pruefen(db, vorgang, eingabe.dokument_id)
     stufe = _anlegen(db, Mahnstufe, {"vorgang_id": vorgang_id, **eingabe.model_dump()}, "Mahnstufe erfasst.")
+    if gerichtskosten_anlegen:
+        _gerichtskosten_anlegen(db, stufe)
     vorgang.geaendert_am = jetzt()
     db.commit()
     return _stufe_lesen(stufe)
@@ -152,12 +195,15 @@ def stufe_lesen(stufe_id: int, db: Session = Depends(get_db)):
 
 
 @router.put(STUFE, dependencies=[nur_admin], response_model=MahnstufeAnsicht)
-def stufe_aendern(stufe_id: int, eingabe: MahnstufeEingabe, db: Session = Depends(get_db)):
+def stufe_aendern(stufe_id: int, eingabe: MahnstufeEingabe, gerichtskosten_anlegen: bool = False,
+                  db: Session = Depends(get_db)):
     sqlite_schreibsperre(db)
     stufe = _laden(db, Mahnstufe, stufe_id, "Mahnstufe")
     vorgang = _mahnvorgang(db, stufe.vorgang_id, sperren=True)
     _dokument_pruefen(db, vorgang, eingabe.dokument_id)
     _aendern(db, stufe, eingabe.model_dump(), "Erfassung der Mahnstufe bearbeitet.")
+    if gerichtskosten_anlegen:
+        _gerichtskosten_anlegen(db, stufe)
     vorgang.geaendert_am = jetzt()
     db.commit()
     return _stufe_lesen(stufe)
@@ -203,6 +249,34 @@ def _forderungen_verknuepfen(db: Session, vorgang: Mahnvorgang, posten: Mahnpost
         protokollieren(db, verknuepfung, "angelegt", "Forderung mit Hauptforderung verknüpft.")
 
 
+@router.post(STUFE + "/folgestufe", dependencies=[nur_admin], response_model=MahnstufeAnsicht, status_code=201)
+def folgestufe_anlegen(stufe_id: int, eingabe: FolgestufeEingabe, db: Session = Depends(get_db)):
+    sqlite_schreibsperre(db)
+    stufe = _laden(db, Mahnstufe, stufe_id, "Mahnstufe")
+    vorgang = _mahnvorgang(db, stufe.vorgang_id, sperren=True)
+    art = eingabe.art or {"mahnung": "mahnbescheid", "mahnbescheid": "vollstreckungsbescheid"}.get(stufe.art)
+    if art is None:
+        raise HTTPException(422, "Bitte die Art der Folgestufe auswählen.")
+    if any(s.art == art and s.datum == eingabe.datum for s in vorgang.stufen):
+        raise HTTPException(409, "Eine Stufe dieser Art und dieses Datums ist bereits erfasst.")
+    vorschlag = mahnakte.folgeposten(db, vorgang, stufe, eingabe.datum)
+    daten = dict(vorgang_id=vorgang.id, art=art, datum=eingabe.datum, aus_vorstufe=True)
+    if any(p["art"] == "zinsen" for p, _ in vorschlag):
+        daten["zinsen_berechnet_bis"] = eingabe.datum - TAG
+    if art == "vollstreckungsbescheid":
+        bescheid = mahnakte.letzter_mahnbescheid(vorgang, eingabe.datum)
+        if bescheid is not None:
+            daten.update(gericht=bescheid.gericht, aktenzeichen=bescheid.aktenzeichen,
+                         gericht_bundesland=bescheid.gericht_bundesland)
+    neu = _anlegen(db, Mahnstufe, daten, "Folgestufe aus dem berichtigten Stand als Vorschlag angelegt.")
+    for werte, ids in vorschlag:
+        posten = _anlegen(db, Mahnposten, {**werte, "stufe_id": neu.id}, "Mahnposten aus der Vorstufe übernommen.")
+        _forderungen_verknuepfen(db, vorgang, posten, ids)
+    vorgang.geaendert_am = jetzt()
+    db.commit()
+    return _stufe_lesen(neu)
+
+
 @router.get(STUFE + "/posten", dependencies=[nur_admin], response_model=list[MahnpostenAnsicht])
 def posten(stufe_id: int, db: Session = Depends(get_db)):
     return [_posten_lesen(p) for p in _laden(db, Mahnstufe, stufe_id, "Mahnstufe").posten]
@@ -238,6 +312,16 @@ def posten_aendern(posten_id: int, eingabe: MahnpostenEingabe, db: Session = Dep
     posten, vorgang = _posten_und_vorgang_sperren(db, posten_id)
     _aendern(db, posten, eingabe.model_dump(exclude={"forderung_ids"}), "Erfassung des Mahnpostens bearbeitet.")
     _forderungen_verknuepfen(db, vorgang, posten, eingabe.forderung_ids)
+    vorgang.geaendert_am = jetzt()
+    db.commit()
+    return _posten_lesen(posten)
+
+
+@router.post(POSTEN + "/berechtigt-aus-mietkonto", dependencies=[nur_admin], response_model=MahnpostenAnsicht)
+def posten_aus_mietkonto(posten_id: int, db: Session = Depends(get_db)):
+    posten, vorgang = _posten_und_vorgang_sperren(db, posten_id)
+    daten = mahnakte.berechtigt_aus_mietkonto(db, vorgang, posten)
+    _aendern(db, posten, daten, "Berechtigten Betrag aus dem Mietkonto übernommen.")
     vorgang.geaendert_am = jetzt()
     db.commit()
     return _posten_lesen(posten)
@@ -282,6 +366,22 @@ def zahlung_anlegen(vorgang_id: int, eingabe: MahnzahlungEingabe, db: Session = 
     vorgang = _mahnvorgang(db, vorgang_id, sperren=True)
     _zahlung_pruefen(db, vorgang, eingabe)
     zahlung = _anlegen(db, Mahnzahlung, {"vorgang_id": vorgang_id, **eingabe.model_dump()}, "Mahnzahlung erfasst.")
+    vorgang.geaendert_am = jetzt()
+    db.commit()
+    return zahlung
+
+
+@router.post(VORGANG + "/mietzahlungen/{zahlung_id}/uebernehmen", dependencies=[nur_admin],
+             response_model=MahnzahlungAnsicht, status_code=201)
+def mietzahlung_uebernehmen(vorgang_id: int, zahlung_id: int, db: Session = Depends(get_db)):
+    vorgang = _mahnvorgang(db, vorgang_id, sperren=True)
+    quelle = _laden(db, Zahlung, zahlung_id, "Mietkonto-Zahlung")
+    mietkonto.zahlung_sperren(db, quelle)
+    if not mahnakte.fehlende_mietzahlungen(db, vorgang, zahlung_id):
+        raise HTTPException(409, "Diese Mietkonto-Zahlung kann nicht als fehlende Zahlung übernommen werden.")
+    zahlung = _anlegen(db, Mahnzahlung, dict(vorgang_id=vorgang.id, zahlung_id=quelle.id, datum=quelle.datum,
+                                           betrag=quelle.betrag, anrechnung="gesetzlich"),
+                        "Mietkonto-Zahlung in den Mahnvorgang übernommen.")
     vorgang.geaendert_am = jetzt()
     db.commit()
     return zahlung
