@@ -1,0 +1,168 @@
+"""Explizite Titelbuchungen mit erfundenen Mietkonto-Daten."""
+from datetime import date
+from decimal import Decimal
+
+from sqlalchemy import select
+
+from app.models import Forderung, Mietvertrag, Zahlung
+from app.services import analytics, datev, mietkonto, uebersicht
+from test_betriebskosten import _daten, _steuer, stamm  # noqa: F401
+from test_mahnwesen_abgleich import _akte, _posten
+
+
+TAG = "2026-01-20"
+TITELDATUM = "2026-01-15"
+
+
+def _konto(client, vid):
+    return _daten(client.get(f"/miete/vertraege/{vid}/mietkonto"))
+
+
+def _jan_kaltmiete(client, vid, db_session):
+    f = next(f for f in _konto(client, vid)["forderungen"]
+             if f["monat"] == "2026-01-01" and f["typ"] == "kaltmiete")
+    db_session.get(Forderung, f["id"]).betrag = Decimal("500")
+    db_session.commit()
+    return f["id"]
+
+
+def _aufteilung(konto, zahlung):
+    z = next(z for z in konto["zahlungen"] if z["id"] == zahlung["id"])
+    return {zu["typ"]: (zu["betrag"], zu["methode"]) for zu in z["zuordnungen"]}
+
+
+def _titelzahlung(client, vid, vorgang, *, betrag=100, titelanteil=100, zuordnungen=()):
+    z = _daten(client.post("/miete/zahlungen", json={
+        "mietvertrag_id": vid, "datum": TAG, "betrag": betrag, "status": "bezahlt",
+        "zuordnungen": [{"forderung_id": fid, "betrag": wert} for fid, wert in zuordnungen],
+    }), 201)
+    mahn = _daten(client.post(vorgang + "/zahlungen", json={
+        "datum": TAG, "betrag": titelanteil, "zahlung_id": z["id"], "anrechnung": "gesetzlich",
+    }), 201)
+    return z, mahn
+
+
+def _buchungspfad(mahn):
+    return f"/mahnwesen/zahlungen/{mahn['id']}/buchen"
+
+
+def _ist_januar(client):
+    return _daten(client.get("/miete/uebersicht", params={"jahr": 2026, "monat": 1}))["summen"]["ist"]
+
+
+def _steuerzeilen(client, immo):
+    return {z["zeile"]: z["betrag"] for z in _steuer(client, immo, 2026)["einnahmen"]}
+
+
+def test_titelbuchung_auswertungen_veraltet_und_rueckgaengig(client, stamm, db_session):
+    immo, vid = stamm
+    fid = _jan_kaltmiete(client, vid, db_session)
+    vorgang, stufe = _akte(client, vid, art="vollstreckungsbescheid", tag=TITELDATUM)
+    kosten = _posten(client, stufe, "Gerichtskosten", 38, art="kosten", kostenart="gerichtskosten")
+    _posten(client, stufe, "Erfasste Zinsen", 12, art="zinsen")
+    _posten(client, stufe, "Testmiete", 500, forderung_ids=[fid])
+    ist_vorher = _ist_januar(client)
+    steuer_miete = "Mieteinnahmen (Kaltmiete, Stellplätze)"
+    steuer_vorher = _steuerzeilen(client, immo)[steuer_miete]
+    z, mahn = _titelzahlung(client, vid, vorgang, zuordnungen=[(fid, 100)])
+    assert _aufteilung(_konto(client, vid), z) == {"kaltmiete": (100, "buchung")}
+    buchen = _buchungspfad(mahn)
+    gebucht = _daten(client.post(buchen))
+    assert gebucht["gebucht_am"] and not gebucht["buchung_veraltet"]
+    assert Decimal(gebucht["gebucht_rest"]) == 0
+    konto = _konto(client, vid)
+    assert _aufteilung(konto, z) == {
+        "titelkosten": (38, "mahnwesen"), "titelzinsen": (12, "mahnwesen"), "kaltmiete": (50, "mahnwesen"),
+    }
+    assert _ist_januar(client) - ist_vorher == 50
+    steuer = _steuerzeilen(client, immo)
+    assert float(steuer[steuer_miete]) - float(steuer_vorher) == 50
+    assert float(steuer["Zinsen aus Mietforderungen (Zufluss)"]) == 12
+    assert float(steuer["Erstattete Verfahrenskosten (Zufluss)"]) == 38
+    assert "Steuerliche Zuordnung mit der Steuerberatung klären" in _steuer(client, immo, 2026)["hinweise"]
+    immo_saldo = uebersicht.portfolio(db_session, 2026, date(2026, 1, 31), immo)
+    assert immo_saldo["summe"]["einnahmen"]["miete"] == 50
+    assert immo_saldo["summe"]["einnahmen"]["titel"] == 50
+    analysen = analytics.miete_monate(db_session, date(2026, 1, 31), 1, immo)
+    assert analysen["punkte"][0]["zufluss"] == 50
+    erwartete_gruppen = {"miete": Decimal("50"), "titelkosten": Decimal("38"), "titelzinsen": Decimal("12")}
+    assert datev._mietzahlung_aufteilen(db_session.get(Zahlung, z["id"]), Decimal("100")) == (erwartete_gruppen, 0)
+    auszug = _daten(client.get(f"/miete/vertraege/{vid}/kontoauszug"))
+    assert {"Zinsen laut Titel", "Kosten laut Titel"} <= {x["text"] for x in auszug["zeilen"]}
+    quelle = next(x for x in konto["zahlungen"] if x["id"] == z["id"])
+    assert quelle["mahnvorgaenge"][0]["bezeichnung"] == "Testakte"
+    znr = quelle["zuordnungen"][0]["id"]
+    assert client.delete(f"/miete/zuordnungen/{znr}").status_code == 409
+    assert client.patch(f"/miete/zahlungen/{z['id']}", json={"datum": "2026-01-22"}).status_code == 409
+    posten, _ = _daten(client.get(vorgang + "/forderungsaufstellung"))["posten"][-2:]
+    assert Decimal(posten["mietkonto_zum_bescheid"]) == 500
+    assert Decimal(posten["mietkonto_heute"]) == 450
+
+    _daten(client.put(f"/mahnwesen/posten/{kosten['id']}", json={**kosten, "betrag": 40}))
+    assert _daten(client.get(vorgang))["zahlungen"][0]["buchung_veraltet"] is True
+    assert _daten(client.post(buchen))["buchung_veraltet"] is False
+    assert _aufteilung(_konto(client, vid), z) == {
+        "titelkosten": (40, "mahnwesen"), "titelzinsen": (12, "mahnwesen"), "kaltmiete": (48, "mahnwesen"),
+    }
+    assert client.delete(buchen).status_code == 204
+    konto = _konto(client, vid)
+    assert _aufteilung(konto, z) == {}
+    assert not any(f["typ"] in mietkonto.TITELFORDERUNGEN for f in konto["forderungen"])
+    assert _daten(client.get(vorgang))["zahlungen"][0]["gebucht_am"] is None
+
+
+def test_sollstellung_und_konditionswechsel_lassen_titelforderungen(client, stamm, db_session):
+    _, vid = stamm
+    vorgang, stufe = _akte(client, vid, art="vollstreckungsbescheid", tag=TITELDATUM)
+    _posten(client, stufe, "Gerichtskosten", 38, art="kosten", kostenart="gerichtskosten")
+    _posten(client, stufe, "Erfasste Zinsen", 12, art="zinsen")
+    _, mahn = _titelzahlung(client, vid, vorgang, betrag=50, titelanteil=50)
+    _daten(client.post(vorgang + "/zahlungen/buchen"))
+    q = select(Forderung).where(Forderung.mahnzahlung_id == mahn["id"])
+    vorher = [(f.id, f.typ, f.betrag) for f in db_session.scalars(q)]
+    assert len(vorher) == 2
+
+    v = db_session.get(Mietvertrag, vid)
+    v.konditionen[0].kaltmiete = Decimal("510.00")
+    v.konditionen[0].gueltig_ab = date(2026, 1, 5)
+    monat = date(2026, 1, 1)
+    mietkonto.sollstellung(db_session, v, monat, ab_monat=monat)
+    db_session.commit()
+
+    for id_, _, _ in vorher:
+        assert client.post(f"/miete/forderungen/{id_}/an-kondition-angleichen").status_code == 422
+    forderungen = db_session.scalars(q).all()
+    assert [(f.id, f.typ, f.betrag) for f in forderungen] == vorher
+    for f in forderungen:
+        assert f.kondition_id is None and f.monat == monat
+        assert f.faellig_am == f.von == f.bis == date.fromisoformat(TAG)
+        assert f.tage == f.tage_im_monat == 1
+
+
+def test_teilzahlung_behaelt_rest_und_andere_buchung(client, stamm, db_session):
+    immo, vid = stamm
+    fid = _jan_kaltmiete(client, vid, db_session)
+    vorgang, stufe = _akte(client, vid, tag=TITELDATUM)
+    _posten(client, stufe, "Gerichtskosten", 38, art="kosten", kostenart="gerichtskosten")
+    _posten(client, stufe, "Unverknüpfte Hauptforderung", 500)
+    quelle, erster = _titelzahlung(client, vid, vorgang, betrag=150, titelanteil=50, zuordnungen=[(fid, 150)])
+    zweiter = _daten(client.post(vorgang + "/zahlungen", json={
+        "datum": TAG, "betrag": 20, "zahlung_id": quelle["id"],
+    }), 201)
+    ohne = "Mietzahlungen ohne Zuordnung"
+    vorher = _steuerzeilen(client, immo)
+    _daten(client.post(vorgang + "/zahlungen/buchen"))
+    z = next(z for z in _konto(client, vid)["zahlungen"] if z["id"] == quelle["id"])
+    assert z["rest"] == 32 and z["verfuegbarer_rest"] == 0
+    # Der Titelrest ist Zufluss auf eine Mietforderung und bleibt in den Einnahmen.
+    nachher = _steuerzeilen(client, immo)
+    assert float(nachher.get(ohne, 0)) - float(vorher.get(ohne, 0)) == 32
+    assert sum(float(v) for v in nachher.values()) == sum(float(v) for v in vorher.values())
+    assert _aufteilung(_konto(client, vid), quelle) == {
+        "titelkosten": (38, "mahnwesen"), "kaltmiete": (80, "buchung"),
+    }
+    assert client.delete(_buchungspfad(erster)).status_code == 204
+    daten = _daten(client.get(vorgang))["zahlungen"]
+    assert daten[1]["id"] == zweiter["id"] and daten[1]["gebucht_am"]
+    z = next(z for z in _konto(client, vid)["zahlungen"] if z["id"] == quelle["id"])
+    assert z["rest"] == 70 and z["verfuegbarer_rest"] == 50

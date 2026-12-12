@@ -6,13 +6,13 @@ from collections import defaultdict
 from datetime import date, timedelta
 from decimal import Decimal
 
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.geld import auf_cent
 from app.models import Ausgabe, Darlehen, Einheit, Erwerb, Forderung, Immobilie, Mietvertrag, Zahlung, ZahlungZuordnung
 from app.models_extensions import DarlehensZahlung, Sondertilgung
 from app.services import analytics, darlehensplan as dp, finanzierung as fin, kategorien as K
-from app.services.mietkonto import fmt_euro
+from app.services.mietkonto import TITELFORDERUNGEN, fmt_euro, mietzufluss
 
 NULL = Decimal("0.00")
 # Abgestimmt mit dem Eigentümer am 24.11.2026: zwei umschaltbare Sichten, Sondertilgungen herausgerechnet.
@@ -301,10 +301,12 @@ def _dscr(db, darlehen, indizes, heute, immobilie_id):
             ausgaben_nu[j] += p.betrag
     einnahmen = defaultdict(lambda: NULL)  # Zahlungsfluss: Miet- und sonstige Zahlungen der Mieter
     miete = defaultdict(lambda: NULL)      # nur Art „miete“, für den Abgleich mit den Zuordnungen
-    for z, _ in analytics.zahlungsfluss_einnahmen(db, date(1, 1, 1), heute, immobilie_id):
+    zahlungen = analytics.zahlungsfluss_einnahmen(db, date(1, 1, 1), heute, immobilie_id).options(
+        selectinload(Zahlung.zuordnungen).joinedload(ZahlungZuordnung.forderung))
+    for z, _ in zahlungen:
         einnahmen[z.datum.year] += z.betrag
         if z.art == "miete":
-            miete[z.datum.year] += z.betrag
+            miete[z.datum.year] += mietzufluss(z)
         jahre.append(z.datum.year)
         beobachtet.add(z.datum.year)
     # Nettokaltmiete: Zahlungsanteile, die Kalt- oder Stellplatzmiet-Forderungen zugeordnet sind (nach Zahlungsdatum).
@@ -315,7 +317,7 @@ def _dscr(db, darlehen, indizes, heute, immobilie_id):
           .join(Forderung, Forderung.id == ZahlungZuordnung.forderung_id)
           .join(Mietvertrag, Mietvertrag.id == Zahlung.mietvertrag_id)
           .join(Einheit, Einheit.id == Mietvertrag.einheit_id)
-          .filter(Zahlung.art == "miete", Zahlung.datum <= heute))
+          .filter(Zahlung.art == "miete", Zahlung.datum <= heute, Forderung.typ.not_in(TITELFORDERUNGEN)))
     if immobilie_id is not None:
         zq = zq.filter(Einheit.immobilie_id == immobilie_id)
     for datum, typ, betrag in zq:

@@ -272,6 +272,7 @@ def berechnen(db: Session, von: date, ebene: str = "portfolio", immobilie_id: Op
     def darlehen_einheit(d):
         return d.einheit_ids[0] if len(d.einheit_ids) == 1 else None
 
+    # Der Cashflow zeigt den gesamten Geldeingang. Die Mietstatistik gliedert Titelanteile als sonstige Einnahmen.
     for z, eid in analytics.zahlungsfluss_einnahmen(db, von, heute, objekt):
         w = topf(_monat(z.datum), vertrag_einheit(z.mietvertrag_id, eid))
         if w is not None:

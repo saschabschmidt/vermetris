@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.db import get_db, sqlite_schreibsperre
 from app.geld import auf_cent
-from app.models import Ausgabe, AusgabePosition, KostenVorlage, EigeneKategorie, Einheit, Immobilie, Kautionsbewegung, Mietvertrag, RuecklageBewegung, Zahlung
+from app.models import Ausgabe, AusgabePosition, KostenVorlage, EigeneKategorie, Einheit, Immobilie, Kautionsbewegung, Mietvertrag, RuecklageBewegung, Zahlung, ZahlungZuordnung
 from app.models_extensions import BankUmsatz, BankZuordnung
 from app.schemas import AusgabeCreate, AusgabeRead, AusgabeUpdate, Buchung, EigeneKategorieIn, EigeneKategorieRead, KategorienRead
 from app.schemas import AusgabeBankvorschlagIn, AusgabeBankvorschlagRead, BankAnteilIn
@@ -327,10 +327,12 @@ def _loeschen(db: Session, a: Ausgabe) -> None:
 def journal(von: date, bis: date, immobilie_id: Optional[int] = None, db: Session = Depends(get_db)):
     """Alle Geldbewegungen im Zeitraum nach Zahlungsdatum: Zahlungseingänge, Kautionsrückzahlungen,
     bezahlte Ausgaben. Abgeleitet aus den Quelldaten, nicht doppelt gespeichert."""
-    from app.services import ausgabe_zahlungen, betriebskosten
+    from app.services import ausgabe_zahlungen, betriebskosten, mietkonto
 
     buchungen: list[dict] = []
-    zahlungen = db.query(Zahlung).join(Mietvertrag).filter(Zahlung.datum >= von, Zahlung.datum <= bis).all()
+    zahlungen = (db.query(Zahlung).join(Mietvertrag)
+                 .options(selectinload(Zahlung.zuordnungen).joinedload(ZahlungZuordnung.forderung))
+                 .filter(Zahlung.datum >= von, Zahlung.datum <= bis).all())
     for z in zahlungen:
         if z.art in ("anfangsguthaben", betriebskosten.AUFRECHNUNG, betriebskosten.AUFRECHNUNG_ERSTATTUNG):
             continue
@@ -342,8 +344,19 @@ def journal(von: date, bis: date, immobilie_id: Optional[int] = None, db: Sessio
         if immobilie_id is not None and (e is None or e.immobilie_id != immobilie_id):
             continue
         art = z.art if z.art in ("miete", "kaution", *betriebskosten.KASSENARTEN) else "sonstige_einnahme"
-        buchungen.append({"datum": z.datum, "betrag": float(z.betrag), "art": art, "text": vertragsparteien.namen_vertrag(z.mietvertrag, z.datum) or "Zahlung",  # Zahlungsdatum
-                          "kategorie": None, "immobilie_id": e.immobilie_id if e else None, "einheit_id": e.id if e else None, "quelle": "zahlung", "quelle_id": z.id})
+        daten = {"datum": z.datum, "immobilie_id": e.immobilie_id if e else None,
+                 "einheit_id": e.id if e else None, "quelle": "zahlung", "quelle_id": z.id}
+        betrag = z.betrag
+        if art == "miete":
+            zusatz = {**mietkonto.titelanteile(z), "titelrest": mietkonto.titelrest(z)}
+            for typ, anteil in zusatz.items():
+                if anteil:
+                    text = mietkonto.BEZEICHNUNG.get(typ, "Titelanteil ohne Zuordnung")
+                    buchungen.append(dict(daten, betrag=float(anteil), art="sonstige_einnahme", kategorie=typ, text=text))
+                    betrag -= anteil
+        if betrag or betrag == z.betrag:
+            text = vertragsparteien.namen_vertrag(z.mietvertrag, z.datum) or "Zahlung"
+            buchungen.append(dict(daten, betrag=float(betrag), art=art, text=text))
     for b in db.query(Kautionsbewegung).filter(Kautionsbewegung.datum >= von, Kautionsbewegung.datum <= bis, Kautionsbewegung.typ == "rueckzahlung").all():
         e = b.mietvertrag.einheit
         if immobilie_id is not None and (e is None or e.immobilie_id != immobilie_id):
