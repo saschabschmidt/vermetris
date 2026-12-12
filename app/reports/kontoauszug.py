@@ -72,7 +72,7 @@ def pdf_bytes(a: dict) -> bytes:
     daten.append(["", Paragraph("<b>Summe / Endsaldo</b>", klein), Paragraph(f"<b>{_geld(s['soll'])}</b>", rechts),
                   Paragraph(f"<b>{_geld(s['haben'])}</b>", rechts),
                   Paragraph(f"<b>{_saldo(s['saldo'])}</b>", rechts)])
-    t = Table(daten, colWidths=[20 * mm, 96 * mm, 22 * mm, 22 * mm, 22 * mm], repeatRows=1, splitInRow=1)
+    t = Table(daten, colWidths=[20 * mm, 96 * mm, 22 * mm, 22 * mm, 22 * mm], repeatRows=1)
     t.setStyle(TableStyle([
         ("VALIGN", (0, 0), (-1, -1), "TOP"),
         ("LINEBELOW", (0, 0), (-1, 0), berichtsstil.LINIE_STARK, berichtsstil.LINIE_KRAEFTIG),
