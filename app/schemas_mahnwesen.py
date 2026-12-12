@@ -1,0 +1,139 @@
+"""Eingaben und Ansichten für das Mahnwesen."""
+from datetime import date, datetime
+from decimal import Decimal
+from typing import Annotated, Literal, Self
+
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+
+from app.services.mahnwesen import Anrechnungsart, Postenart, Stufenart, Zinsart, Zinsmethode
+
+Bezeichnung = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=250)]
+Datumstext = Annotated[str, StringConstraints(strip_whitespace=True, max_length=250)]
+Bemerkung = Annotated[str, StringConstraints(strip_whitespace=True, max_length=4000)]
+Geldbetrag = Annotated[Decimal, Field(ge=0, max_digits=12, decimal_places=2)]
+Zinssatz = Annotated[Decimal, Field(max_digits=8, decimal_places=4)]
+Basiszinsquelle = Literal["mitgeliefert", "bundesbank", "manuell"]
+
+
+class BasiszinsEingabe(BaseModel):
+    gueltig_ab: date
+    satz: Zinssatz
+
+
+class BasiszinsAnsicht(BasiszinsEingabe):
+    model_config = ConfigDict(from_attributes=True)
+
+    quelle: Basiszinsquelle
+    geaendert_am: datetime
+
+
+class BasiszinsAbweichung(BaseModel):
+    gueltig_ab: date
+    vorhanden: Decimal
+    bundesbank: Decimal
+    uebernommen: bool
+
+
+class BasiszinsAbruf(BaseModel):
+    uebernommen: int
+    abweichungen: list[BasiszinsAbweichung]
+
+
+class MahnvorgangEingabe(BaseModel):
+    bezeichnung: Bezeichnung
+    status: Literal["offen", "ruhend", "erledigt"] = "offen"
+    zinsmethode: Zinsmethode = "30/360 US"
+    bemerkung: Bemerkung | None = None
+
+
+class MahnvorgangKurz(MahnvorgangEingabe):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    mietvertrag_id: int
+    erstellt_am: datetime
+    geaendert_am: datetime
+
+
+class MahnstufeEingabe(BaseModel):
+    art: Stufenart
+    datum: date
+    zugestellt_am: date | None = None
+    gericht: Datumstext | None = None
+    aktenzeichen: Datumstext | None = None
+    zinsen_berechnet_bis: date | None = None
+    dokument_id: int | None = None
+    bemerkung: Bemerkung | None = None
+
+
+class MahnpostenEingabe(BaseModel):
+    art: Postenart
+    bezeichnung: Bezeichnung
+    betrag: Geldbetrag
+    rang: int | None = Field(default=None, ge=0, le=2_147_483_647)
+    zins_art: Zinsart = "keine"
+    zins_wert: Zinssatz | None = None
+    zinsen_ab: date | None = None
+    berechtigt_betrag: Geldbetrag | None = None
+    berechtigt_begruendung: Bemerkung | None = None
+    forderung_ids: list[int] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def posten_pruefen(self) -> Self:
+        if self.art == "hauptforderung":
+            if self.rang is None:
+                self.rang = 0
+        elif self.rang is not None or self.berechtigt_betrag is not None or self.forderung_ids:
+            raise ValueError("Rang, berichtigter Betrag und verknüpfte Forderungen sind nur für Hauptforderungen möglich.")
+        if self.zins_art == "keine":
+            if self.zins_wert is not None or self.zinsen_ab is not None:
+                raise ValueError("Zinssatz und Zinsbeginn erfordern eine Zinsregel.")
+        elif self.art == "zinsen" or self.zinsen_ab is None or self.zins_wert is None:
+            raise ValueError("Eine Zinsregel erfordert Zinsbeginn und Zinssatz. Zinspositionen tragen keine Zinsen.")
+        if self.berechtigt_betrag is not None:
+            if not self.berechtigt_begruendung or self.berechtigt_betrag > self.betrag:
+                raise ValueError("Der berichtigte Betrag darf den Titelbetrag nicht übersteigen und braucht eine Begründung.")
+        elif self.berechtigt_begruendung:
+            raise ValueError("Bitte einen berichtigten Betrag zur Begründung angeben.")
+        self.berechtigt_begruendung = self.berechtigt_begruendung or None
+        self.forderung_ids = sorted(set(self.forderung_ids))
+        return self
+
+
+class MahnpostenAnsicht(MahnpostenEingabe):
+    id: int
+    stufe_id: int
+
+
+class MahnstufeAnsicht(MahnstufeEingabe):
+    id: int
+    vorgang_id: int
+    posten: list[MahnpostenAnsicht]
+
+
+class MahnzahlungEingabe(BaseModel):
+    datum: date
+    betrag: Annotated[Geldbetrag, Field(gt=0)]
+    anrechnung: Anrechnungsart = "gesetzlich"
+    posten_id: int | None = None
+    zahlung_id: int | None = None
+    im_titel_beruecksichtigt: bool = True
+    bemerkung: Bemerkung | None = None
+
+    @model_validator(mode="after")
+    def anrechnung_pruefen(self) -> Self:
+        if (self.anrechnung == "posten") != (self.posten_id is not None):
+            raise ValueError("Bei Anrechnung auf einen Posten muss genau ein Posten angegeben werden.")
+        return self
+
+
+class MahnzahlungAnsicht(MahnzahlungEingabe):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    vorgang_id: int
+
+
+class MahnvorgangAnsicht(MahnvorgangKurz):
+    stufen: list[MahnstufeAnsicht]
+    zahlungen: list[MahnzahlungAnsicht]

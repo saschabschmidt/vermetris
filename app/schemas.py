@@ -1284,6 +1284,11 @@ class ForderungserlassRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
+class MahnvorgangVerweis(BaseModel):
+    id: int
+    bezeichnung: str
+
+
 class KontoForderung(BaseModel):
     id: int
     monat: date
@@ -1302,6 +1307,7 @@ class KontoForderung(BaseModel):
     # passt_zur_kondition = False, wenn die Forderung zu keiner Kondition mehr gehört
     laut_kondition: Optional[float] = None
     passt_zur_kondition: bool = True
+    mahnvorgaenge: list[MahnvorgangVerweis] = Field(default_factory=list)
 
 
 class KontoZahlung(BaseModel):
@@ -1344,6 +1350,7 @@ class KontoauszugZeile(BaseModel):
     art: str  # vortrag | anfang | forderung | abloesung | guthaben | erlass | zahlung | ausgleich
     # kondition = Forderung weicht von den Konditionen ab; abloesung = durch BK-Abrechnung abgelöst (12.12.2026)
     markierung: Optional[str] = None
+    mahnvorgaenge: list[MahnvorgangVerweis] = Field(default_factory=list)
     text: str
     soll: float
     haben: float

@@ -23,7 +23,7 @@ from sqlalchemy.orm import Session, selectinload
 from app.geld import auf_cent
 from app.models import Forderung, Mietvertrag, Zahlung, ZahlungZuordnung
 from app.models_betriebskosten import BetriebskostenAbrechnung
-from app.services import betriebskosten, mietkonto
+from app.services import betriebskosten, mahnakte, mietkonto
 
 NULL = Decimal("0.00")
 AUSGLEICH_TEXT = {
@@ -45,6 +45,7 @@ class Zeile:
     saldo: Decimal = NULL
     details: list[str] = field(default_factory=list)
     markierung: str | None = None
+    mahnvorgaenge: list[dict] = field(default_factory=list)
 
 
 def _monat(d: date) -> str:
@@ -90,6 +91,7 @@ def _abrechnungen(db: Session, vertrag: Mietvertrag):
 def _zeilen(db: Session, vertrag: Mietvertrag, bis: date) -> list[Zeile]:
     zeilen: list[Zeile] = []
     soll_cache: dict = {}
+    tituliert = mahnakte.titulierte_forderungen(db, vertrag.id)
     eigene = {f.id for f in vertrag.forderungen}
     faellig = {f.id for f in vertrag.forderungen if f.faellig_am <= bis}
 
@@ -97,7 +99,7 @@ def _zeilen(db: Session, vertrag: Mietvertrag, bis: date) -> list[Zeile]:
         if f.id not in faellig:
             continue
         art = "anfang" if f.typ == mietkonto.ANFANGSSALDO else "forderung"
-        z = Zeile(f.faellig_am, art, forderung_text(f), soll=auf_cent(f.betrag))
+        z = Zeile(f.faellig_am, art, forderung_text(f), soll=auf_cent(f.betrag), mahnvorgaenge=tituliert.get(f.id, []))
         rest = mietkonto.offen(f, bis)
         if rest > 0:
             z.details.append(f"davon noch offen: {mietkonto.fmt_euro(rest)}")
@@ -225,7 +227,7 @@ def erstellen(db: Session, vertrag: Mietvertrag, von: date | None = None, bis: d
         "bis": bis,
         "zeilen": [
             {"datum": z.datum, "art": z.art, "markierung": z.markierung, "text": z.text, "soll": float(z.soll),
-             "haben": float(z.haben), "saldo": float(z.saldo), "details": z.details}
+             "haben": float(z.haben), "saldo": float(z.saldo), "details": z.details, "mahnvorgaenge": z.mahnvorgaenge}
             for z in ausgabe
         ],
         "summen": {

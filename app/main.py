@@ -26,10 +26,11 @@ async def on_startup() -> None:
     betrieb.start_pruefen(sicheres_cookie=security.cookie_secure())
     assert_database_at_head()
     # Datensicherung: nach einem Neustart können keine Läufe mehr aktiv sein.
-    from app.services import benutzer, sicherung
+    from app.services import basiszins, benutzer, sicherung
     with SessionLocal() as db:
         benutzer.bootstrap(db)
         sicherung.abgebrochene_markieren(db)
+        basiszins.ergaenzen(db)
     # Dokumentenablage prüfen: Fehlt sie, läuft die App trotzdem, Dokumente antworten mit 503.
     status = ablage_pruefen()
     if status.verfuegbar:
@@ -214,3 +215,8 @@ app.include_router(analytics.router)
 
 from app.api import konto
 app.include_router(konto.router)
+
+from app.api import basiszins, mahnwesen
+
+app.include_router(basiszins.router)
+app.include_router(mahnwesen.router)
