@@ -203,16 +203,32 @@ export function PostenDialog({ stufeId, posten, forderungen, schliessen }: {
   </FormularDialog>;
 }
 
+const TITELARTEN: Stufe["art"][] = ["vollstreckungsbescheid", "urteil", "vergleich", "sonstiger_titel"];
+
+/** Wie im Backend: jüngster Titel, sonst jüngste Stufe. */
+function massgeblicheStufe(stufen: Stufe[]): Stufe | undefined {
+  const rang = (s: Stufe) => [TITELARTEN.includes(s.art) ? 1 : 0, s.datum, s.id] as const;
+  const sortiert = [...stufen].sort((a, b) => {
+    const [x, y] = [rang(a), rang(b)];
+    return x[0] - y[0] || x[1].localeCompare(y[1]) || x[2] - y[2];
+  });
+  return sortiert[sortiert.length - 1];
+}
+
 export function ZahlungDialog({ vorgangId, zahlung, stufen, mietzahlungen, schliessen }: {
   vorgangId: number; zahlung?: Mahnzahlung; stufen: Stufe[]; mietzahlungen: KontoZahlung[]; schliessen: () => void;
 }) {
   const [anrechnung, setAnrechnung] = useState(zahlung?.anrechnung ?? "gesetzlich");
   const [datum, setDatum] = useState(zahlung?.datum ?? heute());
   const [betragText, setBetragText] = useState(eingabebetrag(zahlung?.betrag));
+  // Neue Zahlungen vor dem Titel sind meist solche, die der Titel übersehen hat.
+  const [beruecksichtigt, setBeruecksichtigt] = useState(zahlung?.im_titel_beruecksichtigt ?? false);
+  const titel = massgeblicheStufe(stufen);
+  const vorTitel = titel !== undefined && datum < titel.datum;
   return <FormularDialog titel={zahlung ? "Zahlung bearbeiten" : "Zahlung erfassen"} schliessen={schliessen}
     speichern={(d) => zahlungSpeichern(vorgangId, zahlung?.id, {
       datum, betrag: betrag(d, "betrag"), anrechnung, posten_id: id(d, "posten_id"), zahlung_id: id(d, "zahlung_id"),
-      im_titel_beruecksichtigt: d.has("im_titel_beruecksichtigt"), bemerkung: optional(d, "bemerkung"),
+      im_titel_beruecksichtigt: vorTitel ? beruecksichtigt : true, bemerkung: optional(d, "bemerkung"),
     })}>
     <Feld label="Zahlungsquelle"><Auswahl name="zahlung_id" defaultValue={zahlung?.zahlung_id ?? ""} onChange={(e) => {
       const quelle = mietzahlungen.find((z) => z.id === Number(e.target.value));
@@ -240,10 +256,16 @@ export function ZahlungDialog({ vorgangId, zahlung, stufen, mietzahlungen, schli
       </optgroup>)}
     </Auswahl></Feld>}
     <Feld label="Bemerkung"><Eingabe name="bemerkung" maxLength={4000} defaultValue={zahlung?.bemerkung ?? ""} /></Feld>
-    <label className="flex items-center gap-2 sm:col-span-2">
-      <input type="checkbox" name="im_titel_beruecksichtigt" defaultChecked={zahlung?.im_titel_beruecksichtigt ?? true} />
-      Zahlung vor der maßgeblichen Stufe ist dort berücksichtigt
-    </label>
+    {vorTitel && titel && <div className="sm:col-span-2 flex flex-col gap-1">
+      <label className="flex items-center gap-2">
+        <input type="checkbox" checked={beruecksichtigt} onChange={(e) => setBeruecksichtigt(e.target.checked)} />
+        Bereits in „{MAHNSTUFEN[titel.art]}“ vom {formatDatum(titel.datum)} abgezogen
+      </label>
+      <p className="text-muted text-sm">
+        Die Zahlung liegt vor dieser Stufe. Nicht angehakt: Der Bescheid hat sie übersehen, und
+        Vermetris zieht sie im berichtigten Stand ab. Angehakt: Sie steckt schon in den Beträgen des Bescheids.
+      </p>
+    </div>}
   </FormularDialog>;
 }
 
