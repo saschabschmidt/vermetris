@@ -7,6 +7,8 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- Einheiten: Feld „Nummer im Haus“ (Hausverwaltung, Klingel, Briefkasten). Die Betriebskostenabrechnung zeigt diese Nummer statt der eigenen Bezeichnung.
+- Einheiten: Zimmeranzahl auch mit Nachkommastelle, z. B. 2,5.
 - Mahnwesen: Verknüpfte Zahlungen ausdrücklich auf den Titel buchen und bei geänderter Anrechnung neu buchen oder rückgängig machen. Titelzinsen und Verfahrenskosten erscheinen getrennt von der Miete.
 - Mahnwesen: Hauptforderungen mit dem Mietkonto abgleichen, fehlende Zahlungen übernehmen, Gerichtskosten nach GKG prüfen, Fristen sehen und Folgestufen mit berichtigten Beträgen vorbereiten.
 - Mahnwesen am Mietvertrag: vorhandene Mahnungen, Mahn- und Vollstreckungsbescheide mit Posten und Zahlungen erfassen; Forderungsaufstellung zum Stichtag laut Titel und berichtigt, mit Zinsen, Kosten, Anrechnung nach § 367 BGB und Teilverzicht; Export als PDF und CSV. Basiszinssätze lassen sich in den Einstellungen abrufen und pflegen. Mietkonto und Kontoauszug verlinken titulierte Forderungen mit dem Vorgang.
@@ -21,6 +23,7 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Behoben
 
+- Erwerb anlegen: Ungültige Angaben bei Fläche oder Zimmern einer neuen Einheit werden gemeldet statt stillschweigend verworfen.
 - Kontoauszug (PDF): Die Kopfzeile der Tabelle erscheint nicht mehr zusätzlich unten auf einer Seite; Zeilen werden nicht mehr über den Seitenumbruch geteilt.
 - Mietkonto: Wird der Beginn einer Kondition nachträglich verschoben, entsteht für einen bereits bezahlten Monat keine zweite, offene Forderung mehr; die bezahlte wird der passenden Kondition zugeordnet. Abweichende Beträge lassen sich mit „An Kondition angleichen“ übernehmen und sind im Kontoauszug markiert.
 - Mieten: Beim manuellen Nachbuchen in der Mietübersicht wird die NK-Vorauszahlung wieder dem Monat zugeordnet, wenn die Zahlung vor dem Zugang einer Betriebskostenabrechnung lag. Bisher passte nur die Kaltmiete.

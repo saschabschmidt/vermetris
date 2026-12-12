@@ -108,9 +108,11 @@ class Einheit(Base):
     id = Column(Integer, primary_key=True)
     immobilie_id = Column(Integer, ForeignKey('immobilien.id'), nullable=False)
     typ = Column(String, nullable=False)  # Wohnung, Garage, Stellplatz
-    bezeichnung = Column(String)  # z. B. "WE 12" oder "TG 4"
+    bezeichnung = Column(String)  # z. B. "WE 12" oder "TG 4"; eigene Nummerierung, nur intern
+    # Nummer der Hausverwaltung, an Klingel und Briefkasten (11.12.2026); nur in Schreiben an Mieter und Verwaltung
+    nummer_im_haus = Column(String)
     flaeche = Column(Float)
-    zimmeranzahl = Column(Integer)
+    zimmeranzahl = Column(Float)  # auch halbe Zimmer, z. B. 2,5 (11.12.2026)
     erwerb_id = Column(Integer, ForeignKey("erwerbe.id", name="fk_einheiten_erwerb_id"), index=True)
     # Anteil am Kaufpreis des Erwerbs; nötig, wenn ein Erwerb mehrere Objekte umfasst.
     kaufpreisanteil = Column(Geld())
