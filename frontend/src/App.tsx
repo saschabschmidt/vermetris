@@ -7,6 +7,7 @@ import { EigeneEinheiten, EigeneObjekte, EigenesObjekt } from "./pages/EigenerBe
 import Startseite from "./pages/Startseite";
 import Mietuebersicht from "./pages/Mietuebersicht";
 import Kontoauszug from "./pages/Kontoauszug";
+import Mahnvorgang from "./pages/Mahnvorgang";
 import EigeneAuswertung from "./pages/EigeneAuswertung";
 import { EigeneMietkonten, EigenesMietkonto } from "./pages/EigeneMietkonten";
 import Vertraege from "./pages/Vertraege";
@@ -66,6 +67,7 @@ function AppRouten() {
           <Route path="/vertraege/neu" element={<VertragNeu />} />
           <Route path="/vertraege/:id" element={<VertragDetail />} />
           <Route path="/vertraege/:id/kontoauszug" element={<Kontoauszug />} />
+          <Route path="/mahnwesen/vorgaenge/:id" element={<Mahnvorgang />} />
           <Route path="/erwerbe/neu" element={<ErwerbNeu />} />
           <Route path="/erwerbe/:id/assistent" element={<ErwerbNeu />} />
           <Route path="/erwerbe/:id/anschaffungspruefung" element={<Anschaffungspruefung />} />

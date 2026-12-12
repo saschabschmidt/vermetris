@@ -1,3 +1,4 @@
+import { Mahnverweise } from "./Mahnvorgaenge";
 // Mietkonto eines Vertrags: Forderungen je Monat, Zahlungen mit Zuordnungen, Saldo (3.3).
 import { useState } from "react";
 import { Link } from "react-router-dom";
@@ -209,6 +210,7 @@ export function MietkontoBereich({ vertragId }: { vertragId: number }) {
                         onClick={() => angleichen.mutate(f.id)}>An Kondition angleichen</Button>
                     </div> : null}
                     {angleichen.isError && angleichen.variables === f.id ? <div className="pl-4"><FehlerAnzeige fehler={angleichen.error} titel="Angleichen nicht möglich" /></div> : null}
+                    <Mahnverweise vorgaenge={f.mahnvorgaenge} />
                     {f.passt_zur_kondition === false ? <span className="pl-4 text-[13px] text-warn">
                       Passt zu keiner aktuellen Kondition. Bitte Konditionen prüfen oder die Zahlung mit „Monat ändern“ umlegen.
                     </span> : null}

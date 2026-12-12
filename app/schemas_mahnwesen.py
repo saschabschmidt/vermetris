@@ -3,8 +3,9 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Annotated, Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator, model_validator
 
+from app.services.feiertage import BUNDESLAENDER
 from app.services.mahnwesen import Anrechnungsart, Postenart, Stufenart, Zinsart, Zinsmethode
 
 Bezeichnung = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=250)]
@@ -12,6 +13,7 @@ Datumstext = Annotated[str, StringConstraints(strip_whitespace=True, max_length=
 Bemerkung = Annotated[str, StringConstraints(strip_whitespace=True, max_length=4000)]
 Geldbetrag = Annotated[Decimal, Field(ge=0, max_digits=12, decimal_places=2)]
 Zinssatz = Annotated[Decimal, Field(max_digits=8, decimal_places=4)]
+Kostenart = Literal["gerichtskosten", "anwaltskosten", "auslagen", "mahnkosten", "sonstige"]
 Basiszinsquelle = Literal["mitgeliefert", "bundesbank", "manuell"]
 
 
@@ -46,6 +48,16 @@ class MahnvorgangEingabe(BaseModel):
     bemerkung: Bemerkung | None = None
 
 
+class Mahnfristen(BaseModel):
+    widerspruch_bis: date | None = None
+    vollstreckungsbescheid_ab: date | None = None
+    wirkungsverlust_am: date | None = None
+    wirkungsverlust_verschoben: date | None = None
+    einspruch_bis: date | None = None
+    warnstufe: Literal["naht", "abgelaufen"] | None = None
+    hinweise: list[str] = Field(default_factory=list)
+
+
 class MahnvorgangKurz(MahnvorgangEingabe):
     model_config = ConfigDict(from_attributes=True)
 
@@ -53,12 +65,15 @@ class MahnvorgangKurz(MahnvorgangEingabe):
     mietvertrag_id: int
     erstellt_am: datetime
     geaendert_am: datetime
+    fristen: Mahnfristen | None = None
 
 
 class MahnstufeEingabe(BaseModel):
     art: Stufenart
     datum: date
     zugestellt_am: date | None = None
+    beantragt_am: date | None = None
+    gericht_bundesland: str | None = None
     gericht: Datumstext | None = None
     aktenzeichen: Datumstext | None = None
     zinsen_berechnet_bis: date | None = None
@@ -66,10 +81,24 @@ class MahnstufeEingabe(BaseModel):
     bemerkung: Bemerkung | None = None
 
 
+    @field_validator("gericht_bundesland")
+    @classmethod
+    def bundesland_pruefen(cls, wert: str | None) -> str | None:
+        if wert is not None and wert not in BUNDESLAENDER:
+            raise ValueError("Bitte ein gültiges Bundesland für das Gericht auswählen.")
+        return wert
+
+
+class FolgestufeEingabe(BaseModel):
+    datum: date
+    art: Stufenart | None = None
+
+
 class MahnpostenEingabe(BaseModel):
     art: Postenart
     bezeichnung: Bezeichnung
     betrag: Geldbetrag
+    kostenart: Kostenart | None = None
     rang: int | None = Field(default=None, ge=0, le=2_147_483_647)
     zins_art: Zinsart = "keine"
     zins_wert: Zinssatz | None = None
@@ -80,6 +109,8 @@ class MahnpostenEingabe(BaseModel):
 
     @model_validator(mode="after")
     def posten_pruefen(self) -> Self:
+        if self.kostenart is not None and self.art != "kosten":
+            raise ValueError("Eine Kostenart kann nur für Kostenposten angegeben werden.")
         if self.art == "hauptforderung":
             if self.rang is None:
                 self.rang = 0
@@ -109,6 +140,7 @@ class MahnstufeAnsicht(MahnstufeEingabe):
     id: int
     vorgang_id: int
     posten: list[MahnpostenAnsicht]
+    aus_vorstufe: bool
 
 
 class MahnzahlungEingabe(BaseModel):
@@ -134,6 +166,17 @@ class MahnzahlungAnsicht(MahnzahlungEingabe):
     vorgang_id: int
 
 
+class FehlendeMietzahlung(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    datum: date
+    betrag: Decimal
+
+
 class MahnvorgangAnsicht(MahnvorgangKurz):
     stufen: list[MahnstufeAnsicht]
     zahlungen: list[MahnzahlungAnsicht]
+    fehlende_mietzahlungen: list[FehlendeMietzahlung]
+    zahlungen_seit_mahnbescheid: list[MahnzahlungAnsicht]
+    summe_seit_mahnbescheid: Decimal

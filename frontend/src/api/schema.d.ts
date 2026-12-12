@@ -3423,6 +3423,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/mahnwesen/fristwarnungen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Fristwarnungen */
+        get: operations["fristwarnungen_mahnwesen_fristwarnungen_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mahnwesen/gerichtskosten": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Gerichtskosten */
+        get: operations["gerichtskosten_mahnwesen_gerichtskosten_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/mahnwesen/posten/{posten_id}": {
         parameters: {
             query?: never;
@@ -3442,6 +3476,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/mahnwesen/posten/{posten_id}/berechtigt-aus-mietkonto": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Posten Aus Mietkonto */
+        post: operations["posten_aus_mietkonto_mahnwesen_posten__posten_id__berechtigt_aus_mietkonto_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/mahnwesen/stufen/{stufe_id}": {
         parameters: {
             query?: never;
@@ -3456,6 +3507,23 @@ export interface paths {
         post?: never;
         /** Stufe Loeschen */
         delete: operations["stufe_loeschen_mahnwesen_stufen__stufe_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mahnwesen/stufen/{stufe_id}/folgestufe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Folgestufe Anlegen */
+        post: operations["folgestufe_anlegen_mahnwesen_stufen__stufe_id__folgestufe_post"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -3509,6 +3577,57 @@ export interface paths {
         get: operations["forderungsaufstellung_mahnwesen_vorgaenge__vorgang_id__forderungsaufstellung_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mahnwesen/vorgaenge/{vorgang_id}/forderungsaufstellung.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Forderungsaufstellung Csv */
+        get: operations["forderungsaufstellung_csv_mahnwesen_vorgaenge__vorgang_id__forderungsaufstellung_csv_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mahnwesen/vorgaenge/{vorgang_id}/forderungsaufstellung.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Forderungsaufstellung Pdf */
+        get: operations["forderungsaufstellung_pdf_mahnwesen_vorgaenge__vorgang_id__forderungsaufstellung_pdf_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mahnwesen/vorgaenge/{vorgang_id}/mietzahlungen/{zahlung_id}/uebernehmen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mietzahlung Uebernehmen */
+        post: operations["mietzahlung_uebernehmen_mahnwesen_vorgaenge__vorgang_id__mietzahlungen__zahlung_id__uebernehmen_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -10501,6 +10620,18 @@ export interface components {
             /** Zugegangen Am */
             zugegangen_am?: string | null;
         };
+        /** FehlendeMietzahlung */
+        FehlendeMietzahlung: {
+            /** Betrag */
+            betrag: string;
+            /**
+             * Datum
+             * Format: date
+             */
+            datum: string;
+            /** Id */
+            id: number;
+        };
         /** FeldAuswahl */
         FeldAuswahl: {
             /** Eigentuemer Id */
@@ -10742,6 +10873,16 @@ export interface components {
             datum: string;
             /** Restschuld */
             restschuld: number | null;
+        };
+        /** FolgestufeEingabe */
+        FolgestufeEingabe: {
+            /** Art */
+            art?: ("mahnung" | "mahnbescheid" | "vollstreckungsbescheid" | "urteil" | "vergleich" | "sonstiger_titel") | null;
+            /**
+             * Datum
+             * Format: date
+             */
+            datum: string;
         };
         /** ForderungAuszug */
         ForderungAuszug: {
@@ -12369,6 +12510,23 @@ export interface components {
             /** Zweiter Faktor */
             zweiter_faktor?: string | null;
         };
+        /** Mahnfristen */
+        Mahnfristen: {
+            /** Einspruch Bis */
+            einspruch_bis?: string | null;
+            /** Hinweise */
+            hinweise?: string[];
+            /** Vollstreckungsbescheid Ab */
+            vollstreckungsbescheid_ab?: string | null;
+            /** Warnstufe */
+            warnstufe?: ("naht" | "abgelaufen") | null;
+            /** Widerspruch Bis */
+            widerspruch_bis?: string | null;
+            /** Wirkungsverlust Am */
+            wirkungsverlust_am?: string | null;
+            /** Wirkungsverlust Verschoben */
+            wirkungsverlust_verschoben?: string | null;
+        };
         /** MahnpostenAnsicht */
         MahnpostenAnsicht: {
             /**
@@ -12388,6 +12546,8 @@ export interface components {
             forderung_ids?: number[];
             /** Id */
             id: number;
+            /** Kostenart */
+            kostenart?: ("gerichtskosten" | "anwaltskosten" | "auslagen" | "mahnkosten" | "sonstige") | null;
             /** Rang */
             rang?: number | null;
             /** Stufe Id */
@@ -12420,6 +12580,8 @@ export interface components {
             bezeichnung: string;
             /** Forderung Ids */
             forderung_ids?: number[];
+            /** Kostenart */
+            kostenart?: ("gerichtskosten" | "anwaltskosten" | "auslagen" | "mahnkosten" | "sonstige") | null;
             /** Rang */
             rang?: number | null;
             /**
@@ -12442,6 +12604,10 @@ export interface components {
              * @enum {string}
              */
             art: "mahnung" | "mahnbescheid" | "vollstreckungsbescheid" | "urteil" | "vergleich" | "sonstiger_titel";
+            /** Aus Vorstufe */
+            aus_vorstufe: boolean;
+            /** Beantragt Am */
+            beantragt_am?: string | null;
             /** Bemerkung */
             bemerkung?: string | null;
             /**
@@ -12453,6 +12619,8 @@ export interface components {
             dokument_id?: number | null;
             /** Gericht */
             gericht?: string | null;
+            /** Gericht Bundesland */
+            gericht_bundesland?: string | null;
             /** Id */
             id: number;
             /** Posten */
@@ -12473,6 +12641,8 @@ export interface components {
              * @enum {string}
              */
             art: "mahnung" | "mahnbescheid" | "vollstreckungsbescheid" | "urteil" | "vergleich" | "sonstiger_titel";
+            /** Beantragt Am */
+            beantragt_am?: string | null;
             /** Bemerkung */
             bemerkung?: string | null;
             /**
@@ -12484,6 +12654,8 @@ export interface components {
             dokument_id?: number | null;
             /** Gericht */
             gericht?: string | null;
+            /** Gericht Bundesland */
+            gericht_bundesland?: string | null;
             /** Zinsen Berechnet Bis */
             zinsen_berechnet_bis?: string | null;
             /** Zugestellt Am */
@@ -12500,6 +12672,9 @@ export interface components {
              * Format: date-time
              */
             erstellt_am: string;
+            /** Fehlende Mietzahlungen */
+            fehlende_mietzahlungen: components["schemas"]["FehlendeMietzahlung"][];
+            fristen?: components["schemas"]["Mahnfristen"] | null;
             /**
              * Geaendert Am
              * Format: date-time
@@ -12517,8 +12692,12 @@ export interface components {
             status: "offen" | "ruhend" | "erledigt";
             /** Stufen */
             stufen: components["schemas"]["MahnstufeAnsicht"][];
+            /** Summe Seit Mahnbescheid */
+            summe_seit_mahnbescheid: string;
             /** Zahlungen */
             zahlungen: components["schemas"]["MahnzahlungAnsicht"][];
+            /** Zahlungen Seit Mahnbescheid */
+            zahlungen_seit_mahnbescheid: components["schemas"]["MahnzahlungAnsicht"][];
             /**
              * Zinsmethode
              * @default 30/360 US
@@ -12556,6 +12735,7 @@ export interface components {
              * Format: date-time
              */
             erstellt_am: string;
+            fristen?: components["schemas"]["Mahnfristen"] | null;
             /**
              * Geaendert Am
              * Format: date-time
@@ -13948,6 +14128,14 @@ export interface components {
             eroeffnung_differenz: string;
             /** Eroeffnung Laut Titel */
             eroeffnung_laut_titel: string;
+            /** Mietkonto Abgeglichen */
+            mietkonto_abgeglichen?: boolean | null;
+            /** Mietkonto Differenz */
+            mietkonto_differenz?: string | null;
+            /** Mietkonto Heute */
+            mietkonto_heute?: string | null;
+            /** Mietkonto Zum Bescheid */
+            mietkonto_zum_bescheid?: string | null;
             /** Posten Id */
             posten_id: number | null;
             /** Schluessel */
@@ -24439,6 +24627,58 @@ export interface operations {
             };
         };
     };
+    fristwarnungen_mahnwesen_fristwarnungen_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MahnvorgangKurz"][];
+                };
+            };
+        };
+    };
+    gerichtskosten_mahnwesen_gerichtskosten_get: {
+        parameters: {
+            query: {
+                wert: number | string;
+                antragsdatum: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     posten_lesen_mahnwesen_posten__posten_id__get: {
         parameters: {
             query?: never;
@@ -24534,6 +24774,37 @@ export interface operations {
             };
         };
     };
+    posten_aus_mietkonto_mahnwesen_posten__posten_id__berechtigt_aus_mietkonto_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                posten_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MahnpostenAnsicht"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     stufe_lesen_mahnwesen_stufen__stufe_id__get: {
         parameters: {
             query?: never;
@@ -24567,7 +24838,10 @@ export interface operations {
     };
     stufe_aendern_mahnwesen_stufen__stufe_id__put: {
         parameters: {
-            query?: never;
+            query?: {
+                gerichtskosten_anlegen?: boolean;
+                abgeglichen?: boolean;
+            };
             header?: never;
             path: {
                 stufe_id: number;
@@ -24617,6 +24891,41 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    folgestufe_anlegen_mahnwesen_stufen__stufe_id__folgestufe_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                stufe_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FolgestufeEingabe"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MahnstufeAnsicht"];
+                };
             };
             /** @description Validation Error */
             422: {
@@ -24823,6 +25132,106 @@ export interface operations {
             };
         };
     };
+    forderungsaufstellung_csv_mahnwesen_vorgaenge__vorgang_id__forderungsaufstellung_csv_get: {
+        parameters: {
+            query?: {
+                stichtag?: string | null;
+                variante?: "laut_titel" | "berichtigt";
+            };
+            header?: never;
+            path: {
+                vorgang_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    forderungsaufstellung_pdf_mahnwesen_vorgaenge__vorgang_id__forderungsaufstellung_pdf_get: {
+        parameters: {
+            query?: {
+                stichtag?: string | null;
+                variante?: "laut_titel" | "berichtigt";
+            };
+            header?: never;
+            path: {
+                vorgang_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mietzahlung_uebernehmen_mahnwesen_vorgaenge__vorgang_id__mietzahlungen__zahlung_id__uebernehmen_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vorgang_id: number;
+                zahlung_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MahnzahlungAnsicht"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     stufen_mahnwesen_vorgaenge__vorgang_id__stufen_get: {
         parameters: {
             query?: never;
@@ -24856,7 +25265,9 @@ export interface operations {
     };
     stufe_anlegen_mahnwesen_vorgaenge__vorgang_id__stufen_post: {
         parameters: {
-            query?: never;
+            query?: {
+                gerichtskosten_anlegen?: boolean;
+            };
             header?: never;
             path: {
                 vorgang_id: number;
