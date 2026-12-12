@@ -1,8 +1,12 @@
 import { cloneElement, isValidElement, useId } from "react";
 import type { ComponentProps, ReactNode } from "react";
 
-const feldKlassen =
-  "h-9 rounded-md border border-line bg-surface px-2.5 text-sm text-ink placeholder:text-faint focus:outline-none focus:ring-2 focus:ring-accent aria-[invalid=true]:border-danger";
+const feldGrund =
+  "h-9 rounded-md border border-line bg-surface px-2.5 text-sm text-ink placeholder:text-faint aria-[invalid=true]:border-danger";
+const feldKlassen = `${feldGrund} focus:outline-none focus:ring-2 focus:ring-accent`;
+// Auswahlfelder mit Umriss statt Ring: Safari zeichnet keinen box-shadow (Ring) auf native
+// Auswahlfelder, ohne Umriss wäre der Fokus dort unsichtbar (11.12.2026).
+const auswahlKlassen = `${feldGrund} focus:outline-2 focus:outline-offset-0 focus:outline-accent`;
 
 // ComponentProps enthält in React 19 auch `ref`; so funktionieren die Felder mit react-hook-form.
 
@@ -41,5 +45,5 @@ export function BetragEingabe({ className = "", ...rest }: ComponentProps<"input
 }
 
 export function Auswahl({ className = "", ...rest }: ComponentProps<"select">) {
-  return <select className={`${feldKlassen} ${className}`} {...rest} />;
+  return <select className={`${auswahlKlassen} ${className}`} {...rest} />;
 }
