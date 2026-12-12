@@ -112,8 +112,9 @@ def vorgang_aendern(vorgang_id: int, eingabe: MahnvorgangEingabe, db: Session = 
 @router.delete(VORGANG, dependencies=[nur_admin], status_code=204)
 def vorgang_loeschen(vorgang_id: int, db: Session = Depends(get_db)):
     vorgang = _mahnvorgang(db, vorgang_id, sperren=True)
-    for zahlung in vorgang.zahlungen:
-        _loeschen(db, zahlung, "Mahnzahlung mit ihrem Vorgang gelöscht.")
+    for zahlung in list(vorgang.zahlungen):
+        protokollieren(db, zahlung, "geloescht", "Mahnzahlung mit ihrem Vorgang gelöscht.")
+        vorgang.zahlungen.remove(zahlung)
     db.flush()  # Zahlungen können auf Posten des Vorgangs zeigen.
     for stufe in vorgang.stufen:
         _stufe_loeschen(db, stufe)
