@@ -47,5 +47,6 @@ Dieser Plan zeigt, woran nach der ersten Version gearbeitet wird. Er ist eine Ab
 ## Später
 
 - Abruf von Kontoumsätzen direkt von der Bank (FinTS) statt Dateiimport.
+- Überzahlungen über die Betriebskostenabrechnung zurückzahlen: Bei der Erstattung eines Guthabens lässt sich zusätzlich ein nicht zugeordneter Überschuss aus Mietzahlungen mit auszahlen. Er erscheint getrennt als Rückzahlung der Überzahlung, und das Mietguthaben ist danach ausgeglichen.
 
 Nicht geplant sind Anpassungen für Österreich und die Schweiz; Vermetris ist auf deutsches Miet- und Steuerrecht ausgerichtet.
