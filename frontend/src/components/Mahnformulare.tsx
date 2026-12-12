@@ -2,10 +2,11 @@ import { useId, useState } from "react";
 import type { ReactNode } from "react";
 import type { Dokument } from "../api/dokumente";
 import type { KontoForderung, KontoZahlung } from "../api/mietkonto";
+import { BUNDESLAENDER } from "../api/stammdaten";
 import type { Schemas } from "../api/client";
-import { mahnobjektLoeschen, postenSpeichern, stufeSpeichern, useMahndatenAendern, vorgangSpeichern, zahlungSpeichern } from "../api/mahnwesen";
+import { folgestufeAnlegen, mahnobjektLoeschen, postenSpeichern, stufeSpeichern, useGerichtskosten, useMahndatenAendern, vorgangSpeichern, zahlungSpeichern } from "../api/mahnwesen";
 import type { Mahnzahlung, Posten, Stufe, VorgangKurz } from "../api/mahnwesen";
-import { Auswahl, BetragEingabe, Button, Dialog, Eingabe, FehlerAnzeige, Feld, formatDatum, formatEUR } from "../design";
+import { Auswahl, BetragEingabe, Button, Dialog, Eingabe, FehlerAnzeige, Feld, Hinweis, formatDatum, formatEUR } from "../design";
 import { betragAlsText, heute, parseBetrag, parseProzent } from "../lib/zahlen";
 import { MAHNSTATUS, MAHNSTUFEN, POSTENARTEN, ZINSMETHODEN } from "../lib/mahnwesen";
 
@@ -24,16 +25,16 @@ function eingabebetrag(wert?: string | null) {
   return wert == null ? "" : betragAlsText(Number(wert));
 }
 
-function FormularDialog({ titel, schliessen, speichern, children }: {
-  titel: string; schliessen: () => void; speichern: (daten: FormData) => Promise<unknown>; children: ReactNode;
+function FormularDialog<T>({ titel, schliessen, speichern, nachSpeichern, children }: {
+  titel: string; schliessen: () => void; speichern: (daten: FormData) => Promise<T>; nachSpeichern?: (ergebnis: T) => void; children: ReactNode;
 }) {
   const formular = useId();
-  const aendern = useMahndatenAendern(async (daten: FormData) => speichern(daten), schliessen);
+  const aendern = useMahndatenAendern(speichern, nachSpeichern ?? schliessen);
   return <Dialog offen breit titel={titel} beiSchliessen={schliessen} schliessenGesperrt={aendern.isPending} aktionen={<>
     <Button onClick={schliessen} disabled={aendern.isPending}>Abbrechen</Button>
     <Button type="submit" form={formular} variante="primaer" disabled={aendern.isPending}>Speichern</Button>
   </>}>
-    <form id={formular} className={raster} onSubmit={(e) => { e.preventDefault(); aendern.mutate(new FormData(e.currentTarget)); }}>
+    <form id={formular} className={raster} onSubmit={(e) => { e.preventDefault(); if (!aendern.isPending) aendern.mutate(new FormData(e.currentTarget, (e.nativeEvent as SubmitEvent).submitter)); }}>
       {children}
       {aendern.isError && <div className="sm:col-span-2"><FehlerAnzeige fehler={aendern.error} /></div>}
     </form>
@@ -60,19 +61,41 @@ export function VorgangDialog({ vertragId, vorgang, schliessen }: { vertragId: n
 export function StufeDialog({ vorgangId, stufe, dokumente, schliessen }: {
   vorgangId: number; stufe?: Stufe; dokumente: Dokument[]; schliessen: () => void;
 }) {
+  const [art, setArt] = useState<Stufe["art"]>(stufe?.art ?? "mahnung");
+  const [datum, setDatum] = useState(stufe?.datum ?? heute());
+  const [beantragtAm, setBeantragtAm] = useState(stufe?.beantragt_am ?? "");
+  const wertInCent = (stufe?.posten ?? []).filter(p => p.art === "hauptforderung")
+    .reduce((summe, p) => summe + Math.round(Number(p.betrag) * 100), 0);
+  const gebuehr = useGerichtskosten((wertInCent / 100).toFixed(2), beantragtAm || datum, art === "mahnbescheid");
   return <FormularDialog titel={stufe ? "Stufe bearbeiten" : "Stufe erfassen"} schliessen={schliessen}
     speichern={(d) => stufeSpeichern(vorgangId, stufe?.id, {
-      art: text(d, "art") as Stufe["art"], datum: text(d, "datum"), zugestellt_am: optional(d, "zugestellt_am"),
+      art, datum, zugestellt_am: optional(d, "zugestellt_am"), beantragt_am: beantragtAm || null,
+      gericht_bundesland: optional(d, "gericht_bundesland"),
       gericht: optional(d, "gericht"), aktenzeichen: optional(d, "aktenzeichen"),
       zinsen_berechnet_bis: optional(d, "zinsen_berechnet_bis"), dokument_id: id(d, "dokument_id"), bemerkung: optional(d, "bemerkung"),
-    })}>
-    <Feld label="Art der Stufe"><Auswahl name="art" defaultValue={stufe?.art ?? "mahnung"}>
+    }, d.has("gerichtskosten_anlegen"), d.get("abgeglichen") === "ja")}>
+    {stufe?.aus_vorstufe && <div className="sm:col-span-2 flex flex-col gap-2">
+      <Hinweis>Vorschlag aus der vorigen Stufe – Beträge mit dem Bescheid abgleichen.</Hinweis>
+      <label className="flex items-center gap-2"><input type="checkbox" name="abgeglichen" value="ja" />
+        Alle Posten entsprechen jetzt dem Bescheid</label>
+      <p className="text-muted text-sm">Erst anhaken, wenn Beträge und „Zinsen berechnet bis“ aus dem Bescheid übernommen sind. Danach rechnet Vermetris die Gerichtszinsen nach und berücksichtigt Zahlungen, die der Bescheid übersehen hat.</p>
+    </div>}
+    <Feld label="Art der Stufe"><Auswahl name="art" value={art} onChange={(e) => setArt(e.target.value as Stufe["art"])}>
       {Object.entries(MAHNSTUFEN).map(([wert, label]) => <option key={wert} value={wert}>{label}</option>)}
     </Auswahl></Feld>
-    <Feld label="Erlass- oder Schreibdatum"><Eingabe type="date" name="datum" required defaultValue={stufe?.datum ?? heute()} /></Feld>
+    <Feld label="Erlass- oder Schreibdatum"><Eingabe type="date" name="datum" required value={datum} onChange={(e) => setDatum(e.target.value)} /></Feld>
     <Feld label="Zugestellt am"><Eingabe type="date" name="zugestellt_am" defaultValue={stufe?.zugestellt_am ?? ""} /></Feld>
     <Feld label="Zinsen berechnet bis" hinweis="Letzter Tag, der im Schriftstück bereits eingerechnet ist">
       <Eingabe type="date" name="zinsen_berechnet_bis" defaultValue={stufe?.zinsen_berechnet_bis ?? ""} />
+    </Feld>
+    {art === "mahnbescheid" && <Feld label="Beantragt am" hinweis="Ohne Angabe gilt das Datum der Stufe">
+      <Eingabe type="date" name="beantragt_am" value={beantragtAm} onChange={(e) => setBeantragtAm(e.target.value)} />
+    </Feld>}
+    <Feld label="Bundesland des Gerichts" hinweis="Ohne Angabe gilt das Bundesland des Objekts">
+      <Auswahl name="gericht_bundesland" defaultValue={stufe?.gericht_bundesland ?? ""}>
+        <option value="">Bitte auswählen</option>
+        {BUNDESLAENDER.map(([kuerzel, name]) => <option key={kuerzel} value={kuerzel}>{name}</option>)}
+      </Auswahl>
     </Feld>
     <Feld label="Gericht"><Eingabe name="gericht" maxLength={250} defaultValue={stufe?.gericht ?? ""} /></Feld>
     <Feld label="Aktenzeichen"><Eingabe name="aktenzeichen" maxLength={250} defaultValue={stufe?.aktenzeichen ?? ""} /></Feld>
@@ -83,8 +106,37 @@ export function StufeDialog({ vorgangId, stufe, dokumente, schliessen }: {
       {dokumente.map((d) => <option key={d.id} value={d.id}>{d.dateiname}</option>)}
     </Auswahl></Feld>
     <Feld label="Bemerkung"><Eingabe name="bemerkung" maxLength={4000} defaultValue={stufe?.bemerkung ?? ""} /></Feld>
+    {art === "mahnbescheid" && <div className="flex flex-wrap items-center gap-2 sm:col-span-2">
+      {gebuehr.isError && <FehlerAnzeige fehler={gebuehr.error} />}
+      {gebuehr.data != null && <>
+        <span>Gerichtskosten (Nr. 1100 KV GKG): {formatEUR(Number(gebuehr.data))}</span>
+        {stufe?.posten.some(p => p.kostenart === "gerichtskosten") ? <span className="text-muted">Bereits erfasst</span> :
+          <Button type="submit" name="gerichtskosten_anlegen" value="ja" groesse="klein">Als Posten anlegen</Button>}
+      </>}
+    </div>}
   </FormularDialog>;
 }
+
+export function FolgestufeDialog({ stufe, schliessen, pruefen }: {
+  stufe: Stufe; schliessen: () => void; pruefen: (stufe: Stufe) => void;
+}) {
+  const standard = stufe.art === "mahnung" ? "mahnbescheid" : stufe.art === "mahnbescheid" ? "vollstreckungsbescheid" : "";
+  return <FormularDialog titel="Folgestufe anlegen" schliessen={schliessen}
+    nachSpeichern={pruefen} speichern={d => folgestufeAnlegen(stufe.id, {
+      datum: text(d, "datum"), art: text(d, "art") as Stufe["art"],
+    })}>
+    <Feld label="Art der Folgestufe"><Auswahl name="art" defaultValue={standard} required>
+      <option value="">Bitte auswählen</option>
+      {Object.entries(MAHNSTUFEN).map(([wert, label]) => <option key={wert} value={wert}>{label}</option>)}
+    </Auswahl></Feld>
+    <Feld label="Datum der Folgestufe"><Eingabe type="date" name="datum" required defaultValue={heute()} /></Feld>
+  </FormularDialog>;
+}
+
+const KOSTENARTEN = {
+  gerichtskosten: "Gerichtskosten", anwaltskosten: "Anwaltskosten", auslagen: "Auslagen",
+  mahnkosten: "Mahnkosten", sonstige: "Sonstige",
+} as const;
 
 export function PostenDialog({ stufeId, posten, forderungen, schliessen }: {
   stufeId: number; posten?: Posten; forderungen: KontoForderung[]; schliessen: () => void;
@@ -99,6 +151,7 @@ export function PostenDialog({ stufeId, posten, forderungen, schliessen }: {
       if (zinsregel && zinswert === null) throw new Error("Bitte einen gültigen Zinssatz eingeben.");
       return postenSpeichern(stufeId, posten?.id, {
         art, bezeichnung: text(d, "bezeichnung"), betrag: betrag(d, "betrag"),
+        kostenart: optional(d, "kostenart") as Posten["kostenart"],
         rang: hauptforderung ? Number(text(d, "rang")) : null,
         zins_art: zinsregel ? zinsart : "keine", zins_wert: zinswert, zinsen_ab: optional(d, "zinsen_ab"),
         berechtigt_betrag: optional(d, "berechtigt_betrag") ? betrag(d, "berechtigt_betrag") : null,
@@ -111,6 +164,10 @@ export function PostenDialog({ stufeId, posten, forderungen, schliessen }: {
     </Auswahl></Feld>
     <Feld label="Bezeichnung"><Eingabe name="bezeichnung" required maxLength={250} defaultValue={posten?.bezeichnung} /></Feld>
     <Feld label="Betrag laut Bescheid (EUR)"><BetragEingabe name="betrag" required defaultValue={eingabebetrag(posten?.betrag)} /></Feld>
+    {art === "kosten" && <Feld label="Kostenart"><Auswahl name="kostenart" defaultValue={posten?.kostenart ?? ""}>
+      <option value="">Keine Kostenart</option>
+      {Object.entries(KOSTENARTEN).map(([wert, label]) => <option key={wert} value={wert}>{label}</option>)}
+    </Auswahl></Feld>}
     {hauptforderung && <Feld label="Tilgungsrang" hinweis="Kleinere Ränge werden zuerst getilgt">
       <Eingabe name="rang" type="number" min={0} step={1} required defaultValue={posten?.rang ?? 1} />
     </Feld>}

@@ -1,8 +1,8 @@
 import { useState } from "react";
 import type { Schemas } from "../api/client";
-import { useForderungsaufstellung } from "../api/mahnwesen";
+import { postenAusMietkonto, useForderungsaufstellung, useMahndatenAendern } from "../api/mahnwesen";
 import type { Variante } from "../api/mahnwesen";
-import { Betrag, Datum, Eingabe, FehlerAnzeige, Feld, Hinweis, Kennzahl, Laden, Panel, Tabelle } from "../design";
+import { Betrag, Button, Datum, Eingabe, FehlerAnzeige, Feld, Hinweis, Kennzahl, Laden, Panel, Tabelle } from "../design";
 import type { Spalte } from "../design";
 import { heute } from "../lib/zahlen";
 import { MAHNSTUFEN } from "../lib/mahnwesen";
@@ -19,6 +19,10 @@ const vergleich: Spalte<Schemas["Postenvergleich"]>[] = [
   { kopf: "Differenz Stichtag", breite: "minmax(6rem, 1fr)", rechts: true, zelle: (p) => <Betrag wert={Number(p.stand_differenz)} /> },
   { kopf: "Teilverzicht", breite: "minmax(6rem, 1fr)", rechts: true, zelle: (p) => <Betrag wert={Number(p.teilverzicht)} /> },
 ];
+
+function mietkontoWert(wert?: string | null) {
+  return wert == null ? "–" : <Betrag wert={Number(wert)} />;
+}
 
 function Ereignisliste({ aufstellung, variante }: { aufstellung: Schemas["Aufstellung"]; variante: Variante }) {
   return <ol className="m-0 list-none divide-y divide-line p-0">
@@ -47,6 +51,21 @@ export function Forderungsaufstellung({ vorgangId, hatStufen }: { vorgangId: num
   const [stichtag, setStichtag] = useState(heute);
   const [variante, setVariante] = useState<Variante>("berichtigt");
   const berechnung = useForderungsaufstellung(vorgangId, stichtag, hatStufen);
+  const uebernehmen = useMahndatenAendern(postenAusMietkonto, () => undefined);
+  const abgleich: Spalte<Schemas["Postenvergleich"]>[] = [
+    { kopf: "Mietkonto zum Bescheid", breite: "minmax(8rem, 1fr)", rechts: true, zelle: p =>
+      p.mietkonto_abgeglichen === false ? "Nicht abgeglichen" : mietkontoWert(p.mietkonto_zum_bescheid) },
+    { kopf: "Mietkonto heute", breite: "minmax(7rem, 1fr)", rechts: true, zelle: p => mietkontoWert(p.mietkonto_heute) },
+    { kopf: "Differenz zum Titel", breite: "minmax(7rem, 1fr)", rechts: true, zelle: p => mietkontoWert(p.mietkonto_differenz) },
+    { kopf: "Berichtigung", breite: "minmax(10rem, 1fr)", zelle: p => {
+      if (!p.posten_id || p.mietkonto_zum_bescheid == null || Number(p.mietkonto_zum_bescheid) < 0 ||
+          Number(p.mietkonto_differenz) < 0) return null;
+      const id = p.posten_id;
+      return <Button groesse="klein" disabled={uebernehmen.isPending} onClick={() => uebernehmen.mutate(id)}>
+        Aus Mietkonto übernehmen
+      </Button>;
+    } },
+  ];
   const a = berechnung.data;
   const stand = a?.[variante];
   const suche = new URLSearchParams({ stichtag, variante });
@@ -80,7 +99,8 @@ export function Forderungsaufstellung({ vorgangId, hatStufen }: { vorgangId: num
           <Kennzahl label="Überzahlung" wert={<Betrag wert={Number(stand.ueberzahlung)} waehrung />} />
         </div>
         {[...new Set([...a.hinweise, ...stand.hinweise])].map((h) => <Hinweis key={h} art="warnung">{h}</Hinweis>)}
-        <Tabelle zeilen={a.posten} spalten={vergleich} schluessel={(p) => p.schluessel} mindestbreite={900} />
+        {uebernehmen.isError && <FehlerAnzeige fehler={uebernehmen.error} />}
+        <Tabelle zeilen={a.posten} spalten={[...vergleich, ...abgleich]} schluessel={(p) => p.schluessel} mindestbreite={1450} />
         <div>
           <h3 className="m-0 text-sm font-semibold">Ereignisse</h3>
           <Ereignisliste key={variante} aufstellung={a} variante={variante} />
