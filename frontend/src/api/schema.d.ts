@@ -15450,6 +15450,11 @@ export interface components {
             soll_umlagen: number;
             /** Summe */
             summe: number;
+            /**
+             * Titel
+             * @default 0
+             */
+            titel: number;
             /** Umlagen */
             umlagen: number;
         };
@@ -24882,6 +24887,7 @@ export interface operations {
         parameters: {
             query?: {
                 gerichtskosten_anlegen?: boolean;
+                abgeglichen?: boolean;
             };
             header?: never;
             path: {
