@@ -151,3 +151,28 @@ def test_titelzinsen_ohne_erfasste_hauptforderung_bleiben_erhalten(bescheid):
     a = aufstellung([], stufe=stufe)
     assert a.posten[0].eroeffnung_berichtigt == D("6.67")
     assert "keine Hauptforderungen" in a.hinweise[0]
+
+
+def test_ohne_ausgerechnete_zinsen_laufen_zinsen_ab_zinsbeginn():
+    saetze = {tag(1, 1): Satz(D(1)), tag(7, 1): Satz(D(2))}
+    posten = Posten(1, "hauptforderung", "Forderung", D(1000), 1, "basis_plus", D(5), tag(6, 1))
+    a = aufstellung([posten], stufe=Stufe(1, "mahnbescheid", tag(7, 1), posten=[posten]), saetze=saetze)
+    assert a.posten[-1].stand_laut_titel == D("10.83")
+    assert a.posten[-1].stand_berichtigt == D("10.83")
+
+
+def test_uebersehene_zahlung_ohne_ausgerechnete_zinsen():
+    saetze = {tag(1, 1): Satz(D(1)), tag(7, 1): Satz(D(2))}
+    posten = Posten(1, "hauptforderung", "Forderung", D(1000), 1, "basis_plus", D(5), tag(6, 1))
+    zahlung = Zahlung(1, tag(6, 16), D(600), "posten", 1, im_titel_beruecksichtigt=False)
+    stufe = Stufe(1, "vollstreckungsbescheid", tag(7, 1), posten=[posten])
+    a = aufstellung([posten], [zahlung], stufe=stufe, saetze=saetze)
+    # 2,50 bis zur Zahlung, danach 1,00 + 2,3333 aus 400,00
+    assert a.berichtigt.stand_gesamt == D("405.83")
+    assert a.laut_titel.stand_gesamt == D("1010.83")
+
+
+def test_hauptforderung_ohne_rang_wird_zuletzt_getilgt():
+    posten = [Posten(1, "hauptforderung", "Ohne Rang", D(100)), Posten(2, "hauptforderung", "Rang 1", D(100), 1)]
+    a = aufstellung(posten, [Zahlung(1, tag(6, 10), D(50))])
+    assert [p.stand_laut_titel for p in a.posten[:2]] == [D(100), D(50)]

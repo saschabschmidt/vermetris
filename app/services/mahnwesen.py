@@ -196,7 +196,7 @@ class _Konten:
     def gesetzliche_reihenfolge(self) -> list[str]:
         prioritaet = {"kosten": 0, "sonstiges": 0, "zinsen": 1, "hauptforderung": 2}
         sortiert = sorted(self.posten, key=lambda p: (
-            prioritaet[p.art], p.rang or 0, p.zinsen_ab or date.max, p.id,
+            prioritaet[p.art], p.rang is None, p.rang or 0, p.zinsen_ab or date.max, p.id,
         ))
         davor = [_schluessel(p.id) for p in sortiert if p.art != "hauptforderung"]
         zinsen = [k for k in (NEU_BERECHNETE_ZINSEN, LAUFENDE_ZINSEN) if k in self.stand]
@@ -262,12 +262,12 @@ def _titelzinsen_pruefen(stufe: Stufe, zinsen: _Zinsen, bis: date) -> list[str]:
     return [f"Gerichtszinsen weichen um {fmt_euro(differenz)} ab – Zinsmethode prüfen."] if differenz > CENT else []
 
 
-def _berichtigen(stufe: Stufe, zinsen: _Zinsen, eroeffnung_am: date,
-                 zahlungen: Sequence[Zahlung], neu_berechnen: bool) -> tuple[_Konten, list[Zahlung]]:
+def _berichtigen(stufe: Stufe, zinsen: _Zinsen, eroeffnung_am: date, zahlungen: Sequence[Zahlung],
+                 neu_berechnen: bool, seit_zinsbeginn: bool) -> tuple[_Konten, list[Zahlung]]:
     stand = {_schluessel(p.id): p.berechtigt_betrag if p.berechtigt_betrag is not None else p.betrag
              for p in stufe.posten}
     stand[LAUFENDE_ZINSEN] = NULL
-    konten = _Konten(stufe.posten, stand, zinsen, date.min if neu_berechnen else eroeffnung_am)
+    konten = _Konten(stufe.posten, stand, zinsen, date.min if neu_berechnen or seit_zinsbeginn else eroeffnung_am)
     zinsziel = NEU_BERECHNETE_ZINSEN
     if neu_berechnen:
         zinskonten = [_schluessel(p.id) for p in stufe.posten if p.art == "zinsen"]
@@ -288,7 +288,11 @@ def _berichtigen(stufe: Stufe, zinsen: _Zinsen, eroeffnung_am: date,
         if zahlung.datum >= eroeffnung_am:
             spaeter.append(zahlung)
         else:
-            neu = konten.verzinsen(min(zahlung.datum, eroeffnung_am), zinsziel, nur_hauptforderungen=True) if neu_berechnen else {}
+            bis = min(zahlung.datum, eroeffnung_am)
+            if neu_berechnen:
+                neu = konten.verzinsen(bis, zinsziel, nur_hauptforderungen=True)
+            else:
+                neu = konten.verzinsen(bis, LAUFENDE_ZINSEN) if seit_zinsbeginn else {}
             konten.anwenden(zahlung, neu, zinsziel if neu_berechnen else None)
     if neu_berechnen:
         neu = konten.verzinsen(eroeffnung_am, zinsziel, nur_hauptforderungen=True)
@@ -307,7 +311,10 @@ def forderungsaufstellung(stufe: Stufe, zahlungen: Sequence[Zahlung], stichtag: 
     eroeffnung_am = zinsende + TAG if zinsende is not None else stufe.datum
     zahlungen = sorted((z for z in zahlungen if z.datum <= stichtag), key=lambda z: (z.datum, z.id))
     zinsen = _Zinsen(methode, saetze)
-    titel = _Konten(stufe.posten, {_schluessel(p.id): p.betrag for p in stufe.posten}, zinsen, eroeffnung_am)
+    # Ohne ausgerechnete Titelzinsen laufen die Zinsen ab dem Zinsbeginn jedes Postens, nicht erst ab der Stufe.
+    seit_zinsbeginn = zinsende is None and not any(p.art == "zinsen" for p in stufe.posten)
+    titel = _Konten(stufe.posten, {_schluessel(p.id): p.betrag for p in stufe.posten}, zinsen,
+                    date.min if seit_zinsbeginn else eroeffnung_am)
     titel.stand[LAUFENDE_ZINSEN] = NULL
     hinweise = []
     hauptforderungen = [p for p in stufe.posten if p.art == "hauptforderung"]
@@ -323,7 +330,7 @@ def forderungsaufstellung(stufe: Stufe, zahlungen: Sequence[Zahlung], stichtag: 
                  else "Es sind keine Hauptforderungen für die Zinsberechnung erfasst.")
         hinweise.append(f"{grund} Die erfassten Titelzinsen bleiben die Grundlage.")
 
-    berichtigt, spaeter = _berichtigen(stufe, zinsen, eroeffnung_am, zahlungen, neu_berechnen)
+    berichtigt, spaeter = _berichtigen(stufe, zinsen, eroeffnung_am, zahlungen, neu_berechnen, seit_zinsbeginn)
     titel_start, berichtigt_start = titel.stand.copy(), berichtigt.stand.copy()
     variante_titel = titel.fortschreiben([z for z in zahlungen if z.datum >= stufe.datum], stichtag, titel_start)
     variante_berichtigt = berichtigt.fortschreiben(spaeter, stichtag, berichtigt_start)
