@@ -152,7 +152,7 @@ export function MietkontoBereich({ vertragId }: { vertragId: number }) {
   const saldo = k.summen.saldo;
   const erlassForderung = k.forderungen.find((f) => f.id === erlassId);
 
-  const zahlungZuordnen = (z: KontoZahlung) => setZuordnen({ id: z.id, datum: z.datum, betrag: z.betrag, rest: z.rest, mietvertrag_id: z.mietvertrag_id, kommentar: z.kommentar });
+  const zahlungZuordnen = (z: KontoZahlung) => setZuordnen({ id: z.id, datum: z.datum, betrag: z.betrag, rest: z.verfuegbarer_rest, mietvertrag_id: z.mietvertrag_id, kommentar: z.kommentar });
 
   return (
     <Panel titel="Mietkonto" aktionen={<div className="flex gap-4">
@@ -245,17 +245,21 @@ export function MietkontoBereich({ vertragId }: { vertragId: number }) {
                 </span>
                 {z.mietvertrag_id === vertragId && !z.art.startsWith("nk_") ? (
                   <span className="flex gap-2">
-                    {z.rest > 0 ? <Button groesse="klein" variante="primaer" onClick={() => zahlungZuordnen(z)}>{formatEUR(z.rest)} zuordnen</Button> : null}
-                    <Button groesse="klein" variante="leise" onClick={() => setMonatAendern(z)}>Monat ändern</Button>
+                    {z.verfuegbarer_rest > 0 ? <Button groesse="klein" variante="primaer" onClick={() => zahlungZuordnen(z)}>{formatEUR(z.verfuegbarer_rest)} zuordnen</Button> : null}
+                    {!z.mahnvorgaenge?.length && <Button groesse="klein" variante="leise" onClick={() => setMonatAendern(z)}>Monat ändern</Button>}
                   </span>
                 ) : null}
               </div>
+              <Mahnverweise vorgaenge={z.mahnvorgaenge} label="Titelbuchung im Mahnvorgang" />
+              {z.rest > z.verfuegbarer_rest && <span className="text-muted">
+                <Betrag wert={z.rest - z.verfuegbarer_rest} waehrung /> Titelanteil ohne Zuordnung
+              </span>}
               {z.zuordnungen.map((zo) => (
                 <div key={zo.id} className="flex items-center justify-between pl-4 text-[13px] text-muted">
                   <span>→ {monatText(zo.monat)} · {forderungTyp(zo.typ)}{zo.methode === "vorschlag" ? " (Vorschlag bestätigt)" : ""}</span>
                   <span className="flex items-center gap-2">
                     <Betrag wert={zo.betrag} />
-                    {zo.methode !== "betriebskosten" && <Button groesse="klein" variante="leise" aria-label="Zuordnung lösen" onClick={() => loesen.mutate(zo.id)} disabled={loesen.isPending}>lösen</Button>}
+                    {zo.methode !== "betriebskosten" && zo.methode !== "mahnwesen" && <Button groesse="klein" variante="leise" aria-label="Zuordnung lösen" onClick={() => loesen.mutate(zo.id)} disabled={loesen.isPending}>lösen</Button>}
                   </span>
                 </div>
               ))}

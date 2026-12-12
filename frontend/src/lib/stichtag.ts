@@ -30,5 +30,5 @@ export function stichtagText(iso: string): string {
 }
 
 export function forderungTyp(typ: string): string {
-  return ({ kaltmiete: "Kaltmiete", nk_vorauszahlung: "NK-Vorauszahlung", nk_nachforderung: "Betriebskostennachforderung", stellplatzmiete: "Stellplatzmiete", anfangssaldo: "Anfangssaldo" } as Record<string, string>)[typ] ?? typ;
+  return ({ kaltmiete: "Kaltmiete", nk_vorauszahlung: "NK-Vorauszahlung", nk_nachforderung: "Betriebskostennachforderung", stellplatzmiete: "Stellplatzmiete", anfangssaldo: "Anfangssaldo", titelzinsen: "Zinsen laut Titel", titelkosten: "Kosten laut Titel" } as Record<string, string>)[typ] ?? typ;
 }

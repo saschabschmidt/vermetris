@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { dateiUrl, useDokumente } from "../api/dokumente";
-import { mietzahlungUebernehmen, useMahndatenAendern, useMahnvorgang } from "../api/mahnwesen";
+import { alleMahnzahlungenBuchen, mahnzahlungBuchen, mahnzahlungBuchungLoeschen, mietzahlungUebernehmen, useMahndatenAendern, useMahnvorgang } from "../api/mahnwesen";
 import type { Mahnzahlung, Posten, Stufe, Vorgang } from "../api/mahnwesen";
 import { useMietkonto } from "../api/mietkonto";
 import { Forderungsaufstellung } from "../components/Forderungsaufstellung";
@@ -29,10 +29,15 @@ function Akteninhalt({ vorgang }: { vorgang: Vorgang }) {
   const dokumente = useDokumente("mietvertrag", vorgang.mietvertrag_id);
   const vertragPfad = `/vertraege/${vorgang.mietvertrag_id}`;
   const mietzahlung = useMahndatenAendern((id: number) => mietzahlungUebernehmen(vorgang.id, id), () => undefined);
+  const buchung = useMahndatenAendern((z: Mahnzahlung) => mahnzahlungBuchen(z.id), () => undefined);
+  const alleBuchungen = useMahndatenAendern(() => alleMahnzahlungenBuchen(vorgang.id), () => undefined);
+  const rueckgaengig = useMahndatenAendern((z: Mahnzahlung) => mahnzahlungBuchungLoeschen(z.id), () => undefined);
+  const buchungLaeuft = buchung.isPending || alleBuchungen.isPending || rueckgaengig.isPending;
+  const buchungsfehler = buchung.error || alleBuchungen.error || rueckgaengig.error;
   const schliessen = () => setDialog(null);
   const loeschen = (ziel: Loeschziel) => setDialog({ art: "loeschen", ziel });
   const zahlungen = mietkonto.data?.zahlungen ?? [];
-  const forderungen = mietkonto.data?.forderungen ?? [];
+  const forderungen = (mietkonto.data?.forderungen ?? []).filter(f => !["titelzinsen", "titelkosten"].includes(f.typ));
   const postenNamen = new Map(vorgang.stufen.flatMap((s) => s.posten.map(p => [p.id, p.bezeichnung])));
 
   const postenSpalten: Spalte<Posten>[] = [
@@ -58,6 +63,18 @@ function Akteninhalt({ vorgang }: { vorgang: Vorgang }) {
     { kopf: "Quelle", breite: "8rem", zelle: (z) => z.zahlung_id ? "Mietkonto" : "Freie Eingabe" },
     { kopf: "Im Titel berücksichtigt", breite: "9rem", zelle: (z) => z.im_titel_beruecksichtigt ? "Ja" : "Nein" },
     { kopf: "Bemerkung", breite: "minmax(10rem, 1fr)", zelle: (z) => z.bemerkung || "–" },
+    { kopf: "Buchung im Mietkonto", breite: "minmax(14rem, 1fr)", zelle: z => z.zahlung_id ? <div className="grid gap-1">
+      {z.gebucht_am && <span>{z.buchung_veraltet ? "Buchung veraltet – neu buchen" : "Im Mietkonto gebucht"}</span>}
+      {Number(z.gebucht_rest ?? 0) > 0 && <span className="text-muted">
+        <Betrag wert={Number(z.gebucht_rest)} waehrung /> verbleiben ohne Zuordnung.
+      </span>}
+      <div className="flex flex-wrap gap-1">
+        {(!z.gebucht_am || z.buchung_veraltet) && <Button groesse="klein" disabled={buchungLaeuft}
+          onClick={() => buchung.mutate(z)}>{z.gebucht_am ? "Neu buchen" : "Im Mietkonto buchen"}</Button>}
+        {z.gebucht_am && <Button groesse="klein" variante="leise" disabled={buchungLaeuft}
+          onClick={() => rueckgaengig.mutate(z)}>Buchung rückgängig machen</Button>}
+      </div>
+    </div> : null },
     { kopf: "Aktionen", breite: "10rem", zelle: (z) => <span className="flex justify-end gap-1">
       <Button groesse="klein" variante="leise" onClick={() => setDialog({ art: "zahlung", zahlung: z })}>Bearbeiten</Button>
       <Button groesse="klein" variante="leise" onClick={() => loeschen({ art: "zahlung", id: z.id,
@@ -112,7 +129,12 @@ function Akteninhalt({ vorgang }: { vorgang: Vorgang }) {
         </section>)}
       </div>
     </Panel>
-    <Panel titel="Zahlungen" aktionen={<Button variante="primaer" groesse="klein" onClick={() => setDialog({ art: "zahlung" })}>Zahlung erfassen</Button>}>
+    <Panel titel="Zahlungen" aktionen={<div className="flex flex-wrap gap-2">
+      {vorgang.zahlungen.some(z => z.zahlung_id && (!z.gebucht_am || z.buchung_veraltet)) &&
+        <Button groesse="klein" disabled={buchungLaeuft} onClick={() => alleBuchungen.mutate(undefined)}>Alle buchen</Button>}
+      <Button variante="primaer" groesse="klein" onClick={() => setDialog({ art: "zahlung" })}>Zahlung erfassen</Button>
+    </div>}>
+      {buchungsfehler && <FehlerAnzeige fehler={buchungsfehler} />}
       {mietkonto.isError && <FehlerAnzeige fehler={mietkonto.error} titel="Mietkonto konnte nicht geladen werden" />}
       {vorgang.fehlende_mietzahlungen.length > 0 && <div className="grid gap-2 px-4 pb-3 text-sm">
         <h3 className="m-0 font-semibold">Mietkonto-Zahlungen ohne Mahnzahlung</h3>
@@ -122,7 +144,7 @@ function Akteninhalt({ vorgang }: { vorgang: Vorgang }) {
         </div>)}
       </div>}
       {mietzahlung.isError && <FehlerAnzeige fehler={mietzahlung.error} />}
-      <Tabelle zeilen={vorgang.zahlungen} spalten={zahlungsSpalten} schluessel={(z) => z.id} mindestbreite={750} leer="Keine Zahlungen erfasst." />
+      <Tabelle zeilen={vorgang.zahlungen} spalten={zahlungsSpalten} schluessel={(z) => z.id} mindestbreite={1000} leer="Keine Zahlungen erfasst." />
     </Panel>
     {dialog?.art === "vorgang" && <VorgangDialog vertragId={vorgang.mietvertrag_id} vorgang={vorgang} schliessen={schliessen} />}
     {dialog?.art === "stufe" && <StufeDialog vorgangId={vorgang.id} stufe={dialog.stufe} dokumente={dokumente.data ?? []} schliessen={schliessen} />}

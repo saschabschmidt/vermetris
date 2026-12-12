@@ -27,7 +27,7 @@ from app.services import kaution
 
 BASIS_REVISION = "am1a20261206"
 # Revisionen nach der Basis, älteste zuerst
-FOLGE_REVISIONEN = ["zb1a20261209", "mw1a20261212", "mw2a20261212"]
+FOLGE_REVISIONEN = ["zb1a20261209", "mw1a20261212", "mw2a20261212", "mw2b20261212"]
 HEAD_REVISION = FOLGE_REVISIONEN[-1]
 
 
@@ -297,3 +297,38 @@ def test_mahnwesen_downgrade_entfernt_nur_neue_tabellen(basis_datei, basis_engin
     assert set(inspect(basis_engine).get_table_names()) == mit_mahnwesen - tabellen
     command.upgrade(cfg, "head")
     assert set(inspect(basis_engine).get_table_names()) == mit_mahnwesen
+
+
+def test_titelbuchung_downgrade_erhaelt_zahlung_und_mietanteil(basis_datei, basis_engine):
+    with basis_engine.begin() as conn:
+        conn.exec_driver_sql("INSERT INTO immobilien (id, name, adresse) VALUES (1, 'TEST-Haus', 'TEST-Anschrift')")
+        conn.exec_driver_sql("INSERT INTO einheiten (id, immobilie_id, typ) VALUES (1, 1, 'Wohnung')")
+        conn.exec_driver_sql("INSERT INTO mietvertraege (id, einheit_id, startdatum) VALUES (1, 1, '2026-01-01')")
+        conn.exec_driver_sql("INSERT INTO zahlungen (id, mietvertrag_id, datum, betrag) VALUES (1, 1, '2026-01-20', 10000)")
+        conn.exec_driver_sql(
+            "INSERT INTO mahnvorgaenge (id, mietvertrag_id, bezeichnung, erstellt_am, geaendert_am) "
+            "VALUES (1, 1, 'TEST-Akte', '2026-01-15', '2026-01-15')"
+        )
+        conn.exec_driver_sql(
+            "INSERT INTO mahnzahlungen (id, vorgang_id, datum, betrag, zahlung_id, gebucht_am) "
+            "VALUES (1, 1, '2026-01-20', 10000, 1, '2026-01-20')"
+        )
+        conn.exec_driver_sql(
+            "INSERT INTO forderungen (id, mietvertrag_id, monat, typ, mahnzahlung_id, betrag, faellig_am, "
+            "von, bis, tage, tage_im_monat) VALUES "
+            "(1, 1, '2026-01-01', 'kaltmiete', NULL, 50000, '2026-01-03', '2026-01-01', '2026-01-31', 31, 31), "
+            "(2, 1, '2026-01-01', 'titelzinsen', 1, 1200, '2026-01-20', '2026-01-20', '2026-01-20', 1, 1)"
+        )
+        conn.exec_driver_sql(
+            "INSERT INTO zahlung_zuordnungen (zahlung_id, forderung_id, betrag, methode, mahnzahlung_id) "
+            "VALUES (1, 1, 8800, 'mahnwesen', 1), (1, 2, 1200, 'mahnwesen', 1)"
+        )
+    command.downgrade(_alembic_config(basis_datei), "mw2a20261212")
+    with basis_engine.connect() as conn:
+        assert conn.exec_driver_sql("SELECT id, betrag FROM zahlungen").all() == [(1, 10000)]
+        assert conn.exec_driver_sql("SELECT id, typ FROM forderungen").all() == [(1, "kaltmiete")]
+        assert conn.exec_driver_sql("SELECT forderung_id, betrag, methode FROM zahlung_zuordnungen").all() == [
+            (1, 8800, "manuell"),
+        ]
+        assert conn.exec_driver_sql("PRAGMA foreign_key_check").all() == []
+    command.upgrade(_alembic_config(basis_datei), "head")

@@ -29,7 +29,7 @@ from app.models_betriebskosten import BetriebskostenAbrechnung, BetriebskostenAu
 from app.models_extensions import EigentumsAnteil, Eigentuemer
 from app.services.ausgabe_zahlungen import IST_GRUNDSTEUERRATE
 from app.services.eigentum import mea_gewichte
-from app.services.mietkonto import NK_NACHFORDERUNG
+from app.services.mietkonto import TITELFORDERUNGEN, NK_NACHFORDERUNG
 
 NULL = Decimal("0.00")
 
@@ -144,7 +144,7 @@ def abrechnung(db: Session, jahr: int) -> dict:
                    .join(Forderung, Forderung.id == ZahlungZuordnung.forderung_id)
                    .join(Zahlung, Zahlung.id == ZahlungZuordnung.zahlung_id)
                    .join(Mietvertrag, Mietvertrag.id == Forderung.mietvertrag_id)
-                   .filter(Forderung.monat >= von, Forderung.monat <= bis, Forderung.typ != NK_NACHFORDERUNG).all())
+                   .filter(Forderung.monat >= von, Forderung.monat <= bis, Forderung.typ.not_in((NK_NACHFORDERUNG, *TITELFORDERUNGEN))).all())
     for zu, f, _z, v in zuordnungen:
         einheit = einheiten.get(f.einheit_id or v.einheit_id)
         if einheit is None:
