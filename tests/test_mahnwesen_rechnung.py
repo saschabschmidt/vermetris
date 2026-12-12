@@ -144,3 +144,10 @@ def test_massgeblich_ist_letzter_titel_vor_stufen_anderer_art():
               Stufe(3, "vollstreckungsbescheid", tag(2, 1))]
     assert massgebliche_stufe(stufen).id == 3
     assert massgebliche_stufe(stufen[1:2]).id == 2
+
+
+def test_titelzinsen_ohne_erfasste_hauptforderung_bleiben_erhalten(bescheid):
+    stufe = replace(bescheid, posten=bescheid.posten[1:])
+    a = aufstellung([], stufe=stufe)
+    assert a.posten[0].eroeffnung_berichtigt == D("6.67")
+    assert "keine Hauptforderungen" in a.hinweise[0]

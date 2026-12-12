@@ -310,15 +310,18 @@ def forderungsaufstellung(stufe: Stufe, zahlungen: Sequence[Zahlung], stichtag: 
     titel = _Konten(stufe.posten, {_schluessel(p.id): p.betrag for p in stufe.posten}, zinsen, eroeffnung_am)
     titel.stand[LAUFENDE_ZINSEN] = NULL
     hinweise = []
-    vollstaendig = all(p.zins_art != "keine" and p.zinsen_ab is not None for p in stufe.posten if p.art == "hauptforderung")
-    neu_berechnen = zinsende is not None and vollstaendig
+    hauptforderungen = [p for p in stufe.posten if p.art == "hauptforderung"]
+    vollstaendig = all(p.zins_art != "keine" and p.zinsen_ab is not None for p in hauptforderungen)
+    neu_berechnen = zinsende is not None and bool(hauptforderungen) and vollstaendig
     if neu_berechnen:
         hinweise.extend(_titelzinsen_pruefen(stufe, zinsen, eroeffnung_am))
     elif not vollstaendig:
         hinweise.append("Mindestens eine Hauptforderung hat keine Zinsregel. Die erfassten Titelzinsen "
                         "bleiben die Grundlage. Eine Gegenprobe ist damit nicht möglich.")
     elif any(p.art == "zinsen" for p in stufe.posten):
-        hinweise.append("Das Ende der Zinsberechnung im Bescheid fehlt. Die erfassten Titelzinsen bleiben die Grundlage.")
+        grund = ("Das Ende der Zinsberechnung im Bescheid fehlt." if zinsende is None
+                 else "Es sind keine Hauptforderungen für die Zinsberechnung erfasst.")
+        hinweise.append(f"{grund} Die erfassten Titelzinsen bleiben die Grundlage.")
 
     berichtigt, spaeter = _berichtigen(stufe, zinsen, eroeffnung_am, zahlungen, neu_berechnen)
     titel_start, berichtigt_start = titel.stand.copy(), berichtigt.stand.copy()
