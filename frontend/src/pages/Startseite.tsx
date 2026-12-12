@@ -4,6 +4,9 @@ import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { Betrag, Block, BlockAnordnenKnopf, BlockListe, BlockSeite, FehlerAnzeige, Fortschritt, Laden, Leer, Panel, SeitenKopf, StatusAnzeige, formatDatum, formatEUR } from "../design";
 import type { Status } from "../design";
+import { useFristwarnungen } from "../api/mahnwesen";
+import { MahnfristWarnung } from "../components/Mahnfristen";
+import { mahndetailPfad } from "../lib/mahnwesen";
 import { useMietuebersicht } from "../api/miete";
 import type { UebersichtZeile } from "../api/miete";
 import { usePortfolioKpis } from "../api/portfolio";
@@ -71,6 +74,7 @@ export default function Startseite() {
   const monatsQuery = `jahr=${jahr}&monat=${monat}`;
 
   const uebersicht = useMietuebersicht(jahr, monat);
+  const mahnfristen = useFristwarnungen();
   const kpis = usePortfolioKpis();
   const kennzahlEinstellungen = useKennzahlEinstellungen();
   const immobilien = useImmobilien();
@@ -135,7 +139,13 @@ export default function Startseite() {
   const anzahlOffen = (s.anzahl_je_status.offen ?? 0) + (s.anzahl_je_status.teilweise ?? 0) + (s.anzahl_je_status.ueberfaellig ?? 0);
   const mitHinweis = uebersicht.data!.zeilen.filter((z) => z.hinweise.length > 0).length;
   const offeneErwerbe = (erwerbe.data ?? []).filter((e) => e.offene_punkte?.length);
-  const hinweisAnzahl = mitHinweis + offeneErwerbe.length;
+  const warnungen = mahnfristen.data ?? [];
+  const hinweisAnzahl = mitHinweis + offeneErwerbe.length + warnungen.length;
+  const hinweisText = [
+    mitHinweis > 0 ? `${mitHinweis} Mietverträge` : "",
+    offeneErwerbe.length > 0 ? `${offeneErwerbe.length} Erwerbe` : "",
+    warnungen.length > 0 ? `${warnungen.length} Mahnvorgänge` : "",
+  ].filter(Boolean).join(" · ");
   const einheitenGesamt = objekte.reduce((n, o) => n + o.einheiten, 0);
   const vermietetGesamt = objekte.reduce((n, o) => n + o.vermietet, 0);
 
@@ -162,14 +172,24 @@ export default function Startseite() {
         />
         <KachelLink zu={`/mieten?${monatsQuery}&filter=offen`} label="Offen" wert={formatEUR(s.offen)} hinweis={`${anzahlOffen} ${anzahlOffen === 1 ? "Vertrag" : "Verträge"}`} />
         <KachelLink zu={`/mieten?${monatsQuery}`} label="Offenes Mietguthaben" wert={formatEUR(s.guthaben)} hinweis="nicht verrechnete Überzahlungen" />
-        <KachelLink zu={offeneErwerbe.length ? "#erwerb-hinweise" : `/mieten?${monatsQuery}&filter=hinweise`}
+        <KachelLink zu={warnungen.length ? "#mahnfrist-hinweise" : offeneErwerbe.length ? "#erwerb-hinweise" : `/mieten?${monatsQuery}&filter=hinweise`}
           label="Hinweise" wert={String(hinweisAnzahl)}
-          hinweis={offeneErwerbe.length ? `${mitHinweis} Mietverträge · ${offeneErwerbe.length} Erwerbe` : mitHinweis ? "z. B. Kondition fehlt" : "alles vollständig"} />
+          hinweis={hinweisText || "alles vollständig"} />
         <KachelLink zu="/finanzierung" label="Restschuld" wert={formatEUR(p.restschuld)} hinweis={`Ursprünglich ${formatEUR(p.summe_ursprungsdarlehen)}`} />
         <KachelLink zu="/finanzierung" label="Beleihung (LTV)" wert={<LtvWert ltv={p.ltv} quelle={p.ltv_quelle} />}
           hinweis={`auf ${formatEUR(p.ltv_basis_summe)} Wertbasis LTV · Wertbasis: ${kennzahlEinstellungen.data?.ltv_wertbasis === "ertragswert" ? "Ertragswert" : "Bewertung/Kaufpreis"}`} />
         <SicherungKachel />
       </div>
+      {mahnfristen.isError && <FehlerAnzeige fehler={mahnfristen.error} titel="Mahnfristen konnten nicht geladen werden" />}
+      {warnungen.length > 0 && <details id="mahnfrist-hinweise" open className="mt-3 rounded-xl border border-line bg-surface px-4 py-3 text-sm">
+        <summary className="cursor-pointer font-semibold">Mahnvorgänge mit Fristwarnung</summary>
+        <ul className="mb-0 grid gap-2 pl-5">
+          {warnungen.map(v => <li key={v.id}>
+            <Link to={mahndetailPfad(v.id)} className="text-accent-text underline">{v.bezeichnung}</Link>
+            {v.fristen && <MahnfristWarnung fristen={v.fristen} />}
+          </li>)}
+        </ul>
+      </details>}
       {offeneErwerbe.length > 0 && <details id="erwerb-hinweise" open className="mt-3 rounded-xl border border-line bg-surface px-4 py-3 text-sm">
         <summary className="cursor-pointer font-semibold">Erwerbe mit offenen Punkten</summary>
         <ul className="mb-0 list-disc pl-5">

@@ -49,6 +49,7 @@ import { ParteienBereich } from "../components/Parteien";
 import { WeitereEinheitenAuswahl } from "../components/WeitereEinheiten";
 import { BetriebskostenBereich } from "../components/Betriebskosten";
 import { MietkontoBereich } from "../components/Mietkonto";
+import { Mahnvorgaenge } from "../components/Mahnvorgaenge";
 import { KautionBereich } from "../components/Kaution";
 import { KuendigungBereich } from "../components/Kuendigung";
 import { MietartBereich } from "../components/Mietart";
@@ -185,6 +186,7 @@ export default function VertragDetail() {
 
       <Block id="betriebskosten" titel="Betriebskostenabrechnungen"><BetriebskostenBereich vertrag={v} einheiten={einheiten.data ?? []} /></Block>
       <Block id="mietkonto" titel="Mietkonto"><MietkontoBereich vertragId={id} /></Block>
+      <Block id="mahnvorgaenge" titel="Mahnvorgänge"><Mahnvorgaenge vertragId={id} /></Block>
       <Block id="kaution" titel="Kaution"><KautionBereich vertrag={v} /></Block>
 
       {konditionDialog ? (
