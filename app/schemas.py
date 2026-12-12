@@ -1298,6 +1298,10 @@ class KontoForderung(BaseModel):
     zuordnungen: list[KontoZuordnung]
     erlasse: list[ForderungserlassRead]
     abgeloest: float = 0
+    # Abgleich mit den Konditionen (12.12.2026): Betrag laut Kondition, wenn er abweicht;
+    # passt_zur_kondition = False, wenn die Forderung zu keiner Kondition mehr gehört
+    laut_kondition: Optional[float] = None
+    passt_zur_kondition: bool = True
 
 
 class KontoZahlung(BaseModel):
@@ -1333,6 +1337,37 @@ class SaldoVeraltet(BaseModel):
     abrechnung_id: int
     jahr: int
     betrag: float
+
+
+class KontoauszugZeile(BaseModel):
+    datum: date
+    art: str  # vortrag | anfang | forderung | abloesung | guthaben | erlass | zahlung | ausgleich
+    # kondition = Forderung weicht von den Konditionen ab; abloesung = durch BK-Abrechnung abgelöst (12.12.2026)
+    markierung: Optional[str] = None
+    text: str
+    soll: float
+    haben: float
+    saldo: float
+    details: list[str] = []
+
+
+class KontoauszugSummen(BaseModel):
+    vortrag: float = 0  # Saldo vor „von“; Endsaldo = vortrag + soll − haben
+    soll: float
+    haben: float
+    saldo: float
+
+
+class Kontoauszug(BaseModel):
+    """Kontoauszug zum Mietkonto: chronologisch, Soll/Haben, laufender Saldo (11.12.2026)."""
+    mietvertrag_id: int
+    mieter: Optional[str] = None
+    objekt: Optional[str] = None
+    von: Optional[date] = None
+    bis: date
+    zeilen: list[KontoauszugZeile]
+    summen: KontoauszugSummen
+    hinweise: list[str] = []
 
 
 class Mietkonto(BaseModel):

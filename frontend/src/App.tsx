@@ -6,6 +6,7 @@ import { useZugriff } from "./auth/kontext";
 import { EigeneEinheiten, EigeneObjekte, EigenesObjekt } from "./pages/EigenerBestand";
 import Startseite from "./pages/Startseite";
 import Mietuebersicht from "./pages/Mietuebersicht";
+import Kontoauszug from "./pages/Kontoauszug";
 import EigeneAuswertung from "./pages/EigeneAuswertung";
 import { EigeneMietkonten, EigenesMietkonto } from "./pages/EigeneMietkonten";
 import Vertraege from "./pages/Vertraege";
@@ -64,6 +65,7 @@ function AppRouten() {
           <Route path="/vertraege" element={<Vertraege />} />
           <Route path="/vertraege/neu" element={<VertragNeu />} />
           <Route path="/vertraege/:id" element={<VertragDetail />} />
+          <Route path="/vertraege/:id/kontoauszug" element={<Kontoauszug />} />
           <Route path="/erwerbe/neu" element={<ErwerbNeu />} />
           <Route path="/erwerbe/:id/assistent" element={<ErwerbNeu />} />
           <Route path="/erwerbe/:id/anschaffungspruefung" element={<Anschaffungspruefung />} />

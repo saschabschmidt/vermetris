@@ -62,7 +62,7 @@ def _snapshot(obj) -> dict:
         return {"id": obj.id, "forderung_id": obj.forderung_id, "mietvertrag_id": obj.forderung.mietvertrag_id,
                 "betrag": str(obj.betrag), "wirksam_am": str(obj.wirksam_am), "grund": obj.grund}
     if obj.__tablename__ in {
-        "betriebskosten_fassungen", "betriebskosten_ausgleiche", "mietkonditionen",
+        "betriebskosten_fassungen", "betriebskosten_ausgleiche", "mietkonditionen", "forderungen",
         "anschaffungspruefungen", "anschaffungspruefung_positionen", "erwerb_nebenkosten",
     }:
         return {c.name: (str(wert) if isinstance(wert, (Decimal, date, datetime)) else wert)

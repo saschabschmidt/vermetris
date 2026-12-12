@@ -3562,6 +3562,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/miete/forderungen/{forderung_id}/an-kondition-angleichen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Forderung An Kondition Angleichen
+         * @description Betrag einer bezahlten Forderung auf den Betrag laut Kondition setzen (12.12.2026).
+         */
+        post: operations["forderung_an_kondition_angleichen_miete_forderungen__forderung_id__an_kondition_angleichen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/miete/forderungen/{forderung_id}/erlasse": {
         parameters: {
             query?: never;
@@ -4075,6 +4095,60 @@ export interface paths {
         };
         /** List Konditionen */
         get: operations["list_konditionen_miete_vertraege__vertrag_id__konditionen_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/miete/vertraege/{vertrag_id}/kontoauszug": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Kontoauszug Lesen
+         * @description Alle Forderungen und Zahlungen in zeitlicher Reihenfolge mit laufendem Saldo (11.12.2026).
+         */
+        get: operations["kontoauszug_lesen_miete_vertraege__vertrag_id__kontoauszug_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/miete/vertraege/{vertrag_id}/kontoauszug.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Kontoauszug Csv */
+        get: operations["kontoauszug_csv_miete_vertraege__vertrag_id__kontoauszug_csv_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/miete/vertraege/{vertrag_id}/kontoauszug.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Kontoauszug Pdf */
+        get: operations["kontoauszug_pdf_miete_vertraege__vertrag_id__kontoauszug_pdf_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -11551,6 +11625,8 @@ export interface components {
             faellig_am: string;
             /** Id */
             id: number;
+            /** Laut Kondition */
+            laut_kondition?: number | null;
             /**
              * Monat
              * Format: date
@@ -11558,6 +11634,11 @@ export interface components {
             monat: string;
             /** Offen */
             offen: number;
+            /**
+             * Passt Zur Kondition
+             * @default true
+             */
+            passt_zur_kondition: boolean;
             /** Tage */
             tage: number;
             /** Tage Im Monat */
@@ -11633,6 +11714,72 @@ export interface components {
             typ: string;
             /** Zahlung Id */
             zahlung_id: number;
+        };
+        /**
+         * Kontoauszug
+         * @description Kontoauszug zum Mietkonto: chronologisch, Soll/Haben, laufender Saldo (11.12.2026).
+         */
+        Kontoauszug: {
+            /**
+             * Bis
+             * Format: date
+             */
+            bis: string;
+            /**
+             * Hinweise
+             * @default []
+             */
+            hinweise: string[];
+            /** Mieter */
+            mieter?: string | null;
+            /** Mietvertrag Id */
+            mietvertrag_id: number;
+            /** Objekt */
+            objekt?: string | null;
+            summen: components["schemas"]["KontoauszugSummen"];
+            /** Von */
+            von?: string | null;
+            /** Zeilen */
+            zeilen: components["schemas"]["KontoauszugZeile"][];
+        };
+        /** KontoauszugSummen */
+        KontoauszugSummen: {
+            /** Haben */
+            haben: number;
+            /** Saldo */
+            saldo: number;
+            /** Soll */
+            soll: number;
+            /**
+             * Vortrag
+             * @default 0
+             */
+            vortrag: number;
+        };
+        /** KontoauszugZeile */
+        KontoauszugZeile: {
+            /** Art */
+            art: string;
+            /**
+             * Datum
+             * Format: date
+             */
+            datum: string;
+            /**
+             * Details
+             * @default []
+             */
+            details: string[];
+            /** Haben */
+            haben: number;
+            /** Markierung */
+            markierung?: string | null;
+            /** Saldo */
+            saldo: number;
+            /** Soll */
+            soll: number;
+            /** Text */
+            text: string;
         };
         /** KontoinhaberschaftIn */
         KontoinhaberschaftIn: {
@@ -23962,6 +24109,35 @@ export interface operations {
             };
         };
     };
+    forderung_an_kondition_angleichen_miete_forderungen__forderung_id__an_kondition_angleichen_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                forderung_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     forderung_erlass_erfassen_miete_forderungen__forderung_id__erlasse_post: {
         parameters: {
             query?: never;
@@ -25211,6 +25387,106 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MietkonditionRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    kontoauszug_lesen_miete_vertraege__vertrag_id__kontoauszug_get: {
+        parameters: {
+            query?: {
+                von?: string | null;
+                bis?: string | null;
+            };
+            header?: never;
+            path: {
+                vertrag_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Kontoauszug"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    kontoauszug_csv_miete_vertraege__vertrag_id__kontoauszug_csv_get: {
+        parameters: {
+            query?: {
+                von?: string | null;
+                bis?: string | null;
+            };
+            header?: never;
+            path: {
+                vertrag_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    kontoauszug_pdf_miete_vertraege__vertrag_id__kontoauszug_pdf_get: {
+        parameters: {
+            query?: {
+                von?: string | null;
+                bis?: string | null;
+            };
+            header?: never;
+            path: {
+                vertrag_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
                 };
             };
             /** @description Validation Error */
