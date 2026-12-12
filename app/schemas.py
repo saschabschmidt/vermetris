@@ -1319,6 +1319,8 @@ class KontoZahlung(BaseModel):
     kommentar: Optional[str] = None
     rest: float
     zuordnungen: list[KontoZuordnung]
+    mahnvorgaenge: list[MahnvorgangVerweis] = Field(default_factory=list)
+    verfuegbarer_rest: float
 
 
 class KontoSummen(BaseModel):
@@ -1899,6 +1901,7 @@ class UeEinnahmen(BaseModel):
     miete: float
     umlagen: float
     nicht_zugeordnet: float
+    titel: float = 0.0
     summe: float
     soll_miete: float
     soll_umlagen: float

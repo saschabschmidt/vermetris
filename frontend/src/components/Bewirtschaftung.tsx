@@ -38,6 +38,7 @@ function Aufstellung({ d }: { d: UeSumme }) {
       <Zeile label="Mieteinnahmen (Kaltmiete, Stellplätze)" wert={d.einnahmen.miete} />
       <Zeile label="Umlagen (NK-Vorauszahlungen)" wert={d.einnahmen.umlagen} />
       {d.einnahmen.nicht_zugeordnet ? <Zeile label="Zahlungen ohne Zuordnung" wert={d.einnahmen.nicht_zugeordnet} /> : null}
+      {d.einnahmen.titel ? <Zeile label="Zinsen und Kosten laut Titel" wert={d.einnahmen.titel} /> : null}
       <Zeile label="Einnahmen" wert={d.einnahmen.summe} stark />
       <Zeile label={`Soll im Zeitraum: Miete ${fmt(d.einnahmen.soll_miete)}, Umlagen`} wert={d.einnahmen.soll_umlagen} leise />
       {d.ausgaben.gruppen.map((g) => <Zeile key={g.gruppe} label={g.gruppe} wert={g.betrag} minus />)}

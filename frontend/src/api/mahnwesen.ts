@@ -109,3 +109,15 @@ export function mietzahlungUebernehmen(vorgang_id: number, zahlung_id: number) {
 export function folgestufeAnlegen(stufe_id: number, body: Schemas["FolgestufeEingabe"]) {
   return auspacken(api.POST("/mahnwesen/stufen/{stufe_id}/folgestufe", { params: { path: { stufe_id } }, body }));
 }
+
+export function mahnzahlungBuchen(mahnzahlung_id: number) {
+  return auspacken(api.POST("/mahnwesen/zahlungen/{mahnzahlung_id}/buchen", { params: { path: { mahnzahlung_id } } }));
+}
+
+export function alleMahnzahlungenBuchen(vorgang_id: number) {
+  return auspacken(api.POST("/mahnwesen/vorgaenge/{vorgang_id}/zahlungen/buchen", { params: { path: { vorgang_id } } }));
+}
+
+export function mahnzahlungBuchungLoeschen(mahnzahlung_id: number) {
+  return auspacken(api.DELETE("/mahnwesen/zahlungen/{mahnzahlung_id}/buchen", { params: { path: { mahnzahlung_id } } }));
+}

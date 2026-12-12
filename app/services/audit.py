@@ -64,7 +64,7 @@ def _snapshot(obj) -> dict:
     if obj.__tablename__ == "mahnposten_forderungen":
         return {"posten_id": obj.posten_id, "forderung_id": obj.forderung_id}
     if obj.__tablename__ in {
-        "basiszinssaetze", "mahnvorgaenge", "mahnstufen", "mahnposten", "mahnzahlungen",
+        "basiszinssaetze", "mahnvorgaenge", "mahnstufen", "mahnposten", "mahnzahlungen", "zahlung_zuordnungen",
         "betriebskosten_fassungen", "betriebskosten_ausgleiche", "mietkonditionen", "forderungen",
         "anschaffungspruefungen", "anschaffungspruefung_positionen", "erwerb_nebenkosten",
     }:

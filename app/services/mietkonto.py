@@ -48,6 +48,12 @@ ANFANGSGUTHABEN = "anfangsguthaben"
 NK_NACHFORDERUNG = "nk_nachforderung"
 NK_AUFRECHNUNG = "nk_aufrechnung"
 NK_NACHZAHLUNG = "nk_nachzahlung"
+TITELZINSEN = "titelzinsen"
+TITELKOSTEN = "titelkosten"
+TITELFORDERUNGEN = (TITELZINSEN, TITELKOSTEN)
+KEINE_KONDITION = (ANFANGSSALDO, NK_NACHFORDERUNG, *TITELFORDERUNGEN)
+BEZEICHNUNG[TITELZINSEN] = "Zinsen laut Titel"
+BEZEICHNUNG[TITELKOSTEN] = "Kosten laut Titel"
 BEZEICHNUNG[NK_NACHFORDERUNG] = "Betriebskostennachforderung"
 BEZEICHNUNG[ANFANGSSALDO] = "Anfangssaldo (Rückstand zum Stichtag)"
 # Zahlungsarten, die Forderungen des Mietkontos tilgen
@@ -223,6 +229,29 @@ def rest_der_zahlung(zahlung: Zahlung) -> Decimal:
     return auf_cent(zahlung.betrag) - sum((auf_cent(z.betrag) for z in zahlung.zuordnungen), NULL)
 
 
+def titelrest(zahlung: Zahlung, ausgenommen: int | None = None) -> Decimal:
+    return sum((z.gebucht_rest or NULL for z in zahlung.mahnzahlungen if z.id != ausgenommen), NULL)
+
+
+def verfuegbarer_rest(zahlung: Zahlung, ausgenommen: int | None = None) -> Decimal:
+    return rest_der_zahlung(zahlung) - titelrest(zahlung, ausgenommen)
+
+
+def titelanteile(zahlung: Zahlung) -> dict[str, Decimal]:
+    anteile = {typ: NULL for typ in TITELFORDERUNGEN}
+    for zu in zahlung.zuordnungen:
+        if zu.forderung.typ in anteile:
+            anteile[zu.forderung.typ] += zu.betrag
+    return anteile
+
+
+def mietzufluss(zahlung: Zahlung) -> Decimal:
+    """Eingang des Mietanteils nach Abzug der auf den Titel gebuchten Zinsen und Kosten.
+
+    Der Titelrest ist Hauptforderung ohne freie verknüpfte Forderung und bleibt Mietzufluss."""
+    return zahlung.betrag - sum(titelanteile(zahlung).values(), NULL)
+
+
 def ist_belegt(f: Forderung) -> bool:
     """Forderung mit Zahlung, Erlass oder Ablösung – Betrag wird nicht mehr still geändert."""
     return bool(f.zuordnungen or f.erlasse or f.betriebskosten_abloesungen)
@@ -254,7 +283,7 @@ def sollstellung(db: Session, vertrag: Mietvertrag, bis_monat: date, *, ab_monat
     ende_monat = monatserster(vertrag.enddatum) if vertrag.enddatum else None
     letzter = monatserster(min(bis_monat, vertrag.enddatum) if vertrag.enddatum else bis_monat)
     vorhanden = {(f.monat, f.typ, f.kondition_id): f for f in vertrag.forderungen
-                 if f.typ != NK_NACHFORDERUNG and (ab_monat is None or f.monat >= monatserster(ab_monat))}
+                 if f.typ not in (NK_NACHFORDERUNG, *TITELFORDERUNGEN) and (ab_monat is None or f.monat >= monatserster(ab_monat))}
     gesehen: set = set()
     jetzt = datetime.now()
     while monat <= letzter:
@@ -324,7 +353,7 @@ def sollstellung(db: Session, vertrag: Mietvertrag, bis_monat: date, *, ab_monat
 
 def laut_kondition(vertrag: Mietvertrag, forderung: Forderung, cache: dict | None = None) -> Optional[SollPosition]:
     """Soll-Position, zu der die Forderung laut aktuellen Konditionen gehört (12.12.2026)."""
-    if forderung.typ in (ANFANGSSALDO, NK_NACHFORDERUNG):
+    if forderung.typ in KEINE_KONDITION:
         return None
     cache = {} if cache is None else cache
     if forderung.monat not in cache:
@@ -362,7 +391,7 @@ def an_kondition_angleichen(db: Session, forderung_id: int) -> Forderung:
 def abgleich_lesen(vertrag: Mietvertrag, monat: date) -> list[str]:
     """Reine Kontrolle gespeicherter Forderungen gegen Konditionen; keine Mutation."""
     positionen, hinweise = soll_berechnen(vertrag, monat)
-    vorhanden = {(f.monat, f.typ, f.kondition_id): f for f in vertrag.forderungen if f.monat == monat and f.typ not in (ANFANGSSALDO, NK_NACHFORDERUNG)}
+    vorhanden = {(f.monat, f.typ, f.kondition_id): f for f in vertrag.forderungen if f.monat == monat and f.typ not in KEINE_KONDITION}
     erwartet = {(p.monat, p.typ, p.kondition_id) for p in positionen}
     for p in positionen:
         f = vorhanden.get((p.monat, p.typ, p.kondition_id))
@@ -435,7 +464,7 @@ def laufender_monat(vertrag: Mietvertrag, tag: date) -> Optional[date]:
     Monat nichts mehr offen hat – dann greift sofort § 366 Abs. 2 BGB (älteste offene zuerst)."""
     beste: Optional[tuple[tuple[int, int], date]] = None
     for f in vertrag.forderungen:
-        if f.typ in (ANFANGSSALDO, NK_NACHFORDERUNG):
+        if f.typ in KEINE_KONDITION:
             continue
         delta = abs((f.faellig_am - tag).days)
         if delta > 31:
@@ -469,7 +498,7 @@ def deckung_zielmonat(vertrag: Mietvertrag, betrag: Decimal, tag: date,
     """Deckung des Zielmonats je offener Forderung; Rest = Überschuss (Guthaben).
     Hat der Monat nichts offen (z. B. zweite Zahlung), ist die Deckung leer."""
     kandidaten = sorted((f for f in vertrag.forderungen
-                         if f.monat == monat and f.typ not in (ANFANGSSALDO, NK_NACHFORDERUNG)
+                         if f.monat == monat and f.typ not in KEINE_KONDITION
                          and offen_fuer_zahlung(f, tag) > 0),
                         key=lambda f: (f.faellig_am, f.id))
     deckung = _verteilen(((f, offen_fuer_zahlung(f, tag)) for f in kandidaten), auf_cent(betrag))
@@ -483,7 +512,7 @@ def verrechnung_faelliger(vertrag: Mietvertrag, rest: Decimal, tag: date, zielmo
     Buchung, 06.12.2026) nur bereits fällige Forderungen – ein Rest bleibt Guthaben."""
     stichtag = stichtag or date.today()
     kandidaten = [f for f in vertrag.forderungen
-                  if f.typ != NK_NACHFORDERUNG and f.monat != zielmonat and offen_fuer_zahlung(f, tag, stichtag) > 0
+                  if f.typ not in (NK_NACHFORDERUNG, *TITELFORDERUNGEN) and f.monat != zielmonat and offen_fuer_zahlung(f, tag, stichtag) > 0
                   and (not nur_faellige or f.faellig_am <= tag)]
     kandidaten.sort(key=lambda f: (f.faellig_am > tag, f.faellig_am, f.monat, f.id))
     return _verteilen(((f, offen_fuer_zahlung(f, tag, stichtag)) for f in kandidaten), rest)
@@ -498,7 +527,7 @@ def vorschlag(db: Session, zahlung: Zahlung) -> list[tuple[Forderung, Decimal]]:
     """
     if not tilgt_forderungen(zahlung):
         return []
-    rest = rest_der_zahlung(zahlung)
+    rest = verfuegbarer_rest(zahlung)
     if rest <= 0:
         return []
     vertrag = zahlung.mietvertrag
@@ -521,7 +550,7 @@ def mietzahlung_vorschau(db: Session, vertrag: Mietvertrag, betrag: Decimal, buc
     ueberschuss = betrag
     if monat is not None:
         forderungen = sorted((f for f in vertrag.forderungen
-                             if f.monat == monat and f.typ not in (ANFANGSSALDO, NK_NACHFORDERUNG)),
+                             if f.monat == monat and f.typ not in KEINE_KONDITION),
                             key=lambda f: (f.faellig_am, f.id))
         if forderungen:
             for f in forderungen:
@@ -575,7 +604,7 @@ def zahlung_sperren(db: Session, zahlung: Zahlung) -> None:
     db.flush()
     if db.query(Zahlung.id).filter_by(id=zahlung.id).with_for_update().scalar() is None:
         raise HTTPException(status_code=404, detail="Zahlung nicht gefunden.")
-    db.expire(zahlung, ["zuordnungen", "art", "betrag"])
+    db.expire(zahlung, ["zuordnungen", "mahnzahlungen", "art", "betrag", "datum", "mietvertrag_id"])
 
 
 def forderungen_sperren(db: Session, ids: Iterable[int]) -> dict[int, Forderung]:
@@ -586,14 +615,15 @@ def forderungen_sperren(db: Session, ids: Iterable[int]) -> dict[int, Forderung]
     return {f.id: f for f in forderungen}
 
 
-def zuordnen(db: Session, zahlung: Zahlung, positionen: Iterable[tuple[int, Decimal]], methode: str) -> list[ZahlungZuordnung]:
+def zuordnen(db: Session, zahlung: Zahlung, positionen: Iterable[tuple[int, Decimal]], methode: str, *,
+             mahnzahlung_id: int | None = None) -> list[ZahlungZuordnung]:
     """Speichert Zuordnungen; prüft Beträge gegen Rest der Zahlung und offene Forderungen."""
     positionen = list(positionen)
     zahlung_sperren(db, zahlung)
     if not tilgt_forderungen(zahlung):
         raise HTTPException(status_code=422, detail="Nur Mietzahlungen werden Forderungen zugeordnet; Kautionszahlungen gehören auf das Kautionskonto.")
     forderungen = forderungen_sperren(db, (fid for fid, _ in positionen))
-    rest = rest_der_zahlung(zahlung)
+    rest = verfuegbarer_rest(zahlung, ausgenommen=mahnzahlung_id)
     neu: list[ZahlungZuordnung] = []
     jetzt = datetime.now()
     for forderung_id, betrag in positionen:
@@ -601,8 +631,10 @@ def zuordnen(db: Session, zahlung: Zahlung, positionen: Iterable[tuple[int, Deci
         f = forderungen.get(forderung_id)
         if f is None:
             raise HTTPException(status_code=422, detail=f"Forderung {forderung_id} gibt es nicht.")
-        if (f.typ == NK_NACHFORDERUNG or zahlung.art in {NK_AUFRECHNUNG, NK_NACHZAHLUNG}) and methode != "betriebskosten":
+        if (f.typ == NK_NACHFORDERUNG or zahlung.art in {NK_AUFRECHNUNG, NK_NACHZAHLUNG}) and methode not in {"betriebskosten", "mahnwesen"}:
             raise HTTPException(422, "Bitte den Ausgleich bei der Betriebskostenabrechnung buchen.")
+        if f.typ in TITELFORDERUNGEN and (mahnzahlung_id is None or mahnzahlung_id != f.mahnzahlung_id):
+            raise HTTPException(409, "Titelbeträge werden im Mahnvorgang gebucht.")
         if betrag <= 0:
             raise HTTPException(status_code=422, detail="Zugeordnete Beträge müssen größer als 0 sein.")
         verfuegbar = offen_fuer_zahlung(f, zahlung.datum)
@@ -610,7 +642,7 @@ def zuordnen(db: Session, zahlung: Zahlung, positionen: Iterable[tuple[int, Deci
             raise HTTPException(status_code=422, detail=f"{BEZEICHNUNG.get(f.typ, f.typ)} {f.monat:%m/%Y}: Es sind nur noch {fmt_euro(verfuegbar)} offen.")
         if betrag > rest:
             raise HTTPException(status_code=422, detail=f"Von der Zahlung sind nur noch {fmt_euro(rest)} nicht zugeordnet.")
-        z = ZahlungZuordnung(zahlung_id=zahlung.id, forderung_id=f.id, betrag=betrag, methode=methode, erstellt_am=jetzt)
+        z = ZahlungZuordnung(zahlung_id=zahlung.id, forderung_id=f.id, betrag=betrag, methode=methode, erstellt_am=jetzt, mahnzahlung_id=mahnzahlung_id)
         db.add(z)
         zahlung.zuordnungen.append(z)
         f.zuordnungen.append(z)
@@ -624,16 +656,18 @@ def monat_zuordnen(db: Session, zahlung: Zahlung, monat: date, *, ersetzen: bool
     if monat.day != 1:
         raise HTTPException(status_code=422, detail="Bitte den Mietmonat als Monatsersten angeben.")
     zahlung_sperren(db, zahlung)
+    if ersetzen and any(z.gebucht_am is not None for z in zahlung.mahnzahlungen):
+        raise HTTPException(409, "Die Zahlung ist auf einen Titel gebucht. Bitte die Buchung im Mahnvorgang ändern.")
     vertrag = zahlung.mietvertrag
     if monat < kontobeginn(vertrag) or (vertrag.enddatum and monat > vertrag.enddatum):
         raise HTTPException(status_code=422, detail=f"Das Mietkonto wird für {monat:%m/%Y} nicht geführt.")
 
-    kandidaten = [f for f in vertrag.forderungen if f.monat == monat and f.typ not in (ANFANGSSALDO, NK_NACHFORDERUNG)]
+    kandidaten = [f for f in vertrag.forderungen if f.monat == monat and f.typ not in KEINE_KONDITION]
     if not kandidaten:
         db.query(Mietvertrag.id).filter_by(id=vertrag.id).with_for_update().scalar()
         db.expire(vertrag, ["forderungen"])
         sollstellung(db, vertrag, monat, ab_monat=monat)
-        kandidaten = [f for f in vertrag.forderungen if f.monat == monat and f.typ not in (ANFANGSSALDO, NK_NACHFORDERUNG)]
+        kandidaten = [f for f in vertrag.forderungen if f.monat == monat and f.typ not in KEINE_KONDITION]
 
     bisher = [z for z in zahlung.zuordnungen if ersetzen and z.forderung.mietvertrag_id == vertrag.id and z.methode != "betriebskosten"]
     forderungen = forderungen_sperren(db, [f.id for f in kandidaten] + [z.forderung_id for z in bisher])
@@ -642,7 +676,7 @@ def monat_zuordnen(db: Session, zahlung: Zahlung, monat: date, *, ersetzen: bool
         eigene[z.forderung_id] = eigene.get(z.forderung_id, NULL) + z.betrag
     ziel = sorted((forderungen[f.id] for f in kandidaten if f.id in forderungen),
                   key=lambda f: (f.faellig_am, f.id))
-    rest = rest_der_zahlung(zahlung) + sum(eigene.values(), NULL)
+    rest = verfuegbarer_rest(zahlung) + sum(eigene.values(), NULL)
     neu = _verteilen(((f, offen_fuer_zahlung(f, zahlung.datum) + eigene.get(f.id, NULL)) for f in ziel), rest)
     if not neu:
         raise HTTPException(status_code=422, detail=f"Für {monat:%m/%Y} gibt es keine offene Mietforderung für diese Zahlung.")
@@ -670,16 +704,16 @@ def zielmonat_zuordnen(db: Session, zahlung: Zahlung, monat: date) -> list[Zahlu
     vertrag = zahlung.mietvertrag
     if monat < kontobeginn(vertrag) or (vertrag.enddatum and monat > monatserster(vertrag.enddatum)):
         raise HTTPException(status_code=422, detail=f"Das Mietkonto wird für {monat:%m/%Y} nicht geführt.")
-    kandidaten = [f for f in vertrag.forderungen if f.monat == monat and f.typ not in (ANFANGSSALDO, NK_NACHFORDERUNG)]
+    kandidaten = [f for f in vertrag.forderungen if f.monat == monat and f.typ not in KEINE_KONDITION]
     if not kandidaten:
         db.query(Mietvertrag.id).filter_by(id=vertrag.id).with_for_update().scalar()
         db.expire(vertrag, ["forderungen"])
         sollstellung(db, vertrag, monat, ab_monat=monat)
-        kandidaten = [f for f in vertrag.forderungen if f.monat == monat and f.typ not in (ANFANGSSALDO, NK_NACHFORDERUNG)]
+        kandidaten = [f for f in vertrag.forderungen if f.monat == monat and f.typ not in KEINE_KONDITION]
     forderungen = forderungen_sperren(db, [f.id for f in kandidaten])
     ziel = sorted((forderungen[f.id] for f in kandidaten if f.id in forderungen),
                   key=lambda f: (f.faellig_am, f.id))
-    neu = _verteilen(((f, offen_fuer_zahlung(f, zahlung.datum)) for f in ziel), rest_der_zahlung(zahlung))
+    neu = _verteilen(((f, offen_fuer_zahlung(f, zahlung.datum)) for f in ziel), verfuegbarer_rest(zahlung))
     if not neu:
         return []
     return zuordnen(db, zahlung, [(f.id, betrag) for f, betrag in neu], "mietmonat")
@@ -694,7 +728,7 @@ def verrechnung_buchen(db: Session, zahlung: Zahlung, positionen: Iterable[tuple
     if not positionen:
         return []
     zahlung_sperren(db, zahlung)
-    rest = rest_der_zahlung(zahlung)
+    rest = verfuegbarer_rest(zahlung)
     forderungen = forderungen_sperren(db, (fid for fid, _ in positionen))
     gesamt = NULL
     for forderung_id, betrag in positionen:
@@ -723,6 +757,8 @@ def erlass_erfassen(db: Session, forderung_id: int, betrag: Decimal, wirksam_am:
     forderung = forderungen_sperren(db, [forderung_id]).get(forderung_id)
     if forderung is None:
         raise HTTPException(status_code=404, detail="Forderung nicht gefunden.")
+    if forderung.typ in TITELFORDERUNGEN:
+        raise HTTPException(409, "Titelbeträge werden im Mahnvorgang geändert.")
     if forderung.typ == NK_NACHFORDERUNG:
         raise HTTPException(422, "Bitte die Nachforderung über eine berichtigte Abrechnungsfassung ändern.")
     verfuegbar = offen(forderung)

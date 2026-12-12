@@ -16,14 +16,14 @@ from decimal import Decimal
 from typing import Literal, Optional
 
 from sqlalchemy import func, or_, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.services.ausgabe_zahlungen import IST_GRUNDSTEUERRATE, mit_bankanteilen
 from app.models import Ausgabe, AusgabePosition, Darlehen, Einheit, Forderung, Forderungserlass, Mietvertrag, Zahlung, ZahlungZuordnung
 from app.models_betriebskosten import BetriebskostenAbloesung, BetriebskostenAbrechnung, BetriebskostenAusgleich
 from app.services.betriebskosten import KASSENARTEN, NACHFORDERUNG
 from app.services.kategorien import AUSGABENGRUPPEN, GRUNDKATEGORIEN, ausgabengruppe
-from app.services.mietkonto import fmt_euro
+from app.services.mietkonto import TITELFORDERUNGEN, fmt_euro, mietzufluss
 
 NULL = Decimal("0")
 ALTERSKLASSEN = (("0–30 Tage", 0, 30), ("31–60 Tage", 31, 60), ("61–90 Tage", 61, 90), ("über 90 Tage", 91, None))
@@ -42,7 +42,7 @@ def _monate(bis: date, anzahl: int) -> list[date]:
 
 
 def _forderungen(db: Session, immobilie_id: Optional[int]):
-    q = db.query(Forderung)
+    q = db.query(Forderung).filter(Forderung.typ.not_in(TITELFORDERUNGEN))
     if immobilie_id is not None:
         q = q.join(Einheit, Einheit.id == Forderung.einheit_id).filter(Einheit.immobilie_id == immobilie_id)
     return q
@@ -78,13 +78,14 @@ def miete_monate(db: Session, bis: date, anzahl: int = 12, immobilie_id: Optiona
     for monat, betrag in abloesungen:
         erlassen[monat] += Decimal(betrag or 0)
 
-    zq = db.query(Zahlung.datum, Zahlung.betrag).filter(Zahlung.art == "miete", Zahlung.datum >= von,
+    zq = db.query(Zahlung).options(selectinload(Zahlung.zuordnungen).joinedload(ZahlungZuordnung.forderung)).filter(
+        Zahlung.art == "miete", Zahlung.datum >= von,
                                                        Zahlung.datum < (date(ende.year + (ende.month == 12), ende.month % 12 + 1, 1)))
     if immobilie_id is not None:
         zq = (zq.join(Mietvertrag, Mietvertrag.id == Zahlung.mietvertrag_id)
               .join(Einheit, Einheit.id == Mietvertrag.einheit_id).filter(Einheit.immobilie_id == immobilie_id))
-    for datum, betrag in zq:
-        zufluss[datum.replace(day=1)] += Decimal(betrag)
+    for z in zq:
+        zufluss[z.datum.replace(day=1)] += mietzufluss(z)
 
     punkte = [{"monat": m, "soll": float(soll[m]), "erfuellt": float(erfuellt[m]), "zufluss": float(zufluss[m]),
                "offen": float(max(soll[m] - erfuellt[m] - erlassen[m], NULL))} for m in monate]
@@ -167,15 +168,19 @@ def einnahmen_ausgaben(db: Session, von: date, bis: date, immobilie_id: Optional
                           "tilgung": NULL, "miete_je_vertrag": defaultdict(lambda: NULL),
                           "saldo": NULL} for m in monate}
 
-    zahlungen = zahlungsfluss_einnahmen(db, von, ende, immobilie_id).with_entities(
-        Zahlung.datum, Zahlung.art, Zahlung.betrag, Zahlung.mietvertrag_id)
+    zahlungen = zahlungsfluss_einnahmen(db, von, ende, immobilie_id).options(
+        selectinload(Zahlung.zuordnungen).joinedload(ZahlungZuordnung.forderung))
     vertrag_ids: set[int] = set()
-    for datum, art, betrag, vertrag_id in zahlungen:
-        feld = "miete" if art == "miete" else "sonstige_einnahmen"
-        punkte[periode(datum)][feld] += Decimal(betrag)
-        if art == "miete" and vertrag_id is not None:
-            punkte[periode(datum)]["miete_je_vertrag"][vertrag_id] += Decimal(betrag)
-            vertrag_ids.add(vertrag_id)
+    for z, _ in zahlungen:
+        punkt = punkte[periode(z.datum)]
+        if z.art == "miete":
+            miete = mietzufluss(z)
+            punkt["miete"] += miete
+            punkt["sonstige_einnahmen"] += z.betrag - miete
+            punkt["miete_je_vertrag"][z.mietvertrag_id] += miete
+            vertrag_ids.add(z.mietvertrag_id)
+        else:
+            punkt["sonstige_einnahmen"] += z.betrag
 
     ausgaben = zahlungsfluss_ausgaben(db, immobilie_id)
     positionen = ausgaben.filter(~IST_GRUNDSTEUERRATE).with_entities(

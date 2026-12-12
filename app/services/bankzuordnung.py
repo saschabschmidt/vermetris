@@ -547,6 +547,9 @@ def _storno(db: Session, z: BankZuordnung, grund: str, intern: bool) -> None:
     if z.zahlung_id is not None:
         zahlung = db.get(Zahlung, z.zahlung_id)
         if zahlung is not None:
+            mietkonto.zahlung_sperren(db, zahlung)
+            if zahlung.mahnzahlungen and z.ziel not in B7_ZIELE:
+                raise HTTPException(409, "Bitte die verknüpfte Mahnzahlung im Mahnvorgang lösen, bevor die Bankzuordnung storniert wird.")
             for ausgleich in betriebskosten.ausgleiche_zur_zahlung(db, zahlung.id):
                 if z.ziel not in B7_ZIELE or ausgleich.aus_bank_gebucht:
                     betriebskosten.stornieren(db, ausgleich, grund, bank=True)

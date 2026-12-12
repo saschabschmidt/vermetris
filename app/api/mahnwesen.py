@@ -15,7 +15,7 @@ from app.schemas_mahnwesen import (
     FolgestufeEingabe, MahnpostenAnsicht, MahnpostenEingabe, MahnstufeAnsicht, MahnstufeEingabe, MahnvorgangAnsicht,
     MahnvorgangEingabe, MahnvorgangKurz, MahnzahlungAnsicht, MahnzahlungEingabe,
 )
-from app.services import gkg, mahnakte, mietkonto
+from app.services import gkg, mahnakte, mietkonto, titelbuchung
 from app.services.audit import protokollieren
 from app.services.mahnwesen import NULL, TAG, Aufstellung
 from app.zugriff import nur_admin
@@ -80,12 +80,18 @@ def _vorgang_kurz(vorgang: Mahnvorgang) -> MahnvorgangKurz:
     return MahnvorgangKurz.model_validate(vorgang).model_copy(update={"fristen": mahnakte.fristen(vorgang)})
 
 
+def _zahlung_lesen(db: Session, vorgang: Mahnvorgang, z: Mahnzahlung) -> MahnzahlungAnsicht:
+    return MahnzahlungAnsicht.model_validate(z).model_copy(update={
+        "buchung_veraltet": titelbuchung.buchung_veraltet(db, vorgang, z),
+    })
+
+
 def _vorgang_lesen(db: Session, vorgang: Mahnvorgang) -> MahnvorgangAnsicht:
     seit_mahnbescheid = mahnakte.zahlungen_seit_mahnbescheid(vorgang)
     return MahnvorgangAnsicht(
         **_vorgang_kurz(vorgang).model_dump(),
         stufen=[_stufe_lesen(s) for s in vorgang.stufen],
-        zahlungen=vorgang.zahlungen,
+        zahlungen=[_zahlung_lesen(db, vorgang, z) for z in vorgang.zahlungen],
         fehlende_mietzahlungen=mahnakte.fehlende_mietzahlungen(db, vorgang),
         zahlungen_seit_mahnbescheid=seit_mahnbescheid,
         summe_seit_mahnbescheid=sum((z.betrag for z in seit_mahnbescheid), NULL),
@@ -142,6 +148,7 @@ def vorgang_aendern(vorgang_id: int, eingabe: MahnvorgangEingabe, db: Session = 
 def vorgang_loeschen(vorgang_id: int, db: Session = Depends(get_db)):
     vorgang = _mahnvorgang(db, vorgang_id, sperren=True)
     for zahlung in list(vorgang.zahlungen):
+        titelbuchung.rueckgaengig(db, zahlung)
         protokollieren(db, zahlung, "geloescht", "Mahnzahlung mit ihrem Vorgang gelöscht.")
         vorgang.zahlungen.remove(zahlung)
     db.flush()  # Zahlungen können auf Posten des Vorgangs zeigen.
@@ -238,6 +245,7 @@ def stufe_loeschen(stufe_id: int, db: Session = Depends(get_db)):
 def _forderungen_verknuepfen(db: Session, vorgang: Mahnvorgang, posten: Mahnposten, ids: list[int]) -> None:
     eigene_ids = set(db.scalars(select(Forderung.id).where(
         Forderung.id.in_(ids), Forderung.mietvertrag_id == vorgang.mietvertrag_id,
+        Forderung.typ.not_in(mietkonto.TITELFORDERUNGEN),
     ))) if ids else set()
     if eigene_ids != set(ids):
         raise HTTPException(422, "Verknüpfte Forderungen müssen zu diesem Mietvertrag gehören.")
@@ -339,7 +347,8 @@ def posten_loeschen(posten_id: int, db: Session = Depends(get_db)):
 
 @router.get(VORGANG + "/zahlungen", dependencies=[nur_admin], response_model=list[MahnzahlungAnsicht])
 def zahlungen(vorgang_id: int, db: Session = Depends(get_db)):
-    return _mahnvorgang(db, vorgang_id).zahlungen
+    vorgang = _mahnvorgang(db, vorgang_id)
+    return [_zahlung_lesen(db, vorgang, z) for z in vorgang.zahlungen]
 
 
 def _zahlung_pruefen(db: Session, vorgang: Mahnvorgang, eingabe: MahnzahlungEingabe,
@@ -391,7 +400,8 @@ def mietzahlung_uebernehmen(vorgang_id: int, zahlung_id: int, db: Session = Depe
 
 @router.get(ZAHLUNG, dependencies=[nur_admin], response_model=MahnzahlungAnsicht)
 def zahlung_lesen(mahnzahlung_id: int, db: Session = Depends(get_db)):
-    return _laden(db, Mahnzahlung, mahnzahlung_id, "Mahnzahlung")
+    z = _laden(db, Mahnzahlung, mahnzahlung_id, "Mahnzahlung")
+    return _zahlung_lesen(db, _mahnvorgang(db, z.vorgang_id), z)
 
 
 @router.put(ZAHLUNG, dependencies=[nur_admin], response_model=MahnzahlungAnsicht)
@@ -399,11 +409,15 @@ def zahlung_aendern(mahnzahlung_id: int, eingabe: MahnzahlungEingabe, db: Sessio
     sqlite_schreibsperre(db)
     zahlung = _laden(db, Mahnzahlung, mahnzahlung_id, "Mahnzahlung")
     vorgang = _mahnvorgang(db, zahlung.vorgang_id, sperren=True)
+    db.refresh(zahlung)
+    if zahlung.gebucht_am and any(getattr(zahlung, feld) != getattr(eingabe, feld)
+                                 for feld in ("betrag", "datum", "zahlung_id")):
+        raise HTTPException(409, "Bitte die Titelbuchung rückgängig machen, bevor Betrag, Datum oder Zahlungsquelle geändert werden.")
     _zahlung_pruefen(db, vorgang, eingabe, mahnzahlung_id)
     _aendern(db, zahlung, eingabe.model_dump(), "Erfassung der Mahnzahlung bearbeitet.")
     vorgang.geaendert_am = jetzt()
     db.commit()
-    return zahlung
+    return _zahlung_lesen(db, vorgang, zahlung)
 
 
 @router.delete(ZAHLUNG, dependencies=[nur_admin], status_code=204)
@@ -411,9 +425,51 @@ def zahlung_loeschen(mahnzahlung_id: int, db: Session = Depends(get_db)):
     sqlite_schreibsperre(db)
     zahlung = _laden(db, Mahnzahlung, mahnzahlung_id, "Mahnzahlung")
     vorgang = _mahnvorgang(db, zahlung.vorgang_id, sperren=True)
+    db.refresh(zahlung)
+    titelbuchung.rueckgaengig(db, zahlung)
     _loeschen(db, zahlung, "Erfasste Mahnzahlung gelöscht.")
     vorgang.geaendert_am = jetzt()
     db.commit()
+
+
+def _zahlung_und_vorgang_sperren(db: Session, mahnzahlung_id: int) -> tuple[Mahnzahlung, Mahnvorgang]:
+    sqlite_schreibsperre(db)
+    zahlung = _laden(db, Mahnzahlung, mahnzahlung_id, "Mahnzahlung")
+    vorgang = _mahnvorgang(db, zahlung.vorgang_id, sperren=True)
+    db.refresh(zahlung)
+    return zahlung, vorgang
+
+
+@router.post(ZAHLUNG + "/buchen", dependencies=[nur_admin], response_model=MahnzahlungAnsicht)
+def zahlung_buchen(mahnzahlung_id: int, db: Session = Depends(get_db)):
+    zahlung, vorgang = _zahlung_und_vorgang_sperren(db, mahnzahlung_id)
+    titelbuchung.buchen(db, vorgang, zahlung)
+    vorgang.geaendert_am = jetzt()
+    db.commit()
+    return _zahlung_lesen(db, vorgang, zahlung)
+
+
+@router.delete(ZAHLUNG + "/buchen", dependencies=[nur_admin], status_code=204)
+def buchung_rueckgaengig(mahnzahlung_id: int, db: Session = Depends(get_db)):
+    zahlung, vorgang = _zahlung_und_vorgang_sperren(db, mahnzahlung_id)
+    titelbuchung.rueckgaengig(db, zahlung)
+    vorgang.geaendert_am = jetzt()
+    db.commit()
+
+
+@router.post(VORGANG + "/zahlungen/buchen", dependencies=[nur_admin], response_model=list[MahnzahlungAnsicht])
+def alle_zahlungen_buchen(vorgang_id: int, db: Session = Depends(get_db)):
+    vorgang = _mahnvorgang(db, vorgang_id, sperren=True)
+    zahlungen = [z for z in vorgang.zahlungen if z.zahlung_id is not None]
+    quellen = {z.zahlung_id: z.zahlung for z in zahlungen}
+    for _, quelle in sorted(quellen.items()):
+        mietkonto.zahlung_sperren(db, quelle)
+    for z in zahlungen:
+        if z.gebucht_am is None or titelbuchung.buchung_veraltet(db, vorgang, z):
+            titelbuchung.buchen(db, vorgang, z)
+    vorgang.geaendert_am = jetzt()
+    db.commit()
+    return [_zahlung_lesen(db, vorgang, z) for z in zahlungen]
 
 
 @router.get(VORGANG + "/forderungsaufstellung", dependencies=[nur_admin], response_model=Aufstellung)

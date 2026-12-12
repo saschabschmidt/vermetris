@@ -442,8 +442,12 @@ def update_zahlung(zahlung_id: int, payload: ZahlungUpdate, db: Session = Depend
     if not obj:
         raise HTTPException(status_code=404, detail="Zahlung nicht gefunden.")
     daten = payload.model_dump(exclude_unset=True)
-    if "betrag" in daten or "mietvertrag_id" in daten:
+    if daten.keys() & {"betrag", "mietvertrag_id", "datum", "art"}:
         mietkonto.zahlung_sperren(db, obj)
+        if any(z.gebucht_am is not None for z in obj.mahnzahlungen) and any(
+            k in daten and daten[k] != getattr(obj, k) for k in ("betrag", "datum", "mietvertrag_id", "art")
+        ):
+            raise HTTPException(409, "Bitte die Titelbuchung im Mahnvorgang rückgängig machen, bevor die Zahlungsdaten geändert werden.")
         anteile = mahnakte.zahlungsanteile(db, obj.id)
         if anteile and (("betrag" in daten and (daten["betrag"] is None or auf_cent(daten["betrag"]) < anteile))
                         or daten.get("mietvertrag_id", obj.mietvertrag_id) != obj.mietvertrag_id):
@@ -590,7 +594,7 @@ def mietuebersicht(
             "zahlungen": [
                 {"id": p.id, "datum": p.datum, "betrag": float(uebersicht_service.euro(p.betrag)),
                  "art": p.art or "miete", "kommentar": p.kommentar,
-                 "rest": float(mietkonto.rest_der_zahlung(p)) if (p.art or "miete") == "miete" else 0.0}
+                 "rest": float(mietkonto.verfuegbarer_rest(p)) if (p.art or "miete") == "miete" else 0.0}
                 for p in z.zahlungen
             ],
         })
@@ -682,7 +686,7 @@ def mietkonto_lesen(vertrag_id: int, db: Session = Depends(get_db)):
     soll_cache: dict = {}
 
     def kondition_abgleich(f) -> dict:
-        if f.typ in (mietkonto.ANFANGSSALDO, mietkonto.NK_NACHFORDERUNG):
+        if f.typ in mietkonto.KEINE_KONDITION:
             return {}
         p = mietkonto.laut_kondition(vertrag, f, soll_cache)
         if p is None:
@@ -725,6 +729,10 @@ def mietkonto_lesen(vertrag_id: int, db: Session = Depends(get_db)):
         "zahlungen": [
             {"id": z.id, "mietvertrag_id": z.mietvertrag_id, "datum": z.datum, "betrag": float(z.betrag), "art": z.art or "miete",
              "kommentar": z.kommentar, "rest": float(mietkonto.rest_der_zahlung(z)) if mietkonto.tilgt_forderungen(z) else 0,
+             "verfuegbarer_rest": float(mietkonto.verfuegbarer_rest(z)),
+             "mahnvorgaenge": [{"id": v.id, "bezeichnung": v.bezeichnung} for v in {
+                 m.vorgang_id: m.vorgang for m in z.mahnzahlungen if m.gebucht_am is not None
+             }.values()],
              "zuordnungen": [_zuordnung_lesen(x) for x in z.zuordnungen]}
             for z in zahlungen
         ],
@@ -889,6 +897,8 @@ def zuordnung_loesen(zuordnung_id: int, db: Session = Depends(get_db)):
     mietkonto.zahlung_sperren(db, zahlung)
     if z not in zahlung.zuordnungen:
         raise HTTPException(status_code=404, detail="Zuordnung nicht gefunden")
+    if z.methode == "mahnwesen":
+        raise HTTPException(409, "Bitte diese Zuordnung im Mahnvorgang korrigieren.")
     if z.methode == "betriebskosten":
         raise HTTPException(409, "Bitte den Ausgleich bei der Betriebskostenabrechnung korrigieren.")
     db.delete(z)
