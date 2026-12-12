@@ -4,6 +4,7 @@ import { Link, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { api, auspacken } from "../api/client";
 import type { Schemas } from "../api/client";
+import { Mahnverweise } from "../components/Mahnvorgaenge";
 import { Betrag, Datum, Eingabe, FehlerAnzeige, Feld, Hinweis, Kennzahl, Laden, Panel, SeitenKopf, Tabelle } from "../design";
 import type { Spalte } from "../design";
 
@@ -16,6 +17,7 @@ const spalten: Spalte<Zeile>[] = [
   {
     kopf: "Vorgang", breite: "minmax(18rem, 1fr)", zelle: (z) => <div>
       <div className={`${z.art === "zahlung" ? "font-medium" : z.art === "vortrag" ? "italic" : ""} ${z.markierung ? "text-warn" : ""}`}>{z.text}</div>
+      <Mahnverweise vorgaenge={z.mahnvorgaenge} />
       {z.details.map((d, i) => <div key={i} className="text-[12px] text-muted">{d}</div>)}
     </div>,
   },

@@ -1,0 +1,80 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { api, auspacken } from "./client";
+import type { Schemas } from "./client";
+
+export type Vorgang = Schemas["MahnvorgangAnsicht"];
+export type VorgangKurz = Schemas["MahnvorgangKurz"];
+export type Stufe = Schemas["MahnstufeAnsicht"];
+export type Posten = Schemas["MahnpostenAnsicht"];
+export type Mahnzahlung = Schemas["MahnzahlungAnsicht"];
+export type Variante = "laut_titel" | "berichtigt";
+
+export function useMahnvorgaenge(vertragId: number) {
+  return useQuery({
+    queryKey: ["mahnvorgaenge", vertragId],
+    queryFn: () => auspacken(api.GET("/miete/vertraege/{vertrag_id}/mahnvorgaenge", { params: { path: { vertrag_id: vertragId } } })),
+  });
+}
+
+export function useMahnvorgang(vorgangId: number) {
+  return useQuery({
+    queryKey: ["mahnvorgang", vorgangId],
+    queryFn: () => auspacken(api.GET("/mahnwesen/vorgaenge/{vorgang_id}", { params: { path: { vorgang_id: vorgangId } } })),
+  });
+}
+
+export function useForderungsaufstellung(vorgangId: number, stichtag: string, aktiviert: boolean) {
+  return useQuery({
+    queryKey: ["forderungsaufstellung", vorgangId, stichtag],
+    enabled: aktiviert && Boolean(stichtag),
+    queryFn: () => auspacken(api.GET("/mahnwesen/vorgaenge/{vorgang_id}/forderungsaufstellung", {
+      params: { path: { vorgang_id: vorgangId }, query: { stichtag } },
+    })),
+  });
+}
+
+export function useMahndatenAendern<T>(speichern: (daten: T) => Promise<unknown>, fertig: () => void) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: speichern,
+    onSuccess: () => {
+      for (const bereich of ["mahnvorgaenge", "mahnvorgang", "forderungsaufstellung", "mietkonto", "kontoauszug"]) {
+        void qc.invalidateQueries({ queryKey: [bereich] });
+      }
+      fertig();
+    },
+  });
+}
+
+export function vorgangSpeichern(vertragId: number, id: number | undefined, body: Schemas["MahnvorgangEingabe"]) {
+  return id === undefined
+    ? auspacken(api.POST("/miete/vertraege/{vertrag_id}/mahnvorgaenge", { params: { path: { vertrag_id: vertragId } }, body }))
+    : auspacken(api.PUT("/mahnwesen/vorgaenge/{vorgang_id}", { params: { path: { vorgang_id: id } }, body }));
+}
+
+export function stufeSpeichern(vorgangId: number, id: number | undefined, body: Schemas["MahnstufeEingabe"]) {
+  return id === undefined
+    ? auspacken(api.POST("/mahnwesen/vorgaenge/{vorgang_id}/stufen", { params: { path: { vorgang_id: vorgangId } }, body }))
+    : auspacken(api.PUT("/mahnwesen/stufen/{stufe_id}", { params: { path: { stufe_id: id } }, body }));
+}
+
+export function postenSpeichern(stufeId: number, id: number | undefined, body: Schemas["MahnpostenEingabe"]) {
+  return id === undefined
+    ? auspacken(api.POST("/mahnwesen/stufen/{stufe_id}/posten", { params: { path: { stufe_id: stufeId } }, body }))
+    : auspacken(api.PUT("/mahnwesen/posten/{posten_id}", { params: { path: { posten_id: id } }, body }));
+}
+
+export function zahlungSpeichern(vorgangId: number, id: number | undefined, body: Schemas["MahnzahlungEingabe"]) {
+  return id === undefined
+    ? auspacken(api.POST("/mahnwesen/vorgaenge/{vorgang_id}/zahlungen", { params: { path: { vorgang_id: vorgangId } }, body }))
+    : auspacken(api.PUT("/mahnwesen/zahlungen/{mahnzahlung_id}", { params: { path: { mahnzahlung_id: id } }, body }));
+}
+
+export function mahnobjektLoeschen(art: "vorgang" | "stufe" | "posten" | "zahlung", id: number) {
+  switch (art) {
+    case "vorgang": return auspacken(api.DELETE("/mahnwesen/vorgaenge/{vorgang_id}", { params: { path: { vorgang_id: id } } }));
+    case "stufe": return auspacken(api.DELETE("/mahnwesen/stufen/{stufe_id}", { params: { path: { stufe_id: id } } }));
+    case "posten": return auspacken(api.DELETE("/mahnwesen/posten/{posten_id}", { params: { path: { posten_id: id } } }));
+    case "zahlung": return auspacken(api.DELETE("/mahnwesen/zahlungen/{mahnzahlung_id}", { params: { path: { mahnzahlung_id: id } } }));
+  }
+}

@@ -1,7 +1,7 @@
 """Erfasste Mahnvorgänge und ihre Forderungsaufstellung je Mietvertrag."""
 from datetime import date
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -9,6 +9,7 @@ from app.db import get_db, sqlite_schreibsperre
 from app.models import Forderung, Mietvertrag, Zahlung
 from app.models_extensions import Dokument
 from app.models_mahnwesen import Mahnposten, MahnpostenForderung, Mahnstufe, Mahnvorgang, Mahnzahlung, jetzt
+from app.reports import mahnwesen as bericht
 from app.schemas_mahnwesen import (
     MahnpostenAnsicht, MahnpostenEingabe, MahnstufeAnsicht, MahnstufeEingabe, MahnvorgangAnsicht,
     MahnvorgangEingabe, MahnvorgangKurz, MahnzahlungAnsicht, MahnzahlungEingabe,
@@ -316,3 +317,29 @@ def zahlung_loeschen(mahnzahlung_id: int, db: Session = Depends(get_db)):
 @router.get(VORGANG + "/forderungsaufstellung", dependencies=[nur_admin], response_model=Aufstellung)
 def forderungsaufstellung(vorgang_id: int, stichtag: date | None = None, db: Session = Depends(get_db)):
     return mahnakte.aufstellung(db, _mahnvorgang(db, vorgang_id), stichtag)
+
+
+@router.get(VORGANG + "/forderungsaufstellung.pdf", dependencies=[nur_admin], response_class=Response,
+            responses={200: {"content": {"application/pdf": {}}}})
+def forderungsaufstellung_pdf(vorgang_id: int, stichtag: date | None = None,
+                              variante: bericht.Variantenname = "berichtigt", db: Session = Depends(get_db)):
+    vorgang = _mahnvorgang(db, vorgang_id)
+    a = mahnakte.aufstellung(db, vorgang, stichtag)
+    return _export(bericht.pdf_bytes(a, vorgang.bezeichnung, variante), "application/pdf", vorgang_id, a, "pdf")
+
+
+@router.get(VORGANG + "/forderungsaufstellung.csv", dependencies=[nur_admin], response_class=Response,
+            responses={200: {"content": {"text/csv": {}}}})
+def forderungsaufstellung_csv(vorgang_id: int, stichtag: date | None = None,
+                              variante: bericht.Variantenname = "berichtigt", db: Session = Depends(get_db)):
+    vorgang = _mahnvorgang(db, vorgang_id)
+    a = mahnakte.aufstellung(db, vorgang, stichtag)
+    return _export(bericht.csv_bytes(a, vorgang.bezeichnung, variante), "text/csv", vorgang_id, a, "csv")
+
+
+def _export(inhalt: bytes, typ: str, vorgang_id: int, a: Aufstellung, endung: str) -> Response:
+    dateiname = f"Forderungsaufstellung_{vorgang_id}_{a.stichtag.isoformat()}.{endung}"
+    return Response(inhalt, media_type=typ, headers={
+        "Content-Disposition": f'attachment; filename="{dateiname}"',
+        "Cache-Control": "private, no-store",
+    })
