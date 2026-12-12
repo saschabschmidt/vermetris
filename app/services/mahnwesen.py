@@ -42,6 +42,8 @@ class Posten:
     zinsen_ab: date | None = None
     berechtigt_betrag: Decimal | None = None
     berechtigt_begruendung: str | None = None
+    # Kosten: ab diesem Tag geschuldet (z. B. Gerichtskosten ab dem Mahnbescheid); leer = Datum der Stufe.
+    entstanden_am: date | None = None
 
 
 @dataclass(frozen=True)
@@ -198,17 +200,19 @@ class _Konten:
             self.stand[ziel] += sum(neu.values(), NULL)
         return neu
 
-    def gesetzliche_reihenfolge(self) -> list[str]:
+    def gesetzliche_reihenfolge(self, *, ohne: frozenset[str] = frozenset()) -> list[str]:
         prioritaet = {"kosten": 0, "sonstiges": 0, "zinsen": 1, "hauptforderung": 2}
         sortiert = sorted(self.posten, key=lambda p: (
             prioritaet[p.art], p.rang is None, p.rang or 0, p.zinsen_ab or date.max, p.id,
         ))
-        davor = [_schluessel(p.id) for p in sortiert if p.art != "hauptforderung"]
+        davor = [_schluessel(p.id) for p in sortiert if p.art != "hauptforderung"
+                 and _schluessel(p.id) not in ohne]
         zinsen = [k for k in (NEU_BERECHNETE_ZINSEN, LAUFENDE_ZINSEN) if k in self.stand]
         danach = [_schluessel(p.id) for p in sortiert if p.art == "hauptforderung"]
         return davor + zinsen + danach
 
-    def anwenden(self, zahlung: Zahlung, zinsen: dict[str, Decimal], historisches_zinsziel: str | None = None) -> None:
+    def anwenden(self, zahlung: Zahlung, zinsen: dict[str, Decimal], historisches_zinsziel: str | None = None,
+                 *, ohne: frozenset[str] = frozenset()) -> None:
         rest = zahlung.betrag
         anrechnung: dict[str, Decimal] = {}
 
@@ -235,7 +239,7 @@ class _Konten:
                     f"Zahlung vom {zahlung.datum:%d.%m.%Y}: Der bestimmte Posten gehört zu einer anderen Stufe. "
                     "Die Zahlung wird gesetzlich angerechnet."
                 )
-        for konto in self.gesetzliche_reihenfolge():
+        for konto in self.gesetzliche_reihenfolge(ohne=ohne):
             if not rest:
                 break
             tilgen(konto)
@@ -298,7 +302,17 @@ def _berichtigen(stufe: Stufe, zinsen: _Zinsen, eroeffnung_am: date, zahlungen: 
                 neu = konten.verzinsen(bis, zinsziel, nur_hauptforderungen=True)
             else:
                 neu = konten.verzinsen(bis, LAUFENDE_ZINSEN) if seit_zinsbeginn else {}
-            konten.anwenden(zahlung, neu, zinsziel if neu_berechnen else None)
+            # Eine Zahlung tilgt nur Kosten, die an ihrem Tag schon entstanden waren.
+            spaetere = frozenset(
+                _schluessel(p.id) for p in stufe.posten
+                if p.art in ("kosten", "sonstiges") and (p.entstanden_am or stufe.datum) > zahlung.datum
+            )
+            konten.anwenden(zahlung, neu, zinsziel if neu_berechnen else None, ohne=spaetere)
+            if spaetere and zahlung.anrechnung == "gesetzlich":
+                namen = ", ".join(p.bezeichnung for p in stufe.posten if _schluessel(p.id) in spaetere)
+                konten.hinweise.append(
+                    f"Zahlung vom {zahlung.datum:%d.%m.%Y} tilgt keine Kosten, die erst danach entstanden sind ({namen})."
+                )
     if neu_berechnen:
         neu = konten.verzinsen(eroeffnung_am, zinsziel, nur_hauptforderungen=True)
         if neu:
@@ -325,6 +339,13 @@ def forderungsaufstellung(stufe: Stufe, zahlungen: Sequence[Zahlung], stichtag: 
     hauptforderungen = [p for p in stufe.posten if p.art == "hauptforderung"]
     if stufe.aus_vorstufe:
         # Der Vorschlag enthält den berichtigten Stand einschließlich aller Zahlungen bis zum Vortag.
+        for z in zahlungen:
+            if z.datum < stufe.datum and not z.im_titel_beruecksichtigt:
+                hinweise.append(
+                    f"Zahlung vom {z.datum:%d.%m.%Y} wird nicht angerechnet, weil die Stufe noch als Vorschlag aus "
+                    "der vorigen Stufe markiert ist. Beträge mit dem Bescheid abgleichen und „Alle Posten "
+                    "entsprechen jetzt dem Bescheid“ anhaken."
+                )
         zahlungen = [z for z in zahlungen if z.datum >= stufe.datum]
     vollstaendig = all(p.zins_art != "keine" and p.zinsen_ab is not None for p in hauptforderungen)
     neu_berechnen = not stufe.aus_vorstufe and zinsende is not None and bool(hauptforderungen) and vollstaendig
