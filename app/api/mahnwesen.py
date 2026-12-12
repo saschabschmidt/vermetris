@@ -1,0 +1,317 @@
+"""Erfasste Mahnvorgänge und ihre Forderungsaufstellung je Mietvertrag."""
+from datetime import date
+
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.db import get_db, sqlite_schreibsperre
+from app.models import Forderung, Mietvertrag, Zahlung
+from app.models_extensions import Dokument
+from app.models_mahnwesen import Mahnposten, MahnpostenForderung, Mahnstufe, Mahnvorgang, Mahnzahlung, jetzt
+from app.schemas_mahnwesen import (
+    MahnpostenAnsicht, MahnpostenEingabe, MahnstufeAnsicht, MahnstufeEingabe, MahnvorgangAnsicht,
+    MahnvorgangEingabe, MahnvorgangKurz, MahnzahlungAnsicht, MahnzahlungEingabe,
+)
+from app.services import mahnakte, mietkonto
+from app.services.audit import protokollieren
+from app.services.mahnwesen import Aufstellung
+from app.zugriff import nur_admin
+
+router = APIRouter(tags=["mahnwesen"])
+
+VERTRAG = "/miete/vertraege/{vertrag_id}/mahnvorgaenge"
+VORGANG = "/mahnwesen/vorgaenge/{vorgang_id}"
+STUFE = "/mahnwesen/stufen/{stufe_id}"
+POSTEN = "/mahnwesen/posten/{posten_id}"
+ZAHLUNG = "/mahnwesen/zahlungen/{mahnzahlung_id}"
+
+
+def _laden(db: Session, modell, id: int, bezeichnung: str):
+    objekt = db.get(modell, id)
+    if objekt is None:
+        raise HTTPException(404, f"{bezeichnung} nicht gefunden.")
+    return objekt
+
+
+def _mahnvorgang(db: Session, vorgang_id: int, sperren: bool = False) -> Mahnvorgang:
+    if sperren:
+        sqlite_schreibsperre(db)
+        vorgang = db.scalar(select(Mahnvorgang).where(Mahnvorgang.id == vorgang_id).with_for_update())
+        if vorgang is None:
+            raise HTTPException(404, "Mahnvorgang nicht gefunden.")
+        return vorgang
+    return _laden(db, Mahnvorgang, vorgang_id, "Mahnvorgang")
+
+
+def _anlegen(db: Session, modell, daten: dict, grund: str):
+    objekt = modell(**daten)
+    db.add(objekt)
+    db.flush()
+    protokollieren(db, objekt, "angelegt", grund)
+    return objekt
+
+
+def _aendern(db: Session, objekt, daten: dict, grund: str) -> None:
+    if any(getattr(objekt, name) != wert for name, wert in daten.items()):
+        protokollieren(db, objekt, "geaendert", grund, daten)
+        for name, wert in daten.items():
+            setattr(objekt, name, wert)
+
+
+def _loeschen(db: Session, objekt, grund: str) -> None:
+    protokollieren(db, objekt, "geloescht", grund)
+    db.delete(objekt)
+
+
+def _posten_lesen(posten: Mahnposten) -> MahnpostenAnsicht:
+    daten = {spalte.name: getattr(posten, spalte.name) for spalte in Mahnposten.__table__.columns}
+    return MahnpostenAnsicht(**daten, forderung_ids=[f.forderung_id for f in posten.forderungen])
+
+
+def _stufe_lesen(stufe: Mahnstufe) -> MahnstufeAnsicht:
+    daten = {spalte.name: getattr(stufe, spalte.name) for spalte in Mahnstufe.__table__.columns}
+    return MahnstufeAnsicht(**daten, posten=[_posten_lesen(p) for p in stufe.posten])
+
+
+def _vorgang_lesen(vorgang: Mahnvorgang) -> MahnvorgangAnsicht:
+    return MahnvorgangAnsicht(
+        **MahnvorgangKurz.model_validate(vorgang).model_dump(),
+        stufen=[_stufe_lesen(s) for s in vorgang.stufen],
+        zahlungen=[MahnzahlungAnsicht.model_validate(z) for z in vorgang.zahlungen],
+    )
+
+
+@router.get(VERTRAG, dependencies=[nur_admin], response_model=list[MahnvorgangKurz])
+def vorgaenge(vertrag_id: int, db: Session = Depends(get_db)):
+    _laden(db, Mietvertrag, vertrag_id, "Mietvertrag")
+    return list(db.scalars(select(Mahnvorgang).filter_by(mietvertrag_id=vertrag_id).order_by(Mahnvorgang.id.desc())))
+
+
+@router.post(VERTRAG, dependencies=[nur_admin], response_model=MahnvorgangKurz, status_code=201)
+def vorgang_anlegen(vertrag_id: int, eingabe: MahnvorgangEingabe, db: Session = Depends(get_db)):
+    _laden(db, Mietvertrag, vertrag_id, "Mietvertrag")
+    vorgang = _anlegen(db, Mahnvorgang, {"mietvertrag_id": vertrag_id, **eingabe.model_dump()}, "Mahnvorgang erfasst.")
+    db.commit()
+    return vorgang
+
+
+@router.get(VORGANG, dependencies=[nur_admin], response_model=MahnvorgangAnsicht)
+def vorgang_lesen(vorgang_id: int, db: Session = Depends(get_db)):
+    return _vorgang_lesen(_mahnvorgang(db, vorgang_id))
+
+
+@router.put(VORGANG, dependencies=[nur_admin], response_model=MahnvorgangKurz)
+def vorgang_aendern(vorgang_id: int, eingabe: MahnvorgangEingabe, db: Session = Depends(get_db)):
+    vorgang = _mahnvorgang(db, vorgang_id, sperren=True)
+    _aendern(db, vorgang, eingabe.model_dump(), "Mahnvorgang bearbeitet.")
+    db.commit()
+    return vorgang
+
+
+@router.delete(VORGANG, dependencies=[nur_admin], status_code=204)
+def vorgang_loeschen(vorgang_id: int, db: Session = Depends(get_db)):
+    vorgang = _mahnvorgang(db, vorgang_id, sperren=True)
+    for zahlung in vorgang.zahlungen:
+        _loeschen(db, zahlung, "Mahnzahlung mit ihrem Vorgang gelöscht.")
+    db.flush()  # Zahlungen können auf Posten des Vorgangs zeigen.
+    for stufe in vorgang.stufen:
+        _stufe_loeschen(db, stufe)
+    _loeschen(db, vorgang, "Mahnvorgang gelöscht.")
+    db.commit()
+
+
+@router.get(VORGANG + "/stufen", dependencies=[nur_admin], response_model=list[MahnstufeAnsicht])
+def stufen(vorgang_id: int, db: Session = Depends(get_db)):
+    return [_stufe_lesen(s) for s in _mahnvorgang(db, vorgang_id).stufen]
+
+
+def _dokument_pruefen(db: Session, vorgang: Mahnvorgang, dokument_id: int | None) -> None:
+    if dokument_id is not None:
+        dokument = db.get(Dokument, dokument_id)
+        if (dokument is None or dokument.geloescht_am is not None or dokument.objekt_typ != "mietvertrag"
+                or dokument.objekt_id != vorgang.mietvertrag_id):
+            raise HTTPException(422, "Das Dokument muss beim zugehörigen Mietvertrag hinterlegt sein.")
+
+
+@router.post(VORGANG + "/stufen", dependencies=[nur_admin], response_model=MahnstufeAnsicht, status_code=201)
+def stufe_anlegen(vorgang_id: int, eingabe: MahnstufeEingabe, db: Session = Depends(get_db)):
+    vorgang = _mahnvorgang(db, vorgang_id, sperren=True)
+    _dokument_pruefen(db, vorgang, eingabe.dokument_id)
+    stufe = _anlegen(db, Mahnstufe, {"vorgang_id": vorgang_id, **eingabe.model_dump()}, "Mahnstufe erfasst.")
+    vorgang.geaendert_am = jetzt()
+    db.commit()
+    return _stufe_lesen(stufe)
+
+
+@router.get(STUFE, dependencies=[nur_admin], response_model=MahnstufeAnsicht)
+def stufe_lesen(stufe_id: int, db: Session = Depends(get_db)):
+    return _stufe_lesen(_laden(db, Mahnstufe, stufe_id, "Mahnstufe"))
+
+
+@router.put(STUFE, dependencies=[nur_admin], response_model=MahnstufeAnsicht)
+def stufe_aendern(stufe_id: int, eingabe: MahnstufeEingabe, db: Session = Depends(get_db)):
+    sqlite_schreibsperre(db)
+    stufe = _laden(db, Mahnstufe, stufe_id, "Mahnstufe")
+    vorgang = _mahnvorgang(db, stufe.vorgang_id, sperren=True)
+    _dokument_pruefen(db, vorgang, eingabe.dokument_id)
+    _aendern(db, stufe, eingabe.model_dump(), "Erfassung der Mahnstufe bearbeitet.")
+    vorgang.geaendert_am = jetzt()
+    db.commit()
+    return _stufe_lesen(stufe)
+
+
+def _posten_loeschen(db: Session, posten: Mahnposten) -> None:
+    if db.scalar(select(Mahnzahlung.id).filter_by(posten_id=posten.id).limit(1)) is not None:
+        raise HTTPException(409, "Dem Posten sind Zahlungen zugeordnet. Bitte zuerst die Anrechnung dieser Zahlungen ändern.")
+    for verknuepfung in posten.forderungen:
+        protokollieren(db, verknuepfung, "geloescht", "Forderungsverknüpfung mit dem Posten gelöscht.")
+    _loeschen(db, posten, "Erfassten Mahnposten gelöscht.")
+
+
+def _stufe_loeschen(db: Session, stufe: Mahnstufe) -> None:
+    for posten in stufe.posten:
+        _posten_loeschen(db, posten)
+    _loeschen(db, stufe, "Erfasste Mahnstufe gelöscht.")
+
+
+@router.delete(STUFE, dependencies=[nur_admin], status_code=204)
+def stufe_loeschen(stufe_id: int, db: Session = Depends(get_db)):
+    sqlite_schreibsperre(db)
+    stufe = _laden(db, Mahnstufe, stufe_id, "Mahnstufe")
+    vorgang = _mahnvorgang(db, stufe.vorgang_id, sperren=True)
+    _stufe_loeschen(db, stufe)
+    vorgang.geaendert_am = jetzt()
+    db.commit()
+
+
+def _forderungen_verknuepfen(db: Session, vorgang: Mahnvorgang, posten: Mahnposten, ids: list[int]) -> None:
+    eigene_ids = set(db.scalars(select(Forderung.id).where(
+        Forderung.id.in_(ids), Forderung.mietvertrag_id == vorgang.mietvertrag_id,
+    ))) if ids else set()
+    if eigene_ids != set(ids):
+        raise HTTPException(422, "Verknüpfte Forderungen müssen zu diesem Mietvertrag gehören.")
+    vorhanden = {f.forderung_id: f for f in posten.forderungen}
+    for id in sorted(vorhanden.keys() - eigene_ids):
+        protokollieren(db, vorhanden[id], "geloescht", "Forderungsverknüpfung entfernt.")
+        posten.forderungen.remove(vorhanden[id])
+    for id in sorted(eigene_ids - vorhanden.keys()):
+        verknuepfung = MahnpostenForderung(posten_id=posten.id, forderung_id=id)
+        posten.forderungen.append(verknuepfung)
+        protokollieren(db, verknuepfung, "angelegt", "Forderung mit Hauptforderung verknüpft.")
+
+
+@router.get(STUFE + "/posten", dependencies=[nur_admin], response_model=list[MahnpostenAnsicht])
+def posten(stufe_id: int, db: Session = Depends(get_db)):
+    return [_posten_lesen(p) for p in _laden(db, Mahnstufe, stufe_id, "Mahnstufe").posten]
+
+
+@router.post(STUFE + "/posten", dependencies=[nur_admin], response_model=MahnpostenAnsicht, status_code=201)
+def posten_anlegen(stufe_id: int, eingabe: MahnpostenEingabe, db: Session = Depends(get_db)):
+    sqlite_schreibsperre(db)
+    stufe = _laden(db, Mahnstufe, stufe_id, "Mahnstufe")
+    vorgang = _mahnvorgang(db, stufe.vorgang_id, sperren=True)
+    daten = {"stufe_id": stufe_id, **eingabe.model_dump(exclude={"forderung_ids"})}
+    posten = _anlegen(db, Mahnposten, daten, "Mahnposten erfasst.")
+    _forderungen_verknuepfen(db, vorgang, posten, eingabe.forderung_ids)
+    vorgang.geaendert_am = jetzt()
+    db.commit()
+    return _posten_lesen(posten)
+
+
+@router.get(POSTEN, dependencies=[nur_admin], response_model=MahnpostenAnsicht)
+def posten_lesen(posten_id: int, db: Session = Depends(get_db)):
+    return _posten_lesen(_laden(db, Mahnposten, posten_id, "Mahnposten"))
+
+
+def _posten_und_vorgang_sperren(db: Session, posten_id: int) -> tuple[Mahnposten, Mahnvorgang]:
+    sqlite_schreibsperre(db)
+    posten = _laden(db, Mahnposten, posten_id, "Mahnposten")
+    stufe = _laden(db, Mahnstufe, posten.stufe_id, "Mahnstufe")
+    return posten, _mahnvorgang(db, stufe.vorgang_id, sperren=True)
+
+
+@router.put(POSTEN, dependencies=[nur_admin], response_model=MahnpostenAnsicht)
+def posten_aendern(posten_id: int, eingabe: MahnpostenEingabe, db: Session = Depends(get_db)):
+    posten, vorgang = _posten_und_vorgang_sperren(db, posten_id)
+    _aendern(db, posten, eingabe.model_dump(exclude={"forderung_ids"}), "Erfassung des Mahnpostens bearbeitet.")
+    _forderungen_verknuepfen(db, vorgang, posten, eingabe.forderung_ids)
+    vorgang.geaendert_am = jetzt()
+    db.commit()
+    return _posten_lesen(posten)
+
+
+@router.delete(POSTEN, dependencies=[nur_admin], status_code=204)
+def posten_loeschen(posten_id: int, db: Session = Depends(get_db)):
+    posten, vorgang = _posten_und_vorgang_sperren(db, posten_id)
+    _posten_loeschen(db, posten)
+    vorgang.geaendert_am = jetzt()
+    db.commit()
+
+
+@router.get(VORGANG + "/zahlungen", dependencies=[nur_admin], response_model=list[MahnzahlungAnsicht])
+def zahlungen(vorgang_id: int, db: Session = Depends(get_db)):
+    return _mahnvorgang(db, vorgang_id).zahlungen
+
+
+def _zahlung_pruefen(db: Session, vorgang: Mahnvorgang, eingabe: MahnzahlungEingabe,
+                     mahnzahlung_id: int | None = None) -> None:
+    if eingabe.posten_id is not None:
+        ziel = db.scalar(select(Mahnstufe.vorgang_id).join(Mahnposten).where(Mahnposten.id == eingabe.posten_id))
+        if ziel != vorgang.id:
+            raise HTTPException(422, "Der gewählte Posten gehört nicht zu diesem Mahnvorgang.")
+    if eingabe.zahlung_id is None:
+        return
+    zahlung = db.get(Zahlung, eingabe.zahlung_id)
+    if zahlung is None:
+        raise HTTPException(422, "Die verknüpfte Mietkonto-Zahlung wurde nicht gefunden.")
+    mietkonto.zahlung_sperren(db, zahlung)
+    if zahlung.mietvertrag_id != vorgang.mietvertrag_id and not any(
+        z.forderung.mietvertrag_id == vorgang.mietvertrag_id for z in zahlung.zuordnungen
+    ):
+        raise HTTPException(422, "Die Zahlung ist diesem Mietkonto nicht zugeordnet.")
+    if mahnakte.zahlungsanteile(db, zahlung.id, mahnzahlung_id) + eingabe.betrag > zahlung.betrag:
+        raise HTTPException(422, "Die Mietkonto-Zahlung ist bereits ganz oder teilweise in Mahnvorgängen verbraucht. "
+                            "Die erfassten Anteile dürfen ihren Gesamtbetrag nicht übersteigen.")
+
+
+@router.post(VORGANG + "/zahlungen", dependencies=[nur_admin], response_model=MahnzahlungAnsicht, status_code=201)
+def zahlung_anlegen(vorgang_id: int, eingabe: MahnzahlungEingabe, db: Session = Depends(get_db)):
+    vorgang = _mahnvorgang(db, vorgang_id, sperren=True)
+    _zahlung_pruefen(db, vorgang, eingabe)
+    zahlung = _anlegen(db, Mahnzahlung, {"vorgang_id": vorgang_id, **eingabe.model_dump()}, "Mahnzahlung erfasst.")
+    vorgang.geaendert_am = jetzt()
+    db.commit()
+    return zahlung
+
+
+@router.get(ZAHLUNG, dependencies=[nur_admin], response_model=MahnzahlungAnsicht)
+def zahlung_lesen(mahnzahlung_id: int, db: Session = Depends(get_db)):
+    return _laden(db, Mahnzahlung, mahnzahlung_id, "Mahnzahlung")
+
+
+@router.put(ZAHLUNG, dependencies=[nur_admin], response_model=MahnzahlungAnsicht)
+def zahlung_aendern(mahnzahlung_id: int, eingabe: MahnzahlungEingabe, db: Session = Depends(get_db)):
+    sqlite_schreibsperre(db)
+    zahlung = _laden(db, Mahnzahlung, mahnzahlung_id, "Mahnzahlung")
+    vorgang = _mahnvorgang(db, zahlung.vorgang_id, sperren=True)
+    _zahlung_pruefen(db, vorgang, eingabe, mahnzahlung_id)
+    _aendern(db, zahlung, eingabe.model_dump(), "Erfassung der Mahnzahlung bearbeitet.")
+    vorgang.geaendert_am = jetzt()
+    db.commit()
+    return zahlung
+
+
+@router.delete(ZAHLUNG, dependencies=[nur_admin], status_code=204)
+def zahlung_loeschen(mahnzahlung_id: int, db: Session = Depends(get_db)):
+    sqlite_schreibsperre(db)
+    zahlung = _laden(db, Mahnzahlung, mahnzahlung_id, "Mahnzahlung")
+    vorgang = _mahnvorgang(db, zahlung.vorgang_id, sperren=True)
+    _loeschen(db, zahlung, "Erfasste Mahnzahlung gelöscht.")
+    vorgang.geaendert_am = jetzt()
+    db.commit()
+
+
+@router.get(VORGANG + "/forderungsaufstellung", dependencies=[nur_admin], response_model=Aufstellung)
+def forderungsaufstellung(vorgang_id: int, stichtag: date | None = None, db: Session = Depends(get_db)):
+    return mahnakte.aufstellung(db, _mahnvorgang(db, vorgang_id), stichtag)
