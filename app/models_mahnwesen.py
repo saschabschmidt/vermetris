@@ -1,7 +1,7 @@
 """Erfasste Mahnvorgänge und die Quellen ihrer Forderungsaufstellung."""
 from datetime import datetime, timezone
 
-from sqlalchemy import Boolean, CheckConstraint, Column, Date, DateTime, ForeignKey, Integer, Numeric, String, Text, extract, true
+from sqlalchemy import Boolean, CheckConstraint, Column, Date, DateTime, ForeignKey, Integer, Numeric, String, Text, extract, false, true
 from sqlalchemy.orm import relationship
 
 from app.geld import Geld
@@ -42,6 +42,7 @@ class Mahnvorgang(Base):
     erstellt_am = Column(DateTime, nullable=False, default=jetzt)
     geaendert_am = Column(DateTime, nullable=False, default=jetzt, onupdate=jetzt)
 
+    mietvertrag = relationship("Mietvertrag")
     stufen = relationship("Mahnstufe", cascade="all, delete-orphan", order_by="(Mahnstufe.datum, Mahnstufe.id)")
     zahlungen = relationship("Mahnzahlung", cascade="all, delete-orphan", order_by="(Mahnzahlung.datum, Mahnzahlung.id)")
 
@@ -60,6 +61,9 @@ class Mahnstufe(Base):
     art = Column(String, nullable=False)
     datum = Column(Date, nullable=False)
     zugestellt_am = Column(Date)
+    beantragt_am = Column(Date)
+    gericht_bundesland = Column(String(2))
+    aus_vorstufe = Column(Boolean, nullable=False, default=False, server_default=false())
     gericht = Column(String)
     aktenzeichen = Column(String)
     zinsen_berechnet_bis = Column(Date)
@@ -74,6 +78,9 @@ class Mahnposten(Base):
     __table_args__ = (
         CheckConstraint("art IN ('hauptforderung', 'zinsen', 'kosten', 'sonstiges')", name="ck_mahnposten_art"),
         CheckConstraint("betrag >= 0", name="ck_mahnposten_betrag"),
+        CheckConstraint("kostenart IS NULL OR (art = 'kosten' AND "
+                        "kostenart IN ('gerichtskosten', 'anwaltskosten', 'auslagen', 'mahnkosten', 'sonstige'))",
+                        name="ck_mahnposten_kostenart"),
         CheckConstraint("(art = 'hauptforderung' AND rang IS NOT NULL AND rang >= 0) OR "
                         "(art <> 'hauptforderung' AND rang IS NULL)", name="ck_mahnposten_rang"),
         CheckConstraint(
@@ -95,6 +102,7 @@ class Mahnposten(Base):
     bezeichnung = Column(String, nullable=False)
     betrag = Column(Geld(), nullable=False)
     rang = Column(Integer)
+    kostenart = Column(String)
     zins_art = Column(String, nullable=False, default="keine", server_default="keine")
     zins_wert = Column(Numeric(8, 4))
     zinsen_ab = Column(Date)

@@ -164,22 +164,25 @@ def summe_erlassen(forderung: Forderung, stichtag: date | None = None) -> Decima
     return sum((e.betrag for e in forderung.erlasse if stichtag is None or e.wirksam_am <= stichtag), NULL)
 
 
-def abgeloest_wirksam(abloesung, stichtag: date | None = None) -> Decimal:
+def abgeloest_wirksam(abloesung, stichtag: date | None = None, *,
+                       ohne_methode: str | None = None) -> Decimal:
     """Wirksamer Ablösungsbetrag (06.12.2026): Abgelöst wird nur, was bis zum Wirksamwerden
     der Abrechnung (Zugang, `wirksam_am`) tatsächlich nicht gezahlt war. Eine Zahlung mit
     Datum ≤ wirksam_am ist eine echte Vorauszahlung – egal wann sie in Vermetris erfasst
     wurde. Spätere Zuordnungen zählen nicht in die Ablösung hinein."""
     f = abloesung.forderung
     stichtag = stichtag or date.today()
-    frueh = sum((auf_cent(z.betrag) for z in f.zuordnungen if z.zahlung.datum <= abloesung.wirksam_am), NULL)
+    frueh = sum((auf_cent(z.betrag) for z in f.zuordnungen if z.zahlung.datum <= abloesung.wirksam_am
+                  and z.methode != ohne_methode), NULL)
     basis = auf_cent(f.betrag) - summe_erlassen(f, stichtag) - frueh
     return max(NULL, min(auf_cent(abloesung.betrag), basis))
 
 
-def summe_abgeloest(forderung: Forderung, stichtag: date | None = None) -> Decimal:
+def summe_abgeloest(forderung: Forderung, stichtag: date | None = None, *,
+                    ohne_methode: str | None = None) -> Decimal:
     stichtag = stichtag or date.today()
     return sum((
-        abgeloest_wirksam(a, stichtag) for a in forderung.betriebskosten_abloesungen
+        abgeloest_wirksam(a, stichtag, ohne_methode=ohne_methode) for a in forderung.betriebskosten_abloesungen
         if a.wirksam_am <= stichtag and (a.aufgehoben_am is None or a.aufgehoben_am > stichtag)
     ), NULL)
 

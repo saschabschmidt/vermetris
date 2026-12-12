@@ -51,6 +51,7 @@ class Stufe:
     datum: date
     zinsen_berechnet_bis: date | None = None
     posten: Sequence[Posten] = ()
+    aus_vorstufe: bool = False
 
 
 @dataclass(frozen=True)
@@ -98,6 +99,10 @@ class Postenvergleich:
     stand_differenz: Decimal
     teilverzicht: Decimal
     berechtigt_begruendung: str | None
+    mietkonto_abgeglichen: bool | None = None
+    mietkonto_zum_bescheid: Decimal | None = None
+    mietkonto_heute: Decimal | None = None
+    mietkonto_differenz: Decimal | None = None
 
 
 @dataclass(frozen=True)
@@ -318,14 +323,17 @@ def forderungsaufstellung(stufe: Stufe, zahlungen: Sequence[Zahlung], stichtag: 
     titel.stand[LAUFENDE_ZINSEN] = NULL
     hinweise = []
     hauptforderungen = [p for p in stufe.posten if p.art == "hauptforderung"]
+    if stufe.aus_vorstufe:
+        # Der Vorschlag enthält den berichtigten Stand einschließlich aller Zahlungen bis zum Vortag.
+        zahlungen = [z for z in zahlungen if z.datum >= stufe.datum]
     vollstaendig = all(p.zins_art != "keine" and p.zinsen_ab is not None for p in hauptforderungen)
-    neu_berechnen = zinsende is not None and bool(hauptforderungen) and vollstaendig
+    neu_berechnen = not stufe.aus_vorstufe and zinsende is not None and bool(hauptforderungen) and vollstaendig
     if neu_berechnen:
         hinweise.extend(_titelzinsen_pruefen(stufe, zinsen, eroeffnung_am))
     elif not vollstaendig:
         hinweise.append("Mindestens eine Hauptforderung hat keine Zinsregel. Die erfassten Titelzinsen "
                         "bleiben die Grundlage. Eine Gegenprobe ist damit nicht möglich.")
-    elif any(p.art == "zinsen" for p in stufe.posten):
+    elif not stufe.aus_vorstufe and any(p.art == "zinsen" for p in stufe.posten):
         grund = ("Das Ende der Zinsberechnung im Bescheid fehlt." if zinsende is None
                  else "Es sind keine Hauptforderungen für die Zinsberechnung erfasst.")
         hinweise.append(f"{grund} Die erfassten Titelzinsen bleiben die Grundlage.")

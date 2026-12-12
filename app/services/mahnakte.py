@@ -1,14 +1,20 @@
 """Datenbankabfragen und Verknüpfungen zu erfassten Mahnvorgängen."""
+from calendar import monthrange
 from collections import defaultdict
-from datetime import date
+from dataclasses import replace
+from datetime import date, timedelta
 from decimal import Decimal
 
 from fastapi import HTTPException
-from sqlalchemy import func, select
+from sqlalchemy import exists, func, or_, select
 from sqlalchemy.orm import Session
 
+from app.geld import CENT
+from app.models import Forderung, Zahlung, ZahlungZuordnung
 from app.models_mahnwesen import Mahnposten, MahnpostenForderung, Mahnstufe, Mahnvorgang, Mahnzahlung
-from app.services import basiszins, mahnwesen
+from app.schemas_mahnwesen import Mahnfristen
+from app.services import basiszins, gkg, mahnwesen, mietkonto
+from app.services.feiertage import ist_werktag
 
 
 def titulierte_forderungen(db: Session, vertrag_id: int) -> dict[int, list[dict]]:
@@ -31,16 +37,196 @@ def zahlungsanteile(db: Session, zahlung_id: int, ausgenommen: int | None = None
     return db.scalar(abfrage) or mahnwesen.NULL
 
 
-def aufstellung(db: Session, vorgang: Mahnvorgang, stichtag: date | None) -> mahnwesen.Aufstellung:
-    stufen = [mahnwesen.Stufe(s.id, s.art, s.datum, s.zinsen_berechnet_bis, [
+def _rechnung_stufe(stufe: Mahnstufe) -> mahnwesen.Stufe:
+    return mahnwesen.Stufe(stufe.id, stufe.art, stufe.datum, stufe.zinsen_berechnet_bis, [
         mahnwesen.Posten(p.id, p.art, p.bezeichnung, p.betrag, p.rang, p.zins_art, p.zins_wert,
-                        p.zinsen_ab, p.berechtigt_betrag, p.berechtigt_begruendung) for p in s.posten
-    ]) for s in vorgang.stufen]
+                        p.zinsen_ab, p.berechtigt_betrag, p.berechtigt_begruendung) for p in stufe.posten
+    ], aus_vorstufe=stufe.aus_vorstufe)
+
+
+def aufstellung_stufe(db: Session, vorgang: Mahnvorgang, stufe: Mahnstufe, stichtag: date) -> mahnwesen.Aufstellung:
     zahlungen = [mahnwesen.Zahlung(z.id, z.datum, z.betrag, z.anrechnung, z.posten_id, z.im_titel_beruecksichtigt)
                  for z in vorgang.zahlungen]
     saetze = {e.gueltig_ab: basiszins.Satz(e.satz, e.quelle) for e in basiszins.liste(db)}
     try:
-        return mahnwesen.forderungsaufstellung(mahnwesen.massgebliche_stufe(stufen), zahlungen,
-                                             stichtag or date.today(), vorgang.zinsmethode, saetze)
+        return mahnwesen.forderungsaufstellung(_rechnung_stufe(stufe), zahlungen, stichtag, vorgang.zinsmethode, saetze)
     except (mahnwesen.MahnwesenFehler, basiszins.BasiszinsFehler) as exc:
         raise HTTPException(422, str(exc)) from exc
+
+
+def _massgeblich(vorgang: Mahnvorgang) -> Mahnstufe:
+    try:
+        return mahnwesen.massgebliche_stufe(vorgang.stufen)
+    except mahnwesen.MahnwesenFehler as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+def mietkonto_abgleich(db: Session, stufe: Mahnstufe) -> dict[int, tuple[Decimal, Decimal]]:
+    """Stichtagsstand ohne Titelbuchungen und aktueller Mietkontostand je Hauptforderung."""
+    forderungen = db.execute(
+        select(MahnpostenForderung.posten_id, Forderung)
+        .join(Forderung, Forderung.id == MahnpostenForderung.forderung_id)
+        .join(Mahnposten, Mahnposten.id == MahnpostenForderung.posten_id)
+        .where(Mahnposten.stufe_id == stufe.id, Mahnposten.art == "hauptforderung")
+    )
+    ausgabe = {}
+    tag = stufe.datum
+    heute = date.today()
+    for posten_id, f in forderungen:
+        bezahlt = sum((z.betrag for z in f.zuordnungen if z.methode != "mahnwesen" and z.zahlung.datum <= tag),
+                      mahnwesen.NULL)
+        damals = f.betrag - mietkonto.summe_erlassen(f, tag) - mietkonto.summe_abgeloest(
+            f, tag, ohne_methode="mahnwesen",
+        ) - bezahlt
+        summe_damals, summe_heute = ausgabe.get(posten_id, (mahnwesen.NULL, mahnwesen.NULL))
+        ausgabe[posten_id] = (summe_damals + damals, summe_heute + mietkonto.offen(f, heute))
+    return ausgabe
+
+
+def berechtigt_aus_mietkonto(db: Session, vorgang: Mahnvorgang, posten: Mahnposten) -> dict:
+    stufe = _massgeblich(vorgang)
+    werte = mietkonto_abgleich(db, stufe).get(posten.id)
+    if werte is None:
+        raise HTTPException(422, "Nur verknüpfte Hauptforderungen der maßgeblichen Stufe können abgeglichen werden.")
+    betrag, _ = werte
+    if not mahnwesen.NULL <= betrag <= posten.betrag:
+        raise HTTPException(422, "Der Mietkontostand liegt außerhalb des Bereichs von 0 bis zum Titelbetrag.")
+    return {"berechtigt_betrag": betrag, "berechtigt_begruendung": f"Laut Mietkonto am {stufe.datum:%d.%m.%Y}"}
+
+
+def fehlende_mietzahlungen(db: Session, vorgang: Mahnvorgang, zahlung_id: int | None = None) -> list[Zahlung]:
+    if not vorgang.stufen:
+        return []
+    passt_zum_vertrag = or_(
+        Zahlung.mietvertrag_id == vorgang.mietvertrag_id,
+        exists().where(ZahlungZuordnung.zahlung_id == Zahlung.id,
+                       ZahlungZuordnung.forderung_id == Forderung.id,
+                       Forderung.mietvertrag_id == vorgang.mietvertrag_id),
+    )
+    abfrage = select(Zahlung).where(
+        passt_zum_vertrag, Zahlung.art == "miete", Zahlung.betrag > 0,
+        Zahlung.datum >= _massgeblich(vorgang).datum,
+        ~exists().where(Mahnzahlung.zahlung_id == Zahlung.id),
+    ).order_by(Zahlung.datum, Zahlung.id)
+    if zahlung_id is not None:
+        abfrage = abfrage.where(Zahlung.id == zahlung_id)
+    return list(db.scalars(abfrage))
+
+
+def hauptforderungssumme(stufe: Mahnstufe) -> Decimal:
+    return sum((p.betrag for p in stufe.posten if p.art == "hauptforderung"), mahnwesen.NULL)
+
+
+def letzter_mahnbescheid(vorgang: Mahnvorgang, bis: date = date.max) -> Mahnstufe | None:
+    return max((s for s in vorgang.stufen if s.art == "mahnbescheid" and s.datum <= bis),
+               key=lambda s: (s.datum, s.id), default=None)
+
+
+def _gerichtskosten_hinweis(vorgang: Mahnvorgang, stufe: Mahnstufe) -> list[str]:
+    if stufe.art not in {"mahnbescheid", "vollstreckungsbescheid"}:
+        return []
+    bescheid = stufe if stufe.art == "mahnbescheid" else letzter_mahnbescheid(vorgang, stufe.datum)
+    if bescheid is None:
+        return ["Der Mahnbescheid fehlt. Die Gerichtskosten können nicht geprüft werden."]
+    try:
+        gebuehr = gkg.mahngebuehr(hauptforderungssumme(bescheid), bescheid.beantragt_am or bescheid.datum)
+    except ValueError as exc:
+        return [str(exc)]
+    erfasst = sum((p.betrag for p in stufe.posten if p.kostenart == "gerichtskosten"), mahnwesen.NULL)
+    if abs(erfasst - gebuehr) <= CENT:
+        return []
+    return [f"Gerichtskosten laut Bescheid {mietkonto.fmt_euro(erfasst)}, nach Nr. 1100 KV GKG "
+            f"{mietkonto.fmt_euro(gebuehr)}. Der Bescheid bleibt maßgeblich."]
+
+
+def aufstellung(db: Session, vorgang: Mahnvorgang, stichtag: date | None) -> mahnwesen.Aufstellung:
+    stufe = _massgeblich(vorgang)
+    rechnung = aufstellung_stufe(db, vorgang, stufe, stichtag or date.today())
+    abgleich = mietkonto_abgleich(db, stufe)
+    posten = []
+    for p in rechnung.posten:
+        if p.art != "hauptforderung":
+            posten.append(p)
+        elif p.posten_id not in abgleich:
+            posten.append(replace(p, mietkonto_abgeglichen=False))
+        else:
+            damals, heute = abgleich[p.posten_id]
+            posten.append(replace(p, mietkonto_abgeglichen=True, mietkonto_zum_bescheid=damals,
+                                  mietkonto_heute=heute, mietkonto_differenz=p.eroeffnung_laut_titel - damals))
+    return replace(rechnung, posten=posten, hinweise=rechnung.hinweise + _gerichtskosten_hinweis(vorgang, stufe))
+
+
+def _naechster_werktag(tag: date, land: str | None) -> date:
+    while not ist_werktag(tag, land):
+        tag += mahnwesen.TAG
+    return tag
+
+
+def fristen(vorgang: Mahnvorgang, heute: date | None = None) -> Mahnfristen | None:
+    if not vorgang.stufen:
+        return None
+    stufe = _massgeblich(vorgang)
+    if stufe.art not in {"mahnbescheid", "vollstreckungsbescheid"}:
+        return None
+    daten = Mahnfristen()
+    land = stufe.gericht_bundesland
+    if land is None:
+        daten.hinweise.append("Bundesland des Gerichts fehlt")
+        einheit = vorgang.mietvertrag.einheit
+        land = einheit.immobilie.bundesland if einheit and einheit.immobilie else None
+    zugestellt = stufe.zugestellt_am
+    if zugestellt is None:
+        daten.hinweise.append("Zustelldatum fehlt – Fristen können nicht berechnet werden")
+        return daten
+    try:
+        ende = _naechster_werktag(zugestellt + timedelta(weeks=2), land)
+        if stufe.art == "vollstreckungsbescheid":
+            daten.einspruch_bis = ende
+            return daten
+        daten.widerspruch_bis = ende
+        daten.vollstreckungsbescheid_ab = ende + mahnwesen.TAG
+        if not any(s.art == "vollstreckungsbescheid" for s in vorgang.stufen):
+            jahr, monat = divmod(zugestellt.year * 12 + zugestellt.month - 1 + 6, 12)
+            monat += 1
+            ende = date(jahr, monat, min(zugestellt.day, monthrange(jahr, monat)[1]))
+            daten.wirkungsverlust_am = ende
+            verschoben = _naechster_werktag(ende, land)
+            if verschoben != ende:
+                daten.wirkungsverlust_verschoben = verschoben
+            heute = heute or date.today()
+            if heute > ende:
+                daten.warnstufe = "abgelaufen"
+            elif heute >= ende - timedelta(days=28):
+                daten.warnstufe = "naht"
+    except (OverflowError, ValueError):
+        daten.hinweise.append("Das Zustelldatum liegt außerhalb des berechenbaren Fristbereichs.")
+    return daten
+
+
+def zahlungen_seit_mahnbescheid(vorgang: Mahnvorgang) -> list[Mahnzahlung]:
+    bescheid = letzter_mahnbescheid(vorgang)
+    if bescheid is None or bescheid.zugestellt_am is None:
+        return []
+    return [z for z in vorgang.zahlungen if z.datum >= bescheid.zugestellt_am]
+
+
+def folgeposten(db: Session, vorgang: Mahnvorgang, stufe: Mahnstufe, datum: date) -> list[tuple[dict, list[int]]]:
+    if datum <= stufe.datum:
+        raise HTTPException(422, "Das Datum der Folgestufe muss nach dem Datum der Vorstufe liegen.")
+    vorkalkulation = aufstellung_stufe(db, vorgang, stufe, datum - mahnwesen.TAG)
+    alt = {p.id: p for p in stufe.posten}
+    vorschlag = []
+    zinsen = mahnwesen.NULL
+    for p in vorkalkulation.posten:
+        if p.art == "zinsen":
+            zinsen += p.stand_berichtigt
+        elif p.stand_berichtigt > 0:
+            quelle = alt[p.posten_id]
+            vorschlag.append((dict(
+                art=p.art, bezeichnung=p.bezeichnung, betrag=p.stand_berichtigt, rang=quelle.rang,
+                kostenart=quelle.kostenart, zins_art=quelle.zins_art, zins_wert=quelle.zins_wert,
+                zinsen_ab=quelle.zinsen_ab,
+            ), [f.forderung_id for f in quelle.forderungen]))
+    if zinsen:
+        vorschlag.append((dict(art="zinsen", bezeichnung="Zinsen bis zur Folgestufe", betrag=zinsen), []))
+    return vorschlag
