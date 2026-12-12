@@ -24834,6 +24834,7 @@ export interface operations {
         parameters: {
             query?: {
                 gerichtskosten_anlegen?: boolean;
+                abgeglichen?: boolean;
             };
             header?: never;
             path: {
