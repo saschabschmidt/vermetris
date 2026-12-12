@@ -3562,6 +3562,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/miete/forderungen/{forderung_id}/an-kondition-angleichen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Forderung An Kondition Angleichen
+         * @description Betrag einer bezahlten Forderung auf den Betrag laut Kondition setzen (12.12.2026).
+         */
+        post: operations["forderung_an_kondition_angleichen_miete_forderungen__forderung_id__an_kondition_angleichen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/miete/forderungen/{forderung_id}/erlasse": {
         parameters: {
             query?: never;
@@ -11611,6 +11631,8 @@ export interface components {
             faellig_am: string;
             /** Id */
             id: number;
+            /** Laut Kondition */
+            laut_kondition?: number | null;
             /**
              * Monat
              * Format: date
@@ -11618,6 +11640,11 @@ export interface components {
             monat: string;
             /** Offen */
             offen: number;
+            /**
+             * Passt Zur Kondition
+             * @default true
+             */
+            passt_zur_kondition: boolean;
             /** Tage */
             tage: number;
             /** Tage Im Monat */
@@ -11751,6 +11778,8 @@ export interface components {
             details: string[];
             /** Haben */
             haben: number;
+            /** Markierung */
+            markierung?: string | null;
             /** Saldo */
             saldo: number;
             /** Soll */
@@ -24067,6 +24096,35 @@ export interface operations {
                 "application/json": components["schemas"]["StornoAnfrage"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    forderung_an_kondition_angleichen_miete_forderungen__forderung_id__an_kondition_angleichen_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                forderung_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             204: {

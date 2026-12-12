@@ -1301,6 +1301,10 @@ class KontoForderung(BaseModel):
     zuordnungen: list[KontoZuordnung]
     erlasse: list[ForderungserlassRead]
     abgeloest: float = 0
+    # Abgleich mit den Konditionen (12.12.2026): Betrag laut Kondition, wenn er abweicht;
+    # passt_zur_kondition = False, wenn die Forderung zu keiner Kondition mehr gehört
+    laut_kondition: Optional[float] = None
+    passt_zur_kondition: bool = True
 
 
 class KontoZahlung(BaseModel):
@@ -1341,6 +1345,8 @@ class SaldoVeraltet(BaseModel):
 class KontoauszugZeile(BaseModel):
     datum: date
     art: str  # vortrag | anfang | forderung | abloesung | guthaben | erlass | zahlung | ausgleich
+    # kondition = Forderung weicht von den Konditionen ab; abloesung = durch BK-Abrechnung abgelöst (12.12.2026)
+    markierung: Optional[str] = None
     text: str
     soll: float
     haben: float

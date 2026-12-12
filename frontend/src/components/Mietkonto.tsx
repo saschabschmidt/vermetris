@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Betrag, BetragEingabe, Button, Datum, Dialog, Eingabe, FehlerAnzeige, Feld, Hinweis, Kennzahl, Laden, Panel, StatusAnzeige, formatEUR } from "../design";
-import { monatText, useErlassZuruecknehmen, useForderungserlass, useMietkonto, useMietmonatAendern, useZuordnungLoesen } from "../api/mietkonto";
+import { monatText, useAnKonditionAngleichen, useErlassZuruecknehmen, useForderungserlass, useMietkonto, useMietmonatAendern, useZuordnungLoesen } from "../api/mietkonto";
 import type { KontoForderung, KontoZahlung, Mietkonto } from "../api/mietkonto";
 import { ZuordnungsDialog } from "./Zuordnung";
 import { StichtagZeile } from "./MietkontoStichtag";
@@ -135,6 +135,7 @@ export function MietkontoBereich({ vertragId }: { vertragId: number }) {
   const loesen = useZuordnungLoesen();
   const [zuordnen, setZuordnen] = useState<ZuzuordnendeZahlung | null>(null);
   const [erlassId, setErlassId] = useState<number | null>(null);
+  const angleichen = useAnKonditionAngleichen();
   const [ruecknahme, setRuecknahme] = useState<Erlass | null>(null);
   const [nurOffene, setNurOffene] = useState(false);
   const [alle, setAlle] = useState(false);
@@ -202,6 +203,15 @@ export function MietkontoBereich({ vertragId }: { vertragId: number }) {
                       {f.offen > 0 && f.typ !== "nk_nachforderung" ? <Button groesse="klein" variante="leise" onClick={() => setErlassId(f.id)}>Rest erlassen</Button> : null}
                     </div>
                     {!!f.abgeloest && <span className="pl-4 text-[13px] text-muted">Durch Abrechnung abgelöst · {formatEUR(f.abgeloest)}</span>}
+                    {f.laut_kondition != null ? <div className="flex flex-wrap items-center gap-x-2 pl-4 text-[13px] text-warn">
+                      <span>Laut Kondition {formatEUR(f.laut_kondition)} – gespeichert {formatEUR(f.betrag)}, weil schon Zahlungen daran hängen.</span>
+                      <Button groesse="klein" variante="leise" disabled={angleichen.isPending}
+                        onClick={() => angleichen.mutate(f.id)}>An Kondition angleichen</Button>
+                    </div> : null}
+                    {angleichen.isError && angleichen.variables === f.id ? <div className="pl-4"><FehlerAnzeige fehler={angleichen.error} titel="Angleichen nicht möglich" /></div> : null}
+                    {f.passt_zur_kondition === false ? <span className="pl-4 text-[13px] text-warn">
+                      Passt zu keiner aktuellen Kondition. Bitte Konditionen prüfen oder die Zahlung mit „Monat ändern“ umlegen.
+                    </span> : null}
                     {f.erlasse.map((e) => (
                       <div key={e.id} className="flex flex-wrap items-center justify-between gap-x-2 pl-4 text-[13px] text-muted">
                         <span>{formatEUR(e.betrag)} erlassen am <Datum iso={e.wirksam_am} />{e.grund ? ` · ${e.grund}` : ""}</span>
