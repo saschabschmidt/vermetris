@@ -7,8 +7,7 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
-- Mahnwesen am Mietvertrag mit Erfassung von Stufen, Posten und Zahlungen, Stichtagsansicht und Export als PDF und CSV. Basiszinssätze lassen sich in den Einstellungen abrufen und pflegen. Mietkonto und Kontoauszug verlinken titulierte Forderungen mit dem Vorgang.
-- Mahnwesen-API: Mahnvorgänge, Stufen und Zahlungen erfassen, Basiszinssätze pflegen und Forderungsaufstellungen zum Stichtag mit Titelstand und berichtigtem Stand berechnen.
+- Mahnwesen am Mietvertrag: vorhandene Mahnungen, Mahn- und Vollstreckungsbescheide mit Posten und Zahlungen erfassen; Forderungsaufstellung zum Stichtag laut Titel und berichtigt, mit Zinsen, Kosten, Anrechnung nach § 367 BGB und Teilverzicht; Export als PDF und CSV. Basiszinssätze lassen sich in den Einstellungen abrufen und pflegen. Mietkonto und Kontoauszug verlinken titulierte Forderungen mit dem Vorgang.
 - Mietkonto: Kontoauszug mit allen Forderungen und Zahlungen in zeitlicher Reihenfolge, Soll, Haben und laufendem Saldo; Zeitraum wählbar, Export als PDF und CSV.
 - Objekt- und Portfoliobericht mit Diagrammen: Ertrag und Kapitaldienst je Jahr mit DSCR sowie Verlauf der Restschuld mit Zinsbindungsenden und Wertbasis
 - Darlehen: Einstellung „Zinsen abgerechnet: zum Monatsende“ für Banken, die die Zinsen am Monatsletzten dem Darlehen belasten und mit der nächsten Rate verrechnen. Neue Darlehen stehen darauf.
