@@ -177,6 +177,14 @@ class FehlendeMietzahlung(BaseModel):
     betrag: Decimal
 
 
+class FehlendeMietzahlung(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    datum: date
+    betrag: Decimal
+
+
 class MahnvorgangAnsicht(MahnvorgangKurz):
     stufen: list[MahnstufeAnsicht]
     zahlungen: list[MahnzahlungAnsicht]
