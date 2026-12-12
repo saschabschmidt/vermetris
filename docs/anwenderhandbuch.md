@@ -65,6 +65,8 @@ Verschiebst du den Beginn einer Kondition oder teilst sie auf, ordnet Vermetris 
 
 Den **Betrag** einer Forderung, an der schon Zahlungen, Erlasse oder Ablösungen hängen, ändert Vermetris nicht von selbst – so verändert eine korrigierte Kondition nicht unbemerkt bezahlte Monate. Im Mietkonto steht dann „Laut Kondition … – gespeichert …“ mit dem Knopf **An Kondition angleichen**. Er übernimmt den Betrag laut Kondition, solange dieser nicht unter dem liegt, was schon gezahlt, erlassen oder abgelöst ist. Der **Kontoauszug** markiert solche Forderungen mit „Achtung“ und zählt sie in den Hinweisen.
 
+Hängen an **beiden** Forderungen eines Monats schon Zahlungen oder Erlasse, hängt Vermetris nichts automatisch um, sondern meldet den Monat im Mietkonto („passt zu keiner aktuellen Kondition“). Lege die Zahlung dann mit **Mietmonat ändern** auf die passende Forderung; die leere alte Forderung entfernt der nächste Abgleich.
+
 ### Kontoauszug zum Mietkonto (11.12.2026)
 
 Für schwierige Fälle mit vielen Teil- und Nachzahlungen öffnest du im Abschnitt **Mietkonto** der Vertragsansicht den **Kontoauszug**. Er zeigt alle Buchungen eines Vertrags in zeitlicher Reihenfolge mit **Soll**, **Haben** und **laufendem Saldo**:

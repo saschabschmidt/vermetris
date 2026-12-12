@@ -291,3 +291,36 @@ def test_kondition_frueher_beginnen_und_angleichen(client):
     feb = _feb(client, vid)
     assert (feb[0]["betrag"], feb[0]["offen"], feb[0].get("laut_kondition")) == (650.0, 50.0, None)
     assert feb[0]["passt_zur_kondition"] is True
+
+
+def test_altes_unbelegtes_duplikat_wird_beim_umhaengen_entfernt(client, db_session):
+    from app.models import Forderung
+
+    vid = _stamm(client)
+    k1 = client.get(f"/miete/vertraege/{vid}/konditionen").json()[0]["id"]
+    k2 = _kondition(client, vid, "2026-02-01", 650)
+    assert client.post("/miete/zahlungen", json={"mietvertrag_id": vid, "datum": "2026-02-03", "betrag": 650,
+                                                 "mietmonat": "2026-02-01"}).status_code == 201
+    assert client.patch(f"/miete/konditionen/{k2}", json={"gueltig_ab": "2026-03-01"}).status_code == 200
+    # Zustand aus früheren Versionen: zusätzlich eine leere Februar-Forderung zur Kondition 1
+    alt = db_session.query(Forderung).filter_by(mietvertrag_id=vid, typ="kaltmiete", kondition_id=k2,
+                                                monat=date(2026, 2, 1)).one()
+    db_session.add(Forderung(mietvertrag_id=vid, monat=alt.monat, typ="kaltmiete", kondition_id=k1, betrag=600,
+                             faellig_am=alt.faellig_am, von=alt.von, bis=alt.bis, tage=alt.tage,
+                             tage_im_monat=alt.tage_im_monat, einheit_id=alt.einheit_id))
+    db_session.commit()
+    assert client.patch(f"/miete/konditionen/{k1}", json={"gueltig_bis": "2026-02-28"}).status_code == 200
+    feb = _feb(client, vid)
+    assert len(feb) == 1 and (feb[0]["betrag"], feb[0]["offen"]) == (650.0, 0.0)
+
+
+def test_erlass_haengt_ebenfalls_um(client):
+    vid = _stamm(client)
+    k1 = client.get(f"/miete/vertraege/{vid}/konditionen").json()[0]["id"]
+    k2 = _kondition(client, vid, "2026-02-01", 650)
+    feb = _feb(client, vid)[0]
+    assert client.post(f"/miete/forderungen/{feb['id']}/erlasse", json={"betrag": 650, "grund": "Wasserschaden"}).status_code == 201
+    assert client.patch(f"/miete/konditionen/{k2}", json={"gueltig_ab": "2026-03-01"}).status_code == 200
+    assert client.patch(f"/miete/konditionen/{k1}", json={"gueltig_bis": "2026-02-28"}).status_code == 200
+    feb = _feb(client, vid)
+    assert len(feb) == 1 and feb[0]["offen"] == 0.0 and feb[0]["erlasse"][0]["grund"] == "Wasserschaden"

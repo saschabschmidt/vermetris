@@ -273,6 +273,7 @@ def sollstellung(db: Session, vertrag: Mietvertrag, bis_monat: date, *, ab_monat
                     if f is not None:  # unbelegtes Duplikat aus einem früheren Abgleich
                         vertrag.forderungen.remove(f)
                         db.delete(f)
+                        db.flush()  # vor dem Umschlüsseln löschen, sonst verletzt das UPDATE den Unique-Schlüssel
                     vorhanden.pop((alt.monat, alt.typ, alt.kondition_id), None)
                     protokollieren(db, alt, "kondition_umgehaengt",
                                    f"{BEZEICHNUNG.get(alt.typ, alt.typ)} {alt.monat:%m/%Y}: gehört nach Änderung der "
@@ -347,9 +348,8 @@ def an_kondition_angleichen(db: Session, forderung_id: int) -> Forderung:
     if p.betrag < belegt:
         raise HTTPException(422, f"Laut Kondition {fmt_euro(p.betrag)}, es sind aber schon {fmt_euro(belegt)} gezahlt, "
                                  "erlassen oder abgelöst. Bitte zuerst Zuordnungen lösen oder in einen anderen Monat legen.")
-    if auf_cent(f.betrag) != p.betrag:
-        protokollieren(db, f, "an_kondition_angeglichen",
-                       f"{BEZEICHNUNG.get(f.typ, f.typ)} {f.monat:%m/%Y}: {fmt_euro(auf_cent(f.betrag))} → {fmt_euro(p.betrag)}")
+    protokollieren(db, f, "an_kondition_angeglichen",
+                   f"{BEZEICHNUNG.get(f.typ, f.typ)} {f.monat:%m/%Y}: {fmt_euro(auf_cent(f.betrag))} → {fmt_euro(p.betrag)}")
     for feld in ("einheit_id", "betrag", "faellig_am", "von", "bis", "tage", "tage_im_monat"):
         setattr(f, feld, getattr(p, feld))
     db.flush()
