@@ -52,11 +52,12 @@ export function vorgangSpeichern(vertragId: number, id: number | undefined, body
     : auspacken(api.PUT("/mahnwesen/vorgaenge/{vorgang_id}", { params: { path: { vorgang_id: id } }, body }));
 }
 
-export function stufeSpeichern(vorgangId: number, id: number | undefined, body: Schemas["MahnstufeEingabe"], gerichtskosten_anlegen = false) {
+export function stufeSpeichern(vorgangId: number, id: number | undefined, body: Schemas["MahnstufeEingabe"],
+  gerichtskosten_anlegen = false, abgeglichen = false) {
   const query = { gerichtskosten_anlegen };
   return id === undefined
     ? auspacken(api.POST("/mahnwesen/vorgaenge/{vorgang_id}/stufen", { params: { path: { vorgang_id: vorgangId }, query }, body }))
-    : auspacken(api.PUT("/mahnwesen/stufen/{stufe_id}", { params: { path: { stufe_id: id }, query }, body }));
+    : auspacken(api.PUT("/mahnwesen/stufen/{stufe_id}", { params: { path: { stufe_id: id }, query: { ...query, abgeglichen } }, body }));
 }
 
 export function postenSpeichern(stufeId: number, id: number | undefined, body: Schemas["MahnpostenEingabe"]) {

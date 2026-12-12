@@ -160,6 +160,7 @@ def test_folgestufe_aus_berichtigtem_stand(client, stamm):
     }), 201)
     neu = _daten(client.post(stufe + "/folgestufe", json={"datum": "2026-01-23"}), 201)
     assert neu["art"] == "mahnbescheid" and neu["aus_vorstufe"]
+    assert neu["zinsen_berechnet_bis"] == "2026-01-22"
     a_neu, b_neu = neu["posten"]
     assert [(p["bezeichnung"], Decimal(p["betrag"]), p["rang"]) for p in neu["posten"]] == [
         ("A", Decimal("300"), 1), ("B", Decimal("300"), 2),
@@ -169,3 +170,14 @@ def test_folgestufe_aus_berichtigtem_stand(client, stamm):
     assert b_neu["berechtigt_begruendung"] is None
     a = _daten(client.get(vorgang + "/forderungsaufstellung", params={"stichtag": "2026-01-23"}))
     assert Decimal(a["berichtigt"]["stand_gesamt"]) == 600
+
+
+def test_folgestufe_als_abgeglichen_markieren(client, stamm):
+    _, vid = stamm
+    vorgang, stufe = _akte(client, vid, art="mahnung", tag="2026-01-15")
+    _posten(client, stufe, "A", 500, rang=1)
+    neu = _daten(client.post(stufe + "/folgestufe", json={"datum": "2026-01-23"}), 201)
+    felder = {"art": neu["art"], "datum": neu["datum"], "zinsen_berechnet_bis": neu["zinsen_berechnet_bis"]}
+    pfad = f"/mahnwesen/stufen/{neu['id']}"
+    assert _daten(client.put(pfad, json=felder))["aus_vorstufe"]
+    assert not _daten(client.put(pfad, json=felder, params={"abgeglichen": True}))["aus_vorstufe"]

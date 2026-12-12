@@ -203,12 +203,14 @@ def stufe_lesen(stufe_id: int, db: Session = Depends(get_db)):
 
 @router.put(STUFE, dependencies=[nur_admin], response_model=MahnstufeAnsicht)
 def stufe_aendern(stufe_id: int, eingabe: MahnstufeEingabe, gerichtskosten_anlegen: bool = False,
-                  db: Session = Depends(get_db)):
+                  abgeglichen: bool = False, db: Session = Depends(get_db)):
     sqlite_schreibsperre(db)
     stufe = _laden(db, Mahnstufe, stufe_id, "Mahnstufe")
     vorgang = _mahnvorgang(db, stufe.vorgang_id, sperren=True)
     _dokument_pruefen(db, vorgang, eingabe.dokument_id)
     _aendern(db, stufe, eingabe.model_dump(), "Erfassung der Mahnstufe bearbeitet.")
+    if abgeglichen and stufe.aus_vorstufe:
+        _aendern(db, stufe, {"aus_vorstufe": False}, "Posten der Folgestufe mit dem Bescheid abgeglichen.")
     if gerichtskosten_anlegen:
         _gerichtskosten_anlegen(db, stufe)
     vorgang.geaendert_am = jetzt()
@@ -268,9 +270,9 @@ def folgestufe_anlegen(stufe_id: int, eingabe: FolgestufeEingabe, db: Session = 
     if any(s.art == art and s.datum == eingabe.datum for s in vorgang.stufen):
         raise HTTPException(409, "Eine Stufe dieser Art und dieses Datums ist bereits erfasst.")
     vorschlag = mahnakte.folgeposten(db, vorgang, stufe, eingabe.datum)
-    daten = dict(vorgang_id=vorgang.id, art=art, datum=eingabe.datum, aus_vorstufe=True)
-    if any(p["art"] == "zinsen" for p, _ in vorschlag):
-        daten["zinsen_berechnet_bis"] = eingabe.datum - TAG
+    # Der Vorschlag enthält alle Zinsen bis zum Vortag, auch wenn sie bereits getilgt sind.
+    daten = dict(vorgang_id=vorgang.id, art=art, datum=eingabe.datum, aus_vorstufe=True,
+                 zinsen_berechnet_bis=eingabe.datum - TAG)
     if art == "vollstreckungsbescheid":
         bescheid = mahnakte.letzter_mahnbescheid(vorgang, eingabe.datum)
         if bescheid is not None:
