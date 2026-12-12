@@ -19,6 +19,8 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 ### Behoben
 
 - Auswahlfelder zeigen den Tastaturfokus wieder sichtbar an; in Safari fehlte der farbige Rahmen.
+
+- Mietkonto: Wird der Beginn einer Kondition nachträglich verschoben, entsteht für einen bereits bezahlten Monat keine zweite, offene Forderung mehr; die bezahlte wird der passenden Kondition zugeordnet. Abweichende Beträge lassen sich mit „An Kondition angleichen“ übernehmen und sind im Kontoauszug markiert.
 - Mieten: Beim manuellen Nachbuchen in der Mietübersicht wird die NK-Vorauszahlung wieder dem Monat zugeordnet, wenn die Zahlung vor dem Zugang einer Betriebskostenabrechnung lag. Bisher passte nur die Kaltmiete.
 - Betriebskosten: Bei erfassten Abrechnungen erscheint „Saldo veraltet“ nur noch, wenn die Fassung weniger Vorauszahlungen anrechnet, als im Mietkonto gebucht sind. Die Korrektur geht über „Korrigieren“ direkt am Hinweis.
 
