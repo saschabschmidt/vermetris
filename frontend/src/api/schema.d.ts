@@ -3515,6 +3515,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/mahnwesen/vorgaenge/{vorgang_id}/forderungsaufstellung.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Forderungsaufstellung Csv */
+        get: operations["forderungsaufstellung_csv_mahnwesen_vorgaenge__vorgang_id__forderungsaufstellung_csv_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mahnwesen/vorgaenge/{vorgang_id}/forderungsaufstellung.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Forderungsaufstellung Pdf */
+        get: operations["forderungsaufstellung_pdf_mahnwesen_vorgaenge__vorgang_id__forderungsaufstellung_pdf_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/mahnwesen/vorgaenge/{vorgang_id}/stufen": {
         parameters: {
             query?: never;
@@ -24804,6 +24838,74 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Aufstellung"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    forderungsaufstellung_csv_mahnwesen_vorgaenge__vorgang_id__forderungsaufstellung_csv_get: {
+        parameters: {
+            query?: {
+                stichtag?: string | null;
+                variante?: "laut_titel" | "berichtigt";
+            };
+            header?: never;
+            path: {
+                vorgang_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    forderungsaufstellung_pdf_mahnwesen_vorgaenge__vorgang_id__forderungsaufstellung_pdf_get: {
+        parameters: {
+            query?: {
+                stichtag?: string | null;
+                variante?: "laut_titel" | "berichtigt";
+            };
+            header?: never;
+            path: {
+                vorgang_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
                 };
             };
             /** @description Validation Error */

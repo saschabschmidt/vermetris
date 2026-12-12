@@ -31,13 +31,17 @@ def zeitraum(a: dict) -> str:
             else f"Alle Buchungen bis {_datum(a['bis'])}")
 
 
+def _details(z: dict) -> list[str]:
+    return [*z["details"], *(f"tituliert – {v['bezeichnung']} (Vorgang {v['id']})" for v in z.get("mahnvorgaenge", ()))]
+
+
 def csv_bytes(a: dict) -> bytes:
     puffer = io.StringIO()
     w = csv.writer(puffer, delimiter=";")
     w.writerow(["Datum", "Vorgang", "Soll (EUR)", "Haben (EUR)", "Saldo (EUR)", "Einzelheiten"])
     for z in a["zeilen"]:
         w.writerow([_datum(z["datum"]), csv_text(z["text"]), _geld(z["soll"]), _geld(z["haben"]),
-                    _saldo(z["saldo"]), csv_text(" | ".join(z["details"]))])
+                    _saldo(z["saldo"]), csv_text(" | ".join(_details(z)))])
     s = a["summen"]
     w.writerow(["", "Summe des Zeitraums / Endsaldo", _geld(s["soll"]), _geld(s["haben"]), _saldo(s["saldo"]), ""])
     for h in a["hinweise"]:
@@ -65,7 +69,7 @@ def pdf_bytes(a: dict) -> bytes:
               Paragraph("Haben", kopf_rechts), Paragraph("Saldo", kopf_rechts)]]
     for z in a["zeilen"]:
         vorgang = [Paragraph(escape(z["text"]), klein)]
-        vorgang += [Paragraph(escape(d), detail) for d in z["details"]]
+        vorgang += [Paragraph(escape(d), detail) for d in _details(z)]
         daten.append([Paragraph(_datum(z["datum"]), klein), vorgang, Paragraph(_geld(z["soll"]), rechts),
                       Paragraph(_geld(z["haben"]), rechts), Paragraph(_saldo(z["saldo"]), rechts)])
     s = a["summen"]

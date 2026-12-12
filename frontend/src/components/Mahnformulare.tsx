@@ -1,0 +1,205 @@
+import { useId, useState } from "react";
+import type { ReactNode } from "react";
+import type { Dokument } from "../api/dokumente";
+import type { KontoForderung, KontoZahlung } from "../api/mietkonto";
+import type { Schemas } from "../api/client";
+import { mahnobjektLoeschen, postenSpeichern, stufeSpeichern, useMahndatenAendern, vorgangSpeichern, zahlungSpeichern } from "../api/mahnwesen";
+import type { Mahnzahlung, Posten, Stufe, VorgangKurz } from "../api/mahnwesen";
+import { Auswahl, BetragEingabe, Button, Dialog, Eingabe, FehlerAnzeige, Feld, formatDatum, formatEUR } from "../design";
+import { betragAlsText, heute, parseBetrag, parseProzent } from "../lib/zahlen";
+import { MAHNSTATUS, MAHNSTUFEN, POSTENARTEN, ZINSMETHODEN } from "../lib/mahnwesen";
+
+const raster = "grid gap-3 sm:grid-cols-2";
+const text = (daten: FormData, feld: string) => String(daten.get(feld) ?? "").trim();
+const optional = (daten: FormData, feld: string) => text(daten, feld) || null;
+const id = (daten: FormData, feld: string) => Number(text(daten, feld)) || null;
+
+function betrag(daten: FormData, feld: string): number {
+  const wert = parseBetrag(text(daten, feld));
+  if (wert === null || wert < 0) throw new Error("Bitte einen gültigen, nicht negativen Betrag eingeben.");
+  return wert;
+}
+
+function eingabebetrag(wert?: string | null) {
+  return wert == null ? "" : betragAlsText(Number(wert));
+}
+
+function FormularDialog({ titel, schliessen, speichern, children }: {
+  titel: string; schliessen: () => void; speichern: (daten: FormData) => Promise<unknown>; children: ReactNode;
+}) {
+  const formular = useId();
+  const aendern = useMahndatenAendern(async (daten: FormData) => speichern(daten), schliessen);
+  return <Dialog offen breit titel={titel} beiSchliessen={schliessen} schliessenGesperrt={aendern.isPending} aktionen={<>
+    <Button onClick={schliessen} disabled={aendern.isPending}>Abbrechen</Button>
+    <Button type="submit" form={formular} variante="primaer" disabled={aendern.isPending}>Speichern</Button>
+  </>}>
+    <form id={formular} className={raster} onSubmit={(e) => { e.preventDefault(); aendern.mutate(new FormData(e.currentTarget)); }}>
+      {children}
+      {aendern.isError && <div className="sm:col-span-2"><FehlerAnzeige fehler={aendern.error} /></div>}
+    </form>
+  </Dialog>;
+}
+
+export function VorgangDialog({ vertragId, vorgang, schliessen }: { vertragId: number; vorgang?: VorgangKurz; schliessen: () => void }) {
+  return <FormularDialog titel={vorgang ? "Mahnvorgang bearbeiten" : "Mahnvorgang anlegen"} schliessen={schliessen}
+    speichern={(d) => vorgangSpeichern(vertragId, vorgang?.id, {
+      bezeichnung: text(d, "bezeichnung"), status: text(d, "status") as Schemas["MahnvorgangEingabe"]["status"],
+      zinsmethode: text(d, "zinsmethode") as Schemas["MahnvorgangEingabe"]["zinsmethode"], bemerkung: optional(d, "bemerkung"),
+    })}>
+    <Feld label="Bezeichnung"><Eingabe name="bezeichnung" required maxLength={250} defaultValue={vorgang?.bezeichnung} /></Feld>
+    <Feld label="Status"><Auswahl name="status" defaultValue={vorgang?.status ?? "offen"}>
+      {Object.entries(MAHNSTATUS).map(([wert, label]) => <option key={wert} value={wert}>{label}</option>)}
+    </Auswahl></Feld>
+    <Feld label="Zinsmethode"><Auswahl name="zinsmethode" defaultValue={vorgang?.zinsmethode ?? "30/360 US"}>
+      {ZINSMETHODEN.map((methode) => <option key={methode}>{methode}</option>)}
+    </Auswahl></Feld>
+    <Feld label="Bemerkung"><Eingabe name="bemerkung" maxLength={4000} defaultValue={vorgang?.bemerkung ?? ""} /></Feld>
+  </FormularDialog>;
+}
+
+export function StufeDialog({ vorgangId, stufe, dokumente, schliessen }: {
+  vorgangId: number; stufe?: Stufe; dokumente: Dokument[]; schliessen: () => void;
+}) {
+  return <FormularDialog titel={stufe ? "Stufe bearbeiten" : "Stufe erfassen"} schliessen={schliessen}
+    speichern={(d) => stufeSpeichern(vorgangId, stufe?.id, {
+      art: text(d, "art") as Stufe["art"], datum: text(d, "datum"), zugestellt_am: optional(d, "zugestellt_am"),
+      gericht: optional(d, "gericht"), aktenzeichen: optional(d, "aktenzeichen"),
+      zinsen_berechnet_bis: optional(d, "zinsen_berechnet_bis"), dokument_id: id(d, "dokument_id"), bemerkung: optional(d, "bemerkung"),
+    })}>
+    <Feld label="Art der Stufe"><Auswahl name="art" defaultValue={stufe?.art ?? "mahnung"}>
+      {Object.entries(MAHNSTUFEN).map(([wert, label]) => <option key={wert} value={wert}>{label}</option>)}
+    </Auswahl></Feld>
+    <Feld label="Erlass- oder Schreibdatum"><Eingabe type="date" name="datum" required defaultValue={stufe?.datum ?? heute()} /></Feld>
+    <Feld label="Zugestellt am"><Eingabe type="date" name="zugestellt_am" defaultValue={stufe?.zugestellt_am ?? ""} /></Feld>
+    <Feld label="Zinsen berechnet bis" hinweis="Letzter Tag, der im Schriftstück bereits eingerechnet ist">
+      <Eingabe type="date" name="zinsen_berechnet_bis" defaultValue={stufe?.zinsen_berechnet_bis ?? ""} />
+    </Feld>
+    <Feld label="Gericht"><Eingabe name="gericht" maxLength={250} defaultValue={stufe?.gericht ?? ""} /></Feld>
+    <Feld label="Aktenzeichen"><Eingabe name="aktenzeichen" maxLength={250} defaultValue={stufe?.aktenzeichen ?? ""} /></Feld>
+    <Feld label="Vertragsdokument"><Auswahl name="dokument_id" defaultValue={stufe?.dokument_id ?? ""}>
+      <option value="">Kein Dokument</option>
+      {stufe?.dokument_id && !dokumente.some(d => d.id === stufe.dokument_id) &&
+        <option value={stufe.dokument_id}>Dokument {stufe.dokument_id}</option>}
+      {dokumente.map((d) => <option key={d.id} value={d.id}>{d.dateiname}</option>)}
+    </Auswahl></Feld>
+    <Feld label="Bemerkung"><Eingabe name="bemerkung" maxLength={4000} defaultValue={stufe?.bemerkung ?? ""} /></Feld>
+  </FormularDialog>;
+}
+
+export function PostenDialog({ stufeId, posten, forderungen, schliessen }: {
+  stufeId: number; posten?: Posten; forderungen: KontoForderung[]; schliessen: () => void;
+}) {
+  const [art, setArt] = useState<Posten["art"]>(posten?.art ?? "hauptforderung");
+  const [zinsart, setZinsart] = useState<NonNullable<Posten["zins_art"]>>(posten?.zins_art ?? "keine");
+  const hauptforderung = art === "hauptforderung";
+  const zinsregel = art !== "zinsen" && zinsart !== "keine";
+  return <FormularDialog titel={posten ? "Posten bearbeiten" : "Posten erfassen"} schliessen={schliessen}
+    speichern={(d) => {
+      const zinswert = zinsregel ? parseProzent(text(d, "zins_wert")) : null;
+      if (zinsregel && zinswert === null) throw new Error("Bitte einen gültigen Zinssatz eingeben.");
+      return postenSpeichern(stufeId, posten?.id, {
+        art, bezeichnung: text(d, "bezeichnung"), betrag: betrag(d, "betrag"),
+        rang: hauptforderung ? Number(text(d, "rang")) : null,
+        zins_art: zinsregel ? zinsart : "keine", zins_wert: zinswert, zinsen_ab: optional(d, "zinsen_ab"),
+        berechtigt_betrag: optional(d, "berechtigt_betrag") ? betrag(d, "berechtigt_betrag") : null,
+        berechtigt_begruendung: optional(d, "berechtigt_begruendung"),
+        forderung_ids: hauptforderung ? d.getAll("forderung").map(Number) : [],
+      });
+    }}>
+    <Feld label="Art des Postens"><Auswahl value={art} onChange={(e) => setArt(e.target.value as Posten["art"])}>
+      {Object.entries(POSTENARTEN).map(([wert, label]) => <option key={wert} value={wert}>{label}</option>)}
+    </Auswahl></Feld>
+    <Feld label="Bezeichnung"><Eingabe name="bezeichnung" required maxLength={250} defaultValue={posten?.bezeichnung} /></Feld>
+    <Feld label="Betrag laut Bescheid (EUR)"><BetragEingabe name="betrag" required defaultValue={eingabebetrag(posten?.betrag)} /></Feld>
+    {hauptforderung && <Feld label="Tilgungsrang" hinweis="Kleinere Ränge werden zuerst getilgt">
+      <Eingabe name="rang" type="number" min={0} step={1} required defaultValue={posten?.rang ?? 1} />
+    </Feld>}
+    {art !== "zinsen" && <Feld label="Zinsregel"><Auswahl value={zinsart} onChange={(e) => setZinsart(e.target.value as typeof zinsart)}>
+      <option value="keine">Keine</option><option value="basis_plus">Basiszinssatz plus Aufschlag</option><option value="fest">Fester Zinssatz</option>
+    </Auswahl></Feld>}
+    {zinsregel && <>
+      <Feld label={zinsart === "basis_plus" ? "Aufschlag (Prozentpunkte)" : "Fester Zinssatz (%)"}
+        hinweis={zinsart === "basis_plus" ? "Vorschlag 5, bei Gewerbe 9" : undefined}>
+        <BetragEingabe name="zins_wert" required defaultValue={posten?.zins_wert ?? (zinsart === "basis_plus" ? "5" : "")} key={zinsart} />
+      </Feld>
+      <Feld label="Zinsen ab"><Eingabe name="zinsen_ab" type="date" required defaultValue={posten?.zinsen_ab ?? ""} /></Feld>
+    </>}
+    {hauptforderung && <>
+      <Feld label="Berechtigter Betrag (EUR)"><BetragEingabe name="berechtigt_betrag" defaultValue={eingabebetrag(posten?.berechtigt_betrag)} /></Feld>
+      <Feld label="Begründung der Berichtigung"><Eingabe name="berechtigt_begruendung" maxLength={4000} defaultValue={posten?.berechtigt_begruendung ?? ""} /></Feld>
+      <fieldset className="m-0 min-w-0 rounded-md border border-line p-2 sm:col-span-2">
+        <legend className="text-[12.5px] text-muted">Forderungen aus dem Mietkonto verknüpfen</legend>
+        {forderungen.length === 0 && <p className="m-0 text-muted">Keine Forderungen zum Auswählen verfügbar.</p>}
+        <div className="grid max-h-40 gap-1 overflow-y-auto sm:grid-cols-2">
+            {posten?.forderung_ids?.filter(id => !forderungen.some(f => f.id === id)).map(id => (
+              <label key={id} className="flex items-start gap-2">
+                <input type="checkbox" name="forderung" value={id} defaultChecked /> Verknüpfte Forderung {id}
+              </label>
+            ))}
+            {forderungen.map((f) => <label key={f.id} className="flex items-start gap-2">
+              <input type="checkbox" name="forderung" value={f.id} defaultChecked={posten?.forderung_ids?.includes(f.id)} />
+              <span>{formatDatum(f.faellig_am)} · {f.bezeichnung} · {formatEUR(f.betrag)}</span>
+            </label>)}
+        </div>
+      </fieldset>
+    </>}
+  </FormularDialog>;
+}
+
+export function ZahlungDialog({ vorgangId, zahlung, stufen, mietzahlungen, schliessen }: {
+  vorgangId: number; zahlung?: Mahnzahlung; stufen: Stufe[]; mietzahlungen: KontoZahlung[]; schliessen: () => void;
+}) {
+  const [anrechnung, setAnrechnung] = useState(zahlung?.anrechnung ?? "gesetzlich");
+  const [datum, setDatum] = useState(zahlung?.datum ?? heute());
+  const [betragText, setBetragText] = useState(eingabebetrag(zahlung?.betrag));
+  return <FormularDialog titel={zahlung ? "Zahlung bearbeiten" : "Zahlung erfassen"} schliessen={schliessen}
+    speichern={(d) => zahlungSpeichern(vorgangId, zahlung?.id, {
+      datum, betrag: betrag(d, "betrag"), anrechnung, posten_id: id(d, "posten_id"), zahlung_id: id(d, "zahlung_id"),
+      im_titel_beruecksichtigt: d.has("im_titel_beruecksichtigt"), bemerkung: optional(d, "bemerkung"),
+    })}>
+    <Feld label="Zahlungsquelle"><Auswahl name="zahlung_id" defaultValue={zahlung?.zahlung_id ?? ""} onChange={(e) => {
+      const quelle = mietzahlungen.find((z) => z.id === Number(e.target.value));
+      if (quelle) {
+        setDatum(quelle.datum);
+        setBetragText(betragAlsText(quelle.betrag));
+      }
+    }}>
+      <option value="">Freie Eingabe</option>
+      {zahlung?.zahlung_id && !mietzahlungen.some(z => z.id === zahlung.zahlung_id) &&
+        <option value={zahlung.zahlung_id}>Mietkonto-Zahlung {zahlung.zahlung_id}</option>}
+      {mietzahlungen.map((z) => <option key={z.id} value={z.id}>
+        {formatDatum(z.datum)} · {formatEUR(z.betrag)}{z.kommentar ? ` · ${z.kommentar}` : ""}
+      </option>)}
+    </Auswahl></Feld>
+    <Feld label="Zahlungsdatum"><Eingabe type="date" required value={datum} onChange={(e) => setDatum(e.target.value)} /></Feld>
+    <Feld label="Zahlungsbetrag (EUR)"><BetragEingabe name="betrag" required value={betragText} onChange={(e) => setBetragText(e.target.value)} /></Feld>
+    <Feld label="Anrechnung"><Auswahl value={anrechnung} onChange={(e) => setAnrechnung(e.target.value as typeof anrechnung)}>
+      <option value="gesetzlich">Gesetzlich</option><option value="posten">Auf einen bestimmten Posten</option>
+    </Auswahl></Feld>
+    {anrechnung === "posten" && <Feld label="Posten"><Auswahl name="posten_id" required defaultValue={zahlung?.posten_id ?? ""}>
+      <option value="">Bitte auswählen</option>
+      {stufen.filter((s) => s.posten.length > 0).map((s) => <optgroup key={s.id} label={`${MAHNSTUFEN[s.art]} · ${formatDatum(s.datum)}`}>
+        {s.posten.map((p) => <option key={p.id} value={p.id}>{p.bezeichnung}</option>)}
+      </optgroup>)}
+    </Auswahl></Feld>}
+    <Feld label="Bemerkung"><Eingabe name="bemerkung" maxLength={4000} defaultValue={zahlung?.bemerkung ?? ""} /></Feld>
+    <label className="flex items-center gap-2 sm:col-span-2">
+      <input type="checkbox" name="im_titel_beruecksichtigt" defaultChecked={zahlung?.im_titel_beruecksichtigt ?? true} />
+      Zahlung vor der maßgeblichen Stufe ist dort berücksichtigt
+    </label>
+  </FormularDialog>;
+}
+
+export type Loeschziel = { art: "vorgang" | "stufe" | "posten" | "zahlung"; id: number; bezeichnung: string };
+export function MahndatenLoeschen({ ziel, schliessen, fertig }: { ziel: Loeschziel; schliessen: () => void; fertig: () => void }) {
+  const loeschen = useMahndatenAendern(() => mahnobjektLoeschen(ziel.art, ziel.id), fertig);
+  return <Dialog offen titel="Erfassung löschen?" beiSchliessen={schliessen} schliessenGesperrt={loeschen.isPending} aktionen={<>
+    <Button onClick={schliessen} disabled={loeschen.isPending}>Abbrechen</Button>
+    <Button variante="gefahr" onClick={() => loeschen.mutate(undefined)} disabled={loeschen.isPending}>Löschen</Button>
+  </>}>
+    <p>{ziel.bezeichnung} wird aus der Mahnakte entfernt.</p>
+    {ziel.art === "vorgang" && <p>Alle erfassten Stufen, Posten und Zahlungen des Vorgangs werden ebenfalls entfernt.</p>}
+    {ziel.art === "stufe" && <p>Alle Posten dieser Stufe werden ebenfalls entfernt.</p>}
+    {loeschen.isError && <FehlerAnzeige fehler={loeschen.error} />}
+  </Dialog>;
+}

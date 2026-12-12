@@ -21,8 +21,9 @@ import {
 import type { SicherungLauf, SicherungStatus, SicherungZiel, ZielEingabe } from "../api/einstellungen";
 import { GenesisBereich, VerbraucherpreisindexBereich } from "../components/Indexmiete";
 import { Benutzerverwaltung } from "../components/Benutzerverwaltung";
+import { BasiszinssatzBereich } from "../components/Basiszinssatz";
 
-const REITER: [string, string][] = [["sicherung", "Datensicherung"], ["kennzahlen", "Kennzahlen"], ["index", "Verbraucherpreisindex"], ["darstellung", "Darstellung"], ["system", "System"], ["benutzer", "Benutzer"]];
+const REITER: [string, string][] = [["sicherung", "Datensicherung"], ["kennzahlen", "Kennzahlen"], ["index", "Verbraucherpreisindex"], ["basiszins", "Basiszinssatz"], ["darstellung", "Darstellung"], ["system", "System"], ["benutzer", "Benutzer"]];
 const WOCHENTAGE = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"];
 
 const zeit = (iso: string | null | undefined) => (iso ? `${formatDatum(iso.slice(0, 10))} ${iso.slice(11, 16)}` : "–");
@@ -50,6 +51,7 @@ export default function Einstellungen() {
         {reiter === "sicherung" && <Datensicherung />}
         {reiter === "kennzahlen" && <KennzahlenBereich />}
         {reiter === "index" && <><GenesisBereich /><VerbraucherpreisindexBereich /></>}
+        {reiter === "basiszins" && <BasiszinssatzBereich />}
         {reiter === "darstellung" && <Darstellung />}
         {reiter === "system" && <System />}
         {reiter === "benutzer" && <Benutzerverwaltung />}
