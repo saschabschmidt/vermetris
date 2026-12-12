@@ -176,3 +176,22 @@ def test_hauptforderung_ohne_rang_wird_zuletzt_getilgt():
     posten = [Posten(1, "hauptforderung", "Ohne Rang", D(100)), Posten(2, "hauptforderung", "Rang 1", D(100), 1)]
     a = aufstellung(posten, [Zahlung(1, tag(6, 10), D(50))])
     assert [p.stand_laut_titel for p in a.posten[:2]] == [D(100), D(50)]
+
+
+def test_zahlung_vor_dem_titel_tilgt_keine_verfahrenskosten():
+    posten = [Posten(1, "kosten", "Gerichtskosten", D(38)), Posten(2, "hauptforderung", "Forderung", D(500), 1)]
+    stufe = Stufe(1, "vollstreckungsbescheid", tag(5, 31), posten=posten)
+    a = aufstellung(posten, [Zahlung(1, tag(3, 1), D(100), im_titel_beruecksichtigt=False)], stufe=stufe)
+    assert [p.eroeffnung_berichtigt for p in a.posten[:2]] == [D(38), D(400)]
+    assert any("vor dem Titel" in h for h in a.hinweise + list(a.berichtigt.hinweise))
+    # Nach dem Titel gilt wieder die volle Reihenfolge nach § 367 BGB.
+    a = aufstellung(posten, [Zahlung(1, tag(6, 10), D(100))], stufe=stufe)
+    assert [p.stand_berichtigt for p in a.posten[:2]] == [D(0), D(438)]
+
+
+def test_vorschlagsstufe_meldet_nicht_angerechnete_zahlung():
+    posten = [Posten(1, "hauptforderung", "Forderung", D(500), 1)]
+    stufe = Stufe(1, "vollstreckungsbescheid", tag(5, 31), posten=posten, aus_vorstufe=True)
+    a = aufstellung(posten, [Zahlung(1, tag(3, 1), D(100), im_titel_beruecksichtigt=False)], stufe=stufe)
+    assert a.posten[0].eroeffnung_berichtigt == D(500)
+    assert any("Vorschlag aus der vorigen Stufe" in h for h in a.hinweise)
