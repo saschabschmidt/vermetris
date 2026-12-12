@@ -61,7 +61,10 @@ def _snapshot(obj) -> dict:
     if obj.__tablename__ == "forderungserlasse":
         return {"id": obj.id, "forderung_id": obj.forderung_id, "mietvertrag_id": obj.forderung.mietvertrag_id,
                 "betrag": str(obj.betrag), "wirksam_am": str(obj.wirksam_am), "grund": obj.grund}
+    if obj.__tablename__ == "mahnposten_forderungen":
+        return {"posten_id": obj.posten_id, "forderung_id": obj.forderung_id}
     if obj.__tablename__ in {
+        "basiszinssaetze", "mahnvorgaenge", "mahnstufen", "mahnposten", "mahnzahlungen",
         "betriebskosten_fassungen", "betriebskosten_ausgleiche", "mietkonditionen", "forderungen",
         "anschaffungspruefungen", "anschaffungspruefung_positionen", "erwerb_nebenkosten",
     }:
@@ -75,7 +78,8 @@ def protokollieren(db: Session, obj, aktion: str, grund: str,
     if not grund.strip():
         raise ValueError("Korrekturgrund darf nicht leer sein.")
     e = AuditEreignis(
-        quelle=obj.__tablename__, quelle_id=obj.id,
+        quelle=obj.__tablename__,
+        quelle_id=obj.posten_id if obj.__tablename__ == "mahnposten_forderungen" else obj.id,
         aktion=aktion, zeitpunkt=datetime.now(timezone.utc).replace(tzinfo=None),
         vorher_json=json.dumps(_snapshot(obj), ensure_ascii=False, sort_keys=True),
         nachher_json=json.dumps(nachher, ensure_ascii=False, sort_keys=True, default=str)

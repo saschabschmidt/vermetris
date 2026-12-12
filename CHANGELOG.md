@@ -9,6 +9,7 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 - Einheiten: Feld „Nummer im Haus“ (Hausverwaltung, Klingel, Briefkasten). Die Betriebskostenabrechnung zeigt diese Nummer statt der eigenen Bezeichnung.
 - Einheiten: Zimmeranzahl auch mit Nachkommastelle, z. B. 2,5.
+- Mahnwesen-API: Mahnvorgänge, Stufen und Zahlungen erfassen, Basiszinssätze pflegen und Forderungsaufstellungen zum Stichtag mit Titelstand und berichtigtem Stand berechnen.
 - Mietkonto: Kontoauszug mit allen Forderungen und Zahlungen in zeitlicher Reihenfolge, Soll, Haben und laufendem Saldo; Zeitraum wählbar, Export als PDF und CSV.
 - Objekt- und Portfoliobericht mit Diagrammen: Ertrag und Kapitaldienst je Jahr mit DSCR sowie Verlauf der Restschuld mit Zinsbindungsenden und Wertbasis
 - Darlehen: Einstellung „Zinsen abgerechnet: zum Monatsende“ für Banken, die die Zinsen am Monatsletzten dem Darlehen belasten und mit der nächsten Rate verrechnen. Neue Darlehen stehen darauf.

@@ -3423,6 +3423,153 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/mahnwesen/posten/{posten_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Posten Lesen */
+        get: operations["posten_lesen_mahnwesen_posten__posten_id__get"];
+        /** Posten Aendern */
+        put: operations["posten_aendern_mahnwesen_posten__posten_id__put"];
+        post?: never;
+        /** Posten Loeschen */
+        delete: operations["posten_loeschen_mahnwesen_posten__posten_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mahnwesen/stufen/{stufe_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Stufe Lesen */
+        get: operations["stufe_lesen_mahnwesen_stufen__stufe_id__get"];
+        /** Stufe Aendern */
+        put: operations["stufe_aendern_mahnwesen_stufen__stufe_id__put"];
+        post?: never;
+        /** Stufe Loeschen */
+        delete: operations["stufe_loeschen_mahnwesen_stufen__stufe_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mahnwesen/stufen/{stufe_id}/posten": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Posten */
+        get: operations["posten_mahnwesen_stufen__stufe_id__posten_get"];
+        put?: never;
+        /** Posten Anlegen */
+        post: operations["posten_anlegen_mahnwesen_stufen__stufe_id__posten_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mahnwesen/vorgaenge/{vorgang_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Vorgang Lesen */
+        get: operations["vorgang_lesen_mahnwesen_vorgaenge__vorgang_id__get"];
+        /** Vorgang Aendern */
+        put: operations["vorgang_aendern_mahnwesen_vorgaenge__vorgang_id__put"];
+        post?: never;
+        /** Vorgang Loeschen */
+        delete: operations["vorgang_loeschen_mahnwesen_vorgaenge__vorgang_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mahnwesen/vorgaenge/{vorgang_id}/forderungsaufstellung": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Forderungsaufstellung */
+        get: operations["forderungsaufstellung_mahnwesen_vorgaenge__vorgang_id__forderungsaufstellung_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mahnwesen/vorgaenge/{vorgang_id}/stufen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Stufen */
+        get: operations["stufen_mahnwesen_vorgaenge__vorgang_id__stufen_get"];
+        put?: never;
+        /** Stufe Anlegen */
+        post: operations["stufe_anlegen_mahnwesen_vorgaenge__vorgang_id__stufen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mahnwesen/vorgaenge/{vorgang_id}/zahlungen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Zahlungen */
+        get: operations["zahlungen_mahnwesen_vorgaenge__vorgang_id__zahlungen_get"];
+        put?: never;
+        /** Zahlung Anlegen */
+        post: operations["zahlung_anlegen_mahnwesen_vorgaenge__vorgang_id__zahlungen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mahnwesen/zahlungen/{mahnzahlung_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Zahlung Lesen */
+        get: operations["zahlung_lesen_mahnwesen_zahlungen__mahnzahlung_id__get"];
+        /** Zahlung Aendern */
+        put: operations["zahlung_aendern_mahnwesen_zahlungen__mahnzahlung_id__put"];
+        post?: never;
+        /** Zahlung Loeschen */
+        delete: operations["zahlung_loeschen_mahnwesen_zahlungen__mahnzahlung_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/massnahmen": {
         parameters: {
             query?: never;
@@ -4151,6 +4298,24 @@ export interface paths {
         get: operations["kontoauszug_pdf_miete_vertraege__vertrag_id__kontoauszug_pdf_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/miete/vertraege/{vertrag_id}/mahnvorgaenge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Vorgaenge */
+        get: operations["vorgaenge_miete_vertraege__vertrag_id__mahnvorgaenge_get"];
+        put?: never;
+        /** Vorgang Anlegen */
+        post: operations["vorgang_anlegen_miete_vertraege__vertrag_id__mahnvorgaenge_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5771,6 +5936,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/zinsen/basiszins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Basiszinssaetze */
+        get: operations["basiszinssaetze_zinsen_basiszins_get"];
+        put?: never;
+        /** Basiszinssatz Speichern */
+        post: operations["basiszinssatz_speichern_zinsen_basiszins_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/zinsen/basiszins/abrufen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Basiszinssaetze Abrufen */
+        post: operations["basiszinssaetze_abrufen_zinsen_basiszins_abrufen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/zinsen/basiszins/{gueltig_ab}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Basiszinssatz Loeschen */
+        delete: operations["basiszinssatz_loeschen_zinsen_basiszins__gueltig_ab__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -6419,6 +6636,50 @@ export interface components {
             id?: number | null;
             /** Name */
             name?: string | null;
+        };
+        /** Aufstellung */
+        Aufstellung: {
+            /** Basiszinssaetze */
+            basiszinssaetze: {
+                [key: string]: components["schemas"]["Satz"];
+            };
+            berichtigt: components["schemas"]["Variante"];
+            /**
+             * Eroeffnung Am
+             * Format: date
+             */
+            eroeffnung_am: string;
+            /** Hinweise */
+            hinweise: string[];
+            laut_titel: components["schemas"]["Variante"];
+            /** Posten */
+            posten: components["schemas"]["Postenvergleich"][];
+            /**
+             * Stichtag
+             * Format: date
+             */
+            stichtag: string;
+            /**
+             * Stufe Art
+             * @enum {string}
+             */
+            stufe_art: "mahnung" | "mahnbescheid" | "vollstreckungsbescheid" | "urteil" | "vergleich" | "sonstiger_titel";
+            /**
+             * Stufe Datum
+             * Format: date
+             */
+            stufe_datum: string;
+            /** Stufe Id */
+            stufe_id: number;
+            /** Teilverzicht */
+            teilverzicht: string;
+            /** Zinsen Berechnet Bis */
+            zinsen_berechnet_bis: string | null;
+            /**
+             * Zinsmethode
+             * @enum {string}
+             */
+            zinsmethode: "30/360" | "30/360 US" | "act/365" | "act/act";
         };
         /**
          * AusgabeBankvorschlagIn
@@ -7571,6 +7832,57 @@ export interface components {
              * Format: date
              */
             stichtag: string;
+        };
+        /** BasiszinsAbruf */
+        BasiszinsAbruf: {
+            /** Abweichungen */
+            abweichungen: components["schemas"]["BasiszinsAbweichung"][];
+            /** Uebernommen */
+            uebernommen: number;
+        };
+        /** BasiszinsAbweichung */
+        BasiszinsAbweichung: {
+            /** Bundesbank */
+            bundesbank: string;
+            /**
+             * Gueltig Ab
+             * Format: date
+             */
+            gueltig_ab: string;
+            /** Uebernommen */
+            uebernommen: boolean;
+            /** Vorhanden */
+            vorhanden: string;
+        };
+        /** BasiszinsAnsicht */
+        BasiszinsAnsicht: {
+            /**
+             * Geaendert Am
+             * Format: date-time
+             */
+            geaendert_am: string;
+            /**
+             * Gueltig Ab
+             * Format: date
+             */
+            gueltig_ab: string;
+            /**
+             * Quelle
+             * @enum {string}
+             */
+            quelle: "mitgeliefert" | "bundesbank" | "manuell";
+            /** Satz */
+            satz: string;
+        };
+        /** BasiszinsEingabe */
+        BasiszinsEingabe: {
+            /**
+             * Gueltig Ab
+             * Format: date
+             */
+            gueltig_ab: string;
+            /** Satz */
+            satz: number | string;
         };
         /**
          * BelastungIn
@@ -9618,6 +9930,34 @@ export interface components {
             /** Zaehler */
             zaehler?: string | null;
         };
+        /** Ereignis */
+        Ereignis: {
+            /** Anrechnung */
+            anrechnung: {
+                [key: string]: string;
+            };
+            /**
+             * Datum
+             * Format: date
+             */
+            datum: string;
+            /** Gesamtsaldo */
+            gesamtsaldo: string;
+            /** Stand */
+            stand: {
+                [key: string]: string;
+            };
+            /** Ueberzahlung */
+            ueberzahlung: string;
+            /** Zahlung */
+            zahlung: string;
+            /** Zahlung Id */
+            zahlung_id: number | null;
+            /** Zinsen */
+            zinsen: {
+                [key: string]: string;
+            };
+        };
         /** EreignisIn */
         EreignisIn: {
             /**
@@ -11633,6 +11973,8 @@ export interface components {
             id: number;
             /** Laut Kondition */
             laut_kondition?: number | null;
+            /** Mahnvorgaenge */
+            mahnvorgaenge?: components["schemas"]["MahnvorgangVerweis"][];
             /**
              * Monat
              * Format: date
@@ -11778,6 +12120,8 @@ export interface components {
             details: string[];
             /** Haben */
             haben: number;
+            /** Mahnvorgaenge */
+            mahnvorgaenge?: components["schemas"]["MahnvorgangVerweis"][];
             /** Markierung */
             markierung?: string | null;
             /** Saldo */
@@ -12024,6 +12368,280 @@ export interface components {
             passwort: string;
             /** Zweiter Faktor */
             zweiter_faktor?: string | null;
+        };
+        /** MahnpostenAnsicht */
+        MahnpostenAnsicht: {
+            /**
+             * Art
+             * @enum {string}
+             */
+            art: "hauptforderung" | "zinsen" | "kosten" | "sonstiges";
+            /** Berechtigt Begruendung */
+            berechtigt_begruendung?: string | null;
+            /** Berechtigt Betrag */
+            berechtigt_betrag?: string | null;
+            /** Betrag */
+            betrag: string;
+            /** Bezeichnung */
+            bezeichnung: string;
+            /** Forderung Ids */
+            forderung_ids?: number[];
+            /** Id */
+            id: number;
+            /** Rang */
+            rang?: number | null;
+            /** Stufe Id */
+            stufe_id: number;
+            /**
+             * Zins Art
+             * @default keine
+             * @enum {string}
+             */
+            zins_art: "keine" | "basis_plus" | "fest";
+            /** Zins Wert */
+            zins_wert?: string | null;
+            /** Zinsen Ab */
+            zinsen_ab?: string | null;
+        };
+        /** MahnpostenEingabe */
+        MahnpostenEingabe: {
+            /**
+             * Art
+             * @enum {string}
+             */
+            art: "hauptforderung" | "zinsen" | "kosten" | "sonstiges";
+            /** Berechtigt Begruendung */
+            berechtigt_begruendung?: string | null;
+            /** Berechtigt Betrag */
+            berechtigt_betrag?: number | string | null;
+            /** Betrag */
+            betrag: number | string;
+            /** Bezeichnung */
+            bezeichnung: string;
+            /** Forderung Ids */
+            forderung_ids?: number[];
+            /** Rang */
+            rang?: number | null;
+            /**
+             * Zins Art
+             * @default keine
+             * @enum {string}
+             */
+            zins_art: "keine" | "basis_plus" | "fest";
+            /** Zins Wert */
+            zins_wert?: number | string | null;
+            /** Zinsen Ab */
+            zinsen_ab?: string | null;
+        };
+        /** MahnstufeAnsicht */
+        MahnstufeAnsicht: {
+            /** Aktenzeichen */
+            aktenzeichen?: string | null;
+            /**
+             * Art
+             * @enum {string}
+             */
+            art: "mahnung" | "mahnbescheid" | "vollstreckungsbescheid" | "urteil" | "vergleich" | "sonstiger_titel";
+            /** Bemerkung */
+            bemerkung?: string | null;
+            /**
+             * Datum
+             * Format: date
+             */
+            datum: string;
+            /** Dokument Id */
+            dokument_id?: number | null;
+            /** Gericht */
+            gericht?: string | null;
+            /** Id */
+            id: number;
+            /** Posten */
+            posten: components["schemas"]["MahnpostenAnsicht"][];
+            /** Vorgang Id */
+            vorgang_id: number;
+            /** Zinsen Berechnet Bis */
+            zinsen_berechnet_bis?: string | null;
+            /** Zugestellt Am */
+            zugestellt_am?: string | null;
+        };
+        /** MahnstufeEingabe */
+        MahnstufeEingabe: {
+            /** Aktenzeichen */
+            aktenzeichen?: string | null;
+            /**
+             * Art
+             * @enum {string}
+             */
+            art: "mahnung" | "mahnbescheid" | "vollstreckungsbescheid" | "urteil" | "vergleich" | "sonstiger_titel";
+            /** Bemerkung */
+            bemerkung?: string | null;
+            /**
+             * Datum
+             * Format: date
+             */
+            datum: string;
+            /** Dokument Id */
+            dokument_id?: number | null;
+            /** Gericht */
+            gericht?: string | null;
+            /** Zinsen Berechnet Bis */
+            zinsen_berechnet_bis?: string | null;
+            /** Zugestellt Am */
+            zugestellt_am?: string | null;
+        };
+        /** MahnvorgangAnsicht */
+        MahnvorgangAnsicht: {
+            /** Bemerkung */
+            bemerkung?: string | null;
+            /** Bezeichnung */
+            bezeichnung: string;
+            /**
+             * Erstellt Am
+             * Format: date-time
+             */
+            erstellt_am: string;
+            /**
+             * Geaendert Am
+             * Format: date-time
+             */
+            geaendert_am: string;
+            /** Id */
+            id: number;
+            /** Mietvertrag Id */
+            mietvertrag_id: number;
+            /**
+             * Status
+             * @default offen
+             * @enum {string}
+             */
+            status: "offen" | "ruhend" | "erledigt";
+            /** Stufen */
+            stufen: components["schemas"]["MahnstufeAnsicht"][];
+            /** Zahlungen */
+            zahlungen: components["schemas"]["MahnzahlungAnsicht"][];
+            /**
+             * Zinsmethode
+             * @default 30/360 US
+             * @enum {string}
+             */
+            zinsmethode: "30/360" | "30/360 US" | "act/365" | "act/act";
+        };
+        /** MahnvorgangEingabe */
+        MahnvorgangEingabe: {
+            /** Bemerkung */
+            bemerkung?: string | null;
+            /** Bezeichnung */
+            bezeichnung: string;
+            /**
+             * Status
+             * @default offen
+             * @enum {string}
+             */
+            status: "offen" | "ruhend" | "erledigt";
+            /**
+             * Zinsmethode
+             * @default 30/360 US
+             * @enum {string}
+             */
+            zinsmethode: "30/360" | "30/360 US" | "act/365" | "act/act";
+        };
+        /** MahnvorgangKurz */
+        MahnvorgangKurz: {
+            /** Bemerkung */
+            bemerkung?: string | null;
+            /** Bezeichnung */
+            bezeichnung: string;
+            /**
+             * Erstellt Am
+             * Format: date-time
+             */
+            erstellt_am: string;
+            /**
+             * Geaendert Am
+             * Format: date-time
+             */
+            geaendert_am: string;
+            /** Id */
+            id: number;
+            /** Mietvertrag Id */
+            mietvertrag_id: number;
+            /**
+             * Status
+             * @default offen
+             * @enum {string}
+             */
+            status: "offen" | "ruhend" | "erledigt";
+            /**
+             * Zinsmethode
+             * @default 30/360 US
+             * @enum {string}
+             */
+            zinsmethode: "30/360" | "30/360 US" | "act/365" | "act/act";
+        };
+        /** MahnvorgangVerweis */
+        MahnvorgangVerweis: {
+            /** Bezeichnung */
+            bezeichnung: string;
+            /** Id */
+            id: number;
+        };
+        /** MahnzahlungAnsicht */
+        MahnzahlungAnsicht: {
+            /**
+             * Anrechnung
+             * @default gesetzlich
+             * @enum {string}
+             */
+            anrechnung: "gesetzlich" | "posten";
+            /** Bemerkung */
+            bemerkung?: string | null;
+            /** Betrag */
+            betrag: string;
+            /**
+             * Datum
+             * Format: date
+             */
+            datum: string;
+            /** Id */
+            id: number;
+            /**
+             * Im Titel Beruecksichtigt
+             * @default true
+             */
+            im_titel_beruecksichtigt: boolean;
+            /** Posten Id */
+            posten_id?: number | null;
+            /** Vorgang Id */
+            vorgang_id: number;
+            /** Zahlung Id */
+            zahlung_id?: number | null;
+        };
+        /** MahnzahlungEingabe */
+        MahnzahlungEingabe: {
+            /**
+             * Anrechnung
+             * @default gesetzlich
+             * @enum {string}
+             */
+            anrechnung: "gesetzlich" | "posten";
+            /** Bemerkung */
+            bemerkung?: string | null;
+            /** Betrag */
+            betrag: number | string;
+            /**
+             * Datum
+             * Format: date
+             */
+            datum: string;
+            /**
+             * Im Titel Beruecksichtigt
+             * @default true
+             */
+            im_titel_beruecksichtigt: boolean;
+            /** Posten Id */
+            posten_id?: number | null;
+            /** Zahlung Id */
+            zahlung_id?: number | null;
         };
         /** MassnahmeIn */
         MassnahmeIn: {
@@ -13313,6 +13931,36 @@ export interface components {
              */
             quellart: "zahlung" | "zahlung_rest" | "zahlung_zuordnung" | "ausgabe_position";
         };
+        /** Postenvergleich */
+        Postenvergleich: {
+            /**
+             * Art
+             * @enum {string}
+             */
+            art: "hauptforderung" | "zinsen" | "kosten" | "sonstiges";
+            /** Berechtigt Begruendung */
+            berechtigt_begruendung: string | null;
+            /** Bezeichnung */
+            bezeichnung: string;
+            /** Eroeffnung Berichtigt */
+            eroeffnung_berichtigt: string;
+            /** Eroeffnung Differenz */
+            eroeffnung_differenz: string;
+            /** Eroeffnung Laut Titel */
+            eroeffnung_laut_titel: string;
+            /** Posten Id */
+            posten_id: number | null;
+            /** Schluessel */
+            schluessel: string;
+            /** Stand Berichtigt */
+            stand_berichtigt: string;
+            /** Stand Differenz */
+            stand_differenz: string;
+            /** Stand Laut Titel */
+            stand_laut_titel: string;
+            /** Teilverzicht */
+            teilverzicht: string;
+        };
         /** PruefsummeRead */
         PruefsummeRead: {
             /** Sha256 Aktuell */
@@ -13612,6 +14260,16 @@ export interface components {
             an: string;
             /** Name */
             name: string;
+        };
+        /** Satz */
+        Satz: {
+            /**
+             * Quelle
+             * @default mitgeliefert
+             */
+            quelle: string;
+            /** Satz */
+            satz: string;
         };
         /** SchnellwegIn */
         SchnellwegIn: {
@@ -14837,6 +15495,19 @@ export interface components {
             msg: string;
             /** Error Type */
             type: string;
+        };
+        /** Variante */
+        Variante: {
+            /** Ereignisse */
+            ereignisse: components["schemas"]["Ereignis"][];
+            /** Eroeffnung Gesamt */
+            eroeffnung_gesamt: string;
+            /** Hinweise */
+            hinweise: string[];
+            /** Stand Gesamt */
+            stand_gesamt: string;
+            /** Ueberzahlung */
+            ueberzahlung: string;
         };
         /** VerfahrenIn */
         VerfahrenIn: {
@@ -23768,6 +24439,617 @@ export interface operations {
             };
         };
     };
+    posten_lesen_mahnwesen_posten__posten_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                posten_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MahnpostenAnsicht"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    posten_aendern_mahnwesen_posten__posten_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                posten_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MahnpostenEingabe"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MahnpostenAnsicht"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    posten_loeschen_mahnwesen_posten__posten_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                posten_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    stufe_lesen_mahnwesen_stufen__stufe_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                stufe_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MahnstufeAnsicht"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    stufe_aendern_mahnwesen_stufen__stufe_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                stufe_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MahnstufeEingabe"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MahnstufeAnsicht"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    stufe_loeschen_mahnwesen_stufen__stufe_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                stufe_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    posten_mahnwesen_stufen__stufe_id__posten_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                stufe_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MahnpostenAnsicht"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    posten_anlegen_mahnwesen_stufen__stufe_id__posten_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                stufe_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MahnpostenEingabe"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MahnpostenAnsicht"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    vorgang_lesen_mahnwesen_vorgaenge__vorgang_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vorgang_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MahnvorgangAnsicht"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    vorgang_aendern_mahnwesen_vorgaenge__vorgang_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vorgang_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MahnvorgangEingabe"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MahnvorgangKurz"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    vorgang_loeschen_mahnwesen_vorgaenge__vorgang_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vorgang_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    forderungsaufstellung_mahnwesen_vorgaenge__vorgang_id__forderungsaufstellung_get: {
+        parameters: {
+            query?: {
+                stichtag?: string | null;
+            };
+            header?: never;
+            path: {
+                vorgang_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Aufstellung"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    stufen_mahnwesen_vorgaenge__vorgang_id__stufen_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vorgang_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MahnstufeAnsicht"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    stufe_anlegen_mahnwesen_vorgaenge__vorgang_id__stufen_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vorgang_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MahnstufeEingabe"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MahnstufeAnsicht"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    zahlungen_mahnwesen_vorgaenge__vorgang_id__zahlungen_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vorgang_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MahnzahlungAnsicht"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    zahlung_anlegen_mahnwesen_vorgaenge__vorgang_id__zahlungen_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vorgang_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MahnzahlungEingabe"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MahnzahlungAnsicht"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    zahlung_lesen_mahnwesen_zahlungen__mahnzahlung_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mahnzahlung_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MahnzahlungAnsicht"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    zahlung_aendern_mahnwesen_zahlungen__mahnzahlung_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mahnzahlung_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MahnzahlungEingabe"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MahnzahlungAnsicht"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    zahlung_loeschen_mahnwesen_zahlungen__mahnzahlung_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mahnzahlung_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     massnahmen_massnahmen_get: {
         parameters: {
             query?: {
@@ -25493,6 +26775,72 @@ export interface operations {
                 };
                 content: {
                     "application/pdf": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    vorgaenge_miete_vertraege__vertrag_id__mahnvorgaenge_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vertrag_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MahnvorgangKurz"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    vorgang_anlegen_miete_vertraege__vertrag_id__mahnvorgaenge_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vertrag_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MahnvorgangEingabe"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MahnvorgangKurz"];
                 };
             };
             /** @description Validation Error */
@@ -29420,6 +30768,108 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["AusgabengruppeRead"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    basiszinssaetze_zinsen_basiszins_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BasiszinsAnsicht"][];
+                };
+            };
+        };
+    };
+    basiszinssatz_speichern_zinsen_basiszins_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BasiszinsEingabe"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BasiszinsAnsicht"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    basiszinssaetze_abrufen_zinsen_basiszins_abrufen_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BasiszinsAbruf"];
+                };
+            };
+        };
+    };
+    basiszinssatz_loeschen_zinsen_basiszins__gueltig_ab__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                gueltig_ab: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

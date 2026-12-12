@@ -27,7 +27,7 @@ from app.services import kaution
 
 BASIS_REVISION = "am1a20261206"
 # Revisionen nach der Basis, älteste zuerst
-FOLGE_REVISIONEN = ["zb1a20261209", "nh1a20261211"]
+FOLGE_REVISIONEN = ["zb1a20261209", "mw1a20261212", "nh1a20261211"]
 HEAD_REVISION = FOLGE_REVISIONEN[-1]
 
 
@@ -118,7 +118,7 @@ def test_bestand_auf_head_bleibt_bytegenau_erhalten(basis_datei, basis_engine):
 def test_halbe_zimmer_ueber_die_migration(tmp_path):
     pfad = tmp_path / "zimmer.sqlite"
     cfg = _alembic_config(pfad)
-    command.upgrade(cfg, "zb1a20261209")
+    command.upgrade(cfg, "mw1a20261212")
     with closing(sqlite3.connect(pfad)) as db:
         db.execute("INSERT INTO immobilien (id, name, adresse) VALUES (1, 'TEST', 'TEST')")
         db.execute("INSERT INTO einheiten (id, immobilie_id, typ, zimmeranzahl) VALUES (1, 1, 'Wohnung', 3)")
@@ -128,7 +128,7 @@ def test_halbe_zimmer_ueber_die_migration(tmp_path):
         assert db.execute("SELECT zimmeranzahl FROM einheiten").fetchone() == (3.0,)
         db.execute("UPDATE einheiten SET zimmeranzahl = 2.5")
         db.commit()
-    command.downgrade(cfg, "zb1a20261209")
+    command.downgrade(cfg, "mw1a20261212")
     with closing(sqlite3.connect(pfad)) as db:
         assert db.execute("SELECT zimmeranzahl FROM einheiten").fetchone() == (3,)  # Rückweg rundet
         assert db.execute("PRAGMA foreign_key_check").fetchall() == []
@@ -307,3 +307,14 @@ def test_anmietungen_und_einheiten_auf_der_basis(basis_engine):
     assert {"anmietungen", "anmietung_einheiten", "grundsteuerbescheide"} <= tabellen
     assert {(fk["table"], fk["on_delete"]) for fk in fks} == {("anmietungen", "CASCADE"), ("einheiten", "NO ACTION")}
 
+
+
+def test_mahnwesen_downgrade_entfernt_nur_neue_tabellen(basis_datei, basis_engine):
+    cfg = _alembic_config(basis_datei)
+    tabellen = {"basiszinssaetze", "mahnvorgaenge", "mahnstufen", "mahnposten", "mahnposten_forderungen", "mahnzahlungen"}
+    mit_mahnwesen = set(inspect(basis_engine).get_table_names())
+    assert tabellen <= mit_mahnwesen
+    command.downgrade(cfg, "zb1a20261209")
+    assert set(inspect(basis_engine).get_table_names()) == mit_mahnwesen - tabellen
+    command.upgrade(cfg, "head")
+    assert set(inspect(basis_engine).get_table_names()) == mit_mahnwesen
