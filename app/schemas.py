@@ -1901,6 +1901,7 @@ class UeEinnahmen(BaseModel):
     miete: float
     umlagen: float
     nicht_zugeordnet: float
+    titel: float = 0.0
     summe: float
     soll_miete: float
     soll_umlagen: float

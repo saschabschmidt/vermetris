@@ -82,6 +82,7 @@ def test_titelbuchung_auswertungen_veraltet_und_rueckgaengig(client, stamm, db_s
     assert "Steuerliche Zuordnung mit der Steuerberatung klären" in _steuer(client, immo, 2026)["hinweise"]
     immo_saldo = uebersicht.portfolio(db_session, 2026, date(2026, 1, 31), immo)
     assert immo_saldo["summe"]["einnahmen"]["miete"] == 50
+    assert immo_saldo["summe"]["einnahmen"]["titel"] == 50
     analysen = analytics.miete_monate(db_session, date(2026, 1, 31), 1, immo)
     assert analysen["punkte"][0]["zufluss"] == 50
     erwartete_gruppen = {"miete": Decimal("50"), "titelkosten": Decimal("38"), "titelzinsen": Decimal("12")}
@@ -139,7 +140,7 @@ def test_sollstellung_und_konditionswechsel_lassen_titelforderungen(client, stam
 
 
 def test_teilzahlung_behaelt_rest_und_andere_buchung(client, stamm, db_session):
-    _, vid = stamm
+    immo, vid = stamm
     fid = _jan_kaltmiete(client, vid, db_session)
     vorgang, stufe = _akte(client, vid, tag=TITELDATUM)
     _posten(client, stufe, "Gerichtskosten", 38, art="kosten", kostenart="gerichtskosten")
@@ -148,9 +149,15 @@ def test_teilzahlung_behaelt_rest_und_andere_buchung(client, stamm, db_session):
     zweiter = _daten(client.post(vorgang + "/zahlungen", json={
         "datum": TAG, "betrag": 20, "zahlung_id": quelle["id"],
     }), 201)
+    ohne = "Mietzahlungen ohne Zuordnung"
+    vorher = _steuerzeilen(client, immo)
     _daten(client.post(vorgang + "/zahlungen/buchen"))
     z = next(z for z in _konto(client, vid)["zahlungen"] if z["id"] == quelle["id"])
     assert z["rest"] == 32 and z["verfuegbarer_rest"] == 0
+    # Der Titelrest ist Zufluss auf eine Mietforderung und bleibt in den Einnahmen.
+    nachher = _steuerzeilen(client, immo)
+    assert float(nachher.get(ohne, 0)) - float(vorher.get(ohne, 0)) == 32
+    assert sum(float(v) for v in nachher.values()) == sum(float(v) for v in vorher.values())
     assert _aufteilung(_konto(client, vid), quelle) == {
         "titelkosten": (38, "mahnwesen"), "kaltmiete": (80, "buchung"),
     }

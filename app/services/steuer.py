@@ -26,7 +26,7 @@ from app.models import Ausgabe, Darlehen, EigeneKategorie, Einheit, Erwerb, Immo
 from app.services import anmietung, betriebskosten, darlehensplan
 from app.services import kategorien as K
 from app.services.ausgabe_zahlungen import grundsteuerabfluesse
-from app.services.mietkonto import NULL, TITELFORDERUNGEN, TITELKOSTEN, TITELZINSEN, fmt_euro, verfuegbarer_rest
+from app.services.mietkonto import NULL, TITELFORDERUNGEN, TITELKOSTEN, TITELZINSEN, fmt_euro, rest_der_zahlung
 
 CENT = Decimal("0.01")
 AFA_FEHLT = "Gebäudeanteil oder AfA-Satz fehlt; die AfA ist nicht berechnet."
@@ -194,7 +194,7 @@ def einnahme_einzelposten(vertrag: Mietvertrag, jahr: int):
                    "leistung": z.datum if f.typ in TITELFORDERUNGEN else f.monat,
                    "monatlich": f.typ not in nicht_monatlich}
         yield {"quelle": "zahlung_rest", "quelle_id": z.id, "einheit_id": vertrag.einheit_id,
-               "datum": z.datum, "art": "ohne_zuordnung", "betrag": verfuegbarer_rest(z),
+               "datum": z.datum, "art": "ohne_zuordnung", "betrag": rest_der_zahlung(z),
                "mehrdeutig": len(vertrag.einheit_ids) > 1, "jahreswechsel": None, "leistung": z.datum, "monatlich": False}
 
 

@@ -246,8 +246,10 @@ def titelanteile(zahlung: Zahlung) -> dict[str, Decimal]:
 
 
 def mietzufluss(zahlung: Zahlung) -> Decimal:
-    """Eingang des Mietanteils nach Abzug der auf den Titel gebuchten Nebenforderungen und des Titelrests."""
-    return zahlung.betrag - sum(titelanteile(zahlung).values(), NULL) - titelrest(zahlung)
+    """Eingang des Mietanteils nach Abzug der auf den Titel gebuchten Zinsen und Kosten.
+
+    Der Titelrest ist Hauptforderung ohne freie verknüpfte Forderung und bleibt Mietzufluss."""
+    return zahlung.betrag - sum(titelanteile(zahlung).values(), NULL)
 
 
 def ist_belegt(f: Forderung) -> bool:

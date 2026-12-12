@@ -23,7 +23,7 @@ from app.models import (Ausgabe, Darlehen, Einheit, Forderung, Immobilie, Massna
 from app.services import darlehensplan
 from app.services import kategorien as K
 from app.services.finanzierung import darlehen_einheiten
-from app.services.mietkonto import NULL, monatserster, naechster_monat, soll_berechnen, verfuegbarer_rest, TITELFORDERUNGEN
+from app.services.mietkonto import NULL, monatserster, naechster_monat, rest_der_zahlung, soll_berechnen, TITELFORDERUNGEN
 from app.services.ruecklagen import bestand, flaeche_funktion, flaeche_hinweise, hinweise as ruecklage_hinweise, kaltmiete_funktion, zufuehrung
 
 GRUPPEN = [K.GRUPPE_GRUNDSTEUER, K.GRUPPE_BETRIEB, K.GRUPPE_VERSICHERUNG, K.GRUPPE_ERHALTUNG, K.GRUPPE_VERWALTUNG,
@@ -37,7 +37,7 @@ def _f(d: Decimal) -> float:
 
 def _leer() -> dict:
     return {
-        "einnahmen": {"miete": NULL, "umlagen": NULL, "nicht_zugeordnet": NULL, "summe": NULL, "soll_miete": NULL, "soll_umlagen": NULL},
+        "einnahmen": {"miete": NULL, "umlagen": NULL, "nicht_zugeordnet": NULL, "titel": NULL, "summe": NULL, "soll_miete": NULL, "soll_umlagen": NULL},
         "ausgaben": {"gruppen": defaultdict(lambda: NULL), "summe": NULL, "umlagefaehig": NULL, "offen": NULL, "offen_anzahl": 0},
         "kapitaldienst": {"zinsen": NULL, "tilgung": NULL, "summe": NULL},
         "ruecklagen": {"toepfe": [], "zufuehrung": NULL, "bestand": NULL},
@@ -68,12 +68,12 @@ def _summieren(teile: list[dict]) -> dict:
 def _abschluss(b: dict) -> dict:
     """Bucket (Decimal) in die API-Form (float); Cashflow aus denselben Posten des Buckets."""
     e, a, kd, rl, m = b["einnahmen"], b["ausgaben"], b["kapitaldienst"], b["ruecklagen"], b["massnahmen"]
-    summe = e["miete"] + e["umlagen"] + e["nicht_zugeordnet"]
+    summe = e["miete"] + e["umlagen"] + e["nicht_zugeordnet"] + e["titel"]
     kd_summe = kd["zinsen"] + kd["tilgung"]
     vor = summe - a["summe"]
     nach = vor - kd_summe
     return {
-        "einnahmen": {"miete": _f(e["miete"]), "umlagen": _f(e["umlagen"]), "nicht_zugeordnet": _f(e["nicht_zugeordnet"]), "summe": _f(summe),
+        "einnahmen": {"miete": _f(e["miete"]), "umlagen": _f(e["umlagen"]), "nicht_zugeordnet": _f(e["nicht_zugeordnet"]), "titel": _f(e["titel"]), "summe": _f(summe),
                       "soll_miete": _f(e["soll_miete"]), "soll_umlagen": _f(e["soll_umlagen"])},
         "ausgaben": {"gruppen": [{"gruppe": g, "betrag": _f(a["gruppen"][g])} for g in GRUPPEN if a["gruppen"].get(g)],
                      "summe": _f(a["summe"]), "umlagefaehig": _f(a["umlagefaehig"]), "offen": _f(a["offen"]), "offen_anzahl": a["offen_anzahl"]},
@@ -123,10 +123,8 @@ def objekt_uebersicht(db: Session, immobilie: Immobilie, jahr: int, stichtag: da
             if z.art != "miete" or not (von <= z.datum <= bis):
                 continue
             if v.einheit_id in einheiten:
-                buckets[None]["einnahmen"]["nicht_zugeordnet"] += verfuegbarer_rest(z)
+                buckets[None]["einnahmen"]["nicht_zugeordnet"] += rest_der_zahlung(z)
         for f in v.forderungen:
-            if f.typ in TITELFORDERUNGEN:
-                continue
             for zu in f.zuordnungen:
                 z = zu.zahlung
                 if z.art != "miete" or not (von <= z.datum <= bis):
@@ -135,7 +133,10 @@ def objekt_uebersicht(db: Session, immobilie: Immobilie, jahr: int, stichtag: da
                 if einheit not in einheiten:
                     continue
                 b = buckets[einheit]
-                if f.typ == "nk_vorauszahlung":
+                if f.typ in TITELFORDERUNGEN:
+                    # Zinsen und Kosten laut Titel sind Geldeingang, aber keine Miete.
+                    b["einnahmen"]["titel"] += auf_cent(zu.betrag)
+                elif f.typ == "nk_vorauszahlung":
                     b["einnahmen"]["umlagen"] += auf_cent(zu.betrag)
                 else:
                     b["einnahmen"]["miete"] += auf_cent(zu.betrag)
@@ -229,7 +230,7 @@ def objekt_uebersicht(db: Session, immobilie: Immobilie, jahr: int, stichtag: da
 
 
 SUMMIERBAR = {
-    "einnahmen": ["miete", "umlagen", "nicht_zugeordnet", "summe", "soll_miete", "soll_umlagen"],
+    "einnahmen": ["miete", "umlagen", "nicht_zugeordnet", "titel", "summe", "soll_miete", "soll_umlagen"],
     "ausgaben": ["summe", "umlagefaehig", "offen", "offen_anzahl"],
     "kapitaldienst": ["zinsen", "tilgung", "summe"],
     "ruecklagen": ["zufuehrung", "bestand"],

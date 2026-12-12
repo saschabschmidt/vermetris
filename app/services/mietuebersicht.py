@@ -106,7 +106,7 @@ def berechne(db: Session, jahr: int, monat: int, immobilie_id: int | None = None
             elif art == "sonstiges":
                 zeile.sonstiges += auf_cent(z.betrag)
             else:
-                zeile.unzugeordnet += mietkonto.verfuegbarer_rest(z)
+                zeile.unzugeordnet += mietkonto.rest_der_zahlung(z)
         zeile.guthaben = mietkonto.guthaben(v)
         frueher = [f for f in v.forderungen if f.typ not in (mietkonto.NK_NACHFORDERUNG, *mietkonto.TITELFORDERUNGEN) and f.monat < start and f.faellig_am <= heute and mietkonto.offen(f, heute) > 0]
         if frueher:
