@@ -2,8 +2,9 @@
 from __future__ import annotations
 
 import calendar
+from collections import deque
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date, timedelta
 from decimal import Decimal
 from typing import Literal
@@ -24,6 +25,7 @@ NULL = Decimal("0.00")
 TAG = timedelta(days=1)
 LAUFENDE_ZINSEN = "laufende_zinsen"
 NEU_BERECHNETE_ZINSEN = "neu_berechnete_zinsen"
+VOLLSTRECKUNGSKOSTEN = "Kosten der Zwangsvollstreckung (§ 788 ZPO)"
 
 
 class MahnwesenFehler(ValueError):
@@ -44,6 +46,8 @@ class Posten:
     berechtigt_begruendung: str | None = None
     # Kosten: ab diesem Tag geschuldet (z. B. Gerichtskosten ab dem Mahnbescheid); leer = Datum der Stufe.
     entstanden_am: date | None = None
+    vollstreckung: bool = False
+    vorab_getilgt: Decimal = NULL
 
 
 @dataclass(frozen=True)
@@ -54,6 +58,7 @@ class Stufe:
     zinsen_berechnet_bis: date | None = None
     posten: Sequence[Posten] = ()
     aus_vorstufe: bool = False
+    nachtraegliche_kosten: Sequence[Posten] = ()
 
 
 @dataclass(frozen=True)
@@ -76,6 +81,7 @@ class Ereignis:
     stand: dict[str, Decimal]
     gesamtsaldo: Decimal
     ueberzahlung: Decimal
+    bezeichnung: str | None = None
 
 
 @dataclass(frozen=True)
@@ -105,6 +111,7 @@ class Postenvergleich:
     mietkonto_zum_bescheid: Decimal | None = None
     mietkonto_heute: Decimal | None = None
     mietkonto_differenz: Decimal | None = None
+    vollstreckungskosten_id: int | None = None
 
 
 @dataclass(frozen=True)
@@ -152,7 +159,7 @@ class _Zinsen:
     verwendete_saetze: dict[date, Satz] = field(default_factory=dict)
 
     def berechnen(self, posten: Posten, betrag: Decimal, von: date, bis: date) -> Decimal:
-        if not betrag or posten.art == "zinsen" or posten.zins_art == "keine" or posten.zinsen_ab is None:
+        if not betrag or posten.vollstreckung or posten.art == "zinsen" or posten.zins_art == "keine" or posten.zinsen_ab is None:
             return NULL
         von = max(von, posten.zinsen_ab)
         if von >= bis:
@@ -172,8 +179,24 @@ class _Zinsen:
         return auf_cent(zinsen)
 
 
-def _schluessel(posten_id: int) -> str:
-    return f"posten_{posten_id}"
+def _schluessel(posten_id: int, vollstreckung: bool = False) -> str:
+    return f"{'vollstreckungskosten' if vollstreckung else 'posten'}_{posten_id}"
+
+
+def _kosten_bis(stufe: Stufe) -> deque[tuple[date, Posten]]:
+    return deque(sorted(
+        ((p.entstanden_am or stufe.datum, p) for p in stufe.nachtraegliche_kosten),
+        key=lambda eintrag: (eintrag[0], eintrag[1].id),
+    ))
+
+
+def _berechtigter_betrag(posten: Posten) -> Decimal:
+    return posten.betrag if posten.berechtigt_betrag is None else posten.berechtigt_betrag
+
+
+def _offene_vollstreckungskosten(posten: Posten, *, berichtigt: bool) -> Decimal:
+    betrag = _berechtigter_betrag(posten) if berichtigt else posten.betrag
+    return max(betrag - posten.vorab_getilgt, NULL)
 
 
 @dataclass
@@ -185,13 +208,24 @@ class _Konten:
     ereignisse: list[Ereignis] = field(default_factory=list)
     hinweise: list[str] = field(default_factory=list)
     ueberzahlung: Decimal = NULL
+    kosten_ausstehend: deque[tuple[date, Posten]] = field(default_factory=deque)
+    berichtigt: bool = False
+
+    def kosten_eroeffnen(self, bis: date, eroeffnung_am: date) -> None:
+        while self.kosten_ausstehend and self.kosten_ausstehend[0][0] <= bis:
+            datum, posten = self.kosten_ausstehend.popleft()
+            self.stand[_schluessel(posten.id, vollstreckung=True)] = _offene_vollstreckungskosten(
+                posten, berichtigt=self.berichtigt,
+            )
+            if datum > eroeffnung_am:
+                self.ereignis(datum, {}, {}, bezeichnung=f"Kosten entstanden: {posten.bezeichnung}")
 
     def verzinsen(self, bis: date, ziel: str, *, nur_hauptforderungen: bool = False) -> dict[str, Decimal]:
         neu = {}
         for p in self.posten:
             if nur_hauptforderungen and p.art != "hauptforderung":
                 continue
-            schluessel = _schluessel(p.id)
+            schluessel = _schluessel(p.id, p.vollstreckung)
             betrag = self.zinsen.berechnen(p, self.stand[schluessel], self.von, bis)
             if betrag:
                 neu[schluessel] = betrag
@@ -203,12 +237,13 @@ class _Konten:
     def gesetzliche_reihenfolge(self, *, ohne: frozenset[str] = frozenset()) -> list[str]:
         prioritaet = {"kosten": 0, "sonstiges": 0, "zinsen": 1, "hauptforderung": 2}
         sortiert = sorted(self.posten, key=lambda p: (
-            prioritaet[p.art], p.rang is None, p.rang or 0, p.zinsen_ab or date.max, p.id,
+            prioritaet[p.art], p.rang is None, p.rang or 0, p.zinsen_ab or date.max,
+            p.vollstreckung, p.entstanden_am if p.vollstreckung and p.entstanden_am else date.min, p.id,
         ))
-        davor = [_schluessel(p.id) for p in sortiert if p.art != "hauptforderung"
-                 and _schluessel(p.id) not in ohne]
+        davor = [_schluessel(p.id, p.vollstreckung) for p in sortiert if p.art != "hauptforderung"
+                 and _schluessel(p.id, p.vollstreckung) not in ohne]
         zinsen = [k for k in (NEU_BERECHNETE_ZINSEN, LAUFENDE_ZINSEN) if k in self.stand]
-        danach = [_schluessel(p.id) for p in sortiert if p.art == "hauptforderung"]
+        danach = [_schluessel(p.id, p.vollstreckung) for p in sortiert if p.art == "hauptforderung"]
         return davor + zinsen + danach
 
     def anwenden(self, zahlung: Zahlung, zinsen: dict[str, Decimal], historisches_zinsziel: str | None = None,
@@ -247,16 +282,20 @@ class _Konten:
         self.ereignis(zahlung.datum, zinsen, anrechnung, zahlung, rest)
 
     def ereignis(self, datum: date, zinsen: dict[str, Decimal], anrechnung: dict[str, Decimal],
-                 zahlung: Zahlung | None = None, ueberzahlung: Decimal = NULL) -> None:
+                 zahlung: Zahlung | None = None, ueberzahlung: Decimal = NULL, *,
+                 bezeichnung: str | None = None) -> None:
         self.ereignisse.append(Ereignis(
             datum, zahlung.id if zahlung else None, zahlung.betrag if zahlung else NULL, zinsen, anrechnung,
-            self.stand.copy(), sum(self.stand.values(), NULL), ueberzahlung,
+            self.stand.copy(), sum(self.stand.values(), NULL), ueberzahlung, bezeichnung,
         ))
 
-    def fortschreiben(self, zahlungen: Sequence[Zahlung], stichtag: date, eroeffnung: dict[str, Decimal]) -> Variante:
+    def fortschreiben(self, zahlungen: Sequence[Zahlung], stichtag: date, eroeffnung_am: date,
+                      eroeffnung: dict[str, Decimal]) -> Variante:
         for zahlung in zahlungen:
+            self.kosten_eroeffnen(zahlung.datum, eroeffnung_am)
             neu = self.verzinsen(zahlung.datum, LAUFENDE_ZINSEN)
             self.anwenden(zahlung, neu)
+        self.kosten_eroeffnen(stichtag, eroeffnung_am)
         neu = self.verzinsen(stichtag + TAG, LAUFENDE_ZINSEN)
         self.ereignis(stichtag, neu, {})
         return Variante(sum(eroeffnung.values(), NULL), sum(self.stand.values(), NULL), self.ueberzahlung,
@@ -272,14 +311,18 @@ def _titelzinsen_pruefen(stufe: Stufe, zinsen: _Zinsen, bis: date) -> list[str]:
 
 
 def _berichtigen(stufe: Stufe, zinsen: _Zinsen, eroeffnung_am: date, zahlungen: Sequence[Zahlung],
-                 neu_berechnen: bool, seit_zinsbeginn: bool) -> tuple[_Konten, list[Zahlung]]:
-    stand = {_schluessel(p.id): p.berechtigt_betrag if p.berechtigt_betrag is not None else p.betrag
-             for p in stufe.posten}
+                 neu_berechnen: bool, seit_zinsbeginn: bool, stichtag: date) -> tuple[_Konten, list[Zahlung]]:
+    stand = {_schluessel(p.id): _berechtigter_betrag(p) for p in stufe.posten}
+    stand.update((_schluessel(p.id, vollstreckung=True), NULL) for p in stufe.nachtraegliche_kosten)
     stand[LAUFENDE_ZINSEN] = NULL
-    konten = _Konten(stufe.posten, stand, zinsen, date.min if neu_berechnen or seit_zinsbeginn else eroeffnung_am)
+    konten = _Konten(
+        [*stufe.posten, *stufe.nachtraegliche_kosten], stand, zinsen,
+        date.min if neu_berechnen or seit_zinsbeginn else eroeffnung_am,
+        kosten_ausstehend=_kosten_bis(stufe), berichtigt=True,
+    )
     zinsziel = NEU_BERECHNETE_ZINSEN
     if neu_berechnen:
-        zinskonten = [_schluessel(p.id) for p in stufe.posten if p.art == "zinsen"]
+        zinskonten = [_schluessel(p.id, p.vollstreckung) for p in stufe.posten if p.art == "zinsen"]
         for konto in zinskonten:
             stand[konto] = NULL
         if len(zinskonten) == 1:
@@ -297,19 +340,20 @@ def _berichtigen(stufe: Stufe, zinsen: _Zinsen, eroeffnung_am: date, zahlungen: 
         if zahlung.datum >= eroeffnung_am:
             spaeter.append(zahlung)
         else:
-            bis = min(zahlung.datum, eroeffnung_am)
+            bis = zahlung.datum
+            konten.kosten_eroeffnen(bis, eroeffnung_am)
             if neu_berechnen:
                 neu = konten.verzinsen(bis, zinsziel, nur_hauptforderungen=True)
             else:
                 neu = konten.verzinsen(bis, LAUFENDE_ZINSEN) if seit_zinsbeginn else {}
             # Eine Zahlung tilgt nur Kosten, die an ihrem Tag schon entstanden waren.
             spaetere = frozenset(
-                _schluessel(p.id) for p in stufe.posten
+                _schluessel(p.id, p.vollstreckung) for p in stufe.posten
                 if p.art in ("kosten", "sonstiges") and (p.entstanden_am or stufe.datum) > zahlung.datum
             )
             konten.anwenden(zahlung, neu, zinsziel if neu_berechnen else None, ohne=spaetere)
             if spaetere and zahlung.anrechnung == "gesetzlich":
-                namen = ", ".join(p.bezeichnung for p in stufe.posten if _schluessel(p.id) in spaetere)
+                namen = ", ".join(p.bezeichnung for p in stufe.posten if _schluessel(p.id, p.vollstreckung) in spaetere)
                 konten.hinweise.append(
                     f"Zahlung vom {zahlung.datum:%d.%m.%Y} tilgt keine Kosten, die erst danach entstanden sind ({namen})."
                 )
@@ -317,11 +361,15 @@ def _berichtigen(stufe: Stufe, zinsen: _Zinsen, eroeffnung_am: date, zahlungen: 
         neu = konten.verzinsen(eroeffnung_am, zinsziel, nur_hauptforderungen=True)
         if neu:
             konten.ereignis(eroeffnung_am - TAG, neu, {})
+    konten.kosten_eroeffnen(min(eroeffnung_am, stichtag), eroeffnung_am)
     return konten, spaeter
 
 
 def forderungsaufstellung(stufe: Stufe, zahlungen: Sequence[Zahlung], stichtag: date,
                           methode: Zinsmethode, saetze: Mapping[date, Satz]) -> Aufstellung:
+    stufe = replace(stufe, nachtraegliche_kosten=tuple(
+        replace(p, vollstreckung=True) for p in stufe.nachtraegliche_kosten
+    ))
     zinsende = stufe.zinsen_berechnet_bis
     if stichtag == date.max or zinsende == date.max:
         raise MahnwesenFehler("Das Datum ist zu groß für die taggenaue Zinsberechnung.")
@@ -332,9 +380,13 @@ def forderungsaufstellung(stufe: Stufe, zahlungen: Sequence[Zahlung], stichtag: 
     zinsen = _Zinsen(methode, saetze)
     # Ohne ausgerechnete Titelzinsen laufen die Zinsen ab dem Zinsbeginn jedes Postens, nicht erst ab der Stufe.
     seit_zinsbeginn = zinsende is None and not any(p.art == "zinsen" for p in stufe.posten)
-    titel = _Konten(stufe.posten, {_schluessel(p.id): p.betrag for p in stufe.posten}, zinsen,
-                    date.min if seit_zinsbeginn else eroeffnung_am)
-    titel.stand[LAUFENDE_ZINSEN] = NULL
+    titel_stand = {_schluessel(p.id): p.betrag for p in stufe.posten}
+    titel_stand.update((_schluessel(p.id, vollstreckung=True), NULL) for p in stufe.nachtraegliche_kosten)
+    titel_stand[LAUFENDE_ZINSEN] = NULL
+    titel = _Konten(
+        [*stufe.posten, *stufe.nachtraegliche_kosten], titel_stand, zinsen,
+        date.min if seit_zinsbeginn else eroeffnung_am, kosten_ausstehend=_kosten_bis(stufe),
+    )
     hinweise = []
     hauptforderungen = [p for p in stufe.posten if p.art == "hauptforderung"]
     if stufe.aus_vorstufe:
@@ -359,22 +411,38 @@ def forderungsaufstellung(stufe: Stufe, zahlungen: Sequence[Zahlung], stichtag: 
                  else "Es sind keine Hauptforderungen für die Zinsberechnung erfasst.")
         hinweise.append(f"{grund} Die erfassten Titelzinsen bleiben die Grundlage.")
 
-    berichtigt, spaeter = _berichtigen(stufe, zinsen, eroeffnung_am, zahlungen, neu_berechnen, seit_zinsbeginn)
+    berichtigt, spaeter = _berichtigen(
+        stufe, zinsen, eroeffnung_am, zahlungen, neu_berechnen, seit_zinsbeginn, stichtag,
+    )
     titel_start, berichtigt_start = titel.stand.copy(), berichtigt.stand.copy()
-    variante_titel = titel.fortschreiben([z for z in zahlungen if z.datum >= stufe.datum], stichtag, titel_start)
-    variante_berichtigt = berichtigt.fortschreiben(spaeter, stichtag, berichtigt_start)
+    # Zahlungen zwischen Bescheiddatum und Zinsberechnungsende dürfen nur schon entstandene Kosten tilgen.
+    titel_start.update(
+        (_schluessel(p.id, vollstreckung=True), _offene_vollstreckungskosten(p, berichtigt=False))
+        for tag, p in titel.kosten_ausstehend if tag <= min(eroeffnung_am, stichtag)
+    )
+    variante_titel = titel.fortschreiben(
+        [z for z in zahlungen if z.datum >= stufe.datum], stichtag, eroeffnung_am, titel_start,
+    )
+    variante_berichtigt = berichtigt.fortschreiben(spaeter, stichtag, eroeffnung_am, berichtigt_start)
 
     def vergleichen(schluessel: str, p: Posten | None, bezeichnung: str) -> Postenvergleich:
         a, b = titel_start.get(schluessel, NULL), berichtigt_start.get(schluessel, NULL)
         c, d = titel.stand.get(schluessel, NULL), berichtigt.stand.get(schluessel, NULL)
-        verzicht = p.betrag - p.berechtigt_betrag if p and p.berechtigt_betrag is not None else NULL
-        return Postenvergleich(schluessel, p.id if p else None, p.art if p else "zinsen", bezeichnung,
-                               a, b, a - b, c, d, c - d, verzicht, p.berechtigt_begruendung if p else None)
+        vollstreckung = p is not None and p.vollstreckung
+        entstanden = not vollstreckung or (p.entstanden_am or stufe.datum) <= stichtag
+        verzicht = p.betrag - _berechtigter_betrag(p) if p and entstanden else NULL
+        return Postenvergleich(
+            schluessel, p.id if p and not vollstreckung else None, p.art if p else "zinsen", bezeichnung,
+            a, b, a - b, c, d, c - d, verzicht, p.berechtigt_begruendung if p else None,
+            vollstreckungskosten_id=p.id if vollstreckung else None,
+        )
 
-    posten = [vergleichen(_schluessel(p.id), p, p.bezeichnung) for p in stufe.posten]
+    posten = [vergleichen(_schluessel(p.id, p.vollstreckung), p, p.bezeichnung) for p in stufe.posten]
     if NEU_BERECHNETE_ZINSEN in berichtigt.stand:
         posten.append(vergleichen(NEU_BERECHNETE_ZINSEN, None, "Neu berechnete Zinsen bis zum Bescheidstand"))
     posten.append(vergleichen(LAUFENDE_ZINSEN, None, "Laufende Zinsen"))
+    posten.extend(vergleichen(_schluessel(p.id, vollstreckung=True), p, p.bezeichnung)
+                  for p in stufe.nachtraegliche_kosten)
     return Aufstellung(stichtag, stufe.id, stufe.art, stufe.datum, eroeffnung_am, zinsende, methode,
                        dict(sorted(zinsen.verwendete_saetze.items())), posten, variante_titel,
                        variante_berichtigt, sum((p.teilverzicht for p in posten), NULL), hinweise)

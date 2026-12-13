@@ -319,6 +319,8 @@ def _loeschen(db: Session, a: Ausgabe) -> None:
     protokollieren(db, a, "geloescht", "Ausgabe entfernt; Beleg-Snapshot archiviert")
     # Entnahmen aus Rücklagen bleiben bestehen, verlieren aber den Verweis.
     db.query(RuecklageBewegung).filter(RuecklageBewegung.ausgabe_id == a.id).update({"ausgabe_id": None})
+    from app.services import mahnausgaben
+    mahnausgaben.geloeschte_ausgabe_protokollieren(db, a.id)
     db.delete(a)
 
 

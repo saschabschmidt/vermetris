@@ -44,6 +44,7 @@ def _snapshot(obj) -> dict:
             "id": obj.id, "immobilie_id": obj.immobilie_id, "einheit_id": obj.einheit_id,
             "datum": str(obj.datum), "bezahlt_am": str(obj.bezahlt_am),
             "lieferant": obj.lieferant, "rechnungsnummer": obj.rechnungsnummer,
+            "beschreibung": obj.beschreibung, "dokument_id": obj.dokument_id,
             "skonto": str(obj.skonto) if obj.skonto is not None else None,
             "positionen": [{"id": p.id, "kategorie": p.kategorie,
                              "betrag": str(p.betrag),
@@ -65,6 +66,7 @@ def _snapshot(obj) -> dict:
         return {"posten_id": obj.posten_id, "forderung_id": obj.forderung_id}
     if obj.__tablename__ in {
         "basiszinssaetze", "mahnvorgaenge", "mahnstufen", "mahnposten", "mahnzahlungen", "zahlung_zuordnungen",
+        "vollstreckungsmassnahmen", "vollstreckungskosten", "mahnstufen_vollstreckungstilgungen",
         "betriebskosten_fassungen", "betriebskosten_ausgleiche", "mietkonditionen", "forderungen",
         "anschaffungspruefungen", "anschaffungspruefung_positionen", "erwerb_nebenkosten",
     }:

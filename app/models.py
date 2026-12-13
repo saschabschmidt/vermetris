@@ -387,6 +387,7 @@ class ZahlungZuordnung(Base):
 
     zahlung = relationship("Zahlung", back_populates="zuordnungen")
     forderung = relationship("Forderung", back_populates="zuordnungen")
+    mahnzahlung = relationship("Mahnzahlung")
 
 class Sanierungsprojekt(Base):
     __tablename__ = 'sanierungsprojekte'
