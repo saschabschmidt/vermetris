@@ -47,6 +47,7 @@ class Posten:
     # Kosten: ab diesem Tag geschuldet (z. B. Gerichtskosten ab dem Mahnbescheid); leer = Datum der Stufe.
     entstanden_am: date | None = None
     vollstreckung: bool = False
+    vorab_getilgt: Decimal = NULL
 
 
 @dataclass(frozen=True)
@@ -193,6 +194,11 @@ def _berechtigter_betrag(posten: Posten) -> Decimal:
     return posten.betrag if posten.berechtigt_betrag is None else posten.berechtigt_betrag
 
 
+def _offene_vollstreckungskosten(posten: Posten, *, berichtigt: bool) -> Decimal:
+    betrag = _berechtigter_betrag(posten) if berichtigt else posten.betrag
+    return max(betrag - posten.vorab_getilgt, NULL)
+
+
 @dataclass
 class _Konten:
     posten: Sequence[Posten]
@@ -208,8 +214,8 @@ class _Konten:
     def kosten_eroeffnen(self, bis: date, eroeffnung_am: date) -> None:
         while self.kosten_ausstehend and self.kosten_ausstehend[0][0] <= bis:
             datum, posten = self.kosten_ausstehend.popleft()
-            self.stand[_schluessel(posten.id, vollstreckung=True)] = (
-                _berechtigter_betrag(posten) if self.berichtigt else posten.betrag
+            self.stand[_schluessel(posten.id, vollstreckung=True)] = _offene_vollstreckungskosten(
+                posten, berichtigt=self.berichtigt,
             )
             if datum > eroeffnung_am:
                 self.ereignis(datum, {}, {}, bezeichnung=f"Kosten entstanden: {posten.bezeichnung}")
@@ -411,7 +417,7 @@ def forderungsaufstellung(stufe: Stufe, zahlungen: Sequence[Zahlung], stichtag: 
     titel_start, berichtigt_start = titel.stand.copy(), berichtigt.stand.copy()
     # Zahlungen zwischen Bescheiddatum und Zinsberechnungsende dürfen nur schon entstandene Kosten tilgen.
     titel_start.update(
-        (_schluessel(p.id, vollstreckung=True), p.betrag)
+        (_schluessel(p.id, vollstreckung=True), _offene_vollstreckungskosten(p, berichtigt=False))
         for tag, p in titel.kosten_ausstehend if tag <= min(eroeffnung_am, stichtag)
     )
     variante_titel = titel.fortschreiben(

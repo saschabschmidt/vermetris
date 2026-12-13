@@ -1,7 +1,7 @@
 """Erfasste Mahnvorgänge und die Quellen ihrer Forderungsaufstellung."""
 from datetime import datetime, timezone
 
-from sqlalchemy import Boolean, CheckConstraint, Column, Date, DateTime, ForeignKey, Integer, Numeric, String, Text, extract, false, true
+from sqlalchemy import Boolean, CheckConstraint, Column, Date, DateTime, ForeignKey, Integer, Numeric, String, Text, UniqueConstraint, extract, false, true
 from sqlalchemy.orm import relationship
 
 from app.geld import Geld
@@ -74,6 +74,9 @@ class Mahnstufe(Base):
     dokument_id = Column(Integer, ForeignKey("dokumente.id", ondelete="SET NULL"), index=True)
     bemerkung = Column(Text)
 
+    vollstreckungstilgungen = relationship(
+        "MahnstufeVollstreckungstilgung", cascade="all, delete-orphan",
+    )
     posten = relationship("Mahnposten", cascade="all, delete-orphan", order_by="Mahnposten.id")
 
 
@@ -209,3 +212,19 @@ class Vollstreckungskosten(Base):
     berechtigt_begruendung = Column(Text)
 
     ausgabe = relationship("Ausgabe")
+
+
+class MahnstufeVollstreckungstilgung(Base):
+    """Vollstreckungskostenanteil einer Zahlung, der im Vorschlag schon berücksichtigt ist."""
+
+    __tablename__ = "mahnstufen_vollstreckungstilgungen"
+    __table_args__ = (
+        UniqueConstraint("stufe_id", "kosten_id", "zahlung_id", name="uq_mahnstufen_vollstreckungstilgung"),
+        CheckConstraint("betrag > 0", name="ck_mahnstufen_vollstreckungstilgung_betrag"),
+    )
+
+    id = Column(Integer, primary_key=True)
+    stufe_id = Column(Integer, ForeignKey("mahnstufen.id", ondelete="CASCADE"), nullable=False)
+    kosten_id = Column(Integer, ForeignKey("vollstreckungskosten.id", ondelete="CASCADE"), nullable=False, index=True)
+    zahlung_id = Column(Integer, ForeignKey("mahnzahlungen.id", ondelete="CASCADE"), nullable=False, index=True)
+    betrag = Column(Geld(), nullable=False)

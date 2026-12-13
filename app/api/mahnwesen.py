@@ -10,7 +10,8 @@ from app.db import get_db, sqlite_schreibsperre
 from app.models import Forderung, Mietvertrag, Zahlung
 from app.models_extensions import Dokument
 from app.models_mahnwesen import (
-    Mahnposten, MahnpostenForderung, Mahnstufe, Mahnvorgang, Mahnzahlung, Vollstreckungskosten,
+    Mahnposten, MahnpostenForderung, Mahnstufe, MahnstufeVollstreckungstilgung, Mahnvorgang, Mahnzahlung,
+    Vollstreckungskosten,
     Vollstreckungsmassnahme, jetzt,
 )
 from app.reports import mahnwesen as bericht
@@ -70,6 +71,11 @@ def _aendern(db: Session, objekt, daten: dict, grund: str) -> None:
 def _loeschen(db: Session, objekt, grund: str) -> None:
     protokollieren(db, objekt, "geloescht", grund)
     db.delete(objekt)
+
+
+def _loeschung_vortrag_protokollieren(db: Session, bedingung) -> None:
+    for tilgung in db.scalars(select(MahnstufeVollstreckungstilgung).where(bedingung)):
+        protokollieren(db, tilgung, "geloescht", "Vorgetragener Vollstreckungskostenanteil mit seiner Quelle gelöscht.")
 
 
 def _posten_lesen(posten: Mahnposten) -> MahnpostenAnsicht:
@@ -169,6 +175,7 @@ def vorgang_loeschen(vorgang_id: int, db: Session = Depends(get_db)):
     for zahlung in list(vorgang.zahlungen):
         titelbuchung.rueckgaengig(db, zahlung)
         protokollieren(db, zahlung, "geloescht", "Mahnzahlung mit ihrem Vorgang gelöscht.")
+        _loeschung_vortrag_protokollieren(db, MahnstufeVollstreckungstilgung.zahlung_id == zahlung.id)
         vorgang.zahlungen.remove(zahlung)
     db.flush()  # Zahlungen können auf Posten des Vorgangs zeigen.
     for stufe in vorgang.stufen:
@@ -250,6 +257,7 @@ def _posten_loeschen(db: Session, posten: Mahnposten) -> None:
 def _stufe_loeschen(db: Session, stufe: Mahnstufe) -> None:
     for posten in stufe.posten:
         _posten_loeschen(db, posten)
+    _loeschung_vortrag_protokollieren(db, MahnstufeVollstreckungstilgung.stufe_id == stufe.id)
     _loeschen(db, stufe, "Erfasste Mahnstufe gelöscht.")
 
 
@@ -290,7 +298,7 @@ def folgestufe_anlegen(stufe_id: int, eingabe: FolgestufeEingabe, db: Session = 
         raise HTTPException(422, "Bitte die Art der Folgestufe auswählen.")
     if any(s.art == art and s.datum == eingabe.datum for s in vorgang.stufen):
         raise HTTPException(409, "Eine Stufe dieser Art und dieses Datums ist bereits erfasst.")
-    vorschlag = mahnakte.folgeposten(db, vorgang, stufe, eingabe.datum)
+    vorschlag, tilgungen = mahnakte.folgeposten(db, vorgang, stufe, eingabe.datum)
     # Der Vorschlag enthält alle Zinsen bis zum Vortag, auch wenn sie bereits getilgt sind.
     daten = dict(vorgang_id=vorgang.id, art=art, datum=eingabe.datum, aus_vorstufe=True,
                  zinsen_berechnet_bis=eingabe.datum - TAG)
@@ -303,6 +311,10 @@ def folgestufe_anlegen(stufe_id: int, eingabe: FolgestufeEingabe, db: Session = 
     for werte, ids in vorschlag:
         posten = _anlegen(db, Mahnposten, {**werte, "stufe_id": neu.id}, "Mahnposten aus der Vorstufe übernommen.")
         _forderungen_verknuepfen(db, vorgang, posten, ids)
+    for (kosten_id, zahlung_id), betrag in tilgungen.items():
+        _anlegen(db, MahnstufeVollstreckungstilgung,
+                 dict(stufe_id=neu.id, kosten_id=kosten_id, zahlung_id=zahlung_id, betrag=betrag),
+                 "Bereits angerechneten Vollstreckungskostenanteil für die Folgestufe übernommen.")
     vorgang.geaendert_am = jetzt()
     db.commit()
     return _stufe_lesen(neu)
@@ -475,6 +487,7 @@ def zahlung_loeschen(mahnzahlung_id: int, db: Session = Depends(get_db)):
     vorgang = _mahnvorgang(db, zahlung.vorgang_id, sperren=True)
     db.refresh(zahlung)
     titelbuchung.rueckgaengig(db, zahlung)
+    _loeschung_vortrag_protokollieren(db, MahnstufeVollstreckungstilgung.zahlung_id == zahlung.id)
     _loeschen(db, zahlung, "Erfasste Mahnzahlung gelöscht.")
     vorgang.geaendert_am = jetzt()
     db.commit()
@@ -574,6 +587,7 @@ def _kosten_und_vorgang_sperren(db: Session, kosten_id: int) -> tuple[Vollstreck
 
 def _massnahme_loeschen(db: Session, massnahme: Vollstreckungsmassnahme) -> None:
     for kosten in massnahme.kosten:
+        _loeschung_vortrag_protokollieren(db, MahnstufeVollstreckungstilgung.kosten_id == kosten.id)
         _loeschen(db, kosten, "Vollstreckungskosten mit ihrer Maßnahme gelöscht.")
     _loeschen(db, massnahme, "Vollstreckungsmaßnahme gelöscht.")
 
@@ -650,6 +664,7 @@ def vollstreckungskosten_aendern(kosten_id: int, eingabe: VollstreckungskostenEi
 @router.delete(VOLLSTRECKUNGSKOSTEN, dependencies=[nur_admin], status_code=204)
 def vollstreckungskosten_loeschen(kosten_id: int, db: Session = Depends(get_db)):
     kosten, _, vorgang = _kosten_und_vorgang_sperren(db, kosten_id)
+    _loeschung_vortrag_protokollieren(db, MahnstufeVollstreckungstilgung.kosten_id == kosten.id)
     _loeschen(db, kosten, "Vollstreckungskosten gelöscht.")
     vorgang.geaendert_am = jetzt()
     db.commit()

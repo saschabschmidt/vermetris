@@ -26,6 +26,8 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Behoben
 
+- Mahnwesen: Vorschläge für Folgestufen übernehmen die bereits angerechneten Vollstreckungskostenanteile. Dadurch bleiben die offenen Beträge von Kosten und Hauptforderungen erhalten.
+
 - Mahnwesen: Eine Titelbuchung löst nur noch so viel von bisherigen Zuordnungen, wie sie braucht. Kann ein Hauptforderungsanteil keiner verknüpften Forderung zugeordnet werden, geht er auf die vorher gelöste Zuordnung zurück, sonst auf die ältesten fälligen Mietforderungen. Bisher blieben dabei Monate offen, obwohl die Zahlung als zugeordnet galt.
 - Betriebskosten: Ein Ausgleich, dessen Zahlung mit einer Mahnzahlung verknüpft ist, lässt sich nicht mehr mit der Meldung „verletzt die Datenintegrität“ abbrechen, sondern nennt den Mahnvorgang und den Lösungsweg.
 - Mahnwesen: Lässt sich eine Titelzahlung nicht im Mietkonto buchen, nennt die Meldung jetzt die Zahlung, den freien Betrag und die Zuordnungen, die eine Titelbuchung nicht ersetzen darf (aus Betriebskostenabrechnungen, anderen Titelbuchungen oder anderen Mietverträgen).

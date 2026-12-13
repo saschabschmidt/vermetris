@@ -2,6 +2,7 @@
 from datetime import date
 from decimal import Decimal
 
+import pytest
 from sqlalchemy import select
 
 from app.models_extensions import AuditEreignis
@@ -167,3 +168,38 @@ def test_vollstreckung_fristerinnerung_ausgabe_und_audit(client, stamm, db_sessi
         quelle="vollstreckungskosten", quelle_id=kosten["id"],
     ).order_by(AuditEreignis.id)).all()
     assert audit == ["angelegt", "geaendert", "geaendert", "geloescht"]
+
+
+@pytest.mark.parametrize(("zahlung", "offene_hauptforderung", "offene_kosten"), [(550, 38, 0), (50, 500, 38)])
+def test_folgestufe_behaelt_offene_vollstreckungskosten_und_hauptforderung(
+    client, stamm, zahlung, offene_hauptforderung, offene_kosten,
+):
+    _, vid = stamm
+    vorgang, stufe = _akte(client, vid, art="vollstreckungsbescheid", tag=TITELDATUM)
+    _posten(client, stufe, "Test-Hauptforderung", 500)
+    _posten(client, stufe, "Gerichtskosten", 38, art="kosten", kostenart="gerichtskosten")
+    kosten = _kosten(client, _massnahme(client, vorgang))
+    _daten(client.post(vorgang + "/zahlungen", json={
+        "datum": FOLGEZAHLUNG, "betrag": zahlung, "im_titel_beruecksichtigt": True,
+    }), 201)
+
+    def saldo(stichtag):
+        a = _aufstellung(client, vorgang, stichtag)
+        p = next(p for p in a["posten"] if p["vollstreckungskosten_id"] == kosten["id"])
+        return Decimal(a["berichtigt"]["stand_gesamt"]), Decimal(p["stand_berichtigt"]), Decimal(p["stand_laut_titel"])
+
+    erwartet = (offene_hauptforderung + offene_kosten, offene_kosten, offene_kosten)
+    assert saldo(STICHTAG) == erwartet
+    neu = _daten(client.post(stufe + "/folgestufe", json={"datum": "2026-07-01", "art": "urteil"}), 201)
+    assert [(p["art"], Decimal(p["betrag"])) for p in neu["posten"]] == [("hauptforderung", offene_hauptforderung)]
+    assert saldo("2026-07-01") == erwartet
+
+    weiter = _daten(client.post(
+        f"/mahnwesen/stufen/{neu['id']}/folgestufe", json={"datum": "2026-07-02", "art": "vergleich"},
+    ), 201)
+    assert saldo("2026-07-02") == erwartet
+    abgeglichen = _daten(client.put(f"/mahnwesen/stufen/{weiter['id']}", params={"abgeglichen": True}, json={
+        "art": "vergleich", "datum": "2026-07-02", "zinsen_berechnet_bis": "2026-07-01",
+    }))
+    assert not abgeglichen["aus_vorstufe"]
+    assert saldo("2026-07-02") == erwartet
