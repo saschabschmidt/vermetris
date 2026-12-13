@@ -16,7 +16,7 @@ from app.models_mahnwesen import (
 )
 from app.reports import mahnwesen as bericht
 from app.schemas_mahnwesen import (
-    FolgestufeEingabe, MahnausgabeBankumsatz, MahnausgabeEingabe, MahnausgabeKandidat, MahnausgabeVerknuepfung, MahnpostenAnsicht, MahnpostenEingabe, MahnstufeAnsicht, MahnstufeEingabe, MahnvorgangAnsicht,
+    FolgestufeEingabe, KostenerstattungEingabe, MahnausgabeBankumsatz, MahnausgabeEingabe, MahnausgabeKandidat, MahnausgabeVerknuepfung, MahnpostenAnsicht, MahnpostenEingabe, MahnstufeAnsicht, MahnstufeEingabe, MahnvorgangAnsicht,
     MahnvorgangEingabe, MahnvorgangKurz, MahnzahlungAnsicht, MahnzahlungEingabe, VollstreckungskostenAnsicht,
     VollstreckungskostenEingabe, VollstreckungsmassnahmeAnsicht, VollstreckungsmassnahmeEingabe,
 )
@@ -86,7 +86,8 @@ def _loeschung_vortrag_protokollieren(db: Session, bedingung) -> None:
 def _posten_lesen(posten: Mahnposten) -> MahnpostenAnsicht:
     daten = {spalte.name: getattr(posten, spalte.name) for spalte in Mahnposten.__table__.columns}
     return MahnpostenAnsicht(**daten, forderung_ids=[f.forderung_id for f in posten.forderungen],
-                            ausgabe=mahnausgaben.lesen(posten.ausgabe))
+                            ausgabe=mahnausgaben.lesen(posten.ausgabe),
+                            erstattung_ausgabe=mahnausgaben.lesen(posten.erstattung_ausgabe))
 
 
 def _stufe_lesen(stufe: Mahnstufe) -> MahnstufeAnsicht:
@@ -96,7 +97,8 @@ def _stufe_lesen(stufe: Mahnstufe) -> MahnstufeAnsicht:
 
 def _kosten_lesen(kosten: Vollstreckungskosten) -> VollstreckungskostenAnsicht:
     daten = {spalte.name: getattr(kosten, spalte.name) for spalte in Vollstreckungskosten.__table__.columns}
-    return VollstreckungskostenAnsicht(**daten, ausgabe=mahnausgaben.lesen(kosten.ausgabe))
+    return VollstreckungskostenAnsicht(**daten, ausgabe=mahnausgaben.lesen(kosten.ausgabe),
+                                       erstattung_ausgabe=mahnausgaben.lesen(kosten.erstattung_ausgabe))
 
 
 def _massnahme_lesen(massnahme: Vollstreckungsmassnahme) -> VollstreckungsmassnahmeAnsicht:
@@ -149,14 +151,14 @@ def fristwarnungen(db: Session = Depends(get_db)):
 
 
 @router.get(VORGANG + "/ausgabe-kandidaten", dependencies=[nur_admin], response_model=list[MahnausgabeKandidat])
-def ausgabe_kandidaten(vorgang_id: int, db: Session = Depends(get_db)):
-    return mahnausgaben.kandidaten(db, _mahnvorgang(db, vorgang_id))
+def ausgabe_kandidaten(vorgang_id: int, gutschriften: bool = False, db: Session = Depends(get_db)):
+    return mahnausgaben.kandidaten(db, _mahnvorgang(db, vorgang_id), gutschriften=gutschriften)
 
 
 @router.get("/mahnwesen/ausgabe-bankumsaetze", dependencies=[nur_admin], response_model=list[MahnausgabeBankumsatz])
 def ausgabe_bankumsaetze(datum: date, betrag: Decimal = Query(gt=0, max_digits=12, decimal_places=2),
-                        db: Session = Depends(get_db)):
-    return mahnausgaben.bankumsaetze(db, betrag, datum)
+                        eingang: bool = False, db: Session = Depends(get_db)):
+    return mahnausgaben.bankumsaetze(db, betrag, datum, eingang=eingang)
 
 
 @router.get("/mahnwesen/gerichtskosten", dependencies=[nur_admin], response_model=Decimal)
@@ -382,6 +384,11 @@ def posten_aendern(posten_id: int, eingabe: MahnpostenEingabe, db: Session = Dep
     posten, vorgang = _posten_und_vorgang_sperren(db, posten_id)
     if posten.ausgabe_id is not None and eingabe.art not in ("kosten", "sonstiges"):
         raise HTTPException(409, "Bitte zuerst die verknüpfte Ausgabe trennen.")
+    if posten.erstattet_betrag is not None:
+        if eingabe.art not in ("kosten", "sonstiges"):
+            raise HTTPException(409, "Bitte zuerst die Erstattung entfernen.")
+        if eingabe.betrag < posten.erstattet_betrag:
+            raise HTTPException(422, "Der Betrag darf die erfasste Erstattung nicht unterschreiten.")
     _aendern(db, posten, eingabe.model_dump(exclude={"forderung_ids"}), "Erfassung des Mahnpostens bearbeitet.")
     _forderungen_verknuepfen(db, vorgang, posten, eingabe.forderung_ids)
     vorgang.geaendert_am = jetzt()
@@ -426,6 +433,26 @@ def posten_gerichtskosten_berichtigen(posten_id: int, db: Session = Depends(get_
     vorgang.geaendert_am = jetzt()
     db.commit()
     return _posten_lesen(posten)
+
+
+@router.put(POSTEN + "/erstattung", dependencies=[nur_admin], response_model=MahnpostenAnsicht)
+def posten_erstattung(posten_id: int, eingabe: KostenerstattungEingabe, db: Session = Depends(get_db)):
+    posten, vorgang = _posten_und_vorgang_sperren(db, posten_id)
+    if posten.art not in ("kosten", "sonstiges"):
+        raise HTTPException(422, "Erstattungen gibt es nur bei Kosten und sonstigen Posten.")
+    stufe = _laden(db, Mahnstufe, posten.stufe_id, "Mahnstufe")
+    mahnausgaben.erstattung_setzen(db, vorgang, posten, eingabe, stufe.aktenzeichen, stelle=stufe.gericht)
+    vorgang.geaendert_am = jetzt()
+    db.commit()
+    return _posten_lesen(posten)
+
+
+@router.delete(POSTEN + "/erstattung", dependencies=[nur_admin], status_code=204)
+def posten_erstattung_entfernen(posten_id: int, db: Session = Depends(get_db)):
+    posten, vorgang = _posten_und_vorgang_sperren(db, posten_id)
+    mahnausgaben.erstattung_entfernen(db, posten)
+    vorgang.geaendert_am = jetzt()
+    db.commit()
 
 
 @router.delete(POSTEN + "/ausgabe", dependencies=[nur_admin], status_code=204)
@@ -704,6 +731,9 @@ def vollstreckungskosten_lesen(kosten_id: int, db: Session = Depends(get_db)):
 @router.put(VOLLSTRECKUNGSKOSTEN, dependencies=[nur_admin], response_model=VollstreckungskostenAnsicht)
 def vollstreckungskosten_aendern(kosten_id: int, eingabe: VollstreckungskostenEingabe, db: Session = Depends(get_db)):
     kosten, _, vorgang = _kosten_und_vorgang_sperren(db, kosten_id)
+    if kosten.erstattet_betrag is not None and (eingabe.betrag < kosten.erstattet_betrag
+                                                or eingabe.entstanden_am > kosten.erstattet_am):
+        raise HTTPException(422, "Betrag und Entstehungstag müssen zur erfassten Erstattung passen.")
     _aendern(db, kosten, eingabe.model_dump(), "Vollstreckungskosten bearbeitet.")
     vorgang.geaendert_am = jetzt()
     db.commit()
@@ -746,4 +776,21 @@ def vollstreckungskosten_ausgabe_verknuepfen(
 def vollstreckungskosten_ausgabe_trennen(kosten_id: int, db: Session = Depends(get_db)):
     kosten, _, _ = _kosten_und_vorgang_sperren(db, kosten_id)
     mahnausgaben.trennen(db, kosten)
+    db.commit()
+
+
+@router.put(VOLLSTRECKUNGSKOSTEN + "/erstattung", dependencies=[nur_admin], response_model=VollstreckungskostenAnsicht)
+def vollstreckungskosten_erstattung(kosten_id: int, eingabe: KostenerstattungEingabe, db: Session = Depends(get_db)):
+    kosten, massnahme, vorgang = _kosten_und_vorgang_sperren(db, kosten_id)
+    mahnausgaben.erstattung_setzen(db, vorgang, kosten, eingabe, massnahme.aktenzeichen, stelle=massnahme.stelle)
+    vorgang.geaendert_am = jetzt()
+    db.commit()
+    return _kosten_lesen(kosten)
+
+
+@router.delete(VOLLSTRECKUNGSKOSTEN + "/erstattung", dependencies=[nur_admin], status_code=204)
+def vollstreckungskosten_erstattung_entfernen(kosten_id: int, db: Session = Depends(get_db)):
+    kosten, _, vorgang = _kosten_und_vorgang_sperren(db, kosten_id)
+    mahnausgaben.erstattung_entfernen(db, kosten)
+    vorgang.geaendert_am = jetzt()
     db.commit()

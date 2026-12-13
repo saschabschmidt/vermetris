@@ -7,6 +7,8 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- Mahnwesen: Erstattungen zu Kosten erfassen, z. B. den Überschuss eines Gerichtsvollzieher-Vorschusses. Die Kosten zählen ab Entstehung nur in Höhe des nicht erstatteten Teils. Die Erstattung lässt sich als Gutschrift erfassen und einem Zahlungseingang zuordnen.
+- Bankabgleich: Zahlungseingänge lassen sich Gutschriften (Ausgaben mit negativem Betrag) zuordnen und werden dafür vorgeschlagen. DATEV bucht sie in der Kategorie der Gutschrift.
 - Mietkonto: Überzahlungen aus nicht zugeordnetem Mietguthaben an Mieter zurückzahlen. Rückzahlungen sind im Bankabgleich und am Mahnvorgang erfassbar und erscheinen im Kontoauszug und in den Auswertungen.
 - Mahnwesen: Ausgaben in Folgestufen übernehmen oder vorhandene Ausgaben verknüpfen. Beim Anlegen einer Ausgabe kann ein passender Bankumsatz direkt zugeordnet werden.
 - Mahnwesen: Kosten und sonstige Posten berichtigen und die Mahngebühr aus dem berichtigten Streitwert übernehmen.

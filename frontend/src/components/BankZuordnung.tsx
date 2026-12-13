@@ -356,7 +356,8 @@ function Inhalt({ u, schliessen, weiter }: {
     return `${objekt} · ${einheitId ? einheitName(einheiten.data?.find((e) => e.id === einheitId)) : "ganzes Objekt"}`;
   };
   const katName = (k: string) => kategorien.data?.grund.find((g) => g.schluessel === k)?.name ?? k;
-  const ausgabeOptionen = (ausgaben.data ?? []).filter((a) => a.gruppe_id == null).map((a) => ({ id: a.id, gleich: Math.abs(a.summe - betragAbs) < 0.005, offen: !a.bezahlt_am,
+  // Eingänge passen nur zu Gutschriften (negativer Betrag), Ausgänge nur zu Ausgaben.
+  const ausgabeOptionen = (ausgaben.data ?? []).filter((a) => a.gruppe_id == null && (eingang ? a.summe < 0 : a.summe >= 0)).map((a) => ({ id: a.id, gleich: Math.abs(Math.abs(a.summe) - betragAbs) < 0.005, offen: !a.bezahlt_am,
     summe: a.summe, skonto: a.skonto ?? null, bankzugeordnet: a.bankzugeordnet,
     text: `${a.datum.split("-").reverse().join(".")} · ${a.lieferant ?? "ohne Lieferant"} · ${zielVon(a.immobilie_id, a.einheit_id)} · ${betragAlsText(a.summe)} €${a.bezahlt_am ? " (bezahlt)" : ""}` }))
     .sort((a, b) => Number(b.gleich) - Number(a.gleich) || Number(b.offen) - Number(a.offen));
@@ -414,7 +415,7 @@ function Inhalt({ u, schliessen, weiter }: {
     if (vertragZiele.includes(a.ziel) && !a.vertrag) fehler.push(`${n}Mietvertrag wählen`);
     if (kautionZiele.includes(a.ziel) && a.vertrag && (anteileJeVertrag.get(Number(a.vertrag)) ?? []).length > 1 && !a.kautionsanteil)
       fehler.push(`${n}Kautionsanteil wählen`);
-    if (a.ziel === "ausgabe" && !a.ausgabe) fehler.push(`${n}Ausgabe wählen oder neu anlegen`);
+    if (a.ziel === "ausgabe" && !a.ausgabe) fehler.push(eingang ? `${n}Gutschrift wählen` : `${n}Ausgabe wählen oder neu anlegen`);
     if (a.ziel === "ausgabe" && a.ausgabe === "neu" && (!a.objekt || !a.kategorie)) fehler.push(`${n}Objekt und Kategorie wählen`);
     if (a.ziel === "darlehensrate" && !a.darlehen) fehler.push(`${n}Darlehen wählen`);
     if (betriebskostenZiele.includes(a.ziel) && !a.abrechnung) fehler.push(`${n}Betriebskostenabrechnung wählen`);
@@ -588,11 +589,12 @@ function Inhalt({ u, schliessen, weiter }: {
                 </>
               ) : null}
               {a.ziel === "ausgabe" ? (
-                <Feld label="Ausgabe">
+                <Feld label={eingang ? "Gutschrift" : "Ausgabe"}
+                  hinweis={eingang ? "Ausgabe mit negativem Betrag, z. B. ein erstatteter Vorschuss" : undefined}>
                   <Auswahl value={a.ausgabe} onChange={(e) => setze(i, { ausgabe: e.target.value })}>
                     <option value="">Bitte wählen</option>
-                    <option value="neu">Neue Ausgabe anlegen</option>
-                    {gruppenOptionen.map((x) => <option key={x.id} value={x.id}>
+                    {!eingang && <option value="neu">Neue Ausgabe anlegen</option>}
+                    {!eingang && gruppenOptionen.map((x) => <option key={x.id} value={x.id}>
                       {x.text}{Math.abs(x.rest - (parseBetrag(a.betrag) ?? u.rest)) < 0.005 ? " – Betrag passt" : ""}
                     </option>)}
                     {ausgabeOptionen.map((x) => <option key={x.id} value={x.id}>{x.text}{x.gleich ? " – Betrag passt" : ""}</option>)}
@@ -604,7 +606,7 @@ function Inhalt({ u, schliessen, weiter }: {
                 const anteil = parseBetrag(a.betrag) ?? u.rest;
                 const differenz = opt ? Math.round((opt.summe - anteil) * 100) / 100 : 0;
                 // Ausblenden nur bei bestehender Bankzuordnung oder vorhandenem Skonto; „bezahlt am“ allein sperrt nicht.
-                if (!opt || opt.bankzugeordnet || opt.skonto != null || differenz <= 0) return null;
+                if (eingang || !opt || opt.bankzugeordnet || opt.skonto != null || differenz <= 0) return null;
                 const prozent = Math.round((differenz / opt.summe) * 10000) / 100;
                 return (
                   <label className="flex items-center gap-1.5 text-[13px]">

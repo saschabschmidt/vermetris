@@ -8,6 +8,14 @@ from app.geld import Geld
 from app.models import Base
 
 
+# Erstattung: Betrag und Tag gehören zusammen; eine Gutschrift gibt es nur zu einer Erstattung.
+# Mehrere Erstattungen dürfen eine Gutschrift teilen, zusammen höchstens bis zu ihrem Betrag (mahnausgaben).
+ERSTATTUNG_PRUEFUNG = (
+    "(erstattet_betrag IS NULL AND erstattet_am IS NULL AND erstattung_ausgabe_id IS NULL) OR "
+    "({art}erstattet_betrag > 0 AND erstattet_betrag <= betrag AND erstattet_am IS NOT NULL)"
+)
+
+
 def jetzt() -> datetime:
     return datetime.now(timezone.utc).replace(tzinfo=None)
 
@@ -101,6 +109,8 @@ class Mahnposten(Base):
             "AND berechtigt_begruendung IS NOT NULL AND length(trim(berechtigt_begruendung)) > 0)",
             name="ck_mahnposten_berichtigung",
         ),
+        CheckConstraint(ERSTATTUNG_PRUEFUNG.format(art="art IN ('kosten', 'sonstiges') AND "),
+                        name="ck_mahnposten_erstattung"),
     )
 
     id = Column(Integer, primary_key=True)
@@ -117,8 +127,14 @@ class Mahnposten(Base):
     berechtigt_begruendung = Column(Text)
 
     ausgabe_id = Column(Integer, ForeignKey("ausgaben.id", name="fk_mahnposten_ausgabe", ondelete="SET NULL"), index=True)
+    # Später zurückerhaltener Teil der Kosten, z. B. von der Gerichtskasse (14.12.2026)
+    erstattet_betrag = Column(Geld())
+    erstattet_am = Column(Date)
+    erstattung_ausgabe_id = Column(Integer, ForeignKey("ausgaben.id", name="fk_mahnposten_erstattung_ausgabe",
+                                                       ondelete="SET NULL"), index=True)
 
-    ausgabe = relationship("Ausgabe")
+    ausgabe = relationship("Ausgabe", foreign_keys=[ausgabe_id])
+    erstattung_ausgabe = relationship("Ausgabe", foreign_keys=[erstattung_ausgabe_id])
     forderungen = relationship("MahnpostenForderung", cascade="all, delete-orphan", order_by="MahnpostenForderung.forderung_id")
 
 
@@ -198,6 +214,7 @@ class Vollstreckungskosten(Base):
             "AND berechtigt_begruendung IS NOT NULL AND length(trim(berechtigt_begruendung)) > 0)",
             name="ck_vollstreckungskosten_berichtigung",
         ),
+        CheckConstraint(ERSTATTUNG_PRUEFUNG.format(art=""), name="ck_vollstreckungskosten_erstattung"),
     )
 
     id = Column(Integer, primary_key=True)
@@ -210,8 +227,14 @@ class Vollstreckungskosten(Base):
     ausgabe_id = Column(Integer, ForeignKey("ausgaben.id", ondelete="SET NULL"), index=True)
     berechtigt_betrag = Column(Geld())
     berechtigt_begruendung = Column(Text)
+    # Zurückerhaltener Teil, z. B. der Überschuss eines Gerichtsvollzieher-Vorschusses (14.12.2026)
+    erstattet_betrag = Column(Geld())
+    erstattet_am = Column(Date)
+    erstattung_ausgabe_id = Column(Integer, ForeignKey("ausgaben.id", name="fk_vollstreckungskosten_erstattung_ausgabe",
+                                                       ondelete="SET NULL"), index=True)
 
-    ausgabe = relationship("Ausgabe")
+    ausgabe = relationship("Ausgabe", foreign_keys=[ausgabe_id])
+    erstattung_ausgabe = relationship("Ausgabe", foreign_keys=[erstattung_ausgabe_id])
 
 
 class MahnstufeVollstreckungstilgung(Base):

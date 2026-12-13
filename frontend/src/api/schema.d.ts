@@ -3545,6 +3545,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/mahnwesen/posten/{posten_id}/erstattung": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Posten Erstattung */
+        put: operations["posten_erstattung_mahnwesen_posten__posten_id__erstattung_put"];
+        post?: never;
+        /** Posten Erstattung Entfernen */
+        delete: operations["posten_erstattung_entfernen_mahnwesen_posten__posten_id__erstattung_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/mahnwesen/posten/{posten_id}/gerichtskosten-berichtigen": {
         parameters: {
             query?: never;
@@ -3665,6 +3683,24 @@ export interface paths {
         /** Vollstreckungskosten Ausgabe Verknuepfen */
         post: operations["vollstreckungskosten_ausgabe_verknuepfen_mahnwesen_vollstreckung_kosten__kosten_id__ausgabe_verknuepfen_post"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mahnwesen/vollstreckung/kosten/{kosten_id}/erstattung": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Vollstreckungskosten Erstattung */
+        put: operations["vollstreckungskosten_erstattung_mahnwesen_vollstreckung_kosten__kosten_id__erstattung_put"];
+        post?: never;
+        /** Vollstreckungskosten Erstattung Entfernen */
+        delete: operations["vollstreckungskosten_erstattung_entfernen_mahnwesen_vollstreckung_kosten__kosten_id__erstattung_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -12634,6 +12670,31 @@ export interface components {
             /** Zaehler */
             zaehler?: number | null;
         };
+        /**
+         * KostenerstattungEingabe
+         * @description Zurückerhaltener Teil von Kosten, z. B. der Überschuss eines Gerichtsvollzieher-Vorschusses.
+         */
+        KostenerstattungEingabe: {
+            /** Ausgabe Id */
+            ausgabe_id?: number | null;
+            /** Bankumsatz Id */
+            bankumsatz_id?: number | null;
+            /**
+             * Erstattet Am
+             * Format: date
+             */
+            erstattet_am: string;
+            /** Erstattet Betrag */
+            erstattet_betrag: number | string;
+            /**
+             * Gutschrift
+             * @default keine
+             * @enum {string}
+             */
+            gutschrift: "keine" | "anlegen" | "verknuepfen";
+            /** Lieferant */
+            lieferant?: string | null;
+        };
         /** KostenzeileIn */
         "KostenzeileIn-Input": {
             /** Abdeckung Betrag */
@@ -12914,6 +12975,13 @@ export interface components {
             betrag: string;
             /** Bezeichnung */
             bezeichnung: string;
+            /** Erstattet Am */
+            erstattet_am?: string | null;
+            /** Erstattet Betrag */
+            erstattet_betrag?: string | null;
+            erstattung_ausgabe?: components["schemas"]["MahnausgabeAnsicht"] | null;
+            /** Erstattung Ausgabe Id */
+            erstattung_ausgabe_id?: number | null;
             /** Forderung Ids */
             forderung_ids?: number[];
             /** Id */
@@ -14556,6 +14624,11 @@ export interface components {
             eroeffnung_differenz: string;
             /** Eroeffnung Laut Titel */
             eroeffnung_laut_titel: string;
+            /**
+             * Erstattet
+             * @default 0.00
+             */
+            erstattet: string;
             /** Mietkonto Abgeglichen */
             mietkonto_abgeglichen?: boolean | null;
             /** Mietkonto Differenz */
@@ -16306,6 +16379,13 @@ export interface components {
              * Format: date
              */
             entstanden_am: string;
+            /** Erstattet Am */
+            erstattet_am?: string | null;
+            /** Erstattet Betrag */
+            erstattet_betrag?: string | null;
+            erstattung_ausgabe?: components["schemas"]["MahnausgabeAnsicht"] | null;
+            /** Erstattung Ausgabe Id */
+            erstattung_ausgabe_id?: number | null;
             /** Id */
             id: number;
             /** Kostenart */
@@ -25218,6 +25298,7 @@ export interface operations {
             query: {
                 datum: string;
                 betrag: number | string;
+                eingang?: boolean;
             };
             header?: never;
             path?: never;
@@ -25510,6 +25591,70 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["MahnpostenAnsicht"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    posten_erstattung_mahnwesen_posten__posten_id__erstattung_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                posten_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KostenerstattungEingabe"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MahnpostenAnsicht"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    posten_erstattung_entfernen_mahnwesen_posten__posten_id__erstattung_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                posten_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -25946,6 +26091,70 @@ export interface operations {
             };
         };
     };
+    vollstreckungskosten_erstattung_mahnwesen_vollstreckung_kosten__kosten_id__erstattung_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kosten_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KostenerstattungEingabe"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VollstreckungskostenAnsicht"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    vollstreckungskosten_erstattung_entfernen_mahnwesen_vollstreckung_kosten__kosten_id__erstattung_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kosten_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     vollstreckungsmassnahme_lesen_mahnwesen_vollstreckung__massnahme_id__get: {
         parameters: {
             query?: never;
@@ -26204,7 +26413,9 @@ export interface operations {
     };
     ausgabe_kandidaten_mahnwesen_vorgaenge__vorgang_id__ausgabe_kandidaten_get: {
         parameters: {
-            query?: never;
+            query?: {
+                gutschriften?: boolean;
+            };
             header?: never;
             path: {
                 vorgang_id: number;

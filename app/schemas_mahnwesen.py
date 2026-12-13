@@ -151,6 +151,25 @@ class MahnausgabeVerknuepfung(BaseModel):
     ausgabe_id: int
 
 
+class KostenerstattungEingabe(BaseModel):
+    """Zurückerhaltener Teil von Kosten, z. B. der Überschuss eines Gerichtsvollzieher-Vorschusses."""
+    erstattet_am: date
+    erstattet_betrag: Annotated[Geldbetrag, Field(gt=0)]
+    # Gutschrift als Ausgabe mit negativem Betrag: keine, neu anlegen oder vorhandene verknüpfen.
+    gutschrift: Literal["keine", "anlegen", "verknuepfen"] = "keine"
+    ausgabe_id: int | None = None
+    bankumsatz_id: int | None = None
+    lieferant: Datumstext | None = None
+
+    @model_validator(mode="after")
+    def gutschrift_pruefen(self) -> Self:
+        if (self.gutschrift == "verknuepfen") != (self.ausgabe_id is not None):
+            raise ValueError("Zum Verknüpfen bitte genau eine vorhandene Gutschrift wählen.")
+        if self.gutschrift != "anlegen" and (self.bankumsatz_id is not None or self.lieferant is not None):
+            raise ValueError("Bankumsatz und Lieferant gehören zu einer neuen Gutschrift.")
+        return self
+
+
 class MahnausgabeAnsicht(BaseModel):
     id: int
     bezahlt_am: date | None
@@ -181,7 +200,14 @@ class GerichtskostenVorschlag(BaseModel):
     hinweis: str | None = None
 
 
-class MahnpostenAnsicht(MahnpostenEingabe):
+class ErstattungAnsicht(BaseModel):
+    erstattet_betrag: Decimal | None = None
+    erstattet_am: date | None = None
+    erstattung_ausgabe_id: int | None = None
+    erstattung_ausgabe: MahnausgabeAnsicht | None = None
+
+
+class MahnpostenAnsicht(MahnpostenEingabe, ErstattungAnsicht):
     ausgabe_id: int | None = None
     ausgabe: MahnausgabeAnsicht | None = None
     id: int
@@ -259,7 +285,7 @@ class VollstreckungskostenEingabe(BaseModel):
         return self
 
 
-class VollstreckungskostenAnsicht(VollstreckungskostenEingabe):
+class VollstreckungskostenAnsicht(VollstreckungskostenEingabe, ErstattungAnsicht):
     model_config = ConfigDict(from_attributes=True)
 
     id: int

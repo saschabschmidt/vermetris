@@ -44,12 +44,19 @@ def _label(gruppe: str) -> str:
 
 
 def _ausgabenanteile(anteil: Decimal, positionen: list[AusgabePosition]) -> dict[str, Decimal]:
+    """Bankanteil je Kategorie in Flussrichtung: positiv = Abfluss bei einer Ausgabe, Zufluss bei einer Gutschrift."""
     summen: dict[str, Decimal] = {}
     for p in positionen:
         summen[p.kategorie] = summen.get(p.kategorie, NULL) + auf_cent(p.betrag)
-    if sum(summen.values(), NULL) == anteil:
+    gesamt = sum(summen.values(), NULL)
+    gutschrift = gesamt < 0
+    if gutschrift:  # Ausgabe mit negativem Betrag: das Geld fließt zurück
+        summen = {k: -b for k, b in summen.items()}
+        gesamt = -gesamt
+    if gesamt == anteil:
         return {k: b for k, b in summen.items() if b}
-    if len(summen) == 1 and all(p.betrag > 0 for p in positionen) and anteil < sum(summen.values(), NULL):
+    if (len(summen) == 1 and all((p.betrag < 0) == gutschrift and p.betrag for p in positionen)
+            and anteil < gesamt):
         return {next(iter(summen)): anteil}
     return {}
 
