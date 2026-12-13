@@ -27,7 +27,7 @@ from app.services import kaution
 
 BASIS_REVISION = "am1a20261206"
 # Revisionen nach der Basis, älteste zuerst
-FOLGE_REVISIONEN = ["zb1a20261209", "mw1a20261212", "mw2a20261212", "mw2b20261212", "mw3a20261213"]
+FOLGE_REVISIONEN = ["zb1a20261209", "mw1a20261212", "mw2a20261212", "mw2b20261212", "mw3a20261213", "mw3b20261213", "mw3c20261213"]
 HEAD_REVISION = FOLGE_REVISIONEN[-1]
 
 
@@ -290,7 +290,9 @@ def test_anmietungen_und_einheiten_auf_der_basis(basis_engine):
 
 def test_mahnwesen_downgrade_entfernt_nur_neue_tabellen(basis_datei, basis_engine):
     cfg = _alembic_config(basis_datei)
-    tabellen = {"basiszinssaetze", "mahnvorgaenge", "mahnstufen", "mahnposten", "mahnposten_forderungen", "mahnzahlungen"}
+    tabellen = {"basiszinssaetze", "mahnvorgaenge", "mahnstufen", "mahnposten", "mahnposten_forderungen",
+                "mahnzahlungen", "vollstreckungsmassnahmen", "vollstreckungskosten",
+                "mahnstufen_vollstreckungstilgungen"}
     mit_mahnwesen = set(inspect(basis_engine).get_table_names())
     assert tabellen <= mit_mahnwesen
     command.downgrade(cfg, "zb1a20261209")

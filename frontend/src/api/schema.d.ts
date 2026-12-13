@@ -3565,6 +3565,80 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/mahnwesen/vollstreckung/kosten/{kosten_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Vollstreckungskosten Lesen */
+        get: operations["vollstreckungskosten_lesen_mahnwesen_vollstreckung_kosten__kosten_id__get"];
+        /** Vollstreckungskosten Aendern */
+        put: operations["vollstreckungskosten_aendern_mahnwesen_vollstreckung_kosten__kosten_id__put"];
+        post?: never;
+        /** Vollstreckungskosten Loeschen */
+        delete: operations["vollstreckungskosten_loeschen_mahnwesen_vollstreckung_kosten__kosten_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mahnwesen/vollstreckung/kosten/{kosten_id}/ausgabe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Vollstreckungskosten Ausgabe Anlegen */
+        post: operations["vollstreckungskosten_ausgabe_anlegen_mahnwesen_vollstreckung_kosten__kosten_id__ausgabe_post"];
+        /** Vollstreckungskosten Ausgabe Trennen */
+        delete: operations["vollstreckungskosten_ausgabe_trennen_mahnwesen_vollstreckung_kosten__kosten_id__ausgabe_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mahnwesen/vollstreckung/{massnahme_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Vollstreckungsmassnahme Lesen */
+        get: operations["vollstreckungsmassnahme_lesen_mahnwesen_vollstreckung__massnahme_id__get"];
+        /** Vollstreckungsmassnahme Aendern */
+        put: operations["vollstreckungsmassnahme_aendern_mahnwesen_vollstreckung__massnahme_id__put"];
+        post?: never;
+        /** Vollstreckungsmassnahme Loeschen */
+        delete: operations["vollstreckungsmassnahme_loeschen_mahnwesen_vollstreckung__massnahme_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mahnwesen/vollstreckung/{massnahme_id}/kosten": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Vollstreckungskosten Liste */
+        get: operations["vollstreckungskosten_liste_mahnwesen_vollstreckung__massnahme_id__kosten_get"];
+        put?: never;
+        /** Vollstreckungskosten Anlegen */
+        post: operations["vollstreckungskosten_anlegen_mahnwesen_vollstreckung__massnahme_id__kosten_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/mahnwesen/vorgaenge/{vorgang_id}": {
         parameters: {
             query?: never;
@@ -3664,6 +3738,24 @@ export interface paths {
         put?: never;
         /** Stufe Anlegen */
         post: operations["stufe_anlegen_mahnwesen_vorgaenge__vorgang_id__stufen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mahnwesen/vorgaenge/{vorgang_id}/vollstreckung": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Vollstreckungsmassnahmen */
+        get: operations["vollstreckungsmassnahmen_mahnwesen_vorgaenge__vorgang_id__vollstreckung_get"];
+        put?: never;
+        /** Vollstreckungsmassnahme Anlegen */
+        post: operations["vollstreckungsmassnahme_anlegen_mahnwesen_vorgaenge__vorgang_id__vollstreckung_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -10104,6 +10196,8 @@ export interface components {
             anrechnung: {
                 [key: string]: string;
             };
+            /** Bezeichnung */
+            bezeichnung?: string | null;
             /**
              * Datum
              * Format: date
@@ -12773,6 +12867,10 @@ export interface components {
             stufen: components["schemas"]["MahnstufeAnsicht"][];
             /** Summe Seit Mahnbescheid */
             summe_seit_mahnbescheid: string;
+            /** Vollstreckung */
+            vollstreckung: components["schemas"]["VollstreckungsmassnahmeAnsicht"][];
+            /** Vollstreckung Hinweise */
+            vollstreckung_hinweise: string[];
             /** Zahlungen */
             zahlungen: components["schemas"]["MahnzahlungAnsicht"][];
             /** Zahlungen Seit Mahnbescheid */
@@ -14236,6 +14334,8 @@ export interface components {
             stand_laut_titel: string;
             /** Teilverzicht */
             teilverzicht: string;
+            /** Vollstreckungskosten Id */
+            vollstreckungskosten_id?: number | null;
         };
         /** PruefsummeRead */
         PruefsummeRead: {
@@ -15925,6 +16025,123 @@ export interface components {
              * Format: date
              */
             von: string;
+        };
+        /** VollstreckungskostenAnsicht */
+        VollstreckungskostenAnsicht: {
+            ausgabe?: components["schemas"]["MahnausgabeAnsicht"] | null;
+            /** Ausgabe Id */
+            ausgabe_id: number | null;
+            /** Berechtigt Begruendung */
+            berechtigt_begruendung?: string | null;
+            /** Berechtigt Betrag */
+            berechtigt_betrag?: string | null;
+            /** Betrag */
+            betrag: string;
+            /** Bezeichnung */
+            bezeichnung: string;
+            /**
+             * Entstanden Am
+             * Format: date
+             */
+            entstanden_am: string;
+            /** Id */
+            id: number;
+            /** Kostenart */
+            kostenart?: ("gerichtskosten" | "anwaltskosten" | "auslagen" | "mahnkosten" | "sonstige") | null;
+            /** Massnahme Id */
+            massnahme_id: number;
+        };
+        /** VollstreckungskostenEingabe */
+        VollstreckungskostenEingabe: {
+            /** Berechtigt Begruendung */
+            berechtigt_begruendung?: string | null;
+            /** Berechtigt Betrag */
+            berechtigt_betrag?: number | string | null;
+            /** Betrag */
+            betrag: number | string;
+            /** Bezeichnung */
+            bezeichnung: string;
+            /**
+             * Entstanden Am
+             * Format: date
+             */
+            entstanden_am: string;
+            /** Kostenart */
+            kostenart?: ("gerichtskosten" | "anwaltskosten" | "auslagen" | "mahnkosten" | "sonstige") | null;
+        };
+        /** VollstreckungsmassnahmeAnsicht */
+        VollstreckungsmassnahmeAnsicht: {
+            /** Aktenzeichen */
+            aktenzeichen?: string | null;
+            /**
+             * Art
+             * @enum {string}
+             */
+            art: "gerichtsvollzieher" | "vermoegensauskunft" | "pfaendung_forderung" | "sonstige";
+            /**
+             * Beantragt Am
+             * Format: date
+             */
+            beantragt_am: string;
+            /** Bemerkung */
+            bemerkung?: string | null;
+            /** Dokument Id */
+            dokument_id?: number | null;
+            /** Erledigt Am */
+            erledigt_am?: string | null;
+            /**
+             * Erstellt Am
+             * Format: date-time
+             */
+            erstellt_am: string;
+            /**
+             * Geaendert Am
+             * Format: date-time
+             */
+            geaendert_am: string;
+            /** Id */
+            id: number;
+            /** Kosten */
+            kosten: components["schemas"]["VollstreckungskostenAnsicht"][];
+            /**
+             * Status
+             * @default beantragt
+             * @enum {string}
+             */
+            status: "beantragt" | "laeuft" | "erfolgreich" | "teilweise" | "fruchtlos" | "zurueckgenommen";
+            /** Stelle */
+            stelle?: string | null;
+            /** Vorgang Id */
+            vorgang_id: number;
+        };
+        /** VollstreckungsmassnahmeEingabe */
+        VollstreckungsmassnahmeEingabe: {
+            /** Aktenzeichen */
+            aktenzeichen?: string | null;
+            /**
+             * Art
+             * @enum {string}
+             */
+            art: "gerichtsvollzieher" | "vermoegensauskunft" | "pfaendung_forderung" | "sonstige";
+            /**
+             * Beantragt Am
+             * Format: date
+             */
+            beantragt_am: string;
+            /** Bemerkung */
+            bemerkung?: string | null;
+            /** Dokument Id */
+            dokument_id?: number | null;
+            /** Erledigt Am */
+            erledigt_am?: string | null;
+            /**
+             * Status
+             * @default beantragt
+             * @enum {string}
+             */
+            status: "beantragt" | "laeuft" | "erfolgreich" | "teilweise" | "fruchtlos" | "zurueckgenommen";
+            /** Stelle */
+            stelle?: string | null;
         };
         /** VorauszahlungRead */
         VorauszahlungRead: {
@@ -25175,6 +25392,326 @@ export interface operations {
             };
         };
     };
+    vollstreckungskosten_lesen_mahnwesen_vollstreckung_kosten__kosten_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kosten_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VollstreckungskostenAnsicht"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    vollstreckungskosten_aendern_mahnwesen_vollstreckung_kosten__kosten_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kosten_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VollstreckungskostenEingabe"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VollstreckungskostenAnsicht"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    vollstreckungskosten_loeschen_mahnwesen_vollstreckung_kosten__kosten_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kosten_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    vollstreckungskosten_ausgabe_anlegen_mahnwesen_vollstreckung_kosten__kosten_id__ausgabe_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kosten_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MahnausgabeEingabe"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VollstreckungskostenAnsicht"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    vollstreckungskosten_ausgabe_trennen_mahnwesen_vollstreckung_kosten__kosten_id__ausgabe_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kosten_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    vollstreckungsmassnahme_lesen_mahnwesen_vollstreckung__massnahme_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                massnahme_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VollstreckungsmassnahmeAnsicht"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    vollstreckungsmassnahme_aendern_mahnwesen_vollstreckung__massnahme_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                massnahme_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VollstreckungsmassnahmeEingabe"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VollstreckungsmassnahmeAnsicht"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    vollstreckungsmassnahme_loeschen_mahnwesen_vollstreckung__massnahme_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                massnahme_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    vollstreckungskosten_liste_mahnwesen_vollstreckung__massnahme_id__kosten_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                massnahme_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VollstreckungskostenAnsicht"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    vollstreckungskosten_anlegen_mahnwesen_vollstreckung__massnahme_id__kosten_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                massnahme_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VollstreckungskostenEingabe"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VollstreckungskostenAnsicht"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     vorgang_lesen_mahnwesen_vorgaenge__vorgang_id__get: {
         parameters: {
             query?: never;
@@ -25458,6 +25995,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MahnstufeAnsicht"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    vollstreckungsmassnahmen_mahnwesen_vorgaenge__vorgang_id__vollstreckung_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vorgang_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VollstreckungsmassnahmeAnsicht"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    vollstreckungsmassnahme_anlegen_mahnwesen_vorgaenge__vorgang_id__vollstreckung_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vorgang_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VollstreckungsmassnahmeEingabe"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VollstreckungsmassnahmeAnsicht"];
                 };
             };
             /** @description Validation Error */
