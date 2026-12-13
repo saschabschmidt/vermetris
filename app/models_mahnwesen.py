@@ -109,6 +109,9 @@ class Mahnposten(Base):
     berechtigt_betrag = Column(Geld())
     berechtigt_begruendung = Column(Text)
 
+    ausgabe_id = Column(Integer, ForeignKey("ausgaben.id", name="fk_mahnposten_ausgabe", ondelete="SET NULL"), index=True)
+
+    ausgabe = relationship("Ausgabe")
     forderungen = relationship("MahnpostenForderung", cascade="all, delete-orphan", order_by="MahnpostenForderung.forderung_id")
 
 

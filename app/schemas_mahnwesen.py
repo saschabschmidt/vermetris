@@ -131,7 +131,22 @@ class MahnpostenEingabe(BaseModel):
         return self
 
 
+class MahnausgabeEingabe(BaseModel):
+    bezahlt_am: date
+    betrag: Geldbetrag | None = None
+    lieferant: Datumstext | None = None
+    dokument_id: int | None = None
+
+
+class MahnausgabeAnsicht(BaseModel):
+    id: int
+    bezahlt_am: date | None
+    betrag: Decimal
+
+
 class MahnpostenAnsicht(MahnpostenEingabe):
+    ausgabe_id: int | None = None
+    ausgabe: MahnausgabeAnsicht | None = None
     id: int
     stufe_id: int
 

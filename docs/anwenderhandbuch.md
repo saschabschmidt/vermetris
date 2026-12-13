@@ -97,6 +97,10 @@ Der Kontoauszug zeigt die Zahlungszuordnung aus dem Mietkonto. Für Kosten, Zins
 - **Im Mietkonto buchen.** Bei einer verknüpften Mahnzahlung überträgt **Im Mietkonto buchen** die berichtigte Anrechnung. **Alle buchen** verarbeitet die noch offenen oder veralteten Buchungen des Vorgangs. Im Kontoauszug stehen **Zinsen laut Titel** und **Kosten laut Titel** in eigenen Zeilen. Nur der Mietanteil zählt als Mieteinnahme. Die steuerliche Aufstellung zeigt Zinsen und Kostenerstattungen gesondert. Kläre ihre steuerliche Zuordnung mit der Steuerberatung.
 - **Buchung korrigieren.** Ein nicht zuordenbarer Titelanteil bleibt als Rest der Zahlung sichtbar. Wähle **Neu buchen**, wenn sich die Anrechnung geändert hat. Über **Buchung rückgängig machen** entfernst du die Titelzuordnungen und die zugehörigen Zins- und Kostenforderungen. Beträge aus zuvor ersetzten Zuordnungen bleiben danach frei. Den Mahnvorgang erreichst du auch über den Verweis an der Zahlung im Mietkonto.
 
+#### Eigene Kosten als Ausgabe
+
+Wähle am Kostenposten **Als Ausgabe erfassen**, wenn du Gerichtskosten, Anwaltskosten oder Auslagen selbst bezahlt hast. Gib das Zahlungsdatum an und prüfe Betrag, Lieferant und den vorbelegten Beleg der Stufe. Die Ausgabe wird an der Haupteinheit des Mietvertrags in der Kategorie **Gerichts- und Vollstreckungskosten** erfasst und lässt sich im Bankabgleich einem Umsatz zuordnen. Der Kostenposten bleibt in der Forderungsaufstellung bestehen. **Verknüpfung trennen** lässt die Ausgabe im Ausgabenbuch stehen. Die steuerliche Aufstellung führt die Ausgabe unter den sonstigen Werbungskosten. Steuerliche Zuordnung mit der Steuerberatung klären.
+
 **Erfundenes Beispiel.** Ein Vollstreckungsbescheid nennt eine Hauptforderung von 800,00 € mit 5 % Festzins ab 1. März und rechnet bis 30. April 6,67 € Zinsen aus. Bei der Methode 30/360 und einem begründeten berechtigten Betrag von 500,00 € beträgt der berichtigte Zinsstand zur Eröffnung 4,17 €. Die Gegenüberstellung zeigt 300,00 € Teilverzicht. Zahlungen kannst du anschließend in der Ereignisliste nachvollziehen.
 
 ### Angemietete Einheiten untervermieten
@@ -112,6 +116,10 @@ Am Mietvertrag öffnet **Abrechnung erstellen** einen vorbelegten Entwurf:
 - **Kostenzeilen** stehen in einer Tabelle, eine Zeile je Position: Quelle, Kostenart, Bezeichnung, Beleg, Seite/Zeile, Gesamtbetrag, Umlegen und bei WEG-Kosten Schlüssel mit Zähler und Nenner. Seltene Angaben wie Leistungszeitraum, verknüpfte Ausgabe, WEG-Abdeckung, Grundsteuerbescheid, Telekommunikation und Fachvermerk stehen unter **Details**. Ein Beleg, etwa die WEG-Einzelabrechnung, lässt sich oben einmal für alle Zeilen ohne Beleg wählen oder hochladen. Neue Zeilen übernehmen Quelle und Schlüssel der vorigen.
 - **Heizkosten** sind eine Kostenzeile mit der Quelle **Messdienst**. Als Betrag gilt der Anteil des Mieters laut Heizkostenabrechnung des Messdienstes, nach Abzug des Vermieteranteils an den CO₂-Kosten. Die Messdienstabrechnung ist der Beleg und wird als Anlage beigefügt. Ohne Messdienstzeile enthält die Abrechnung keine Heizkosten.
 - Gibt es für die Einheit schon eine Abrechnung, auch eines früheren Mieters, übernimmt Vermetris deren Zeilen als Vorschlag. Beleg, Beträge und Zeiträume trägst du neu ein.
+
+#### Tilgung über Mahnvorgang
+
+Verknüpfe die Nachforderung aus dem Mietkonto mit der Hauptforderung im Mahnvorgang und buche die Titelzahlung im Mietkonto. Unter **Ausgleiche** zeigt die Abrechnung den getilgten Betrag je Mahnvorgang und das Datum der jüngsten Zahlung. Der Link öffnet den Vorgang. **Ausgleich erfassen** schlägt bei einer Nachforderung den noch offenen Rest vor. Wird die Titelbuchung rückgängig gemacht, verschwindet ihr Anteil aus der Anzeige und ist wieder offen.
 
 ### Historische Daten nachpflegen – Reihenfolge egal
 

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from calendar import monthrange
+from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from decimal import Decimal
 
@@ -301,6 +302,33 @@ def neue_fassung(db: Session, a: Abrechnung, fassung: dict) -> None:
 
 def zahlungseingang(a: Abrechnung) -> Decimal:
     return mietkonto.summe_zugeordnet(a.forderung) if a.forderung is not None else NULL
+
+
+@dataclass(frozen=True)
+class Titeltilgung:
+    vorgang_id: int
+    bezeichnung: str
+    betrag: Decimal
+    zuletzt_am: date
+
+
+def titeltilgungen(a: Abrechnung) -> list[Titeltilgung]:
+    """Fasst die gebuchten Anteile dieser Nachforderung je Mahnvorgang zusammen."""
+    if a.forderung is None:
+        return []
+    gruppen: dict[int, Titeltilgung] = {}
+    for zu in a.forderung.zuordnungen:
+        if zu.methode != "mahnwesen" or zu.mahnzahlung is None:
+            continue
+        vorgang = zu.mahnzahlung.vorgang
+        bisher = gruppen.get(vorgang.id)
+        tag = zu.mahnzahlung.datum
+        gruppen[vorgang.id] = Titeltilgung(
+            vorgang.id, vorgang.bezeichnung,
+            zu.betrag + (bisher.betrag if bisher else NULL),
+            max(tag, bisher.zuletzt_am) if bisher else tag,
+        )
+    return sorted(gruppen.values(), key=lambda t: t.vorgang_id)
 
 
 def ausgezahlt(a: Abrechnung) -> Decimal:

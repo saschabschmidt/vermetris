@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { useBetriebskosten } from "../api/betriebskosten";
 import { dateiUrl, useDokumente } from "../api/dokumente";
-import { alleMahnzahlungenBuchen, mahnzahlungBuchen, mahnzahlungBuchungLoeschen, mietzahlungUebernehmen, useMahndatenAendern, useMahnvorgang } from "../api/mahnwesen";
+import { alleMahnzahlungenBuchen, postenAusgabeAnlegen, postenAusgabeTrennen, mahnzahlungBuchen, mahnzahlungBuchungLoeschen, mietzahlungUebernehmen, useMahndatenAendern, useMahnvorgang } from "../api/mahnwesen";
 import type { Mahnzahlung, Posten, Stufe, Vorgang } from "../api/mahnwesen";
 import { useMietkonto } from "../api/mietkonto";
 import { Forderungsaufstellung } from "../components/Forderungsaufstellung";
 import { FolgestufeDialog, MahndatenLoeschen, PostenDialog, StufeDialog, VorgangDialog, ZahlungDialog } from "../components/Mahnformulare";
+import { KostenAusgabe } from "../components/KostenAusgabe";
 import { Mahnfristen } from "../components/Mahnfristen";
 import type { Loeschziel } from "../components/Mahnformulare";
 import { Betrag, Button, Datum, FehlerAnzeige, Laden, Panel, SeitenKopf, Tabelle, formatDatum } from "../design";
@@ -26,6 +28,7 @@ function Akteninhalt({ vorgang }: { vorgang: Vorgang }) {
   const [dialog, setDialog] = useState<Dialogwahl | null>(null);
   const navigieren = useNavigate();
   const mietkonto = useMietkonto(vorgang.mietvertrag_id);
+  const abrechnungen = useBetriebskosten(vorgang.mietvertrag_id);
   const dokumente = useDokumente("mietvertrag", vorgang.mietvertrag_id);
   const vertragPfad = `/vertraege/${vorgang.mietvertrag_id}`;
   const mietzahlung = useMahndatenAendern((id: number) => mietzahlungUebernehmen(vorgang.id, id), () => undefined);
@@ -44,7 +47,13 @@ function Akteninhalt({ vorgang }: { vorgang: Vorgang }) {
     { kopf: "Posten", breite: "minmax(11rem, 1.5fr)", zelle: (p) => <div>{p.bezeichnung}<div className="text-xs text-muted">
       {POSTENARTEN[p.art]}{p.rang != null && ` · Rang ${p.rang}`}
       {p.forderung_ids?.length ? ` · ${p.forderung_ids.length} Mietkonto-Forderung(en)` : ""}
-    </div></div> },
+    </div>
+      {(abrechnungen.data ?? []).filter(a => a.forderung_id != null && p.forderung_ids?.includes(a.forderung_id)).map(a =>
+        <div key={a.id} className="text-xs text-muted">
+          Nachforderung aus <Link className={link} to={`${vertragPfad}#betriebskosten-${a.id}`}>Betriebskostenabrechnung{" "}
+            <Datum iso={a.von} /> bis <Datum iso={a.bis} /></Link> – Tilgung erscheint dort als „über Mahnvorgang getilgt“.
+        </div>)}
+    </div> },
     { kopf: "Betrag", breite: "8rem", rechts: true, zelle: (p) => <Betrag wert={Number(p.betrag)} waehrung /> },
     { kopf: "Zinsregel", breite: "minmax(12rem, 1fr)", zelle: (p) => p.zins_art === "keine" ? "–" : <>
       {p.zins_art === "fest" ? `${p.zins_wert} % fest` : `Basiszins + ${p.zins_wert} Prozentpunkte`} ab <Datum iso={p.zinsen_ab} />
@@ -125,7 +134,12 @@ function Akteninhalt({ vorgang }: { vorgang: Vorgang }) {
               <Button groesse="klein" variante="leise" onClick={() => loeschen({ art: "stufe", id: s.id, bezeichnung: MAHNSTUFEN[s.art] })}>Stufe löschen</Button>
             </div>
           </div>
-          <Tabelle zeilen={s.posten} spalten={postenSpalten} schluessel={(p) => p.id} mindestbreite={700} leer="Keine Posten erfasst." />
+          <Tabelle zeilen={s.posten} spalten={[...postenSpalten, {
+            kopf: "Eigene Ausgabe", breite: "minmax(12rem, 1fr)", zelle: p =>
+              (p.art === "kosten" || p.art === "sonstiges") && <KostenAusgabe
+                posten={p} dokumentId={s.dokument_id} dokumente={dokumente.data ?? []}
+                anlegen={body => postenAusgabeAnlegen(p.id, body)} trennen={() => postenAusgabeTrennen(p.id)} />,
+          }]} schluessel={(p) => p.id} mindestbreite={900} leer="Keine Posten erfasst." />
         </section>)}
       </div>
     </Panel>
