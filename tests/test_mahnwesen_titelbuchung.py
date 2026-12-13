@@ -248,10 +248,11 @@ def test_nachforderung_zeigt_titeltilgung_und_offenen_rest(client, stamm):
     assert stand["titeltilgungen"] == [{"vorgang_id": akte["id"], "bezeichnung": akte["bezeichnung"],
                                       "betrag": 300, "zuletzt_am": TAG}]
 
-    _daten(client.delete(_buchungspfad(mahn)))
+    assert client.delete(_buchungspfad(mahn)).status_code == 204
     stand = abrechnung()
     assert stand["offen"] == stand["eingang_buchbar"] == 300
     assert stand["titeltilgungen"] == []
+    assert client.delete(f"/mahnwesen/zahlungen/{mahn['id']}").status_code == 204
 
     for tag in (TAG, "2026-01-21"):
         z = _daten(client.post("/miete/zahlungen", json={
