@@ -181,3 +181,19 @@ def test_folgestufe_als_abgeglichen_markieren(client, stamm):
     pfad = f"/mahnwesen/stufen/{neu['id']}"
     assert _daten(client.put(pfad, json=felder))["aus_vorstufe"]
     assert not _daten(client.put(pfad, json=felder, params={"abgeglichen": True}))["aus_vorstufe"]
+
+
+def test_kosten_aus_dem_mahnbescheid_gelten_ab_dem_mahnbescheid(client, stamm):
+    _, vid = stamm
+    vorgang, mahnbescheid = _akte(client, vid, tag="2026-04-01")
+    _posten(client, mahnbescheid, "Forderung", "500.00", rang=1)
+    _posten(client, mahnbescheid, "Gerichtskosten", "38.00", art="kosten", kostenart="gerichtskosten")
+    neu = _daten(client.post(mahnbescheid + "/folgestufe", json={"art": "vollstreckungsbescheid", "datum": "2026-05-31"}), 201)
+    felder = {"art": neu["art"], "datum": neu["datum"], "zinsen_berechnet_bis": neu["zinsen_berechnet_bis"]}
+    _daten(client.put(f"/mahnwesen/stufen/{neu['id']}", json=felder, params={"abgeglichen": True}))
+    _daten(client.post(vorgang + "/zahlungen", json={"datum": "2026-04-15", "betrag": "100.00",
+                                                    "anrechnung": "gesetzlich", "im_titel_beruecksichtigt": False}), 201)
+    aufstellung = _daten(client.get(vorgang + "/forderungsaufstellung", params={"stichtag": "2026-06-01"}))
+    stand = {p["bezeichnung"]: Decimal(p["eroeffnung_berichtigt"]) for p in aufstellung["posten"] if p["posten_id"]}
+    assert stand == {"Forderung": Decimal("438.00"), "Gerichtskosten": Decimal("0.00")}
+

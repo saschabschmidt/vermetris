@@ -627,6 +627,15 @@ def stornieren(db: Session, ausgleich: Ausgleich, grund: str, *, bank: bool = Fa
         BankZuordnung.ziel.in_(("nk_nachzahlung", "nk_erstattung", "nk_ruecklastschrift")),
     ).limit(1)):
         _fehler("Bitte die bestätigte Zuordnung im Bankumsatz stornieren.", 409)
+    geloescht = [z] if z is not None and ausgleich.zahlung_erstellt else []
+    if ausgleich.art == "aufrechnung" and ausgleich.gegen_zahlung_id is not None:
+        geloescht.append(db.get(Zahlung, ausgleich.gegen_zahlung_id))
+    for zahlung in geloescht:
+        if zahlung is not None and zahlung.mahnzahlungen:
+            vorgang = zahlung.mahnzahlungen[0].vorgang.bezeichnung
+            _fehler(f"Die Zahlung vom {zahlung.datum:%d.%m.%Y} ist mit dem Mahnvorgang „{vorgang}“ verknüpft. Bitte "
+                    "dort zuerst eine Titelbuchung rückgängig machen und bei der Mahnzahlung die Zahlungsquelle "
+                    "auf „Freie Eingabe“ stellen.", 409)
     protokollieren(db, ausgleich, "storniert", grund)
     ausgleich.storniert_am = datetime.now()
     ausgleich.storno_grund = grund
