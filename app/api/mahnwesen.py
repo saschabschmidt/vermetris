@@ -7,7 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from app.db import get_db, sqlite_schreibsperre
-from app.models import Forderung, Mietvertrag, Zahlung
+from app.models import Forderung, Mietrueckzahlung, Mietrueckzahlungsanteil, Mietvertrag, Zahlung
 from app.models_extensions import Dokument
 from app.models_mahnwesen import (
     Mahnposten, MahnpostenForderung, Mahnstufe, MahnstufeVollstreckungstilgung, Mahnvorgang, Mahnzahlung,
@@ -73,6 +73,11 @@ def _loeschen(db: Session, objekt, grund: str) -> None:
     db.delete(objekt)
 
 
+def _rueckzahlungsanteile_vom_titel_trennen(db: Session, mahnzahlung_id: int) -> None:
+    for anteil in db.scalars(select(Mietrueckzahlungsanteil).filter_by(mahnzahlung_id=mahnzahlung_id)):
+        _aendern(db, anteil, {"mahnzahlung_id": None}, "Gelöschte Mahnzahlung von der Mietrückzahlung getrennt.")
+
+
 def _loeschung_vortrag_protokollieren(db: Session, bedingung) -> None:
     for tilgung in db.scalars(select(MahnstufeVollstreckungstilgung).where(bedingung)):
         protokollieren(db, tilgung, "geloescht", "Vorgetragener Vollstreckungskostenanteil mit seiner Quelle gelöscht.")
@@ -106,6 +111,7 @@ def _vorgang_kurz(vorgang: Mahnvorgang) -> MahnvorgangKurz:
 def _zahlung_lesen(db: Session, vorgang: Mahnvorgang, z: Mahnzahlung) -> MahnzahlungAnsicht:
     return MahnzahlungAnsicht.model_validate(z).model_copy(update={
         "buchung_veraltet": titelbuchung.buchung_veraltet(db, vorgang, z),
+        "gebucht_rest": mietkonto.offener_titelrest(z) if z.gebucht_rest is not None else None,
     })
 
 
@@ -189,12 +195,15 @@ def vorgang_loeschen(vorgang_id: int, db: Session = Depends(get_db)):
         titelbuchung.rueckgaengig(db, zahlung)
         protokollieren(db, zahlung, "geloescht", "Mahnzahlung mit ihrem Vorgang gelöscht.")
         _loeschung_vortrag_protokollieren(db, MahnstufeVollstreckungstilgung.zahlung_id == zahlung.id)
+        _rueckzahlungsanteile_vom_titel_trennen(db, zahlung.id)
         vorgang.zahlungen.remove(zahlung)
     db.flush()  # Zahlungen können auf Posten des Vorgangs zeigen.
     for stufe in vorgang.stufen:
         _stufe_loeschen(db, stufe)
     for massnahme in vorgang.vollstreckungsmassnahmen:
         _massnahme_loeschen(db, massnahme)
+    for rueckzahlung in db.scalars(select(Mietrueckzahlung).where(Mietrueckzahlung.mahnvorgang_id == vorgang.id)):
+        _aendern(db, rueckzahlung, {"mahnvorgang_id": None}, "Gelöschten Mahnvorgang von der Mietrückzahlung getrennt.")
     _loeschen(db, vorgang, "Mahnvorgang gelöscht.")
     db.commit()
 
@@ -527,6 +536,7 @@ def zahlung_loeschen(mahnzahlung_id: int, db: Session = Depends(get_db)):
     db.refresh(zahlung)
     titelbuchung.rueckgaengig(db, zahlung)
     _loeschung_vortrag_protokollieren(db, MahnstufeVollstreckungstilgung.zahlung_id == zahlung.id)
+    _rueckzahlungsanteile_vom_titel_trennen(db, zahlung.id)
     _loeschen(db, zahlung, "Erfasste Mahnzahlung gelöscht.")
     vorgang.geaendert_am = jetzt()
     db.commit()

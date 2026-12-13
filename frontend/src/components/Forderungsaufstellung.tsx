@@ -5,6 +5,7 @@ import type { Variante } from "../api/mahnwesen";
 import { Betrag, Button, Datum, Eingabe, FehlerAnzeige, Feld, Hinweis, Kennzahl, Laden, Panel, Tabelle } from "../design";
 import type { Spalte } from "../design";
 import { heute } from "../lib/zahlen";
+import { RueckzahlungDialog } from "./Mietrueckzahlung";
 import { MAHNSTUFEN } from "../lib/mahnwesen";
 
 const vergleich: Spalte<Schemas["Postenvergleich"]>[] = [
@@ -31,7 +32,9 @@ function Ereignisliste({ aufstellung, variante }: { aufstellung: Schemas["Aufste
       return <li key={e.zahlung_id ?? nr + "-abschluss"} className="py-2">
         <details>
           <summary className="cursor-pointer rounded-sm text-sm focus-visible:outline-2 focus-visible:outline-accent">
-            <Datum iso={e.datum} /> · {e.zahlung_id ? <>Zahlung <Betrag wert={Number(e.zahlung)} waehrung /></> : e.bezeichnung ?? "Zinsabschluss"}
+            <Datum iso={e.datum} /> · {e.zahlung_id || e.rueckzahlung_id
+              ? <>{e.bezeichnung ?? "Zahlung"} <Betrag wert={Math.abs(Number(e.zahlung))} waehrung /></>
+              : e.bezeichnung ?? "Zinsabschluss"}
             {" · Stand "}<Betrag wert={Number(e.gesamtsaldo)} waehrung />
             {Number(e.ueberzahlung) > 0 && <> · Überzahlung <Betrag wert={Number(e.ueberzahlung)} waehrung /></>}
           </summary>
@@ -47,7 +50,10 @@ function Ereignisliste({ aufstellung, variante }: { aufstellung: Schemas["Aufste
   </ol>;
 }
 
-export function Forderungsaufstellung({ vorgangId, hatStufen }: { vorgangId: number; hatStufen: boolean }) {
+export function Forderungsaufstellung({ vorgangId, vertragId, hatStufen }: {
+  vorgangId: number; vertragId: number; hatStufen: boolean;
+}) {
+  const [rueckzahlung, setRueckzahlung] = useState(false);
   const [stichtag, setStichtag] = useState(heute);
   const [variante, setVariante] = useState<Variante>("berichtigt");
   const berechnung = useForderungsaufstellung(vorgangId, stichtag, hatStufen);
@@ -98,6 +104,12 @@ export function Forderungsaufstellung({ vorgangId, hatStufen }: { vorgangId: num
           <Kennzahl label="Teilverzicht" wert={<Betrag wert={Number(a.teilverzicht)} waehrung />} />
           <Kennzahl label="Überzahlung" wert={<Betrag wert={Number(stand.ueberzahlung)} waehrung />} />
         </div>
+        {Number(a.berichtigt.ueberzahlung) > 0 && <Hinweis>
+          Überzahlung <Betrag wert={Number(a.berichtigt.ueberzahlung)} waehrung />{" "}
+          <Button groesse="klein" onClick={() => setRueckzahlung(true)}>Rückzahlung an den Mieter erfassen</Button>
+        </Hinweis>}
+        {rueckzahlung && <RueckzahlungDialog vertragId={vertragId} vorgangId={vorgangId}
+          hoechstens={Number(a.berichtigt.ueberzahlung)} tag={stichtag} schliessen={() => setRueckzahlung(false)} />}
         {[...new Set([...a.hinweise, ...stand.hinweise])].map((h) => <Hinweis key={h} art="warnung">{h}</Hinweis>)}
         {uebernehmen.isError && <FehlerAnzeige fehler={uebernehmen.error} />}
         <Tabelle zeilen={a.posten.filter(p => p.vollstreckungskosten_id == null)}

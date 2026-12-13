@@ -39,6 +39,8 @@ class Zeile:
     sonstiges: Decimal = NULL
     unzugeordnet: Decimal = NULL
     guthaben: Decimal = NULL
+    zufluss: Decimal = NULL
+    rueckzahlungen: Decimal = NULL
     rueckstand: Decimal = NULL
     rueckstand_monate: int = 0
     rueckstand_seit: Optional[date] = None
@@ -68,7 +70,7 @@ def berechne(db: Session, jahr: int, monat: int, immobilie_id: int | None = None
                  # je Forderung eigene Abfragen; die Startseite brauchte im vollen E2E-Bestand rund 6 s).
                  selectinload(Mietvertrag.forderungen).selectinload(Forderung.zuordnungen).selectinload(ZahlungZuordnung.zahlung),
                  selectinload(Mietvertrag.forderungen).selectinload(Forderung.betriebskosten_abloesungen),
-                 selectinload(Mietvertrag.zahlungen).selectinload(Zahlung.zuordnungen),
+                 selectinload(Mietvertrag.zahlungen).selectinload(Zahlung.zuordnungen), selectinload(Mietvertrag.rueckzahlungen),
                  selectinload(Mietvertrag.weitere_einheiten))
         .filter(Mietvertrag.startdatum <= ende)
         .filter((Mietvertrag.enddatum.is_(None)) | (Mietvertrag.enddatum >= start))
@@ -108,6 +110,10 @@ def berechne(db: Session, jahr: int, monat: int, immobilie_id: int | None = None
             else:
                 zeile.unzugeordnet += mietkonto.rest_der_zahlung(z)
         zeile.guthaben = mietkonto.guthaben(v)
+        zeile.rueckzahlungen = sum((r.betrag for r in v.rueckzahlungen if start <= r.datum <= ende), NULL)
+        zeile.zufluss = sum((mietkonto.mietzufluss(z) for z in zeile.zahlungen if z.art == "miete"), NULL) - zeile.rueckzahlungen
+        if zeile.rueckzahlungen:
+            zeile.hinweise.append(f"Rückzahlung an Mieter: {fmt_euro(zeile.rueckzahlungen)}.")
         frueher = [f for f in v.forderungen if f.typ not in (mietkonto.NK_NACHFORDERUNG, *mietkonto.TITELFORDERUNGEN) and f.monat < start and f.faellig_am <= heute and mietkonto.offen(f, heute) > 0]
         if frueher:
             zeile.rueckstand = sum((mietkonto.offen(f, heute) for f in frueher), NULL)
@@ -177,6 +183,8 @@ def summen(zeilen: list[Zeile]) -> dict:
         "offen": sum((z.offen for z in zeilen if z.offen is not None), NULL),
         "rueckstand": sum((z.rueckstand for z in zeilen), NULL),
         "guthaben": sum((z.guthaben for z in zeilen), NULL),
+        "zufluss": sum((z.zufluss for z in zeilen), NULL),
+        "rueckzahlungen": sum((z.rueckzahlungen for z in zeilen), NULL),
         "anzahl_vertraege": len(zeilen),
         "anzahl_je_status": dict(Counter(z.status for z in zeilen)),
     }

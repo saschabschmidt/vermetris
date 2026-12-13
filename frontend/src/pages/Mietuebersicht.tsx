@@ -191,6 +191,8 @@ export default function Mietuebersicht() {
           <div className="grid grid-cols-[repeat(auto-fit,minmax(190px,1fr))] gap-3">
             <Kennzahl label={`Soll ${MONATE[monat - 1]}`} wert={formatEUR(s?.soll)} hinweis="ohne Verträge mit Hinweis" />
             <Kennzahl label="Eingegangen" wert={formatEUR(s?.ist)} hinweis={<Fortschritt wert={quote} label={`${Math.round(quote)} Prozent eingegangen`} />} />
+            {Boolean(s?.rueckzahlungen) && <Kennzahl label="Mietzufluss nach Rückzahlungen" wert={formatEUR(s?.zufluss)}
+              hinweis={`${formatEUR(s?.rueckzahlungen)} zurückgezahlt`} />}
             <Kennzahl label="Offen" wert={formatEUR(s?.offen)} hinweis={`${zeilen.filter((z) => (z.offen ?? 0) > 0).length} Verträge, davon ${s?.anzahl_je_status.ueberfaellig ?? 0} überfällig`} />
             <Kennzahl
               label="Rückstand Vormonate"

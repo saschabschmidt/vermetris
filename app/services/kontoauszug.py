@@ -32,7 +32,7 @@ AUSGLEICH_TEXT = {
     "ruecklastschrift": "Rücklastschrift",
 }
 # Reihenfolge am selben Tag: erst entstehen Forderungen und Gutschriften, dann wird gezahlt
-_REIHENFOLGE = {"anfang": 0, "forderung": 1, "abloesung": 2, "guthaben": 3, "erlass": 4, "zahlung": 5, "ausgleich": 6}
+_REIHENFOLGE = {"anfang": 0, "forderung": 1, "abloesung": 2, "guthaben": 3, "erlass": 4, "zahlung": 5, "ausgleich": 6, "rueckzahlung": 7}
 
 
 @dataclass
@@ -154,7 +154,7 @@ def _zeilen(db: Session, vertrag: Mietvertrag, bis: date) -> list[Zeile]:
                 haben += betrag
                 details.append(f"→ {forderung_text(zo.forderung)}: {mietkonto.fmt_euro(betrag)}")
         if zahlung.mietvertrag_id == vertrag.id:
-            rest = mietkonto.rest_der_zahlung(zahlung)
+            rest = mietkonto.rest_vor_rueckzahlung(zahlung)
             if rest > 0:
                 haben += rest
                 details.append(f"nicht zugeordnet (Guthaben): {mietkonto.fmt_euro(rest)}")
@@ -190,6 +190,10 @@ def _zeilen(db: Session, vertrag: Mietvertrag, bis: date) -> list[Zeile]:
             text = f"{AUSGLEICH_TEXT.get(au.art, au.art)} (Betriebskostenabrechnung {a.von.year})"
             zeilen.append(Zeile(au.datum, "ausgleich", text, soll=auf_cent(au.betrag),
                                 details=[au.notiz.strip()] if au.notiz else []))
+    for rueckzahlung in vertrag.rueckzahlungen:
+        if rueckzahlung.datum <= bis:
+            zeilen.append(Zeile(rueckzahlung.datum, "rueckzahlung", "Rückzahlung an Mieter",
+                               soll=rueckzahlung.betrag, details=[rueckzahlung.grund]))
     return zeilen
 
 

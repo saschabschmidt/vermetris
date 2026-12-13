@@ -4265,6 +4265,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/miete/rueckzahlungen/{rueckzahlung_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Rueckzahlung Stornieren */
+        delete: operations["rueckzahlung_stornieren_miete_rueckzahlungen__rueckzahlung_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/miete/sollstellungen": {
         parameters: {
             query?: never;
@@ -4766,6 +4783,40 @@ export interface paths {
          * @description Austritt einer Partei setzen; austritt ist Pflicht. Setzt die Austrittsfelder.
          */
         post: operations["partei_austritt_setzen_miete_vertraege__vertrag_id__parteien__partei_id__austritt_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/miete/vertraege/{vertrag_id}/rueckzahlung-guthaben": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rueckzahlbares Guthaben */
+        get: operations["rueckzahlbares_guthaben_miete_vertraege__vertrag_id__rueckzahlung_guthaben_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/miete/vertraege/{vertrag_id}/rueckzahlungen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rueckzahlung Erfassen */
+        post: operations["rueckzahlung_erfassen_miete_vertraege__vertrag_id__rueckzahlungen_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7612,7 +7663,7 @@ export interface components {
              * Ziel
              * @enum {string}
              */
-            ziel: "mietzahlung" | "kaution" | "mieter_sonstiges" | "kaution_rueckzahlung" | "ausgabe" | "darlehensrate" | "umbuchung" | "privat" | "sonstiges" | "ruecklastschrift" | "nk_nachzahlung" | "nk_erstattung" | "nk_ruecklastschrift" | "erwerb" | "darlehen_auszahlung" | "bankentgelt" | "kapitalertrag";
+            ziel: "mietzahlung" | "kaution" | "mieter_sonstiges" | "kaution_rueckzahlung" | "ausgabe" | "darlehensrate" | "umbuchung" | "privat" | "sonstiges" | "ruecklastschrift" | "nk_nachzahlung" | "nk_erstattung" | "nk_ruecklastschrift" | "erwerb" | "darlehen_auszahlung" | "bankentgelt" | "kapitalertrag" | "mietrueckzahlung";
         };
         /**
          * BankAusgabeNeu
@@ -10290,6 +10341,8 @@ export interface components {
             datum: string;
             /** Gesamtsaldo */
             gesamtsaldo: string;
+            /** Rueckzahlung Id */
+            rueckzahlung_id?: number | null;
             /** Stand */
             stand: {
                 [key: string]: string;
@@ -13589,6 +13642,13 @@ export interface components {
             /** Mietvertrag Id */
             mietvertrag_id: number;
             /**
+             * Rueckzahlbares Guthaben
+             * @default 0
+             */
+            rueckzahlbares_guthaben: number;
+            /** Rueckzahlungen */
+            rueckzahlungen?: components["schemas"]["MietrueckzahlungRead"][];
+            /**
              * Saldo Veraltet
              * @default []
              */
@@ -13634,6 +13694,40 @@ export interface components {
              * Format: date
              */
             mietmonat: string;
+        };
+        /** MietrueckzahlungIn */
+        MietrueckzahlungIn: {
+            /** Betrag */
+            betrag: number | string;
+            /**
+             * Datum
+             * Format: date
+             */
+            datum: string;
+            /** Grund */
+            grund: string;
+            /** Mahnvorgang Id */
+            mahnvorgang_id?: number | null;
+        };
+        /** MietrueckzahlungRead */
+        MietrueckzahlungRead: {
+            /** Bank Zuordnung Id */
+            bank_zuordnung_id: number | null;
+            /** Betrag */
+            betrag: string;
+            /**
+             * Datum
+             * Format: date
+             */
+            datum: string;
+            /** Grund */
+            grund: string;
+            /** Id */
+            id: number;
+            /** Mahnvorgang Id */
+            mahnvorgang_id?: number | null;
+            /** Mietvertrag Id */
+            mietvertrag_id: number;
         };
         /** Mietuebersicht */
         Mietuebersicht: {
@@ -15893,8 +15987,18 @@ export interface components {
              * @default 0
              */
             rueckstand: number;
+            /**
+             * Rueckzahlungen
+             * @default 0
+             */
+            rueckzahlungen: number;
             /** Soll */
             soll: number;
+            /**
+             * Zufluss
+             * @default 0
+             */
+            zufluss: number;
         };
         /** UebersichtZahlung */
         UebersichtZahlung: {
@@ -15956,6 +16060,11 @@ export interface components {
             rueckstand_monate: number;
             /** Rueckstand Seit */
             rueckstand_seit?: string | null;
+            /**
+             * Rueckzahlungen
+             * @default 0
+             */
+            rueckzahlungen: number;
             /** Soll */
             soll?: number | null;
             /** Soll Positionen */
@@ -15978,6 +16087,11 @@ export interface components {
             vertragsende?: string | null;
             /** Zahlungen */
             zahlungen: components["schemas"]["UebersichtZahlung"][];
+            /**
+             * Zufluss
+             * @default 0
+             */
+            zufluss: number;
         };
         /** UntervermietungAufstellung */
         UntervermietungAufstellung: {
@@ -27484,6 +27598,39 @@ export interface operations {
             };
         };
     };
+    rueckzahlung_stornieren_miete_rueckzahlungen__rueckzahlung_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rueckzahlung_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StornoAnfrage"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     sollstellungen_aktualisieren_miete_sollstellungen_post: {
         parameters: {
             query: {
@@ -28592,6 +28739,74 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Mietvertrag"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rueckzahlbares_guthaben_miete_vertraege__vertrag_id__rueckzahlung_guthaben_get: {
+        parameters: {
+            query: {
+                datum: string;
+            };
+            header?: never;
+            path: {
+                vertrag_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": number;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rueckzahlung_erfassen_miete_vertraege__vertrag_id__rueckzahlungen_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vertrag_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MietrueckzahlungIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MietrueckzahlungRead"];
                 };
             };
             /** @description Validation Error */

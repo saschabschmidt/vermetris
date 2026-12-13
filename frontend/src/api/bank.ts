@@ -149,6 +149,7 @@ export const ZIELE: { ziel: BankZiel; text: string; richtung: "eingang" | "ausga
   { ziel: "kaution", text: "Kaution", richtung: "eingang" },
   { ziel: "mieter_sonstiges", text: "Sonstige Zahlung des Mieters", richtung: "eingang" },
   { ziel: "nk_nachzahlung", text: "Betriebskostennachzahlung", richtung: "eingang" },
+  { ziel: "mietrueckzahlung", text: "Rückzahlung an Mieter", richtung: "ausgang" },
   { ziel: "nk_erstattung", text: "Betriebskostenerstattung", richtung: "ausgang" },
   { ziel: "nk_ruecklastschrift", text: "Rücklastschrift einer Betriebskostennachzahlung", richtung: "ausgang" },
   { ziel: "ausgabe", text: "Ausgabe", richtung: "ausgang" },

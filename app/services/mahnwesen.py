@@ -72,6 +72,13 @@ class Zahlung:
 
 
 @dataclass(frozen=True)
+class Rueckzahlung:
+    id: int
+    datum: date
+    betrag: Decimal
+
+
+@dataclass(frozen=True)
 class Ereignis:
     datum: date
     zahlung_id: int | None
@@ -82,6 +89,7 @@ class Ereignis:
     gesamtsaldo: Decimal
     ueberzahlung: Decimal
     bezeichnung: str | None = None
+    rueckzahlung_id: int | None = None
 
 
 @dataclass(frozen=True)
@@ -365,8 +373,30 @@ def _berichtigen(stufe: Stufe, zinsen: _Zinsen, eroeffnung_am: date, zahlungen: 
     return konten, spaeter
 
 
+def _rueckzahlungen_anrechnen(variante: Variante, rueckzahlungen: Sequence[Rueckzahlung],
+                             eroeffnung: dict[str, Decimal]) -> Variante:
+    if not rueckzahlungen:
+        return variante
+    ueberzahlung = NULL
+    stand = eroeffnung
+    ereignisse = []
+    # Am selben Tag kommt die Auszahlung nach den Zahlungseingängen und vor dem Schlussstand.
+    for e in sorted([*variante.ereignisse[:-1], *rueckzahlungen], key=lambda e: e.datum):
+        if isinstance(e, Ereignis):
+            ueberzahlung += e.ueberzahlung
+            stand = e.stand
+            ereignisse.append(e)
+        else:
+            ueberzahlung = max(ueberzahlung - e.betrag, NULL)
+            ereignisse.append(Ereignis(e.datum, None, -e.betrag, {}, {}, stand, sum(stand.values(), NULL), NULL,
+                                      "Rückzahlung an Mieter", rueckzahlung_id=e.id))
+    ereignisse.append(variante.ereignisse[-1])
+    return replace(variante, ueberzahlung=ueberzahlung, ereignisse=ereignisse)
+
+
 def forderungsaufstellung(stufe: Stufe, zahlungen: Sequence[Zahlung], stichtag: date,
-                          methode: Zinsmethode, saetze: Mapping[date, Satz]) -> Aufstellung:
+                          methode: Zinsmethode, saetze: Mapping[date, Satz], *,
+                          rueckzahlungen: Sequence[Rueckzahlung] = ()) -> Aufstellung:
     stufe = replace(stufe, nachtraegliche_kosten=tuple(
         replace(p, vollstreckung=True) for p in stufe.nachtraegliche_kosten
     ))
@@ -424,6 +454,9 @@ def forderungsaufstellung(stufe: Stufe, zahlungen: Sequence[Zahlung], stichtag: 
         [z for z in zahlungen if z.datum >= stufe.datum], stichtag, eroeffnung_am, titel_start,
     )
     variante_berichtigt = berichtigt.fortschreiben(spaeter, stichtag, eroeffnung_am, berichtigt_start)
+    auszahlungen = sorted((r for r in rueckzahlungen if r.datum <= stichtag), key=lambda r: (r.datum, r.id))
+    variante_titel = _rueckzahlungen_anrechnen(variante_titel, auszahlungen, titel_start)
+    variante_berichtigt = _rueckzahlungen_anrechnen(variante_berichtigt, auszahlungen, berichtigt_start)
 
     def vergleichen(schluessel: str, p: Posten | None, bezeichnung: str) -> Postenvergleich:
         a, b = titel_start.get(schluessel, NULL), berichtigt_start.get(schluessel, NULL)

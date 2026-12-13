@@ -56,7 +56,7 @@ def _ausgabenanteile(anteil: Decimal, positionen: list[AusgabePosition]) -> dict
 
 def _mietzahlung_aufteilen(zahlung: Zahlung, anteil: Decimal) -> tuple[dict[str, Decimal], Decimal]:
     titel = titelanteile(zahlung)
-    unverteilt = titelrest(zahlung)
+    unverteilt = titelrest(zahlung, vor_rueckzahlung=True)
     if any(titel.values()) or unverteilt:
         if abs(anteil) != zahlung.betrag:
             return {}, anteil
@@ -134,6 +134,8 @@ def _bankdaten(db: Session, auswahl: DatevAuswahl, bis: date):
             else:
                 grund = ("Rücklastschrift: ursprüngliche Gegenkonten prüfen"
                          if z.ziel in {"ruecklastschrift", "zurueckgebucht"}
+                         else "Rückzahlung an Mieter: steuerliche Zuordnung mit der Steuerberatung klären"
+                         if z.ziel == "mietrueckzahlung"
                          else f"Außerhalb des Stapels: {ZIEL_TEXT.get(z.ziel, 'Sonstige Zuordnung')}")
                 prueffaelle.append(DatevPrueffall(datum=datum, referenz=referenz, grund=grund, betrag=vorzeichenanteil))
         if rest:

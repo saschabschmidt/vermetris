@@ -23,7 +23,7 @@ from app.models import (Ausgabe, Darlehen, Einheit, Forderung, Immobilie, Massna
 from app.services import darlehensplan
 from app.services import kategorien as K
 from app.services.finanzierung import darlehen_einheiten
-from app.services.mietkonto import NULL, monatserster, naechster_monat, rest_der_zahlung, soll_berechnen, TITELFORDERUNGEN
+from app.services.mietkonto import NULL, monatserster, naechster_monat, rest_vor_rueckzahlung, soll_berechnen, TITELFORDERUNGEN
 from app.services.ruecklagen import bestand, flaeche_funktion, flaeche_hinweise, hinweise as ruecklage_hinweise, kaltmiete_funktion, zufuehrung
 
 GRUPPEN = [K.GRUPPE_GRUNDSTEUER, K.GRUPPE_BETRIEB, K.GRUPPE_VERSICHERUNG, K.GRUPPE_ERHALTUNG, K.GRUPPE_VERWALTUNG,
@@ -103,7 +103,7 @@ def objekt_uebersicht(db: Session, immobilie: Immobilie, jahr: int, stichtag: da
         vertraege = db.query(Mietvertrag).options(
             selectinload(Mietvertrag.weitere_einheiten),
             selectinload(Mietvertrag.konditionen),
-            selectinload(Mietvertrag.zahlungen).selectinload(Zahlung.zuordnungen),
+            selectinload(Mietvertrag.zahlungen).selectinload(Zahlung.zuordnungen), selectinload(Mietvertrag.rueckzahlungen),
             selectinload(Mietvertrag.forderungen).selectinload(Forderung.zuordnungen).selectinload(ZahlungZuordnung.zahlung),
         ).all()
         vertraege = [v for v in vertraege if einheiten.intersection(v.einheit_ids)]
@@ -119,11 +119,15 @@ def objekt_uebersicht(db: Session, immobilie: Immobilie, jahr: int, stichtag: da
     # Sammelzahlungen ist je Anteil die getilgte Forderung maßgeblich (auch wenn die
     # Zahlung an einem Vertrag eines anderen Objekts hängt).
     for v in vertraege:
+        if v.einheit_id in einheiten:
+            buckets[v.einheit_id]["einnahmen"]["miete"] -= sum(
+                (r.betrag for r in v.rueckzahlungen if von <= r.datum <= bis), NULL,
+            )
         for z in v.zahlungen:
             if z.art != "miete" or not (von <= z.datum <= bis):
                 continue
             if v.einheit_id in einheiten:
-                buckets[None]["einnahmen"]["nicht_zugeordnet"] += rest_der_zahlung(z)
+                buckets[None]["einnahmen"]["nicht_zugeordnet"] += rest_vor_rueckzahlung(z)
         for f in v.forderungen:
             for zu in f.zuordnungen:
                 z = zu.zahlung
@@ -248,7 +252,7 @@ def vorladen_fuer(db: Session, ids: list[int]) -> dict:
         vertraege = db.query(Mietvertrag).options(
             selectinload(Mietvertrag.weitere_einheiten),
             selectinload(Mietvertrag.konditionen),
-            selectinload(Mietvertrag.zahlungen).selectinload(Zahlung.zuordnungen),
+            selectinload(Mietvertrag.zahlungen).selectinload(Zahlung.zuordnungen), selectinload(Mietvertrag.rueckzahlungen),
             selectinload(Mietvertrag.forderungen).selectinload(Forderung.zuordnungen).selectinload(ZahlungZuordnung.zahlung),
         ).all()
         ausgaben = db.query(Ausgabe).options(selectinload(Ausgabe.positionen)).filter(Ausgabe.immobilie_id.in_(ids)).all()

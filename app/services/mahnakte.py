@@ -10,7 +10,7 @@ from sqlalchemy import exists, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.geld import CENT
-from app.models import Forderung, Zahlung, ZahlungZuordnung
+from app.models import Forderung, Mietrueckzahlung, Zahlung, ZahlungZuordnung
 from app.models_mahnwesen import Mahnposten, MahnpostenForderung, Mahnstufe, Mahnvorgang, Mahnzahlung
 from app.schemas_mahnwesen import GerichtskostenVorschlag, Mahnfristen
 from app.services import basiszins, gkg, mahnwesen, mietkonto
@@ -94,7 +94,12 @@ def aufstellung_stufe(db: Session, vorgang: Mahnvorgang, stufe: Mahnstufe, stich
     saetze = {e.gueltig_ab: basiszins.Satz(e.satz, e.quelle) for e in basiszins.liste(db)}
     try:
         eingabe = _rechnung_stufe(stufe, vorgang)
-        return mahnwesen.forderungsaufstellung(eingabe, zahlungen, stichtag, vorgang.zinsmethode, saetze)
+        rueckzahlungen = [mahnwesen.Rueckzahlung(r.id, r.datum, r.betrag) for r in db.scalars(
+            select(Mietrueckzahlung).where(Mietrueckzahlung.mahnvorgang_id == vorgang.id,
+                                        Mietrueckzahlung.datum <= stichtag)
+        )]
+        return mahnwesen.forderungsaufstellung(eingabe, zahlungen, stichtag, vorgang.zinsmethode, saetze,
+                                              rueckzahlungen=rueckzahlungen)
     except (mahnwesen.MahnwesenFehler, basiszins.BasiszinsFehler) as exc:
         raise HTTPException(422, str(exc)) from exc
 

@@ -22,18 +22,19 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.geld import auf_cent
-from app.models import Ausgabe, AusgabeGruppe, Darlehen, Einheit, Kautionsbewegung, Mietvertrag, RuecklageBewegung, Zahlung
+from app.models import Ausgabe, AusgabeGruppe, Darlehen, Einheit, Kautionsbewegung, Mietrueckzahlung, Mietvertrag, RuecklageBewegung, Zahlung
 from app.models_extensions import Bankkonto, BankUmsatz, BankZuordnung
-from app.services import ausgabengruppen, betriebskosten, eigentum, mietkonto, skonto as skonto_service
+from app.services import ausgabengruppen, betriebskosten, eigentum, mietkonto, mietrueckzahlungen, skonto as skonto_service
 from app.services.audit import protokollieren
 from app.services.q5.regeln import cent, verteilen
 
 NULL = Decimal("0.00")
 B7_ZIELE = {"nk_nachzahlung": "nachzahlung", "nk_erstattung": "erstattung", "nk_ruecklastschrift": "ruecklastschrift"}
 EINGANG = {"mietzahlung", "kaution", "mieter_sonstiges", "nk_nachzahlung", "darlehen_auszahlung", "kapitalertrag"}
-AUSGANG = {"kaution_rueckzahlung", "ausgabe", "darlehensrate", "ruecklastschrift", "nk_erstattung", "nk_ruecklastschrift", "bankentgelt"}
+AUSGANG = {"mietrueckzahlung", "kaution_rueckzahlung", "ausgabe", "darlehensrate", "ruecklastschrift", "nk_erstattung", "nk_ruecklastschrift", "bankentgelt"}
 BEIDE = {"umbuchung", "privat", "sonstiges", "erwerb"}  # erwerb: Ausgang = Zahlung, Eingang = Erstattung (04.12.2026)
 ZIEL_TEXT = {
+    "mietrueckzahlung": "Rückzahlung an Mieter",
     "nk_nachzahlung": "Betriebskostennachzahlung", "nk_erstattung": "Betriebskostenerstattung",
     "nk_ruecklastschrift": "Rücklastschrift einer Betriebskostennachzahlung",
     "mietzahlung": "Mietzahlung", "kaution": "Kaution (Eingang)", "mieter_sonstiges": "sonstige Zahlung des Mieters",
@@ -54,9 +55,12 @@ def zugeordnet(u: BankUmsatz, db: Session) -> Decimal:
     return sum((auf_cent(z.betrag) for z in aktive(u, db)), NULL)
 
 
-def status_setzen(u: BankUmsatz, db: Session) -> None:
+def status_setzen(u: BankUmsatz, db: Session, *, protokoll: bool = False) -> None:
     summe = zugeordnet(u, db)
-    u.status = "offen" if summe == 0 else "zugeordnet" if summe >= abs(auf_cent(u.betrag)) else "teilweise"
+    status = "offen" if summe == 0 else "zugeordnet" if summe >= abs(auf_cent(u.betrag)) else "teilweise"
+    if protokoll and u.status != status:
+        protokollieren(db, u, "geaendert", "Bankstatus nach Änderung einer Mietrückzahlung.", {"status": status})
+    u.status = status
 
 
 def _vertrag(db: Session, vertrag_id: Optional[int], ziel: str) -> Mietvertrag:
@@ -300,7 +304,18 @@ def zuordnen(db: Session, u: BankUmsatz, anteile: list) -> list[BankZuordnung]:
         z = BankZuordnung(bankumsatz_id=u.id, ziel=a.ziel, betrag=anteil, notiz=(a.notiz or "").strip() or None,
                           status="bestaetigt", erstellt_am=jetzt, ausgabe_erstellt=False, ausgabe_bezahlt_gesetzt=False)
         text = " · ".join(t for t in (u.gegenpartei, u.verwendungszweck) if t)
-        if a.ziel in B7_ZIELE:
+        if a.ziel == "mietrueckzahlung":
+            if u.waehrung != "EUR":
+                raise HTTPException(422, "Eine Mietrückzahlung braucht einen Ausgangsumsatz in EUR.")
+            vertrag = _vertrag(db, a.mietvertrag_id, a.ziel)
+            z.mietvertrag_id = vertrag.id
+            db.add(z)
+            db.flush()
+            mietrueckzahlungen.erfassen(
+                db, vertrag.id, u.buchungstag, anteil, z.notiz or "Rückzahlung laut Bankumsatz", bank_zuordnung_id=z.id,
+            )
+            protokollieren(db, z, "angelegt", "Bankumsatz als Rückzahlung an Mieter zugeordnet.")
+        elif a.ziel in B7_ZIELE:
             if not a.abrechnung_id:
                 raise HTTPException(422, "Bitte die Betriebskostenabrechnung auswählen.")
             abrechnung = betriebskosten.abrechnung_lesen(db, a.abrechnung_id, sperren=True)
@@ -513,7 +528,7 @@ def zuordnen(db: Session, u: BankUmsatz, anteile: list) -> list[BankZuordnung]:
         ausgabe = db.get(Ausgabe, id_)
         if ausgabe.vorlage_id is not None and ausgabe.vorlage_termin is not None:
             serienzahlung_setzen(db, ausgabe)
-    status_setzen(u, db)
+    status_setzen(u, db, protokoll=any(z.ziel == "mietrueckzahlung" for z in neu))
     return neu
 
 
@@ -544,10 +559,16 @@ def _storno(db: Session, z: BankZuordnung, grund: str, intern: bool) -> None:
         if gegen is not None:
             # Die Gutschrift wird wieder offen; ihre frühere Zuordnung bleibt storniert und kann neu erfasst werden.
             stornieren(db, gegen, f"Rücklastschrift storniert: {grund}", intern=True)
+    if z.ziel == "mietrueckzahlung":
+        r = db.scalar(select(Mietrueckzahlung).filter_by(bank_zuordnung_id=z.id).with_for_update())
+        if r is not None:
+            mietrueckzahlungen.stornieren(db, r, f"Bankzuordnung storniert: {grund}", bank=True)
+        protokollieren(db, z, "storniert", grund, {"status": "storniert"})
     if z.zahlung_id is not None:
         zahlung = db.get(Zahlung, z.zahlung_id)
         if zahlung is not None:
             mietkonto.zahlung_sperren(db, zahlung)
+            mietrueckzahlungen.quellzahlung_schuetzen(zahlung)
             if zahlung.mahnzahlungen and z.ziel not in B7_ZIELE:
                 raise HTTPException(409, "Bitte die verknüpfte Mahnzahlung im Mahnvorgang lösen, bevor die Bankzuordnung storniert wird.")
             for ausgleich in betriebskosten.ausgleiche_zur_zahlung(db, zahlung.id):
@@ -621,7 +642,7 @@ def _storno(db: Session, z: BankZuordnung, grund: str, intern: bool) -> None:
     if serienausgabe is not None:
         serienzahlung_setzen(db, serienausgabe)
     u = db.get(BankUmsatz, z.bankumsatz_id)
-    status_setzen(u, db)
+    status_setzen(u, db, protokoll=z.ziel == "mietrueckzahlung")
 
 
 def loeschen_verhindern(db: Session, *, zahlung_id: Optional[int] = None, ausgabe_id: Optional[int] = None,

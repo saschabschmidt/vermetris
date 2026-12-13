@@ -1,7 +1,7 @@
 from datetime import date
 from decimal import Decimal
 
-from sqlalchemy import Column, Integer, String, Float, Boolean, Date, DateTime, ForeignKey, Index, JSON, Numeric, Table, Text, UniqueConstraint, false
+from sqlalchemy import CheckConstraint, Column, Integer, String, Float, Boolean, Date, DateTime, ForeignKey, Index, JSON, Numeric, Table, Text, UniqueConstraint, false
 from sqlalchemy.orm import relationship, declarative_base
 
 from app.geld import Geld
@@ -183,6 +183,7 @@ class Mietvertrag(Base):
 
     einheit = relationship('Einheit', back_populates='mietvertraege')
     zahlungen = relationship('Zahlung', back_populates='mietvertrag')
+    rueckzahlungen = relationship("Mietrueckzahlung", passive_deletes="all", order_by="(Mietrueckzahlung.datum, Mietrueckzahlung.id)")
     konditionen = relationship("Mietkondition", back_populates="mietvertrag", cascade="all, delete-orphan",)
     parteien = relationship(
         "MietvertragPartei", back_populates="mietvertrag", cascade="all, delete-orphan",
@@ -322,6 +323,7 @@ class Zahlung(Base):
     mietvertrag = relationship('Mietvertrag', back_populates='zahlungen')
     zuordnungen = relationship("ZahlungZuordnung", back_populates="zahlung", cascade="all, delete-orphan")
     mahnzahlungen = relationship("Mahnzahlung", back_populates="zahlung", lazy="selectin", passive_deletes="all")
+    rueckzahlungsanteile = relationship("Mietrueckzahlungsanteil", lazy="selectin", passive_deletes="all")
     betriebskosten_ausgleiche = relationship("BetriebskostenAusgleich", back_populates="zahlung",
                                             foreign_keys="BetriebskostenAusgleich.zahlung_id")
 
@@ -386,6 +388,37 @@ class ZahlungZuordnung(Base):
     zahlung = relationship("Zahlung", back_populates="zuordnungen")
     forderung = relationship("Forderung", back_populates="zuordnungen")
     mahnzahlung = relationship("Mahnzahlung")
+
+class Mietrueckzahlung(Base):
+    """Tatsächliche Auszahlung aus freiem Mietguthaben, mit nachvollziehbarer Herkunft."""
+
+    __tablename__ = "mietrueckzahlungen"
+    __table_args__ = (
+        CheckConstraint("betrag > 0", name="ck_mietrueckzahlung_betrag"),
+        UniqueConstraint("bank_zuordnung_id", name="uq_mietrueckzahlung_bankzuordnung"),
+    )
+    id = Column(Integer, primary_key=True)
+    mietvertrag_id = Column(Integer, ForeignKey("mietvertraege.id"), nullable=False, index=True)
+    datum = Column(Date, nullable=False)
+    betrag = Column(Geld(), nullable=False)
+    grund = Column(Text, nullable=False)
+    mahnvorgang_id = Column(Integer, ForeignKey("mahnvorgaenge.id", ondelete="SET NULL"), index=True)
+    bank_zuordnung_id = Column(Integer, ForeignKey("bank_zuordnungen.id"))
+    erstellt_am = Column(DateTime, nullable=False)
+
+    anteile = relationship("Mietrueckzahlungsanteil", cascade="all, delete-orphan", order_by="Mietrueckzahlungsanteil.id")
+
+
+class Mietrueckzahlungsanteil(Base):
+    __tablename__ = "mietrueckzahlungsanteile"
+    __table_args__ = (CheckConstraint("betrag > 0", name="ck_mietrueckzahlungsanteil_betrag"),)
+
+    id = Column(Integer, primary_key=True)
+    rueckzahlung_id = Column(Integer, ForeignKey("mietrueckzahlungen.id", ondelete="CASCADE"), nullable=False, index=True)
+    zahlung_id = Column(Integer, ForeignKey("zahlungen.id"), nullable=False, index=True)
+    mahnzahlung_id = Column(Integer, ForeignKey("mahnzahlungen.id", ondelete="SET NULL"), index=True)
+    betrag = Column(Geld(), nullable=False)
+
 
 class Sanierungsprojekt(Base):
     __tablename__ = 'sanierungsprojekte'
