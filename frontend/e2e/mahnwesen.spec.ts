@@ -43,7 +43,8 @@ test("Mahnvorgang mit Stufe, verknüpfter Forderung und übersehener Zahlung erf
   await zahlung.getByLabel("Zahlungsbetrag (EUR)").fill("600");
   await zahlung.getByLabel("Anrechnung").selectOption("posten");
   await zahlung.getByLabel("Posten", { exact: true }).selectOption({ label: "Test-Hauptforderung" });
-  await zahlung.getByRole("checkbox", { name: /Zahlung vor der maßgeblichen Stufe/ }).uncheck();
+  // Vor dem Titel: „bereits abgezogen“ ist bei neuen Zahlungen nicht vorausgewählt.
+  await expect(zahlung.getByRole("checkbox", { name: /abgezogen/ })).not.toBeChecked();
   await zahlung.getByRole("button", { name: "Speichern" }).click();
   await expect(zahlung).toBeHidden();
 
