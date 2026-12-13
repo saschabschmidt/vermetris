@@ -154,10 +154,11 @@ def _aelteste_offene(db: Session, vorgang: Mahnvorgang, zahlung: Zahlung, z: Mah
         if rest <= 0:
             break
     if positionen:
-        for zu in mietkonto.zuordnen(db, zahlung, positionen, "mahnwesen", mahnzahlung_id=z.id):
+        neu = mietkonto.zuordnen(db, zahlung, positionen, "mahnwesen", mahnzahlung_id=z.id)
+        db.flush()
+        for zu in neu:
             protokollieren(db, zu, "angelegt", "Hauptforderungsanteil ohne verknüpfte offene Forderung der ältesten "
                                                "offenen Mietforderung zugeordnet.")
-        db.flush()
     return rest
 
 
