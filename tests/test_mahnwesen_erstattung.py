@@ -110,7 +110,7 @@ def test_erstattung_von_gerichtskosten_auf_der_stufe(client, stamm):
     assert client.put(pfad, json=eingabe).status_code == 422
     assert client.put(pfad, json={**eingabe, "art": "hauptforderung", "betrag": 38, "kostenart": None}).status_code == 409
     # Die Folgestufe übernimmt den Betrag nach Erstattung, nicht die Erstattung selbst.
-    neu = _daten(client.post(stufe + "/folgestufe", json={"datum": "2026-07-01"}), 201)
+    neu = _daten(client.post(stufe + "/folgestufe", json={"art": "urteil", "datum": "2026-07-01"}), 201)
     folgekosten = next(p for p in neu["posten"] if p["art"] == "kosten")
     assert Decimal(folgekosten["betrag"]) == 28 and folgekosten["erstattet_betrag"] is None
 
