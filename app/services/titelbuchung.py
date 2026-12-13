@@ -116,6 +116,33 @@ def _titel_forderung(db: Session, vorgang: Mahnvorgang, z: Mahnzahlung, typ: str
     return f
 
 
+def _nicht_gedeckt(zahlung: Zahlung, z: Mahnzahlung, vertrag_id: int, frei: Decimal) -> str:
+    """Nennt die Zahlung und die Zuordnungen, die eine Titelbuchung nicht ersetzen darf."""
+    from app.services.kontoauszug import forderung_text
+
+    gebunden = []
+    for zu in zahlung.zuordnungen:
+        if zu.mahnzahlung_id == z.id:
+            continue
+        if zu.methode == "betriebskosten":
+            grund = "aus einer Betriebskostenabrechnung"
+        elif zu.methode == "mahnwesen":
+            grund = "aus einer anderen Titelbuchung"
+        elif zu.forderung.mietvertrag_id != vertrag_id:
+            grund = "für einen anderen Mietvertrag"
+        else:
+            continue
+        gebunden.append(f"{forderung_text(zu.forderung)} {mietkonto.fmt_euro(zu.betrag)} {grund}")
+    reserviert = mietkonto.titelrest(zahlung, ausgenommen=z.id)
+    if reserviert:
+        gebunden.append(f"{mietkonto.fmt_euro(reserviert)} Rest einer anderen Titelbuchung")
+    text = (f"Zahlung vom {zahlung.datum:%d.%m.%Y} über {mietkonto.fmt_euro(zahlung.betrag)}: Für die Titelbuchung "
+            f"von {mietkonto.fmt_euro(z.betrag)} sind nur {mietkonto.fmt_euro(max(frei, mietkonto.NULL))} frei.")
+    if gebunden:
+        text += " Gebunden sind: " + "; ".join(gebunden) + "."
+    return text + (" Den Betrag der Mahnzahlung entsprechend verringern oder die Zuordnung im Mietkonto lösen.")
+
+
 def buchen(db: Session, vorgang: Mahnvorgang, z: Mahnzahlung) -> None:
     zahlung = z.zahlung
     if zahlung is None:
@@ -130,8 +157,9 @@ def buchen(db: Session, vorgang: Mahnvorgang, z: Mahnzahlung) -> None:
         _alte_anteile_ersetzen(db, zahlung, z.betrag, ids, vorgang.mietvertrag_id)
     else:
         _abbauen(db, z, "Zuordnung für erneute Titelbuchung entfernt.")
-    if mietkonto.verfuegbarer_rest(zahlung, ausgenommen=z.id) < z.betrag:
-        raise HTTPException(409, "Der Titelanteil ist durch andere Zuordnungen der Mietkonto-Zahlung nicht gedeckt.")
+    frei = mietkonto.verfuegbarer_rest(zahlung, ausgenommen=z.id)
+    if frei < z.betrag:
+        raise HTTPException(409, _nicht_gedeckt(zahlung, z, vorgang.mietvertrag_id, frei))
 
     betraege: dict[int, Decimal] = defaultdict(lambda: NULL)
     for betrag, ziel_ids in plan.hauptforderungen:

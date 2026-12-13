@@ -21,6 +21,7 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Behoben
 
+- Mahnwesen: Lässt sich eine Titelzahlung nicht im Mietkonto buchen, nennt die Meldung jetzt die Zahlung, den freien Betrag und die Zuordnungen, die eine Titelbuchung nicht ersetzen darf (aus Betriebskostenabrechnungen, anderen Titelbuchungen oder anderen Mietverträgen).
 - Mahnwesen: Bei einer Zahlung vor dem Titel fragt der Dialog jetzt verständlich, ob der Bescheid sie bereits abgezogen hat; bei neuen Zahlungen ist das nicht mehr vorausgewählt. Solche Zahlungen tilgen gesetzlich nur Kosten, die an ihrem Tag schon entstanden waren (Mahnkosten ab der ersten Stufe, Verfahrenskosten ab dem ersten Mahnbescheid). Eine Stufe, die noch als Vorschlag markiert ist, meldet Zahlungen, die sie deshalb nicht anrechnet.
 - Kontoauszug (PDF): Die Kopfzeile der Tabelle erscheint nicht mehr zusätzlich unten auf einer Seite; Zeilen werden nicht mehr über den Seitenumbruch geteilt.
 - Mietkonto: Wird der Beginn einer Kondition nachträglich verschoben, entsteht für einen bereits bezahlten Monat keine zweite, offene Forderung mehr; die bezahlte wird der passenden Kondition zugeordnet. Abweichende Beträge lassen sich mit „An Kondition angleichen“ übernehmen und sind im Kontoauszug markiert.

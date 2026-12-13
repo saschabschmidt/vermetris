@@ -134,7 +134,7 @@ function Akteninhalt({ vorgang }: { vorgang: Vorgang }) {
         <Button groesse="klein" disabled={buchungLaeuft} onClick={() => alleBuchungen.mutate(undefined)}>Alle buchen</Button>}
       <Button variante="primaer" groesse="klein" onClick={() => setDialog({ art: "zahlung" })}>Zahlung erfassen</Button>
     </div>}>
-      {buchungsfehler && <FehlerAnzeige fehler={buchungsfehler} />}
+      {buchungsfehler && <FehlerAnzeige fehler={buchungsfehler} titel="Buchen nicht möglich" />}
       {mietkonto.isError && <FehlerAnzeige fehler={mietkonto.error} titel="Mietkonto konnte nicht geladen werden" />}
       {vorgang.fehlende_mietzahlungen.length > 0 && <div className="grid gap-2 px-4 pb-3 text-sm">
         <h3 className="m-0 font-semibold">Mietkonto-Zahlungen ohne Mahnzahlung</h3>
