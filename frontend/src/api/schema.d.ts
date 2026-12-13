@@ -3423,6 +3423,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/mahnwesen/ausgabe-bankumsaetze": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ausgabe Bankumsaetze */
+        get: operations["ausgabe_bankumsaetze_mahnwesen_ausgabe_bankumsaetze_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/mahnwesen/fristwarnungen": {
         parameters: {
             query?: never;
@@ -3494,6 +3511,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/mahnwesen/posten/{posten_id}/ausgabe/verknuepfen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Posten Ausgabe Verknuepfen */
+        post: operations["posten_ausgabe_verknuepfen_mahnwesen_posten__posten_id__ausgabe_verknuepfen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/mahnwesen/posten/{posten_id}/berechtigt-aus-mietkonto": {
         parameters: {
             query?: never;
@@ -3505,6 +3539,23 @@ export interface paths {
         put?: never;
         /** Posten Aus Mietkonto */
         post: operations["posten_aus_mietkonto_mahnwesen_posten__posten_id__berechtigt_aus_mietkonto_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mahnwesen/posten/{posten_id}/gerichtskosten-berichtigen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Posten Gerichtskosten Berichtigen */
+        post: operations["posten_gerichtskosten_berichtigen_mahnwesen_posten__posten_id__gerichtskosten_berichtigen_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3602,6 +3653,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/mahnwesen/vollstreckung/kosten/{kosten_id}/ausgabe/verknuepfen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Vollstreckungskosten Ausgabe Verknuepfen */
+        post: operations["vollstreckungskosten_ausgabe_verknuepfen_mahnwesen_vollstreckung_kosten__kosten_id__ausgabe_verknuepfen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/mahnwesen/vollstreckung/{massnahme_id}": {
         parameters: {
             query?: never;
@@ -3653,6 +3721,23 @@ export interface paths {
         post?: never;
         /** Vorgang Loeschen */
         delete: operations["vorgang_loeschen_mahnwesen_vorgaenge__vorgang_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mahnwesen/vorgaenge/{vorgang_id}/ausgabe-kandidaten": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ausgabe Kandidaten */
+        get: operations["ausgabe_kandidaten_mahnwesen_vorgaenge__vorgang_id__ausgabe_kandidaten_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -11210,6 +11295,19 @@ export interface components {
             /** Token */
             token: string;
         };
+        /** GerichtskostenVorschlag */
+        GerichtskostenVorschlag: {
+            /** Betrag */
+            betrag: string;
+            /** Hinweis */
+            hinweis?: string | null;
+            /** Posten Id */
+            posten_id?: number | null;
+            /** Streitwert */
+            streitwert: string;
+            /** Stufe Id */
+            stufe_id: number;
+        };
         /** GlasfaserIn */
         "GlasfaserIn-Input": {
             /** Betrag Gesamt */
@@ -12666,19 +12764,61 @@ export interface components {
             /** Id */
             id: number;
         };
-        /** MahnausgabeEingabe */
-        MahnausgabeEingabe: {
+        /** MahnausgabeBankumsatz */
+        MahnausgabeBankumsatz: {
             /** Betrag */
-            betrag?: number | string | null;
+            betrag: string;
             /**
-             * Bezahlt Am
+             * Buchungstag
              * Format: date
              */
-            bezahlt_am: string;
+            buchungstag: string;
+            /** Gegenpartei */
+            gegenpartei: string | null;
+            /** Id */
+            id: number;
+            /** Rest */
+            rest: string;
+            /** Verwendungszweck */
+            verwendungszweck: string | null;
+        };
+        /** MahnausgabeEingabe */
+        MahnausgabeEingabe: {
+            /** Bankumsatz Id */
+            bankumsatz_id?: number | null;
+            /** Betrag */
+            betrag?: number | string | null;
+            /** Bezahlt Am */
+            bezahlt_am?: string | null;
             /** Dokument Id */
             dokument_id?: number | null;
             /** Lieferant */
             lieferant?: string | null;
+        };
+        /** MahnausgabeKandidat */
+        MahnausgabeKandidat: {
+            /** Beschreibung */
+            beschreibung: string | null;
+            /** Betrag */
+            betrag: string;
+            /** Bezahlt Am */
+            bezahlt_am: string | null;
+            /**
+             * Datum
+             * Format: date
+             */
+            datum: string;
+            /** Id */
+            id: number;
+            /** Im Vorgang Verknuepft */
+            im_vorgang_verknuepft: boolean;
+            /** Lieferant */
+            lieferant: string | null;
+        };
+        /** MahnausgabeVerknuepfung */
+        MahnausgabeVerknuepfung: {
+            /** Ausgabe Id */
+            ausgabe_id: number;
         };
         /** Mahnfristen */
         Mahnfristen: {
@@ -12853,6 +12993,8 @@ export interface components {
              * Format: date-time
              */
             geaendert_am: string;
+            /** Gerichtskosten Vorschlaege */
+            gerichtskosten_vorschlaege: components["schemas"]["GerichtskostenVorschlag"][];
             /** Id */
             id: number;
             /** Mietvertrag Id */
@@ -24951,6 +25093,38 @@ export interface operations {
             };
         };
     };
+    ausgabe_bankumsaetze_mahnwesen_ausgabe_bankumsaetze_get: {
+        parameters: {
+            query: {
+                datum: string;
+                betrag: number | string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MahnausgabeBankumsatz"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     fristwarnungen_mahnwesen_fristwarnungen_get: {
         parameters: {
             query?: never;
@@ -25162,7 +25336,73 @@ export interface operations {
             };
         };
     };
+    posten_ausgabe_verknuepfen_mahnwesen_posten__posten_id__ausgabe_verknuepfen_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                posten_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MahnausgabeVerknuepfung"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MahnpostenAnsicht"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     posten_aus_mietkonto_mahnwesen_posten__posten_id__berechtigt_aus_mietkonto_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                posten_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MahnpostenAnsicht"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    posten_gerichtskosten_berichtigen_mahnwesen_posten__posten_id__gerichtskosten_berichtigen_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -25551,6 +25791,41 @@ export interface operations {
             };
         };
     };
+    vollstreckungskosten_ausgabe_verknuepfen_mahnwesen_vollstreckung_kosten__kosten_id__ausgabe_verknuepfen_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kosten_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MahnausgabeVerknuepfung"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VollstreckungskostenAnsicht"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     vollstreckungsmassnahme_lesen_mahnwesen_vollstreckung__massnahme_id__get: {
         parameters: {
             query?: never;
@@ -25795,6 +26070,37 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ausgabe_kandidaten_mahnwesen_vorgaenge__vorgang_id__ausgabe_kandidaten_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vorgang_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MahnausgabeKandidat"][];
+                };
             };
             /** @description Validation Error */
             422: {

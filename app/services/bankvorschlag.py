@@ -539,13 +539,20 @@ def vorschlaege(db: Session, u: BankUmsatz) -> list[dict]:
         # 3. Offene Ausgaben mit gleichem Betrag, Lieferant oder Rechnungsnummer
         # (gemeinsame Abgleichlogik aus app/services/ausgabe_abgleich.py, 02.12.2026)
         verknuepft = {x.ausgabe_id for x in db.query(BankZuordnung).filter(BankZuordnung.status == "bestaetigt", BankZuordnung.ausgabe_id.isnot(None))}
-        for a in db.query(Ausgabe).filter(Ausgabe.gruppe_id.is_(None), Ausgabe.datum <= u.buchungstag + timedelta(days=7)).order_by(Ausgabe.datum.desc()).limit(500):
+        for a in db.query(Ausgabe).filter(
+            Ausgabe.gruppe_id.is_(None),
+            (Ausgabe.datum <= u.buchungstag + timedelta(days=7)) | (Ausgabe.bezahlt_am == u.buchungstag),
+        ).order_by(Ausgabe.datum.desc()).limit(500):
             if a.id in verknuepft or a.grundsteuerbescheid_id is not None:
                 continue
             summe = sum((auf_cent(p.betrag) for p in a.positionen), NULL)
             g = ausgabe_abgleich.gruende(summe, a.lieferant, a.rechnungsnummer, u, rest)
             if g is not None:
                 hinzu(_vorschlag("ausgabe", rest, g + ([] if a.bezahlt_am is None else ["Ausgabe ist schon als bezahlt markiert"]),
+                                 ausgabe_id=a.id))
+            elif (u.waehrung == "EUR" and a.bezahlt_am == u.buchungstag and summe == rest
+                  and any(p.kategorie == "rechtsverfolgung" for p in a.positionen)):
+                hinzu(_vorschlag("ausgabe", rest, ["Betrag und Zahlungsdatum passen zu Gerichts- und Vollstreckungskosten"],
                                  ausgabe_id=a.id))
         # 4. Darlehen: Kreditgeber im Namen, Rate
         from app.services import darlehensplan
