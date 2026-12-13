@@ -6,7 +6,7 @@ from sqlalchemy import select
 
 from app.models import Forderung, Mietvertrag, Zahlung, ZahlungZuordnung
 from app.services import analytics, datev, mietkonto, uebersicht
-from test_betriebskosten import _daten, _steuer, stamm  # noqa: F401
+from test_betriebskosten import _ausgleich, _daten, _entwurf, _steuer, _uebernahme, stamm  # noqa: F401
 from test_mahnwesen_abgleich import _akte, _posten
 
 
@@ -153,19 +153,43 @@ def test_teilzahlung_behaelt_rest_und_andere_buchung(client, stamm, db_session):
     vorher = _steuerzeilen(client, immo)
     _daten(client.post(vorgang + "/zahlungen/buchen"))
     z = next(z for z in _konto(client, vid)["zahlungen"] if z["id"] == quelle["id"])
-    assert z["rest"] == 32 and z["verfuegbarer_rest"] == 0
-    # Der Titelrest ist Zufluss auf eine Mietforderung und bleibt in den Einnahmen.
+    # Der Hauptforderungsanteil ohne verknüpfte Forderung geht auf die bisherige Zuordnung zurück.
+    assert z["rest"] == 0 and z["verfuegbarer_rest"] == 0
+    assert all(Decimal(m["gebucht_rest"]) == 0 for m in _daten(client.get(vorgang))["zahlungen"])
     nachher = _steuerzeilen(client, immo)
-    assert float(nachher.get(ohne, 0)) - float(vorher.get(ohne, 0)) == 32
+    assert float(nachher.get(ohne, 0)) == float(vorher.get(ohne, 0))
     assert sum(float(v) for v in nachher.values()) == sum(float(v) for v in vorher.values())
     assert _aufteilung(_konto(client, vid), quelle) == {
-        "titelkosten": (38, "mahnwesen"), "kaltmiete": (80, "buchung"),
+        "titelkosten": (38, "mahnwesen"), "kaltmiete": (112, "buchung"),
     }
     assert client.delete(_buchungspfad(erster)).status_code == 204
     daten = _daten(client.get(vorgang))["zahlungen"]
     assert daten[1]["id"] == zweiter["id"] and daten[1]["gebucht_am"]
     z = next(z for z in _konto(client, vid)["zahlungen"] if z["id"] == quelle["id"])
-    assert z["rest"] == 70 and z["verfuegbarer_rest"] == 50
+    assert z["rest"] == 38 and z["verfuegbarer_rest"] == 38
+
+
+def test_titelrest_ohne_bisherige_zuordnung_geht_auf_aelteste_offene_miete(client, stamm, db_session):
+    immo, vid = stamm
+    _jan_kaltmiete(client, vid, db_session)
+    vorgang, stufe = _akte(client, vid, tag=TITELDATUM)
+    _posten(client, stufe, "Gerichtskosten", 38, art="kosten", kostenart="gerichtskosten")
+    _posten(client, stufe, "Unverknüpfte Hauptforderung", 500)
+    ohne = "Mietzahlungen ohne Zuordnung"
+    vorher = _steuerzeilen(client, immo)
+    quelle, mahn = _titelzahlung(client, vid, vorgang, betrag=100, titelanteil=50)
+    gebucht = _daten(client.post(_buchungspfad(mahn)))
+    assert Decimal(gebucht["gebucht_rest"]) == 0
+    z = next(z for z in _konto(client, vid)["zahlungen"] if z["id"] == quelle["id"])
+    assert z["rest"] == 50 and z["verfuegbarer_rest"] == 50
+    mahnwesen_zu = [zu for zu in z["zuordnungen"] if zu["methode"] == "mahnwesen" and zu["typ"] != "titelkosten"]
+    assert sum(Decimal(str(zu["betrag"])) for zu in mahnwesen_zu) == 12
+    nachher = _steuerzeilen(client, immo)
+    assert float(nachher.get(ohne, 0)) - float(vorher.get(ohne, 0)) == 50
+    # Rückgängig entfernt auch diese Zuordnung.
+    assert client.delete(_buchungspfad(mahn)).status_code == 204
+    z = next(z for z in _konto(client, vid)["zahlungen"] if z["id"] == quelle["id"])
+    assert z["rest"] == 100
 
 
 def test_nicht_gedeckte_titelbuchung_nennt_zahlung_und_bindung(client, stamm, db_session):
@@ -189,4 +213,18 @@ def test_nicht_gedeckte_titelbuchung_nennt_zahlung_und_bindung(client, stamm, db
         "datum": TAG, "betrag": 60, "zahlung_id": z["id"], "anrechnung": "gesetzlich"}))
     _daten(client.post(_buchungspfad(mahn)))
     assert _aufteilung(_konto(client, vid), z)[nk["typ"]] == (40, "betriebskosten")
+
+
+def test_ausgleich_mit_verknuepfter_mahnzahlung_laesst_sich_nicht_still_stornieren(client, stamm):
+    _, vid = stamm
+    a = _daten(_uebernahme(client, _entwurf(client, vid, 200)))
+    a = _ausgleich(client, a, "nachzahlung", "2024-12-10", 150)
+    ausgleich = a["ausgleiche"][0]
+    vorgang, _ = _akte(client, vid, tag="2024-11-01")
+    _daten(client.post(vorgang + "/zahlungen", json={
+        "datum": "2024-12-10", "betrag": 150, "zahlung_id": ausgleich["zahlung_id"], "anrechnung": "gesetzlich",
+    }), 201)
+    antwort = client.post(f"/betriebskosten/ausgleiche/{ausgleich['id']}/stornieren", json={"grund": "Fehleingabe korrigiert"})
+    assert antwort.status_code == 409
+    assert "Mahnvorgang „Testakte“" in antwort.json()["detail"]
 

@@ -88,7 +88,10 @@ def _abbauen(db: Session, z: Mahnzahlung, grund: str) -> None:
 
 
 def _alte_anteile_ersetzen(db: Session, zahlung: Zahlung, betrag: Decimal, ziel_ids: set[int],
-                          vertrag_id: int) -> None:
+                          vertrag_id: int) -> list[tuple[Forderung, Decimal, str]]:
+    """Löst bisherige Zuordnungen bis zum Betrag und gibt sie zurück, damit ein nicht verbuchter Rest
+    wieder auf sie zurückgehen kann."""
+    ersetzt: list[tuple[Forderung, Decimal, str]] = []
     kandidaten = sorted((zu for zu in zahlung.zuordnungen if zu.methode not in {"mahnwesen", "betriebskosten"}
                          and zu.forderung.mietvertrag_id == vertrag_id),
                         key=lambda zu: (zu.forderung_id not in ziel_ids, zu.id))
@@ -96,6 +99,7 @@ def _alte_anteile_ersetzen(db: Session, zahlung: Zahlung, betrag: Decimal, ziel_
         if betrag <= 0:
             break
         teil = min(betrag, zu.betrag)
+        ersetzt.append((zu.forderung, teil, zu.methode))
         if teil == zu.betrag:
             _loese(db, zu, "Bisherige Zuordnung durch Titelbuchung ersetzt.")
         else:
@@ -104,6 +108,58 @@ def _alte_anteile_ersetzen(db: Session, zahlung: Zahlung, betrag: Decimal, ziel_
             zu.betrag = verbleibend
         betrag -= teil
     db.flush()
+    return ersetzt
+
+
+def _zuruecklegen(db: Session, zahlung: Zahlung, ersetzt: list[tuple[Forderung, Decimal, str]],
+                  rest: Decimal) -> Decimal:
+    """Legt einen Rest, der keiner verknüpften Forderung zugeordnet werden konnte, auf die vorher ersetzten
+    Zuordnungen zurück. Gibt zurück, was danach noch übrig ist."""
+    for f, teil, methode in reversed(ersetzt):
+        if rest <= 0:
+            break
+        zurueck = min(rest, teil, max(mietkonto.offen_fuer_zahlung(f, zahlung.datum), NULL))
+        if zurueck <= 0:
+            continue
+        grund = "Bisherige Zuordnung wiederhergestellt, weil der Titelanteil keiner verknüpften Forderung zugeordnet werden konnte."
+        zu = next((zu for zu in zahlung.zuordnungen if zu.forderung_id == f.id and zu.methode == methode
+                   and zu.mahnzahlung_id is None), None)
+        if zu is not None:
+            protokollieren(db, zu, "geaendert", grund, {"betrag": zu.betrag + zurueck})
+            zu.betrag += zurueck
+        else:
+            zu = ZahlungZuordnung(zahlung=zahlung, forderung=f, betrag=zurueck, methode=methode, erstellt_am=jetzt())
+            db.add(zu)
+            db.flush()
+            protokollieren(db, zu, "angelegt", grund)
+        db.flush()
+        rest -= zurueck
+    return rest
+
+
+def _aelteste_offene(db: Session, vorgang: Mahnvorgang, zahlung: Zahlung, z: Mahnzahlung, rest: Decimal) -> Decimal:
+    """Was weder verknüpft noch zurückgelegt werden konnte, tilgt die ältesten fälligen Mietforderungen des Vertrags."""
+    if rest <= 0:
+        return rest
+    kandidaten = sorted((f for f in vorgang.mietvertrag.forderungen
+                         if f.typ not in mietkonto.TITELFORDERUNGEN and f.typ != mietkonto.NK_NACHFORDERUNG
+                         and f.faellig_am <= zahlung.datum),
+                        key=lambda f: (f.faellig_am, f.monat, f.id))
+    positionen = []
+    for f in kandidaten:
+        teil = min(rest, max(mietkonto.offen_fuer_zahlung(f, zahlung.datum), NULL))
+        if teil > 0:
+            positionen.append((f.id, teil))
+            rest -= teil
+        if rest <= 0:
+            break
+    if positionen:
+        neu = mietkonto.zuordnen(db, zahlung, positionen, "mahnwesen", mahnzahlung_id=z.id)
+        db.flush()
+        for zu in neu:
+            protokollieren(db, zu, "angelegt", "Hauptforderungsanteil ohne verknüpfte offene Forderung der ältesten "
+                                               "offenen Mietforderung zugeordnet.")
+    return rest
 
 
 def _titel_forderung(db: Session, vorgang: Mahnvorgang, z: Mahnzahlung, typ: str, betrag: Decimal) -> Forderung:
@@ -153,10 +209,11 @@ def buchen(db: Session, vorgang: Mahnvorgang, z: Mahnzahlung) -> None:
     plan = anrechnung(db, vorgang, z)
     ids = {fid for _, forderung_ids in plan.hauptforderungen for fid in forderung_ids}
     forderungen = mietkonto.forderungen_sperren(db, ids | {zu.forderung_id for zu in zahlung.zuordnungen})
-    if z.gebucht_am is None:
-        _alte_anteile_ersetzen(db, zahlung, z.betrag, ids, vorgang.mietvertrag_id)
-    else:
+    if z.gebucht_am is not None:
         _abbauen(db, z, "Zuordnung für erneute Titelbuchung entfernt.")
+    # Nur so viel umbuchen, wie nicht ohnehin frei ist.
+    fehlt = z.betrag - mietkonto.verfuegbarer_rest(zahlung, ausgenommen=z.id)
+    ersetzt = _alte_anteile_ersetzen(db, zahlung, fehlt, ids, vorgang.mietvertrag_id) if fehlt > 0 else []
     frei = mietkonto.verfuegbarer_rest(zahlung, ausgenommen=z.id)
     if frei < z.betrag:
         raise HTTPException(409, _nicht_gedeckt(zahlung, z, vorgang.mietvertrag_id, frei))
@@ -184,8 +241,9 @@ def buchen(db: Session, vorgang: Mahnvorgang, z: Mahnzahlung) -> None:
     db.flush()
     for zu in neu:
         protokollieren(db, zu, "angelegt", "Anrechnung der Mahnzahlung im Mietkonto gebucht.")
-    daten = dict(gebucht_fingerabdruck=plan.fingerabdruck(), gebucht_am=jetzt(),
-                 gebucht_rest=z.betrag - sum(betraege.values(), NULL))
+    rest = _zuruecklegen(db, zahlung, ersetzt, z.betrag - sum(betraege.values(), NULL))
+    rest = _aelteste_offene(db, vorgang, zahlung, z, rest)
+    daten = dict(gebucht_fingerabdruck=plan.fingerabdruck(), gebucht_am=jetzt(), gebucht_rest=rest)
     protokollieren(db, z, "gebucht", "Berichtigte Anrechnung im Mietkonto gebucht.", daten)
     for name, wert in daten.items():
         setattr(z, name, wert)
