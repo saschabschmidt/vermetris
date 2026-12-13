@@ -217,7 +217,7 @@ def test_ausgleich_mit_verknuepfter_mahnzahlung_laesst_sich_nicht_still_stornier
     _daten(client.post(vorgang + "/zahlungen", json={
         "datum": "2024-12-10", "betrag": 150, "zahlung_id": ausgleich["zahlung_id"], "anrechnung": "gesetzlich",
     }), 201)
-    antwort = client.post(f"/betriebskosten/ausgleiche/{ausgleich['id']}/stornieren", json={"grund": "Test"})
+    antwort = client.post(f"/betriebskosten/ausgleiche/{ausgleich['id']}/stornieren", json={"grund": "Fehleingabe korrigiert"})
     assert antwort.status_code == 409
     assert "Mahnvorgang „Testakte“" in antwort.json()["detail"]
 
