@@ -222,10 +222,12 @@ def buchen(db: Session, vorgang: Mahnvorgang, z: Mahnzahlung) -> None:
     if z.gebucht_am is not None:
         _abbauen(db, z, "Zuordnung für erneute Titelbuchung entfernt.")
     # Nur so viel umbuchen, wie nicht ohnehin frei ist.
-    fehlt = z.betrag - mietkonto.verfuegbarer_rest(zahlung, ausgenommen=z.id)
+    zurueckgezahlt = mietkonto.zurueckgezahlter_titelrest(zahlung, z.id)
+    buchbar = z.betrag - zurueckgezahlt
+    fehlt = buchbar - mietkonto.verfuegbarer_rest(zahlung, ausgenommen=z.id)
     ersetzt = _alte_anteile_ersetzen(db, zahlung, fehlt, ids, vorgang.mietvertrag_id) if fehlt > 0 else []
     frei = mietkonto.verfuegbarer_rest(zahlung, ausgenommen=z.id)
-    if frei < z.betrag:
+    if frei < buchbar:
         raise HTTPException(409, _nicht_gedeckt(zahlung, z, vorgang.mietvertrag_id, frei))
 
     betraege: dict[int, Decimal] = defaultdict(lambda: NULL)
@@ -246,14 +248,17 @@ def buchen(db: Session, vorgang: Mahnvorgang, z: Mahnzahlung) -> None:
         if betrag:
             f = _titel_forderung(db, vorgang, z, typ, betrag)
             betraege[f.id] = betrag
+    anrechenbar = sum(betraege.values(), NULL)
+    if anrechenbar > buchbar:
+        raise HTTPException(409, "Die neue Titelanrechnung würde bereits zurückgezahltes Mietguthaben verwenden.")
     neu = mietkonto.zuordnen(db, zahlung, ((fid, b) for fid, b in betraege.items() if b), "mahnwesen",
                             mahnzahlung_id=z.id)
     db.flush()
     for zu in neu:
         protokollieren(db, zu, "angelegt", "Anrechnung der Mahnzahlung im Mietkonto gebucht.")
-    rest = _zuruecklegen(db, zahlung, ersetzt, z.betrag - sum(betraege.values(), NULL))
+    rest = _zuruecklegen(db, zahlung, ersetzt, buchbar - anrechenbar)
     rest = _aelteste_offene(db, vorgang, zahlung, z, rest)
-    daten = dict(gebucht_fingerabdruck=plan.fingerabdruck(), gebucht_am=jetzt(), gebucht_rest=rest)
+    daten = dict(gebucht_fingerabdruck=plan.fingerabdruck(), gebucht_am=jetzt(), gebucht_rest=rest + zurueckgezahlt)
     protokollieren(db, z, "gebucht", "Berichtigte Anrechnung im Mietkonto gebucht.", daten)
     for name, wert in daten.items():
         setattr(z, name, wert)

@@ -7,7 +7,7 @@ from app.schemas import (
     Mieter as MieterSchema, MieterCreate, MieterUpdate,
     Mietvertrag as MietvertragSchema, MietvertragCreate, MietvertragUpdate, Vertragsueberschneidung,
     ParteiEintrittIn, ParteiAustrittIn, ParteiKorrekturIn,
-    Zahlung as ZahlungSchema, ZahlungCreate, ZahlungUpdate,
+    Zahlung as ZahlungSchema, ZahlungCreate, ZahlungUpdate, MietrueckzahlungIn, MietrueckzahlungRead,
 )
 from app.crud import mieter as crud_mieter
 from app.crud import mietvertrag as crud_mietvertrag
@@ -19,7 +19,8 @@ from app.db import get_db, sqlite_schreibsperre
 from app.crud import zahlung as crud_zahlung
 from app.services.audit import protokollieren, sicherheit_protokollieren, akteur_benutzer_id
 
-from app.services import betriebskosten
+from app.models import Mietrueckzahlung
+from app.services import betriebskosten, mietrueckzahlungen
 from app.models_betriebskosten import BetriebskostenAbrechnung
 from app.models_mahnwesen import Mahnvorgang
 from app.services import mietuebersicht as uebersicht_service
@@ -269,6 +270,8 @@ def delete_mietvertrag(vertrag_id: int, db: Session = Depends(get_db)):
         raise HTTPException(409, "Zu diesem Vertrag sind Betriebskostenabrechnungen erfasst. Bitte beende den Vertrag über das Vertragsende.")
     if db.query(Mahnvorgang.id).filter_by(mietvertrag_id=vertrag_id).first() is not None:
         raise HTTPException(409, "Zu diesem Vertrag sind Mahnvorgänge erfasst. Bitte beende den Vertrag über das Vertragsende.")
+    if obj.rueckzahlungen:
+        raise HTTPException(409, "Zu diesem Vertrag sind Mietrückzahlungen erfasst. Bitte beende den Vertrag über das Vertragsende.")
     if any(f.erlasse for f in obj.forderungen):
         raise HTTPException(status_code=409, detail="Zu diesem Vertrag sind Forderungserlasse erfasst. Bitte beende den Vertrag über das Vertragsende.")
     crud_mietvertrag.remove_mietvertrag(db, obj)
@@ -442,8 +445,10 @@ def update_zahlung(zahlung_id: int, payload: ZahlungUpdate, db: Session = Depend
     if not obj:
         raise HTTPException(status_code=404, detail="Zahlung nicht gefunden.")
     daten = payload.model_dump(exclude_unset=True)
-    if daten.keys() & {"betrag", "mietvertrag_id", "datum", "art"}:
+    if daten.keys() & {"betrag", "mietvertrag_id", "datum", "art", "status"}:
         mietkonto.zahlung_sperren(db, obj)
+        if any(k in daten and daten[k] != getattr(obj, k) for k in ("betrag", "datum", "mietvertrag_id", "art", "status")):
+            mietrueckzahlungen.quellzahlung_schuetzen(obj)
         if any(z.gebucht_am is not None for z in obj.mahnzahlungen) and any(
             k in daten and daten[k] != getattr(obj, k) for k in ("betrag", "datum", "mietvertrag_id", "art")
         ):
@@ -503,6 +508,8 @@ def zahlung_stornieren(zahlung_id: int, payload: StornoAnfrage, db: Session = De
     obj = db.get(ZahlungModel, zahlung_id)
     if obj is None:
         raise HTTPException(status_code=404, detail="Zahlung nicht gefunden")
+    mietkonto.zahlung_sperren(db, obj)
+    mietrueckzahlungen.quellzahlung_schuetzen(obj)
     if mahnakte.zahlungsanteile(db, obj.id):
         raise HTTPException(409, "Die Zahlung ist mit Mahnvorgängen verknüpft. Bitte zuerst die Verknüpfungen lösen.")
     betriebskosten.aenderung_verhindern(db, obj.id)
@@ -520,6 +527,8 @@ def delete_zahlung(zahlung_id: int, db: Session = Depends(get_db)):
     obj = db.get(ZahlungModel, zahlung_id)
     if not obj:
         raise HTTPException(status_code=404, detail="Zahlung nicht gefunden.")
+    mietkonto.zahlung_sperren(db, obj)
+    mietrueckzahlungen.quellzahlung_schuetzen(obj)
     if mahnakte.zahlungsanteile(db, obj.id):
         raise HTTPException(409, "Die Zahlung ist mit Mahnvorgängen verknüpft. Bitte zuerst die Verknüpfungen lösen.")
     betriebskosten.aenderung_verhindern(db, obj.id)
@@ -584,6 +593,7 @@ def mietuebersicht(
             "kaution_eingang": float(z.kaution),
             "unzugeordnet": float(z.unzugeordnet),
             "guthaben": float(z.guthaben),
+            "zufluss": float(z.zufluss), "rueckzahlungen": float(z.rueckzahlungen),
             "rueckstand": float(z.rueckstand),
             "rueckstand_monate": z.rueckstand_monate,
             "rueckstand_seit": z.rueckstand_seit,
@@ -671,6 +681,33 @@ def _zuordnung_lesen(z: ZuordnungModel) -> dict:
             "methode": z.methode, "monat": z.forderung.monat, "typ": z.forderung.typ}
 
 
+@router.get("/vertraege/{vertrag_id}/rueckzahlung-guthaben", dependencies=[nur_admin], response_model=float)
+def rueckzahlbares_guthaben(vertrag_id: int, datum: date, db: Session = Depends(get_db)):
+    vertrag = konditionen_service.vertrag_oder_404(db, vertrag_id)
+    return float(mietrueckzahlungen.rueckzahlbar(vertrag, datum))
+
+
+@router.post("/vertraege/{vertrag_id}/rueckzahlungen", dependencies=[nur_admin],
+             response_model=MietrueckzahlungRead, status_code=201)
+def rueckzahlung_erfassen(vertrag_id: int, eingabe: MietrueckzahlungIn, db: Session = Depends(get_db)):
+    rueckzahlung = mietrueckzahlungen.erfassen(db, vertrag_id, **eingabe.model_dump())
+    db.commit()
+    return rueckzahlung
+
+
+@router.delete("/rueckzahlungen/{rueckzahlung_id}", dependencies=[nur_admin], status_code=204)
+def rueckzahlung_stornieren(rueckzahlung_id: int, payload: StornoAnfrage, db: Session = Depends(get_db)):
+    sqlite_schreibsperre(db)
+    rueckzahlung = db.get(Mietrueckzahlung, rueckzahlung_id, with_for_update=True)
+    if rueckzahlung is None:
+        raise HTTPException(404, "Rückzahlung nicht gefunden.")
+    grund = payload.grund.strip()
+    if len(grund) < 5:
+        raise HTTPException(422, "Bitte einen Stornogrund angeben.")
+    mietrueckzahlungen.stornieren(db, rueckzahlung, grund)
+    db.commit()
+
+
 @router.get("/vertraege/{vertrag_id}/mietkonto", dependencies=[nur_admin], response_model=Mietkonto)
 def mietkonto_lesen(vertrag_id: int, db: Session = Depends(get_db)):
     """Forderungen bis zum laufenden Monat, Zahlungen mit Zuordnungen, Saldo."""
@@ -743,6 +780,8 @@ def mietkonto_lesen(vertrag_id: int, db: Session = Depends(get_db)):
         "hinweise": hinweise,
         "abgeloeste_nk": betriebskosten.abgeloeste_vorauszahlungen(db, vertrag),
         "saldo_veraltet": saldo_veraltet,
+        "rueckzahlungen": list(reversed(vertrag.rueckzahlungen)),
+        "rueckzahlbares_guthaben": float(mietrueckzahlungen.rueckzahlbar(vertrag, heute)),
     }
 
 

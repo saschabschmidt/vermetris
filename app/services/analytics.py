@@ -21,6 +21,7 @@ from sqlalchemy.orm import Session, selectinload
 from app.services.ausgabe_zahlungen import IST_GRUNDSTEUERRATE, mit_bankanteilen
 from app.models import Ausgabe, AusgabePosition, Darlehen, Einheit, Forderung, Forderungserlass, Mietvertrag, Zahlung, ZahlungZuordnung
 from app.models_betriebskosten import BetriebskostenAbloesung, BetriebskostenAbrechnung, BetriebskostenAusgleich
+from app.services import mietrueckzahlungen
 from app.services.betriebskosten import KASSENARTEN, NACHFORDERUNG
 from app.services.kategorien import AUSGABENGRUPPEN, GRUNDKATEGORIEN, ausgabengruppe
 from app.services.mietkonto import TITELFORDERUNGEN, fmt_euro, mietzufluss
@@ -86,6 +87,8 @@ def miete_monate(db: Session, bis: date, anzahl: int = 12, immobilie_id: Optiona
               .join(Einheit, Einheit.id == Mietvertrag.einheit_id).filter(Einheit.immobilie_id == immobilie_id))
     for z in zq:
         zufluss[z.datum.replace(day=1)] += mietzufluss(z)
+    for r in mietrueckzahlungen.im_zeitraum(db, von, ende.replace(day=monthrange(ende.year, ende.month)[1]), immobilie_id):
+        zufluss[r.datum.replace(day=1)] -= r.betrag
 
     punkte = [{"monat": m, "soll": float(soll[m]), "erfuellt": float(erfuellt[m]), "zufluss": float(zufluss[m]),
                "offen": float(max(soll[m] - erfuellt[m] - erlassen[m], NULL))} for m in monate]
@@ -181,6 +184,12 @@ def einnahmen_ausgaben(db: Session, von: date, bis: date, immobilie_id: Optional
             vertrag_ids.add(z.mietvertrag_id)
         else:
             punkt["sonstige_einnahmen"] += z.betrag
+
+    for r in mietrueckzahlungen.im_zeitraum(db, von, ende, immobilie_id):
+        punkt = punkte[periode(r.datum)]
+        punkt["miete"] -= r.betrag
+        punkt["miete_je_vertrag"][r.mietvertrag_id] -= r.betrag
+        vertrag_ids.add(r.mietvertrag_id)
 
     ausgaben = zahlungsfluss_ausgaben(db, immobilie_id)
     positionen = ausgaben.filter(~IST_GRUNDSTEUERRATE).with_entities(

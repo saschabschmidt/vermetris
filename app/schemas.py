@@ -852,6 +852,8 @@ class UebersichtZeile(BaseModel):
     sonstige_eingang: float
     unzugeordnet: float
     guthaben: float
+    zufluss: float = 0.0
+    rueckzahlungen: float = 0.0
     # Offene, bereits fällige Forderungen aus Monaten vor dem angezeigten Monat
     rueckstand: float = 0.0
     rueckstand_monate: int = 0
@@ -867,6 +869,8 @@ class UebersichtSummen(BaseModel):
     ist: float
     offen: float
     rueckstand: float = 0.0
+    zufluss: float = 0.0
+    rueckzahlungen: float = 0.0
     guthaben: float = 0.0  # offenes Mietguthaben (nicht verrechnete Überzahlungen), Summe über alle Verträge (06.12.2026)
     anzahl_vertraege: int
     anzahl_je_status: dict[str, int]
@@ -1382,6 +1386,21 @@ class Kontoauszug(BaseModel):
     hinweise: list[str] = []
 
 
+class MietrueckzahlungIn(BaseModel):
+    datum: date
+    betrag: Decimal = Field(gt=0, max_digits=12, decimal_places=2)
+    grund: str = Field(min_length=1, max_length=2000)
+    mahnvorgang_id: int | None = None
+
+
+class MietrueckzahlungRead(MietrueckzahlungIn):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    mietvertrag_id: int
+    bank_zuordnung_id: int | None
+
+
 class Mietkonto(BaseModel):
     mietvertrag_id: int
     stichtag: date
@@ -1389,6 +1408,8 @@ class Mietkonto(BaseModel):
     anfangssaldo: Optional[float] = None
     forderungen: list[KontoForderung]
     zahlungen: list[KontoZahlung]
+    rueckzahlungen: list[MietrueckzahlungRead] = Field(default_factory=list)
+    rueckzahlbares_guthaben: float = 0.0
     summen: KontoSummen
     hinweise: list[str]
     abgeloeste_nk: list[AbgeloesteNk] = []
@@ -2377,7 +2398,7 @@ class BankUmsatzRead(BaseModel):
 # --- Bankumsatzimport: Zuordnung ---
 BankZiel = Literal["mietzahlung", "kaution", "mieter_sonstiges", "kaution_rueckzahlung", "ausgabe", "darlehensrate",
                    "umbuchung", "privat", "sonstiges", "ruecklastschrift", "nk_nachzahlung", "nk_erstattung", "nk_ruecklastschrift",
-                   "erwerb", "darlehen_auszahlung", "bankentgelt", "kapitalertrag"]  # neue Ziele 04.12.2026
+                   "erwerb", "darlehen_auszahlung", "bankentgelt", "kapitalertrag", "mietrueckzahlung"]  # neue Ziele 04.12.2026
 
 
 class BankAusgabeNeu(BaseModel):

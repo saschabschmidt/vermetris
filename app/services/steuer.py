@@ -26,7 +26,7 @@ from app.models import Ausgabe, Darlehen, EigeneKategorie, Einheit, Erwerb, Immo
 from app.services import anmietung, betriebskosten, darlehensplan
 from app.services import kategorien as K
 from app.services.ausgabe_zahlungen import grundsteuerabfluesse
-from app.services.mietkonto import NULL, TITELFORDERUNGEN, TITELKOSTEN, TITELZINSEN, fmt_euro, rest_der_zahlung
+from app.services.mietkonto import NULL, TITELFORDERUNGEN, TITELKOSTEN, TITELZINSEN, fmt_euro, rest_vor_rueckzahlung
 
 CENT = Decimal("0.01")
 AFA_FEHLT = "Gebäudeanteil oder AfA-Satz fehlt; die AfA ist nicht berechnet."
@@ -159,6 +159,12 @@ def einnahme_einzelposten(vertrag: Mietvertrag, jahr: int):
     Mehrdeutige Einheitsbezüge und Jahreswechsel sind für die Zuordnung je Beteiligtem separat gekennzeichnet;
     die bisherige Objektaufstellung behält ihren bisherigen Zuordnungsvorschlag.
     """
+    for r in vertrag.rueckzahlungen:
+        if r.datum.year == jahr:
+            yield {"quelle": "mietrueckzahlung", "quelle_id": r.id, "einheit_id": vertrag.einheit_id,
+                   "datum": r.datum, "art": "mietrueckzahlung", "betrag": -r.betrag,
+                   "mehrdeutig": len(vertrag.einheit_ids) > 1, "jahreswechsel": None,
+                   "leistung": r.datum, "monatlich": False}
     nicht_monatlich = (betriebskosten.NACHFORDERUNG, *TITELFORDERUNGEN)
     for z in vertrag.zahlungen:
         if z.datum.year != jahr:
@@ -194,7 +200,7 @@ def einnahme_einzelposten(vertrag: Mietvertrag, jahr: int):
                    "leistung": z.datum if f.typ in TITELFORDERUNGEN else f.monat,
                    "monatlich": f.typ not in nicht_monatlich}
         yield {"quelle": "zahlung_rest", "quelle_id": z.id, "einheit_id": vertrag.einheit_id,
-               "datum": z.datum, "art": "ohne_zuordnung", "betrag": rest_der_zahlung(z),
+               "datum": z.datum, "art": "ohne_zuordnung", "betrag": rest_vor_rueckzahlung(z),
                "mehrdeutig": len(vertrag.einheit_ids) > 1, "jahreswechsel": None, "leistung": z.datum, "monatlich": False}
 
 
@@ -228,6 +234,7 @@ EINNAHME_ZEILEN = {
     "betriebskosten_erstattung": "Erstattungen aus Betriebskostenabrechnungen",
     "ohne_zuordnung": "Mietzahlungen ohne Zuordnung",
     "sonstige": "Sonstige Zahlungen der Mieter",
+    "mietrueckzahlung": "Rückzahlung an Mieter (Abfluss)",
     TITELZINSEN: "Zinsen aus Mietforderungen (Zufluss)",
     TITELKOSTEN: "Erstattete Verfahrenskosten (Zufluss)",
 }
@@ -273,6 +280,7 @@ def aufstellung(db: Session, immobilie: Immobilie, jahr: int, aktenzeichen: Opti
     # --- Einnahmen ---
     miete = umlagen = ohne_zuordnung = sonstige = nachzahlungen = erstattungen = NULL
     titel: dict[str, Decimal] = defaultdict(lambda: NULL)
+    rueckzahlungen = NULL
     mehrdeutig = NULL
     for v in vertraege:
         mehrere_objekte = objektuebergreifend and any(e.immobilie_id != v.einheit.immobilie_id for e in v.weitere_einheiten)
@@ -298,6 +306,8 @@ def aufstellung(db: Session, immobilie: Immobilie, jahr: int, aktenzeichen: Opti
                 nachzahlungen += p["betrag"]
             elif p["art"] == "betriebskosten_erstattung":
                 erstattungen += p["betrag"]
+            elif p["art"] == "mietrueckzahlung":
+                rueckzahlungen += p["betrag"]
             elif p["art"] in TITELFORDERUNGEN:
                 titel[p["art"]] += p["betrag"]
             else:
@@ -328,8 +338,11 @@ def aufstellung(db: Session, immobilie: Immobilie, jahr: int, aktenzeichen: Opti
         einnahmen.append({"zeile": "Mietzahlungen ohne Zuordnung", "betrag": ohne_zuordnung})
     if sonstige:
         einnahmen.append({"zeile": "Sonstige Zahlungen der Mieter", "betrag": sonstige})
-    if titel:
+    if rueckzahlungen:
+        einnahmen.append({"zeile": EINNAHME_ZEILEN["mietrueckzahlung"], "betrag": rueckzahlungen})
+    if titel or rueckzahlungen:
         hinweise.append(TITELSTEUER_HINWEIS)
+    if titel:
         einnahmen.extend({"zeile": EINNAHME_ZEILEN[art], "betrag": betrag} for art, betrag in sorted(titel.items()))
     einnahmen_summe = sum((x["betrag"] for x in einnahmen), NULL)
 

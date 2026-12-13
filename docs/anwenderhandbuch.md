@@ -79,6 +79,14 @@ Mit **Von** und **Bis** grenzt du den Zeitraum ein; frühere Buchungen fasst der
 
 Der Kontoauszug zeigt die Zahlungszuordnung aus dem Mietkonto. Für Kosten, Zinsen und die Anrechnung von Teilzahlungen auf einen Bescheid öffne die **Forderungsaufstellung**. Verknüpfte Hauptforderungen sind im Mietkonto und im Kontoauszug als **tituliert** markiert. Der Link führt zum Vorgang.
 
+#### Überzahlung an den Mieter zurückzahlen
+
+Wähle im **Mietkonto → Rückzahlung erfassen** und trage den tatsächlichen Auszahlungstag, den Betrag und den Grund ein. Vermetris verbraucht das unzugeordnete Guthaben aus bezahlten Mietzahlungen mit der ältesten Zahlung zuerst. Das gilt auch für noch nicht zugeordnete Titelreste. Gib beim Bankabgleich für den Ausgang alternativ **Rückzahlung an Mieter** an und wähle den Mietvertrag. Bei einer Bankzuordnung stornierst du die Rückzahlung im Bankabgleich. Eine frei erfasste Rückzahlung lässt sich direkt im Mietkonto stornieren.
+
+Zeigt die berichtigte Forderungsaufstellung eine Überzahlung, kannst du die Rückzahlung dort erfassen. Sie erscheint als eigenes Ereignis und senkt die Überzahlung. Der Kontoauszug weist den Abfluss aus. Er mindert den Mietzufluss im Jahr der Auszahlung. Die steuerliche Aufstellung zeigt **Rückzahlung an Mieter (Abfluss)** als Abzug. Steuerliche Zuordnung mit der Steuerberatung klären.
+
+Wenn du ein NK-Guthaben und zusätzlich eine Überzahlung zurückzahlst, erfasse das Abrechnungsguthaben an der Betriebskostenabrechnung und den darüber hinausgehenden Teil als Rückzahlung im Mietkonto. Im Bankabgleich kannst du den Ausgang dafür in zwei Anteile aufteilen.
+
 ### Mahnvorgänge und Forderungsaufstellung
 
 Öffne am Mietvertrag **Mahnvorgänge** und lege einen Vorgang an. Erfasse vorhandene Mahnungen, Mahnbescheide und Vollstreckungsbescheide als **Stufen**. Für Urteile, Vergleiche und sonstige Titel gibt es eigene Stufenarten. Ein Dokument kannst du zuerst beim Vertrag hinterlegen und dann auswählen.

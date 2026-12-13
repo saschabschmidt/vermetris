@@ -5,7 +5,7 @@ import { Auswahl, Betrag, BetragEingabe, Button, Datum, Dialog, Eingabe, Feld, H
 import { ENTGELT_GRUNDLAGEN, ZIELE, useBankentgeltHinweise, useBankMietmonatAendern, useBankStornieren, useBankVorschlaege, useBankZuordnen, useBankumsatz, useBankumsaetze, useBankkonten, zielText } from "../api/bank";
 import type { BankAnteilIn, Bankkonto, BankVorschlag, BankZiel, MietzahlungVorschau } from "../api/bank";
 import { umfangText, useBetriebskosten } from "../api/betriebskosten";
-import { monatText, useMietkonto } from "../api/mietkonto";
+import { monatText, useMietkonto, useRueckzahlungGuthaben } from "../api/mietkonto";
 import { useAusgabengruppen } from "../api/ausgabengruppen";
 import { useAusgaben, useKategorien } from "../api/ausgaben";
 import type { Ausgabe } from "../api/ausgaben";
@@ -21,6 +21,13 @@ import { api, auspacken } from "../api/client";
 import type { Kautionsanteil } from "../api/mietkonto";
 import { betragAlsText, heute, parseBetrag } from "../lib/zahlen";
 import { forderungTyp, monatAlsDatum } from "../lib/stichtag";
+
+function RueckzahlungGuthaben({ vertragId, datum }: { vertragId: number; datum: string }) {
+  const betrag = useRueckzahlungGuthaben(vertragId, datum);
+  return betrag.data == null ? null : <span className="self-center text-sm text-muted">
+    Am Buchungstag rückzahlbar <Betrag wert={betrag.data} waehrung />
+  </span>;
+}
 
 type Entwurf = {
   schluessel: number;
@@ -56,7 +63,7 @@ const leer = (betrag: string): Entwurf => ({ schluessel: ++zaehler, ziel: "", be
 const kautionZiele = ["kaution", "kaution_rueckzahlung"];
 
 const betriebskostenZiele = ["nk_nachzahlung", "nk_erstattung", "nk_ruecklastschrift"];
-const vertragZiele = ["mietzahlung", "kaution", "mieter_sonstiges", "kaution_rueckzahlung", ...betriebskostenZiele];
+const vertragZiele = ["mietzahlung", "kaution", "mieter_sonstiges", "kaution_rueckzahlung", "mietrueckzahlung", ...betriebskostenZiele];
 
 function BetriebskostenZuordnung({ entwurf, setzen, umsatz }: {
   entwurf: Entwurf; setzen: (teil: Partial<Entwurf>) => void;
@@ -557,6 +564,8 @@ function Inhalt({ u, schliessen, weiter }: {
                   </Auswahl>
                 </Feld>
               ) : null}
+              {a.ziel === "mietrueckzahlung" && a.vertrag && <RueckzahlungGuthaben vertragId={Number(a.vertrag)} datum={u.buchungstag} />}
+
               {kautionZiele.includes(a.ziel) && a.vertrag && (anteileJeVertrag.get(Number(a.vertrag)) ?? []).length > 1 ? (
                 <Feld label="Kautionsanteil" hinweis="bei mehreren Anteilen Pflicht, sonst automatisch der einzige">
                   <Auswahl value={a.kautionsanteil} onChange={(e) => setze(i, { kautionsanteil: e.target.value })}>

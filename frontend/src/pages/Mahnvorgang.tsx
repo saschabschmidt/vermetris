@@ -130,7 +130,7 @@ function Akteninhalt({ vorgang }: { vorgang: Vorgang }) {
         </div>}
       </div>
     </Panel>}
-    <Forderungsaufstellung vorgangId={vorgang.id} hatStufen={vorgang.stufen.length > 0} />
+    <Forderungsaufstellung vorgangId={vorgang.id} vertragId={vorgang.mietvertrag_id} hatStufen={vorgang.stufen.length > 0} />
     <Panel titel="Mahnstufen" aktionen={<Button variante="primaer" groesse="klein" onClick={() => setDialog({ art: "stufe" })}>Stufe erfassen</Button>}>
       <div className="grid gap-3 px-4 pb-4">
         {vorgang.stufen.length === 0 && <p className="m-0 text-sm text-muted">Keine Stufen erfasst.</p>}

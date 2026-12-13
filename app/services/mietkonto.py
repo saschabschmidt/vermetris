@@ -225,12 +225,26 @@ def abloesung_fuer_zahlung(forderung: Forderung, stichtag: date | None = None) -
     return sum((abgeloest_wirksam(a, stichtag) for a in aktive), NULL), min(a.wirksam_am for a in aktive)
 
 
-def rest_der_zahlung(zahlung: Zahlung) -> Decimal:
+def rest_vor_rueckzahlung(zahlung: Zahlung) -> Decimal:
     return auf_cent(zahlung.betrag) - sum((auf_cent(z.betrag) for z in zahlung.zuordnungen), NULL)
 
 
-def titelrest(zahlung: Zahlung, ausgenommen: int | None = None) -> Decimal:
-    return sum((z.gebucht_rest or NULL for z in zahlung.mahnzahlungen if z.id != ausgenommen), NULL)
+def rest_der_zahlung(zahlung: Zahlung) -> Decimal:
+    return rest_vor_rueckzahlung(zahlung) - sum((a.betrag for a in zahlung.rueckzahlungsanteile), NULL)
+
+
+def zurueckgezahlter_titelrest(zahlung: Zahlung, mahnzahlung_id: int) -> Decimal:
+    return sum((a.betrag for a in zahlung.rueckzahlungsanteile if a.mahnzahlung_id == mahnzahlung_id), NULL)
+
+
+def offener_titelrest(mahnzahlung) -> Decimal:
+    erstattet = zurueckgezahlter_titelrest(mahnzahlung.zahlung, mahnzahlung.id) if mahnzahlung.zahlung else NULL
+    return max((mahnzahlung.gebucht_rest or NULL) - erstattet, NULL)
+
+
+def titelrest(zahlung: Zahlung, ausgenommen: int | None = None, *, vor_rueckzahlung: bool = False) -> Decimal:
+    return sum(((z.gebucht_rest or NULL) if vor_rueckzahlung else offener_titelrest(z)
+                for z in zahlung.mahnzahlungen if z.id != ausgenommen), NULL)
 
 
 def verfuegbarer_rest(zahlung: Zahlung, ausgenommen: int | None = None) -> Decimal:
@@ -604,7 +618,8 @@ def zahlung_sperren(db: Session, zahlung: Zahlung) -> None:
     db.flush()
     if db.query(Zahlung.id).filter_by(id=zahlung.id).with_for_update().scalar() is None:
         raise HTTPException(status_code=404, detail="Zahlung nicht gefunden.")
-    db.expire(zahlung, ["zuordnungen", "mahnzahlungen", "art", "betrag", "datum", "mietvertrag_id"])
+    db.expire(zahlung, ["zuordnungen", "mahnzahlungen", "rueckzahlungsanteile", "art", "status",
+                        "betrag", "datum", "mietvertrag_id"])
 
 
 def forderungen_sperren(db: Session, ids: Iterable[int]) -> dict[int, Forderung]:

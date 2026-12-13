@@ -59,7 +59,7 @@ def _ereignisse(a: Aufstellung, variante: Variante) -> Iterator[list[str | Decim
     namen = {p.schluessel: p.bezeichnung for p in a.posten}
     for e in variante.ereignisse:
         bezeichnung = e.bezeichnung or ("Zahlung" if e.zahlung_id is not None else "Zinsabschluss")
-        yield [e.datum.strftime("%d.%m.%Y"), bezeichnung, e.zahlung if e.zahlung_id else "",
+        yield [e.datum.strftime("%d.%m.%Y"), bezeichnung, e.zahlung if e.zahlung_id or e.rueckzahlung_id else "",
                sum(e.zinsen.values(), NULL), sum(e.anrechnung.values(), NULL), e.gesamtsaldo, e.ueberzahlung]
         for schluessel, name in namen.items():
             if schluessel in e.stand:

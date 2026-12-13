@@ -203,3 +203,31 @@ export function useVerrechnungsVorschlag(vertragId: number) {
       auspacken(api.GET("/miete/vertraege/{vertrag_id}/kaution/verrechnung", { params: { path: { vertrag_id: vertragId }, query: { betrag } } })),
   });
 }
+
+export function useRueckzahlungGuthaben(vertrag_id: number, datum: string) {
+  return useQuery({
+    queryKey: ["rueckzahlung-guthaben", vertrag_id, datum],
+    enabled: vertrag_id > 0 && Boolean(datum),
+    queryFn: () => auspacken(api.GET("/miete/vertraege/{vertrag_id}/rueckzahlung-guthaben", {
+      params: { path: { vertrag_id }, query: { datum } },
+    })),
+  });
+}
+
+export function useRueckzahlungErfassen(vertrag_id: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: Schemas["MietrueckzahlungIn"]) =>
+      auspacken(api.POST("/miete/vertraege/{vertrag_id}/rueckzahlungen", { params: { path: { vertrag_id } }, body })),
+    onSuccess: () => void qc.invalidateQueries(),
+  });
+}
+
+export function useRueckzahlungStornieren(rueckzahlung_id: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (grund: string) =>
+      auspacken(api.DELETE("/miete/rueckzahlungen/{rueckzahlung_id}", { params: { path: { rueckzahlung_id } }, body: { grund } })),
+    onSuccess: () => void qc.invalidateQueries(),
+  });
+}
