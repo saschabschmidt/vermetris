@@ -25,7 +25,7 @@ function eingabebetrag(wert?: string | null) {
   return wert == null ? "" : betragAlsText(Number(wert));
 }
 
-function FormularDialog<T>({ titel, schliessen, speichern, nachSpeichern, children }: {
+export function FormularDialog<T>({ titel, schliessen, speichern, nachSpeichern, children }: {
   titel: string; schliessen: () => void; speichern: (daten: FormData) => Promise<T>; nachSpeichern?: (ergebnis: T) => void; children: ReactNode;
 }) {
   const formular = useId();

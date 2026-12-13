@@ -44,6 +44,7 @@ def _snapshot(obj) -> dict:
             "id": obj.id, "immobilie_id": obj.immobilie_id, "einheit_id": obj.einheit_id,
             "datum": str(obj.datum), "bezahlt_am": str(obj.bezahlt_am),
             "lieferant": obj.lieferant, "rechnungsnummer": obj.rechnungsnummer,
+            "beschreibung": obj.beschreibung, "dokument_id": obj.dokument_id,
             "skonto": str(obj.skonto) if obj.skonto is not None else None,
             "positionen": [{"id": p.id, "kategorie": p.kategorie,
                              "betrag": str(p.betrag),

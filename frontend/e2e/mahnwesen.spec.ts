@@ -72,3 +72,52 @@ test("Manuellen Basiszinssatz in den Einstellungen pflegen", async ({ page }) =>
   await page.getByRole("dialog").getByRole("button", { name: "Löschen", exact: true }).click();
   await expect(zeile).toHaveCount(0);
 });
+
+test("Betriebskosten zeigen die Titeltilgung und schlagen nur den offenen Rest vor", async ({ page, request }) => {
+  async function erfassen(pfad: string, data: object) {
+    const antwort = await request.post(`/api${pfad}`, { data });
+    expect(antwort.ok(), await antwort.text()).toBe(true);
+    return antwort.json();
+  }
+
+  const objekt = await erfassen("/immobilien/", { name: "TEST-Objekt Titeltilgung", adresse: "Testweg 3" });
+  const einheit = await erfassen("/einheiten/", { immobilie_id: objekt.id, typ: "Wohnung" });
+  const mieter = await erfassen("/miete/mieter", { vorname: "TEST", nachname: "Nachforderung" });
+  const vertrag = await erfassen("/miete/vertraege", {
+    einheit_id: einheit.id, mieter_id: mieter.id, startdatum: "2025-01-01",
+    nebenkosten_art: "vorauszahlung", erste_kondition: { kaltmiete: 800, nk_vorauszahlung: 100 },
+  });
+  const vertragPfad = `/miete/vertraege/${vertrag.id}`;
+  const entwurf = await erfassen(`/betriebskosten/vertraege/${vertrag.id}`, {
+    von: "2025-01-01", bis: "2025-12-31", fassung: {
+      saldo: 300, zugegangen_am: "2026-01-20", faellig_am: "2026-02-01", fehlende_belege: "Historische Belege fehlen.",
+    },
+  });
+  const a = await erfassen(`/betriebskosten/${entwurf.id}/uebernehmen`, {
+    fassung_id: entwurf.fassungen[0].id,
+    abloesungen: entwurf.abloesbar.map((f: { id: number; betrag: number }) => ({ forderung_id: f.id, betrag: f.betrag })),
+  });
+  const vorgang = await erfassen(`${vertragPfad}/mahnvorgaenge`, { bezeichnung: "Testvorgang Betriebskosten" });
+  const pfad = `/mahnwesen/vorgaenge/${vorgang.id}`;
+  const stufe = await erfassen(`${pfad}/stufen`, { art: "vollstreckungsbescheid", datum: "2026-03-01" });
+  await erfassen(`/mahnwesen/stufen/${stufe.id}/posten`, {
+    art: "hauptforderung", bezeichnung: "Nachforderung", betrag: 300, rang: 0, forderung_ids: [a.forderung_id],
+  });
+  const zahlung = await erfassen("/miete/zahlungen", {
+    mietvertrag_id: vertrag.id, datum: "2026-03-02", betrag: 100, status: "bezahlt", zuordnungen: [],
+  });
+  const mahn = await erfassen(`${pfad}/zahlungen`, { datum: "2026-03-02", betrag: 100, zahlung_id: zahlung.id });
+  await erfassen(`/mahnwesen/zahlungen/${mahn.id}/buchen`, {});
+
+  await page.goto(`/vertraege/${vertrag.id}`);
+  const abrechnung = page.locator(`#betriebskosten-${a.id}`);
+  const verweis = abrechnung.getByRole("link", { name: "„Testvorgang Betriebskosten“" });
+  await expect(verweis).toHaveAttribute("href", pfad);
+  await expect(abrechnung.getByText(/getilgt:.*100,00/)).toBeVisible();
+  await abrechnung.getByRole("button", { name: "Ausgleich erfassen" }).click();
+  const dialog = page.getByRole("dialog", { name: "Abrechnung ausgleichen" });
+  await expect(dialog.getByLabel("Betrag (€)")).toHaveValue("200,00");
+  await dialog.getByRole("button", { name: "Dialog schließen" }).click();
+  await verweis.click();
+  await expect(page.getByText("Nachforderung aus", { exact: false })).toBeVisible();
+});

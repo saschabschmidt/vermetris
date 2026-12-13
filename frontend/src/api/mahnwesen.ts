@@ -38,7 +38,7 @@ export function useMahndatenAendern<T, R>(speichern: (daten: T) => Promise<R>, f
   return useMutation({
     mutationFn: speichern,
     onSuccess: (ergebnis) => {
-      for (const bereich of ["mahnvorgaenge", "mahnvorgang", "forderungsaufstellung", "mietkonto", "kontoauszug", "mahnfristwarnungen"]) {
+      for (const bereich of ["mahnvorgaenge", "mahnvorgang", "forderungsaufstellung", "mietkonto", "kontoauszug", "mahnfristwarnungen", "betriebskosten"]) {
         void qc.invalidateQueries({ queryKey: [bereich] });
       }
       fertig(ergebnis);
@@ -120,4 +120,12 @@ export function alleMahnzahlungenBuchen(vorgang_id: number) {
 
 export function mahnzahlungBuchungLoeschen(mahnzahlung_id: number) {
   return auspacken(api.DELETE("/mahnwesen/zahlungen/{mahnzahlung_id}/buchen", { params: { path: { mahnzahlung_id } } }));
+}
+
+export function postenAusgabeAnlegen(posten_id: number, body: Schemas["MahnausgabeEingabe"]) {
+  return auspacken(api.POST("/mahnwesen/posten/{posten_id}/ausgabe", { params: { path: { posten_id } }, body }));
+}
+
+export function postenAusgabeTrennen(posten_id: number) {
+  return auspacken(api.DELETE("/mahnwesen/posten/{posten_id}/ausgabe", { params: { path: { posten_id } } }));
 }

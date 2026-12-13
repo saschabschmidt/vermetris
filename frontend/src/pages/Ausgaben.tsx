@@ -1,8 +1,9 @@
 // Ausgaben und Rechnungen
+import { useSearchParams } from "react-router-dom";
 import { useState } from "react";
 import { Auswahl, Betrag, Button, Datum, Dialog, Eingabe, FehlerAnzeige, Feld, Hinweis, Laden, Leer, Panel, SeitenKopf, StatusAnzeige, Tabelle, formatEUR } from "../design";
 import type { Spalte } from "../design";
-import { useAusgabeLoeschen, useAusgaben, useKategorieAnlegen, useKategorien } from "../api/ausgaben";
+import { useAusgabe, useAusgabeLoeschen, useAusgaben, useKategorieAnlegen, useKategorien } from "../api/ausgaben";
 import { useAusgabengruppen } from "../api/ausgabengruppen";
 import type { Ausgabe } from "../api/ausgaben";
 import { einheitName, useEinheiten, useImmobilien } from "../api/stammdaten";
@@ -13,6 +14,14 @@ import { SeitenReiter } from "../components/SeitenReiter";
 import { WiederkehrendeKosten } from "../components/Wiederkehrend";
 
 export default function Ausgaben() {
+  const [suche, setzen] = useSearchParams();
+  const ausgabeId = Number(suche.get("ausgabe"));
+  const verlinkteAusgabe = useAusgabe(ausgabeId);
+  const linkSchliessen = () => setzen(vorher => {
+    const neu = new URLSearchParams(vorher);
+    neu.delete("ausgabe");
+    return neu;
+  }, { replace: true });
   const [objekt, setObjekt] = useState("");
   const [nurOffen, setNurOffen] = useState(false);
   const ausgaben = useAusgaben({ ...(objekt ? { immobilie_id: Number(objekt) } : {}), ...(nurOffen ? { offen: true } : {}) });
@@ -118,6 +127,11 @@ export default function Ausgaben() {
       <WiederkehrendeKosten />
       {bescheid !== null && <GrundsteuerbescheidDialog id={bescheid} schliessen={() => setBescheid(null)} />}
 
+      {ausgabeId > 0 && (verlinkteAusgabe.data
+        ? <AusgabeDialog key={ausgabeId} ausgabe={verlinkteAusgabe.data} schliessen={linkSchliessen} />
+        : <Dialog offen titel="Verknüpfte Ausgabe" beiSchliessen={linkSchliessen}>
+          {verlinkteAusgabe.isError ? <FehlerAnzeige fehler={verlinkteAusgabe.error} /> : <Laden />}
+        </Dialog>)}
       {dialog ? <AusgabeDialog ausgabe={dialog === "neu" ? undefined : dialog} vorlage={dialog === "neu" && objekt ? { immobilie_id: Number(objekt) } : undefined} schliessen={() => setDialog(null)} /> : null}
       {gruppe !== null && <AusgabengruppeDialog art="ausgabe" id={gruppe === "neu" ? undefined : gruppe} schliessen={() => setGruppe(null)} />}
       {katOffen ? <EigeneKategorien schliessen={() => setKatOffen(false)} /> : null}

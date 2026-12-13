@@ -12,10 +12,10 @@ from app.models_extensions import Dokument
 from app.models_mahnwesen import Mahnposten, MahnpostenForderung, Mahnstufe, Mahnvorgang, Mahnzahlung, jetzt
 from app.reports import mahnwesen as bericht
 from app.schemas_mahnwesen import (
-    FolgestufeEingabe, MahnpostenAnsicht, MahnpostenEingabe, MahnstufeAnsicht, MahnstufeEingabe, MahnvorgangAnsicht,
+    FolgestufeEingabe, MahnausgabeEingabe, MahnpostenAnsicht, MahnpostenEingabe, MahnstufeAnsicht, MahnstufeEingabe, MahnvorgangAnsicht,
     MahnvorgangEingabe, MahnvorgangKurz, MahnzahlungAnsicht, MahnzahlungEingabe,
 )
-from app.services import gkg, mahnakte, mietkonto, titelbuchung
+from app.services import gkg, mahnakte, mahnausgaben, mietkonto, titelbuchung
 from app.services.audit import protokollieren
 from app.services.mahnwesen import NULL, TAG, Aufstellung
 from app.zugriff import nur_admin
@@ -68,7 +68,8 @@ def _loeschen(db: Session, objekt, grund: str) -> None:
 
 def _posten_lesen(posten: Mahnposten) -> MahnpostenAnsicht:
     daten = {spalte.name: getattr(posten, spalte.name) for spalte in Mahnposten.__table__.columns}
-    return MahnpostenAnsicht(**daten, forderung_ids=[f.forderung_id for f in posten.forderungen])
+    return MahnpostenAnsicht(**daten, forderung_ids=[f.forderung_id for f in posten.forderungen],
+                            ausgabe=mahnausgaben.lesen(posten.ausgabe))
 
 
 def _stufe_lesen(stufe: Mahnstufe) -> MahnstufeAnsicht:
@@ -312,19 +313,46 @@ def posten_lesen(posten_id: int, db: Session = Depends(get_db)):
 
 def _posten_und_vorgang_sperren(db: Session, posten_id: int) -> tuple[Mahnposten, Mahnvorgang]:
     sqlite_schreibsperre(db)
-    posten = _laden(db, Mahnposten, posten_id, "Mahnposten")
-    stufe = _laden(db, Mahnstufe, posten.stufe_id, "Mahnstufe")
-    return posten, _mahnvorgang(db, stufe.vorgang_id, sperren=True)
+    vorgang_id = db.scalar(select(Mahnstufe.vorgang_id).join(Mahnposten).where(Mahnposten.id == posten_id))
+    if vorgang_id is None:
+        raise HTTPException(404, "Mahnposten nicht gefunden.")
+    vorgang = _mahnvorgang(db, vorgang_id, sperren=True)
+    posten = db.get(Mahnposten, posten_id, with_for_update=True)
+    if posten is None:
+        raise HTTPException(404, "Mahnposten nicht gefunden.")
+    return posten, vorgang
 
 
 @router.put(POSTEN, dependencies=[nur_admin], response_model=MahnpostenAnsicht)
 def posten_aendern(posten_id: int, eingabe: MahnpostenEingabe, db: Session = Depends(get_db)):
     posten, vorgang = _posten_und_vorgang_sperren(db, posten_id)
+    if posten.ausgabe_id is not None and eingabe.art not in ("kosten", "sonstiges"):
+        raise HTTPException(409, "Bitte zuerst die verknüpfte Ausgabe trennen.")
     _aendern(db, posten, eingabe.model_dump(exclude={"forderung_ids"}), "Erfassung des Mahnpostens bearbeitet.")
     _forderungen_verknuepfen(db, vorgang, posten, eingabe.forderung_ids)
     vorgang.geaendert_am = jetzt()
     db.commit()
     return _posten_lesen(posten)
+
+
+@router.post(POSTEN + "/ausgabe", dependencies=[nur_admin], response_model=MahnpostenAnsicht, status_code=201)
+def posten_ausgabe_anlegen(posten_id: int, eingabe: MahnausgabeEingabe, db: Session = Depends(get_db)):
+    posten, vorgang = _posten_und_vorgang_sperren(db, posten_id)
+    if posten.art not in ("kosten", "sonstiges"):
+        raise HTTPException(422, "Eigene Ausgaben können nur bei Kosten und sonstigen Posten erfasst werden.")
+    stufe = _laden(db, Mahnstufe, posten.stufe_id, "Mahnstufe")
+    dokument_id = eingabe.dokument_id if "dokument_id" in eingabe.model_fields_set else stufe.dokument_id
+    _dokument_pruefen(db, vorgang, dokument_id)
+    mahnausgaben.erfassen(db, vorgang, posten, eingabe, stufe.aktenzeichen, dokument_id)
+    db.commit()
+    return _posten_lesen(posten)
+
+
+@router.delete(POSTEN + "/ausgabe", dependencies=[nur_admin], status_code=204)
+def posten_ausgabe_trennen(posten_id: int, db: Session = Depends(get_db)):
+    posten, _ = _posten_und_vorgang_sperren(db, posten_id)
+    mahnausgaben.trennen(db, posten)
+    db.commit()
 
 
 @router.post(POSTEN + "/berechtigt-aus-mietkonto", dependencies=[nur_admin], response_model=MahnpostenAnsicht)
