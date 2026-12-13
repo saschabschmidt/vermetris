@@ -2,7 +2,7 @@
 from datetime import date
 from decimal import Decimal
 
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
@@ -16,7 +16,7 @@ from app.models_mahnwesen import (
 )
 from app.reports import mahnwesen as bericht
 from app.schemas_mahnwesen import (
-    FolgestufeEingabe, MahnausgabeEingabe, MahnpostenAnsicht, MahnpostenEingabe, MahnstufeAnsicht, MahnstufeEingabe, MahnvorgangAnsicht,
+    FolgestufeEingabe, MahnausgabeBankumsatz, MahnausgabeEingabe, MahnausgabeKandidat, MahnausgabeVerknuepfung, MahnpostenAnsicht, MahnpostenEingabe, MahnstufeAnsicht, MahnstufeEingabe, MahnvorgangAnsicht,
     MahnvorgangEingabe, MahnvorgangKurz, MahnzahlungAnsicht, MahnzahlungEingabe, VollstreckungskostenAnsicht,
     VollstreckungskostenEingabe, VollstreckungsmassnahmeAnsicht, VollstreckungsmassnahmeEingabe,
 )
@@ -114,6 +114,8 @@ def _vorgang_lesen(db: Session, vorgang: Mahnvorgang) -> MahnvorgangAnsicht:
     return MahnvorgangAnsicht(
         **_vorgang_kurz(vorgang).model_dump(),
         stufen=[_stufe_lesen(s) for s in vorgang.stufen],
+        gerichtskosten_vorschlaege=[v for s in vorgang.stufen
+                                    if (v := mahnakte.gerichtskosten_vorschlag(vorgang, s)) is not None],
         vollstreckung=[_massnahme_lesen(m) for m in vorgang.vollstreckungsmassnahmen],
         vollstreckung_hinweise=mahnakte.vollstreckung_hinweise(vorgang),
         zahlungen=[_zahlung_lesen(db, vorgang, z) for z in vorgang.zahlungen],
@@ -138,6 +140,17 @@ def fristwarnungen(db: Session = Depends(get_db)):
     vorgaenge = [_vorgang_kurz(v) for v in db.scalars(abfrage)]
     return sorted((v for v in vorgaenge if v.fristen and v.fristen.warnstufe),
                   key=lambda v: v.fristen.wirkungsverlust_am)
+
+
+@router.get(VORGANG + "/ausgabe-kandidaten", dependencies=[nur_admin], response_model=list[MahnausgabeKandidat])
+def ausgabe_kandidaten(vorgang_id: int, db: Session = Depends(get_db)):
+    return mahnausgaben.kandidaten(db, _mahnvorgang(db, vorgang_id))
+
+
+@router.get("/mahnwesen/ausgabe-bankumsaetze", dependencies=[nur_admin], response_model=list[MahnausgabeBankumsatz])
+def ausgabe_bankumsaetze(datum: date, betrag: Decimal = Query(gt=0, max_digits=12, decimal_places=2),
+                        db: Session = Depends(get_db)):
+    return mahnausgaben.bankumsaetze(db, betrag, datum)
 
 
 @router.get("/mahnwesen/gerichtskosten", dependencies=[nur_admin], response_model=Decimal)
@@ -376,6 +389,32 @@ def posten_ausgabe_anlegen(posten_id: int, eingabe: MahnausgabeEingabe, db: Sess
     dokument_id = eingabe.dokument_id if "dokument_id" in eingabe.model_fields_set else stufe.dokument_id
     _dokument_pruefen(db, vorgang, dokument_id)
     mahnausgaben.erfassen(db, vorgang, posten, eingabe, stufe.aktenzeichen, dokument_id)
+    db.commit()
+    return _posten_lesen(posten)
+
+
+@router.post(POSTEN + "/ausgabe/verknuepfen", dependencies=[nur_admin], response_model=MahnpostenAnsicht)
+def posten_ausgabe_verknuepfen(posten_id: int, eingabe: MahnausgabeVerknuepfung, db: Session = Depends(get_db)):
+    posten, vorgang = _posten_und_vorgang_sperren(db, posten_id)
+    if posten.art not in ("kosten", "sonstiges"):
+        raise HTTPException(422, "Ausgaben können nur mit Kosten und sonstigen Posten verknüpft werden.")
+    mahnausgaben.verknuepfen(db, vorgang, posten, eingabe.ausgabe_id)
+    db.commit()
+    return _posten_lesen(posten)
+
+
+@router.post(POSTEN + "/gerichtskosten-berichtigen", dependencies=[nur_admin], response_model=MahnpostenAnsicht)
+def posten_gerichtskosten_berichtigen(posten_id: int, db: Session = Depends(get_db)):
+    posten, vorgang = _posten_und_vorgang_sperren(db, posten_id)
+    stufe = _laden(db, Mahnstufe, posten.stufe_id, "Mahnstufe")
+    vorschlag = mahnakte.gerichtskosten_vorschlag(vorgang, stufe)
+    if vorschlag is None or vorschlag.posten_id != posten.id:
+        raise HTTPException(422, "Für diesen Posten gibt es keinen eindeutigen Gebührenvorschlag.")
+    daten = dict(berechtigt_betrag=vorschlag.betrag, berechtigt_begruendung=(
+        f"Gerichtsgebühr aus berichtigtem Streitwert {mietkonto.fmt_euro(vorschlag.streitwert)}"
+    ))
+    _aendern(db, posten, daten, "Gebühr aus berichtigtem Streitwert übernommen.")
+    vorgang.geaendert_am = jetzt()
     db.commit()
     return _posten_lesen(posten)
 
@@ -678,6 +717,17 @@ def vollstreckungskosten_ausgabe_anlegen(kosten_id: int, eingabe: MahnausgabeEin
     _dokument_pruefen(db, vorgang, dokument_id)
     mahnausgaben.erfassen(db, vorgang, kosten, eingabe, massnahme.aktenzeichen, dokument_id,
                         belegdatum=kosten.entstanden_am, stelle=massnahme.stelle)
+    db.commit()
+    return _kosten_lesen(kosten)
+
+
+@router.post(VOLLSTRECKUNGSKOSTEN + "/ausgabe/verknuepfen", dependencies=[nur_admin],
+             response_model=VollstreckungskostenAnsicht)
+def vollstreckungskosten_ausgabe_verknuepfen(
+    kosten_id: int, eingabe: MahnausgabeVerknuepfung, db: Session = Depends(get_db),
+):
+    kosten, _, vorgang = _kosten_und_vorgang_sperren(db, kosten_id)
+    mahnausgaben.verknuepfen(db, vorgang, kosten, eingabe.ausgabe_id)
     db.commit()
     return _kosten_lesen(kosten)
 

@@ -27,7 +27,7 @@ from app.services import kaution
 
 BASIS_REVISION = "am1a20261206"
 # Revisionen nach der Basis, älteste zuerst
-FOLGE_REVISIONEN = ["zb1a20261209", "mw1a20261212", "mw2a20261212", "mw2b20261212", "mw3a20261213", "mw3b20261213", "mw3c20261213", "nh1a20261211"]
+FOLGE_REVISIONEN = ["zb1a20261209", "mw1a20261212", "mw2a20261212", "mw2b20261212", "mw3a20261213", "mw3b20261213", "mw3c20261213", "nh1a20261211", "mw4a20261213"]
 HEAD_REVISION = FOLGE_REVISIONEN[-1]
 
 

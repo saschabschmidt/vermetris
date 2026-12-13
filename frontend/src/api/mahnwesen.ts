@@ -38,7 +38,7 @@ export function useMahndatenAendern<T, R>(speichern: (daten: T) => Promise<R>, f
   return useMutation({
     mutationFn: speichern,
     onSuccess: (ergebnis) => {
-      for (const bereich of ["mahnvorgaenge", "mahnvorgang", "forderungsaufstellung", "mietkonto", "kontoauszug", "mahnfristwarnungen", "betriebskosten"]) {
+      for (const bereich of ["mahnvorgaenge", "mahnvorgang", "forderungsaufstellung", "mietkonto", "kontoauszug", "mahnfristwarnungen", "betriebskosten", "mahnausgabe-kandidaten"]) {
         void qc.invalidateQueries({ queryKey: [bereich] });
       }
       fertig(ergebnis);
@@ -156,4 +156,38 @@ export function vollstreckungsausgabeAnlegen(kosten_id: number, body: Schemas["M
 
 export function vollstreckungsausgabeTrennen(kosten_id: number) {
   return auspacken(api.DELETE("/mahnwesen/vollstreckung/kosten/{kosten_id}/ausgabe", { params: { path: { kosten_id } } }));
+}
+
+export function useMahnausgaben(vorgang_id: number, aktiv: boolean) {
+  return useQuery({
+    queryKey: ["mahnausgabe-kandidaten", vorgang_id],
+    enabled: aktiv,
+    queryFn: () => auspacken(api.GET("/mahnwesen/vorgaenge/{vorgang_id}/ausgabe-kandidaten", {
+      params: { path: { vorgang_id } },
+    })),
+  });
+}
+
+export function useMahnausgabeBankumsaetze(datum: string, betrag: number | null, aktiv: boolean) {
+  return useQuery({
+    queryKey: ["mahnausgabe-bankumsaetze", datum, betrag],
+    enabled: aktiv && betrag !== null && betrag > 0,
+    queryFn: () => auspacken(api.GET("/mahnwesen/ausgabe-bankumsaetze", { params: { query: { datum, betrag: betrag! } } })),
+  });
+}
+
+export function postenAusgabeVerknuepfen(posten_id: number, ausgabe_id: number) {
+  return auspacken(api.POST("/mahnwesen/posten/{posten_id}/ausgabe/verknuepfen", {
+    params: { path: { posten_id } }, body: { ausgabe_id },
+  }));
+}
+
+export function vollstreckungsausgabeVerknuepfen(kosten_id: number, ausgabe_id: number) {
+  return auspacken(api.POST("/mahnwesen/vollstreckung/kosten/{kosten_id}/ausgabe/verknuepfen", {
+    params: { path: { kosten_id } }, body: { ausgabe_id },
+  }));
+}
+
+export function gerichtskostenBerichtigen(posten_id: number) {
+  return auspacken(api.POST("/mahnwesen/posten/{posten_id}/gerichtskosten-berichtigen", { params: { path: { posten_id } } }));
 }

@@ -39,6 +39,8 @@ def _snapshot(obj) -> dict:
                              "betrag": str(z.betrag), "methode": z.methode}
                             for z in obj.zuordnungen],
         }
+    if obj.__tablename__ == "bank_umsaetze":
+        return {"id": obj.id, "status": obj.status}
     if obj.__tablename__ == "ausgaben":
         return {
             "id": obj.id, "immobilie_id": obj.immobilie_id, "einheit_id": obj.einheit_id,
@@ -67,6 +69,7 @@ def _snapshot(obj) -> dict:
     if obj.__tablename__ in {
         "basiszinssaetze", "mahnvorgaenge", "mahnstufen", "mahnposten", "mahnzahlungen", "zahlung_zuordnungen",
         "vollstreckungsmassnahmen", "vollstreckungskosten", "mahnstufen_vollstreckungstilgungen",
+        "bank_zuordnungen",
         "betriebskosten_fassungen", "betriebskosten_ausgleiche", "mietkonditionen", "forderungen",
         "anschaffungspruefungen", "anschaffungspruefung_positionen", "erwerb_nebenkosten",
     }:

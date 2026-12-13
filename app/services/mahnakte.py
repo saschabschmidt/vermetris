@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 from app.geld import CENT
 from app.models import Forderung, Zahlung, ZahlungZuordnung
 from app.models_mahnwesen import Mahnposten, MahnpostenForderung, Mahnstufe, Mahnvorgang, Mahnzahlung
-from app.schemas_mahnwesen import Mahnfristen
+from app.schemas_mahnwesen import GerichtskostenVorschlag, Mahnfristen
 from app.services import basiszins, gkg, mahnwesen, mietkonto
 from app.services.feiertage import ist_werktag
 
@@ -167,6 +167,36 @@ def letzter_mahnbescheid(vorgang: Mahnvorgang, bis: date = date.max) -> Mahnstuf
                key=lambda s: (s.datum, s.id), default=None)
 
 
+def gerichtskosten_vorschlag(vorgang: Mahnvorgang, stufe: Mahnstufe) -> GerichtskostenVorschlag | None:
+    if stufe.art not in {"mahnbescheid", "vollstreckungsbescheid"}:
+        return None
+    kosten = [p for p in stufe.posten if p.kostenart == "gerichtskosten"]
+    if not kosten:
+        return None
+    titelwert = hauptforderungssumme(stufe)
+    streitwert = sum((p.berechtigt_betrag if p.berechtigt_betrag is not None else p.betrag
+                     for p in stufe.posten if p.art == "hauptforderung"), mahnwesen.NULL)
+    if streitwert >= titelwert:
+        return None
+    bescheid = stufe if stufe.art == "mahnbescheid" else letzter_mahnbescheid(vorgang, stufe.datum)
+    if bescheid is None:
+        return None
+    antrag = bescheid.beantragt_am or bescheid.datum
+    try:
+        gebuehr = gkg.mahngebuehr(streitwert, antrag)
+        if len(kosten) > 1:
+            titelgebuehr = gkg.mahngebuehr(hauptforderungssumme(bescheid), antrag)
+            kosten = [p for p in kosten if p.betrag == titelgebuehr]
+    except ValueError:
+        return None  # Die Gegenprobe meldet eine fehlende GKG-Tabelle.
+    if len(kosten) != 1:
+        return GerichtskostenVorschlag(stufe_id=stufe.id, betrag=gebuehr, streitwert=streitwert,
+            hinweis="Die Mahngebühr lässt sich keinem Gerichtskostenposten eindeutig zuordnen.")
+    if gebuehr > kosten[0].betrag:
+        return None
+    return GerichtskostenVorschlag(stufe_id=stufe.id, posten_id=kosten[0].id, betrag=gebuehr, streitwert=streitwert)
+
+
 def _gerichtskosten_hinweis(vorgang: Mahnvorgang, stufe: Mahnstufe) -> list[str]:
     if stufe.art not in {"mahnbescheid", "vollstreckungsbescheid"}:
         return []
@@ -297,7 +327,7 @@ def folgeposten(
             vorschlag.append((dict(
                 art=p.art, bezeichnung=p.bezeichnung, betrag=p.stand_berichtigt, rang=quelle.rang,
                 kostenart=quelle.kostenart, zins_art=quelle.zins_art, zins_wert=quelle.zins_wert,
-                zinsen_ab=quelle.zinsen_ab,
+                zinsen_ab=quelle.zinsen_ab, ausgabe_id=quelle.ausgabe_id,
             ), [f.forderung_id for f in quelle.forderungen]))
     if zinsen:
         vorschlag.append((dict(art="zinsen", bezeichnung="Zinsen bis zur Folgestufe", betrag=zinsen), []))

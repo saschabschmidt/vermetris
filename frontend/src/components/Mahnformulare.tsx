@@ -181,9 +181,11 @@ export function PostenDialog({ stufeId, posten, forderungen, schliessen }: {
       </Feld>
       <Feld label="Zinsen ab"><Eingabe name="zinsen_ab" type="date" required defaultValue={posten?.zinsen_ab ?? ""} /></Feld>
     </>}
-    {hauptforderung && <>
+    {art !== "zinsen" && <>
       <Feld label="Berechtigter Betrag (EUR)"><BetragEingabe name="berechtigt_betrag" defaultValue={eingabebetrag(posten?.berechtigt_betrag)} /></Feld>
       <Feld label="Begründung der Berichtigung"><Eingabe name="berechtigt_begruendung" maxLength={4000} defaultValue={posten?.berechtigt_begruendung ?? ""} /></Feld>
+    </>}
+    {hauptforderung && <>
       <fieldset className="m-0 min-w-0 rounded-md border border-line p-2 sm:col-span-2">
         <legend className="text-[12.5px] text-muted">Forderungen aus dem Mietkonto verknüpfen</legend>
         {forderungen.length === 0 && <p className="m-0 text-muted">Keine Forderungen zum Auswählen verfügbar.</p>}

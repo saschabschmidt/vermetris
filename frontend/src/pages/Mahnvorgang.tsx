@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useBetriebskosten } from "../api/betriebskosten";
 import { dateiUrl, useDokumente } from "../api/dokumente";
-import { alleMahnzahlungenBuchen, postenAusgabeAnlegen, postenAusgabeTrennen, mahnzahlungBuchen, mahnzahlungBuchungLoeschen, mietzahlungUebernehmen, useMahndatenAendern, useMahnvorgang } from "../api/mahnwesen";
+import { alleMahnzahlungenBuchen, postenAusgabeAnlegen, postenAusgabeTrennen, postenAusgabeVerknuepfen, gerichtskostenBerichtigen, mahnzahlungBuchen, mahnzahlungBuchungLoeschen, mietzahlungUebernehmen, useMahndatenAendern, useMahnvorgang } from "../api/mahnwesen";
 import type { Mahnzahlung, Posten, Stufe, Vorgang } from "../api/mahnwesen";
 import { useMietkonto } from "../api/mietkonto";
 import { Forderungsaufstellung } from "../components/Forderungsaufstellung";
@@ -33,6 +33,7 @@ function Akteninhalt({ vorgang }: { vorgang: Vorgang }) {
   const dokumente = useDokumente("mietvertrag", vorgang.mietvertrag_id);
   const vertragPfad = `/vertraege/${vorgang.mietvertrag_id}`;
   const mietzahlung = useMahndatenAendern((id: number) => mietzahlungUebernehmen(vorgang.id, id), () => undefined);
+  const berichtigen = useMahndatenAendern(gerichtskostenBerichtigen, () => undefined);
   const buchung = useMahndatenAendern((z: Mahnzahlung) => mahnzahlungBuchen(z.id), () => undefined);
   const alleBuchungen = useMahndatenAendern(() => alleMahnzahlungenBuchen(vorgang.id), () => undefined);
   const rueckgaengig = useMahndatenAendern((z: Mahnzahlung) => mahnzahlungBuchungLoeschen(z.id), () => undefined);
@@ -43,6 +44,14 @@ function Akteninhalt({ vorgang }: { vorgang: Vorgang }) {
   const zahlungen = mietkonto.data?.zahlungen ?? [];
   const forderungen = (mietkonto.data?.forderungen ?? []).filter(f => !["titelzinsen", "titelkosten"].includes(f.typ));
   const postenNamen = new Map(vorgang.stufen.flatMap((s) => s.posten.map(p => [p.id, p.bezeichnung])));
+
+  const gebuehren = new Map(vorgang.gerichtskosten_vorschlaege.map(v => [v.stufe_id, v]));
+  const passendeAusgabe = (posten: Posten) => {
+    const ids = new Set(vorgang.stufen.filter(s => s.id !== posten.stufe_id).flatMap(s => s.posten)
+      .filter(p => p.art === posten.art && p.kostenart === posten.kostenart && Number(p.betrag) === Number(posten.betrag))
+      .flatMap(p => p.ausgabe_id != null ? [p.ausgabe_id] : []));
+    return ids.size === 1 ? [...ids][0] : undefined;
+  };
 
   const postenSpalten: Spalte<Posten>[] = [
     { kopf: "Posten", breite: "minmax(11rem, 1.5fr)", zelle: (p) => <div>{p.bezeichnung}<div className="text-xs text-muted">
@@ -59,8 +68,18 @@ function Akteninhalt({ vorgang }: { vorgang: Vorgang }) {
     { kopf: "Zinsregel", breite: "minmax(12rem, 1fr)", zelle: (p) => p.zins_art === "keine" ? "–" : <>
       {p.zins_art === "fest" ? `${p.zins_wert} % fest` : `Basiszins + ${p.zins_wert} Prozentpunkte`} ab <Datum iso={p.zinsen_ab} />
     </> },
-    { kopf: "Berechtigt", breite: "8rem", rechts: true, zelle: (p) => p.berechtigt_betrag != null ?
-      <Betrag wert={Number(p.berechtigt_betrag)} waehrung /> : "–" },
+    { kopf: "Berechtigt", breite: "minmax(12rem, 1fr)", rechts: true, zelle: p => {
+      const v = gebuehren.get(p.stufe_id);
+      return <div className="grid gap-1">
+        {p.berechtigt_betrag != null ? <Betrag wert={Number(p.berechtigt_betrag)} waehrung /> : "–"}
+        {v?.posten_id === p.id && <div className="grid gap-1 text-left text-xs text-muted">
+          <span>Gebühr aus berichtigtem Streitwert: <Betrag wert={Number(v.betrag)} waehrung /></span>
+          <span>Ob der Mieter die Differenz tragen muss, ist eine Rechtsfrage. Vermetris rechnet nur nach.</span>
+          {Number(p.berechtigt_betrag) !== Number(v.betrag) && <Button groesse="klein" disabled={berichtigen.isPending}
+            onClick={() => berichtigen.mutate(p.id)}>Als berechtigten Betrag übernehmen</Button>}
+        </div>}
+      </div>;
+    } },
     { kopf: "Aktionen", breite: "10rem", zelle: (p) => <span className="flex justify-end gap-1">
       <Button groesse="klein" variante="leise" onClick={() => setDialog({ art: "posten", stufeId: p.stufe_id, posten: p })}>Bearbeiten</Button>
       <Button groesse="klein" variante="leise" onClick={() => loeschen({ art: "posten", id: p.id, bezeichnung: p.bezeichnung })}>Löschen</Button>
@@ -116,6 +135,7 @@ function Akteninhalt({ vorgang }: { vorgang: Vorgang }) {
       <div className="grid gap-3 px-4 pb-4">
         {vorgang.stufen.length === 0 && <p className="m-0 text-sm text-muted">Keine Stufen erfasst.</p>}
         {dokumente.isError && <FehlerAnzeige fehler={dokumente.error} titel="Vertragsdokumente konnten nicht geladen werden" />}
+        {berichtigen.isError && <FehlerAnzeige fehler={berichtigen.error} />}
         {vorgang.stufen.map((s) => <section key={s.id} className="min-w-0 rounded-md border border-line">
           <div className="flex flex-wrap items-start justify-between gap-2 p-3">
             <div className="grid gap-1 text-sm">
@@ -127,6 +147,7 @@ function Akteninhalt({ vorgang }: { vorgang: Vorgang }) {
               {s.zinsen_berechnet_bis && <span>Zinsen berechnet bis <Datum iso={s.zinsen_berechnet_bis} /></span>}
               {s.dokument_id && <a className={link} href={dateiUrl(s.dokument_id)}>Vertragsdokument öffnen</a>}
               {s.bemerkung && <span className="text-muted">{s.bemerkung}</span>}
+              {gebuehren.get(s.id)?.hinweis && <span className="text-muted">{gebuehren.get(s.id)?.hinweis}</span>}
             </div>
             <div className="flex flex-wrap gap-1">
               <Button groesse="klein" onClick={() => setDialog({ art: "posten", stufeId: s.id })}>Posten erfassen</Button>
@@ -138,8 +159,9 @@ function Akteninhalt({ vorgang }: { vorgang: Vorgang }) {
           <Tabelle zeilen={s.posten} spalten={[...postenSpalten, {
             kopf: "Eigene Ausgabe", breite: "minmax(12rem, 1fr)", zelle: p =>
               (p.art === "kosten" || p.art === "sonstiges") && <KostenAusgabe
-                posten={p} dokumentId={s.dokument_id} dokumente={dokumente.data ?? []}
-                anlegen={body => postenAusgabeAnlegen(p.id, body)} trennen={() => postenAusgabeTrennen(p.id)} />,
+                posten={p} vorgangId={vorgang.id} datum={s.datum} vorschlagId={passendeAusgabe(p)}
+                dokumentId={s.dokument_id} dokumente={dokumente.data ?? []} anlegen={body => postenAusgabeAnlegen(p.id, body)}
+                verknuepfen={id => postenAusgabeVerknuepfen(p.id, id)} trennen={() => postenAusgabeTrennen(p.id)} />,
           }]} schluessel={(p) => p.id} mindestbreite={900} leer="Keine Posten erfasst." />
         </section>)}
       </div>

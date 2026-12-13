@@ -4,7 +4,7 @@ import { dateiUrl } from "../api/dokumente";
 import type { Dokument } from "../api/dokumente";
 import {
   useMahndatenAendern, vollstreckungLoeschen, vollstreckungSpeichern, vollstreckungsausgabeAnlegen,
-  vollstreckungsausgabeTrennen, vollstreckungskostenLoeschen, vollstreckungskostenSpeichern,
+  vollstreckungsausgabeTrennen, vollstreckungsausgabeVerknuepfen, vollstreckungskostenLoeschen, vollstreckungskostenSpeichern,
 } from "../api/mahnwesen";
 import type { Vorgang } from "../api/mahnwesen";
 import { Auswahl, Betrag, BetragEingabe, Button, Datum, Dialog, Eingabe, FehlerAnzeige, Feld, Hinweis, Panel } from "../design";
@@ -142,9 +142,9 @@ export function Vollstreckung({ vorgang, dokumente }: { vorgang: Vorgang; dokume
               {k.berechtigt_betrag != null && <span>Berechtigt <Betrag wert={Number(k.berechtigt_betrag)} waehrung /> · {k.berechtigt_begruendung}</span>}
             </div>
             <div className="flex flex-wrap items-start gap-1">
-              <KostenAusgabe posten={k} dokumentId={m.dokument_id} dokumente={dokumente}
+              <KostenAusgabe posten={k} vorgangId={vorgang.id} datum={k.entstanden_am} dokumentId={m.dokument_id} dokumente={dokumente}
                 stelle={m.stelle ?? (m.art === "gerichtsvollzieher" ? "Gerichtsvollzieher" : undefined)}
-                anlegen={body => vollstreckungsausgabeAnlegen(k.id, body)} trennen={() => vollstreckungsausgabeTrennen(k.id)} />
+                anlegen={body => vollstreckungsausgabeAnlegen(k.id, body)} verknuepfen={id => vollstreckungsausgabeVerknuepfen(k.id, id)} trennen={() => vollstreckungsausgabeTrennen(k.id)} />
               <Button groesse="klein" variante="leise" onClick={() => setDialog({ art: "kosten", massnahme: m, kosten: k })}>Kosten bearbeiten</Button>
               <Button groesse="klein" variante="leise" onClick={() => setDialog({ art: "loeschen", ziel: { art: "kosten", kosten: k } })}>Kosten löschen</Button>
             </div>

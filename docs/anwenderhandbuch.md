@@ -99,7 +99,13 @@ Der Kontoauszug zeigt die Zahlungszuordnung aus dem Mietkonto. Für Kosten, Zins
 
 #### Eigene Kosten als Ausgabe
 
-Wähle am Kostenposten **Als Ausgabe erfassen**, wenn du Gerichtskosten, Anwaltskosten oder Auslagen selbst bezahlt hast. Gib das Zahlungsdatum an und prüfe Betrag, Lieferant und den vorbelegten Beleg der Stufe. Die Ausgabe wird an der Haupteinheit des Mietvertrags in der Kategorie **Gerichts- und Vollstreckungskosten** erfasst und lässt sich im Bankabgleich einem Umsatz zuordnen. Der Kostenposten bleibt in der Forderungsaufstellung bestehen. **Verknüpfung trennen** lässt die Ausgabe im Ausgabenbuch stehen. Die steuerliche Aufstellung führt die Ausgabe unter den sonstigen Werbungskosten. Steuerliche Zuordnung mit der Steuerberatung klären.
+Wähle am Kostenposten **Als Ausgabe erfassen**, wenn du Gerichtskosten, Anwaltskosten oder Auslagen selbst bezahlt hast. Die Ausgabe wird an der Haupteinheit des Mietvertrags in der Kategorie **Gerichts- und Vollstreckungskosten** erfasst. Unter **Passender Bankumsatz** kannst du einen Ausgang auswählen. Vermetris übernimmt seinen Buchungstag und ordnet den Ausgabenbetrag direkt zu. Ohne Bankumsatz gibst du das Zahlungsdatum an und kannst die Ausgabe später im Bankabgleich zuordnen.
+
+Eine erzeugte Folgestufe übernimmt die Ausgabenverknüpfung des Kostenpostens. Bei einer bestehenden oder manuell erfassten Stufe schlägt **Passende Ausgabe verknüpfen** eine eindeutig passende Ausgabe aus einer anderen Stufe vor. Prüfe den Vorschlag. Über **Vorhandene Ausgabe verknüpfen** kannst du auch eine andere passende Ausgabe der Immobilie wählen. **Verknüpfung trennen** lässt die Ausgabe im Ausgabenbuch stehen. Die steuerliche Aufstellung führt sie unter den sonstigen Werbungskosten. Steuerliche Zuordnung mit der Steuerberatung klären.
+
+#### Berichtigte Kosten
+
+Wenn ein Kostenposten oder ein sonstiger Posten teilweise berechtigt ist, trage den berechtigten Betrag mit Begründung ein. Die berichtigte Forderungsaufstellung rechnet mit diesem Betrag und zeigt die Differenz als Teilverzicht. Ist die berechtigte Hauptforderung niedriger, berechnet Vermetris die Mahngebühr aus dem berichtigten Streitwert. Bei eindeutig zuordenbaren Gerichtskosten kannst du den Vorschlag übernehmen. Ob der Mieter die Differenz tragen muss, ist eine Rechtsfrage. Vermetris rechnet nur nach. Die Gerichtskosten-Gegenprobe verwendet weiterhin den Streitwert laut Bescheid.
 
 #### Zwangsvollstreckung
 

@@ -97,7 +97,7 @@ class Mahnposten(Base):
         ),
         CheckConstraint(
             "(berechtigt_betrag IS NULL AND berechtigt_begruendung IS NULL) OR "
-            "(art = 'hauptforderung' AND berechtigt_betrag BETWEEN 0 AND betrag "
+            "(art <> 'zinsen' AND berechtigt_betrag IS NOT NULL AND berechtigt_betrag BETWEEN 0 AND betrag "
             "AND berechtigt_begruendung IS NOT NULL AND length(trim(berechtigt_begruendung)) > 0)",
             name="ck_mahnposten_berichtigung",
         ),

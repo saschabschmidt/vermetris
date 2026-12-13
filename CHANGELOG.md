@@ -7,6 +7,8 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- Mahnwesen: Ausgaben in Folgestufen übernehmen oder vorhandene Ausgaben verknüpfen. Beim Anlegen einer Ausgabe kann ein passender Bankumsatz direkt zugeordnet werden.
+- Mahnwesen: Kosten und sonstige Posten berichtigen und die Mahngebühr aus dem berichtigten Streitwert übernehmen.
 - Einheiten: Feld „Nummer im Haus“ (Hausverwaltung, Klingel, Briefkasten). Die Betriebskostenabrechnung zeigt diese Nummer statt der eigenen Bezeichnung.
 - Einheiten: Zimmeranzahl auch mit Nachkommastelle, z. B. 2,5.
 - Mahnwesen: Vollstreckungsmaßnahmen und ihre Kosten erfassen. Die Forderungsaufstellung und Titelbuchung berücksichtigen die Kosten ab ihrer Entstehung. Bei mehr als drei Monaten ohne Rückmeldung erscheint ein Hinweis am Vorgang.

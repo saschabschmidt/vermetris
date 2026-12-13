@@ -114,8 +114,10 @@ class MahnpostenEingabe(BaseModel):
         if self.art == "hauptforderung":
             if self.rang is None:
                 self.rang = 0
-        elif self.rang is not None or self.berechtigt_betrag is not None or self.forderung_ids:
-            raise ValueError("Rang, berichtigter Betrag und verknüpfte Forderungen sind nur für Hauptforderungen möglich.")
+        elif self.rang is not None or self.forderung_ids:
+            raise ValueError("Rang und verknüpfte Forderungen sind nur für Hauptforderungen möglich.")
+        if self.art == "zinsen" and self.berechtigt_betrag is not None:
+            raise ValueError("Zinsbeträge können nicht als berechtigter Betrag berichtigt werden.")
         if self.zins_art == "keine":
             if self.zins_wert is not None or self.zinsen_ab is not None:
                 raise ValueError("Zinssatz und Zinsbeginn erfordern eine Zinsregel.")
@@ -132,16 +134,51 @@ class MahnpostenEingabe(BaseModel):
 
 
 class MahnausgabeEingabe(BaseModel):
-    bezahlt_am: date
+    bezahlt_am: date | None = None
     betrag: Geldbetrag | None = None
     lieferant: Datumstext | None = None
     dokument_id: int | None = None
+    bankumsatz_id: int | None = None
+
+    @model_validator(mode="after")
+    def zahlungsdatum_pruefen(self) -> Self:
+        if self.bezahlt_am is None and self.bankumsatz_id is None:
+            raise ValueError("Bitte ein Zahlungsdatum oder einen Bankumsatz angeben.")
+        return self
+
+
+class MahnausgabeVerknuepfung(BaseModel):
+    ausgabe_id: int
 
 
 class MahnausgabeAnsicht(BaseModel):
     id: int
     bezahlt_am: date | None
     betrag: Decimal
+
+
+class MahnausgabeKandidat(MahnausgabeAnsicht):
+    datum: date
+    lieferant: str | None
+    beschreibung: str | None
+    im_vorgang_verknuepft: bool
+
+
+class MahnausgabeBankumsatz(BaseModel):
+    id: int
+    buchungstag: date
+    betrag: Decimal
+    rest: Decimal
+    gegenpartei: str | None
+    verwendungszweck: str | None
+
+
+class GerichtskostenVorschlag(BaseModel):
+    stufe_id: int
+    posten_id: int | None = None
+    betrag: Decimal
+    streitwert: Decimal
+    hinweis: str | None = None
 
 
 class MahnpostenAnsicht(MahnpostenEingabe):
@@ -257,6 +294,7 @@ class VollstreckungsmassnahmeAnsicht(VollstreckungsmassnahmeEingabe):
 
 
 class MahnvorgangAnsicht(MahnvorgangKurz):
+    gerichtskosten_vorschlaege: list[GerichtskostenVorschlag]
     vollstreckung: list[VollstreckungsmassnahmeAnsicht]
     vollstreckung_hinweise: list[str]
     stufen: list[MahnstufeAnsicht]
