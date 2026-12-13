@@ -63,8 +63,17 @@ KOND_640 = {"gueltig_ab": date(2025, 1, 1), "kaltmiete": 500.0, "nk_vorauszahlun
 def test_leere_datenbank(client):
     daten = _uebersicht(client)
     assert daten["zeilen"] == []
-    # 06.12.2026: Summen enthalten zusätzlich das offene Mietguthaben
-    assert daten["summen"] == {"soll": 0.0, "ist": 0.0, "offen": 0.0, "rueckstand": 0.0, "guthaben": 0.0, "anzahl_vertraege": 0, "anzahl_je_status": {}}
+    assert daten["summen"] == {
+        "soll": 0.0,
+        "ist": 0.0,
+        "zufluss": 0.0,
+        "rueckzahlungen": 0.0,
+        "offen": 0.0,
+        "rueckstand": 0.0,
+        "guthaben": 0.0,
+        "anzahl_vertraege": 0,
+        "anzahl_je_status": {},
+    }
 
 
 def test_soll_aus_kondition_nicht_aus_miete_brutto(client, db_session, objekt):
