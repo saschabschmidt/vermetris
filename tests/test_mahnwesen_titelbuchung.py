@@ -4,7 +4,7 @@ from decimal import Decimal
 
 from sqlalchemy import select
 
-from app.models import Forderung, Mietvertrag, Zahlung
+from app.models import Forderung, Mietvertrag, Zahlung, ZahlungZuordnung
 from app.services import analytics, datev, mietkonto, uebersicht
 from test_betriebskosten import _daten, _steuer, stamm  # noqa: F401
 from test_mahnwesen_abgleich import _akte, _posten
@@ -166,3 +166,27 @@ def test_teilzahlung_behaelt_rest_und_andere_buchung(client, stamm, db_session):
     assert daten[1]["id"] == zweiter["id"] and daten[1]["gebucht_am"]
     z = next(z for z in _konto(client, vid)["zahlungen"] if z["id"] == quelle["id"])
     assert z["rest"] == 70 and z["verfuegbarer_rest"] == 50
+
+
+def test_nicht_gedeckte_titelbuchung_nennt_zahlung_und_bindung(client, stamm, db_session):
+    _, vid = stamm
+    fid = _jan_kaltmiete(client, vid, db_session)
+    nk = next(f for f in _konto(client, vid)["forderungen"]
+              if f["monat"] == "2026-01-01" and f["typ"] != "kaltmiete")
+    vorgang, stufe = _akte(client, vid, art="vollstreckungsbescheid", tag=TITELDATUM)
+    _posten(client, stufe, "Testmiete", 500, forderung_ids=[fid])
+    z, mahn = _titelzahlung(client, vid, vorgang, zuordnungen=[(fid, 60)])
+    db_session.add(ZahlungZuordnung(zahlung_id=z["id"], forderung_id=nk["id"], betrag=Decimal("40"),
+                                    methode="betriebskosten"))
+    db_session.commit()
+    antwort = client.post(_buchungspfad(mahn))
+    assert antwort.status_code == 409
+    meldung = antwort.json()["detail"]
+    assert "Zahlung vom 20.01.2026" in meldung and "nur 60,00 € frei" in meldung
+    assert "aus einer Betriebskostenabrechnung" in meldung
+    # Mit verringertem Betrag lässt sich buchen; die Zuordnung der Abrechnung bleibt.
+    _daten(client.put(f"/mahnwesen/zahlungen/{mahn['id']}", json={
+        "datum": TAG, "betrag": 60, "zahlung_id": z["id"], "anrechnung": "gesetzlich"}))
+    _daten(client.post(_buchungspfad(mahn)))
+    assert _aufteilung(_konto(client, vid), z)[nk["typ"]] == (40, "betriebskosten")
+
