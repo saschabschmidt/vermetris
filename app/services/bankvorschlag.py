@@ -21,7 +21,7 @@ from sqlalchemy import and_, or_
 from sqlalchemy.orm import Session
 
 from app.geld import auf_cent
-from app.models import Ausgabe, AusgabeGruppe, Darlehen, Einheit, Forderung, Kautionsbewegung, Mietvertrag, Zahlung
+from app.models import Ausgabe, AusgabeGruppe, AusgabePosition, Darlehen, Einheit, Forderung, Kautionsbewegung, Mietvertrag, Zahlung
 from app.models_extensions import Bankkonto, BankUmsatz, BankZuordnung
 from app.services import ausgabe_abgleich, ausgabengruppen
 from app.services import bankzuordnung as bz
@@ -512,6 +512,21 @@ def vorschlaege(db: Session, u: BankUmsatz) -> list[dict]:
             v = _vorschlag("kapitalertrag", rest, gruende)
             v["sicher"] = _sicher_bankentgelt_oder_kapitalertrag(db, u, {"ziel": "kapitalertrag"})
             hinzu(v)
+        # 1c. Gutschriften (Ausgaben mit negativem Betrag), z. B. erstattete Vorschüsse (14.12.2026)
+        verknuepft = {x.ausgabe_id for x in db.query(BankZuordnung).filter(BankZuordnung.status == "bestaetigt", BankZuordnung.ausgabe_id.isnot(None))}
+        for a in db.query(Ausgabe).filter(
+            Ausgabe.gruppe_id.is_(None),
+            (Ausgabe.datum <= u.buchungstag + timedelta(days=7)) | (Ausgabe.bezahlt_am == u.buchungstag),
+            Ausgabe.positionen.any(AusgabePosition.betrag < 0),
+        ).order_by(Ausgabe.datum.desc()).limit(200):
+            summe = sum((auf_cent(p.betrag) for p in a.positionen), NULL)
+            if a.id in verknuepft or summe >= 0:
+                continue
+            g = ausgabe_abgleich.gruende(-summe, a.lieferant, a.rechnungsnummer, u, rest)
+            if g is None and u.waehrung == "EUR" and a.bezahlt_am == u.buchungstag and -summe == rest:
+                g = ["Betrag und Datum passen zur Gutschrift"]
+            if g is not None:
+                hinzu(_vorschlag("ausgabe", rest, g, ausgabe_id=a.id))
         # 2. Mietverträge: Name, Betrag, Einheit im Verwendungszweck
         for v in db.query(Mietvertrag).all():
             if v.startdatum and v.startdatum > u.buchungstag + timedelta(days=31):

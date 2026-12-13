@@ -158,22 +158,42 @@ export function vollstreckungsausgabeTrennen(kosten_id: number) {
   return auspacken(api.DELETE("/mahnwesen/vollstreckung/kosten/{kosten_id}/ausgabe", { params: { path: { kosten_id } } }));
 }
 
-export function useMahnausgaben(vorgang_id: number, aktiv: boolean) {
+export function useMahnausgaben(vorgang_id: number, aktiv: boolean, gutschriften = false) {
   return useQuery({
-    queryKey: ["mahnausgabe-kandidaten", vorgang_id],
+    queryKey: ["mahnausgabe-kandidaten", vorgang_id, gutschriften],
     enabled: aktiv,
     queryFn: () => auspacken(api.GET("/mahnwesen/vorgaenge/{vorgang_id}/ausgabe-kandidaten", {
-      params: { path: { vorgang_id } },
+      params: { path: { vorgang_id }, query: { gutschriften } },
     })),
   });
 }
 
-export function useMahnausgabeBankumsaetze(datum: string, betrag: number | null, aktiv: boolean) {
+export function useMahnausgabeBankumsaetze(datum: string, betrag: number | null, aktiv: boolean, eingang = false) {
   return useQuery({
-    queryKey: ["mahnausgabe-bankumsaetze", datum, betrag],
-    enabled: aktiv && betrag !== null && betrag > 0,
-    queryFn: () => auspacken(api.GET("/mahnwesen/ausgabe-bankumsaetze", { params: { query: { datum, betrag: betrag! } } })),
+    queryKey: ["mahnausgabe-bankumsaetze", datum, betrag, eingang],
+    enabled: aktiv && Boolean(datum) && betrag !== null && betrag > 0,
+    queryFn: () => auspacken(api.GET("/mahnwesen/ausgabe-bankumsaetze", {
+      params: { query: { datum, betrag: betrag!, eingang } },
+    })),
   });
+}
+
+export type Erstattungsziel = { art: "posten" | "vollstreckung"; id: number };
+
+export function erstattungSpeichern(ziel: Erstattungsziel, body: Schemas["KostenerstattungEingabe"]) {
+  return ziel.art === "posten"
+    ? auspacken(api.PUT("/mahnwesen/posten/{posten_id}/erstattung", { params: { path: { posten_id: ziel.id } }, body }))
+    : auspacken(api.PUT("/mahnwesen/vollstreckung/kosten/{kosten_id}/erstattung", {
+      params: { path: { kosten_id: ziel.id } }, body,
+    }));
+}
+
+export function erstattungEntfernen(ziel: Erstattungsziel) {
+  return ziel.art === "posten"
+    ? auspacken(api.DELETE("/mahnwesen/posten/{posten_id}/erstattung", { params: { path: { posten_id: ziel.id } } }))
+    : auspacken(api.DELETE("/mahnwesen/vollstreckung/kosten/{kosten_id}/erstattung", {
+      params: { path: { kosten_id: ziel.id } },
+    }));
 }
 
 export function postenAusgabeVerknuepfen(posten_id: number, ausgabe_id: number) {

@@ -296,10 +296,13 @@ def zuordnen(db: Session, u: BankUmsatz, anteile: list) -> list[BankZuordnung]:
             raise HTTPException(status_code=422, detail="Anteile müssen größer als 0 sein.")
         if anteil > rest:
             raise HTTPException(status_code=422, detail=f"Die Anteile übersteigen den Umsatz: offen sind noch {rest:.2f} €.".replace(".", ","))
-        if (a.ziel in EINGANG and not eingang) or (a.ziel in AUSGANG and eingang):
+        # Ausgaben: die Richtung entscheidet das Vorzeichen der Ausgabe (Gutschrift = Eingang), siehe unten.
+        if a.ziel != "ausgabe" and ((a.ziel in EINGANG and not eingang) or (a.ziel in AUSGANG and eingang)):
             richtung = "Eingang" if a.ziel in EINGANG else "Ausgang"
             raise HTTPException(status_code=422, detail=f"{ZIEL_TEXT[a.ziel]} passt nur zu einem {richtung}.")
-        if a.skonto_uebernehmen and (a.ziel != "ausgabe" or a.ausgabe_id is None):
+        if a.ziel == "ausgabe" and eingang and a.ausgabe_id is None:
+            raise HTTPException(422, "Zu einem Eingang passt nur eine vorhandene Gutschrift (Ausgabe mit negativem Betrag).")
+        if a.skonto_uebernehmen and (a.ziel != "ausgabe" or a.ausgabe_id is None or eingang):
             raise HTTPException(status_code=422, detail="Skonto übernehmen ist nur beim Ziel „Ausgabe“ mit bestehender Ausgabe möglich.")
         z = BankZuordnung(bankumsatz_id=u.id, ziel=a.ziel, betrag=anteil, notiz=(a.notiz or "").strip() or None,
                           status="bestaetigt", erstellt_am=jetzt, ausgabe_erstellt=False, ausgabe_bezahlt_gesetzt=False)
@@ -405,6 +408,10 @@ def zuordnen(db: Session, u: BankUmsatz, anteile: list) -> list[BankZuordnung]:
                 if db.query(DarlehensBelastung.id).filter(DarlehensBelastung.ausgabe_id == ausgabe.id).first():
                     raise HTTPException(status_code=422, detail="Belastungen am Darlehenskonto fließen nicht vom Konto ab; "
                                                                 "bitte keine Bankzahlung zuordnen.")
+                summe = _ausgabe_summe(ausgabe)
+                if (summe < 0) != eingang:
+                    raise HTTPException(422, "Eine Gutschrift passt nur zu einem Eingang." if summe < 0
+                                        else "Eine Ausgabe passt nur zu einem Ausgang.")
                 bisher = sum((auf_cent(x.betrag) for x in db.query(BankZuordnung).filter(
                     BankZuordnung.ausgabe_id == ausgabe.id, BankZuordnung.status == "bestaetigt")), NULL)
                 bisher += sum((x.betrag for x in neu if x.id is None and x.ausgabe_id == ausgabe.id), NULL)
@@ -436,7 +443,7 @@ def zuordnen(db: Session, u: BankUmsatz, anteile: list) -> list[BankZuordnung]:
                                    {"skonto": str(differenz), "bankumsatz_id": u.id, "bankanteil": str(anteil)})
                     skonto_service.anwenden(ausgabe, differenz, [p.betrag for p in ausgabe.positionen])
                     z.skonto_uebernehmen_gesetzt = True
-                if bisher + anteil > _ausgabe_summe(ausgabe):
+                if bisher + anteil > abs(summe):
                     raise HTTPException(status_code=422, detail="Der Ausgabe sind dann mehr Bankzahlungen zugeordnet, als sie beträgt. "
                                                                 "Bitte Betrag prüfen, damit nichts doppelt zählt.")
                 if ausgabe.bezahlt_am is None:

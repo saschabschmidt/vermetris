@@ -10,6 +10,7 @@ import type { Vorgang } from "../api/mahnwesen";
 import { Auswahl, Betrag, BetragEingabe, Button, Datum, Dialog, Eingabe, FehlerAnzeige, Feld, Hinweis, Panel } from "../design";
 import { betragAlsText, heute, parseBetrag } from "../lib/zahlen";
 import { KostenAusgabe } from "./KostenAusgabe";
+import { KostenErstattung } from "./KostenErstattung";
 import { FormularDialog } from "./Mahnformulare";
 
 type Massnahme = Schemas["VollstreckungsmassnahmeAnsicht"];
@@ -140,6 +141,7 @@ export function Vollstreckung({ vorgang, dokumente }: { vorgang: Vorgang; dokume
               <strong>{k.bezeichnung} · <Betrag wert={Number(k.betrag)} waehrung /></strong>
               <span>Entstanden am <Datum iso={k.entstanden_am} />{k.kostenart && ` · ${KOSTENARTEN[k.kostenart]}`}</span>
               {k.berechtigt_betrag != null && <span>Berechtigt <Betrag wert={Number(k.berechtigt_betrag)} waehrung /> · {k.berechtigt_begruendung}</span>}
+              <KostenErstattung posten={k} ziel={{ art: "vollstreckung", id: k.id }} vorgangId={vorgang.id} ab={k.entstanden_am} />
             </div>
             <div className="flex flex-wrap items-start gap-1">
               <KostenAusgabe posten={k} vorgangId={vorgang.id} datum={k.entstanden_am} dokumentId={m.dokument_id} dokumente={dokumente}

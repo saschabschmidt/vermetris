@@ -53,7 +53,8 @@ def kosten_entstanden(stufen: list[Mahnstufe], stufe: Mahnstufe, posten: Mahnpos
 def vollstreckungsposten(vorgang: Mahnvorgang) -> list[mahnwesen.Posten]:
     return [
         mahnwesen.Posten(k.id, "kosten", k.bezeichnung, k.betrag, entstanden_am=k.entstanden_am,
-                        berechtigt_betrag=k.berechtigt_betrag, berechtigt_begruendung=k.berechtigt_begruendung)
+                        berechtigt_betrag=k.berechtigt_betrag, berechtigt_begruendung=k.berechtigt_begruendung,
+                        erstattet=k.erstattet_betrag or mahnwesen.NULL, erstattet_am=k.erstattet_am)
         for m in vorgang.vollstreckungsmassnahmen for k in m.kosten
     ]
 
@@ -83,7 +84,8 @@ def _rechnung_stufe(stufe: Mahnstufe, vorgang: Mahnvorgang) -> mahnwesen.Stufe:
     return mahnwesen.Stufe(stufe.id, stufe.art, stufe.datum, stufe.zinsen_berechnet_bis, [
         mahnwesen.Posten(p.id, p.art, p.bezeichnung, p.betrag, p.rang, p.zins_art, p.zins_wert,
                         p.zinsen_ab, p.berechtigt_betrag, p.berechtigt_begruendung,
-                        kosten_entstanden(stufen, stufe, p)) for p in stufe.posten
+                        kosten_entstanden(stufen, stufe, p), erstattet=p.erstattet_betrag or mahnwesen.NULL,
+                        erstattet_am=p.erstattet_am) for p in stufe.posten
     ], aus_vorstufe=stufe.aus_vorstufe,
        nachtraegliche_kosten=[replace(p, vorab_getilgt=getilgt[p.id]) for p in kosten])
 

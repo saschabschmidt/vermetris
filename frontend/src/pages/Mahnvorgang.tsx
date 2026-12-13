@@ -8,6 +8,7 @@ import { useMietkonto } from "../api/mietkonto";
 import { Forderungsaufstellung } from "../components/Forderungsaufstellung";
 import { FolgestufeDialog, MahndatenLoeschen, PostenDialog, StufeDialog, VorgangDialog, ZahlungDialog } from "../components/Mahnformulare";
 import { KostenAusgabe } from "../components/KostenAusgabe";
+import { KostenErstattung } from "../components/KostenErstattung";
 import { Vollstreckung } from "../components/Vollstreckung";
 import { Mahnfristen } from "../components/Mahnfristen";
 import type { Loeschziel } from "../components/Mahnformulare";
@@ -157,11 +158,14 @@ function Akteninhalt({ vorgang }: { vorgang: Vorgang }) {
             </div>
           </div>
           <Tabelle zeilen={s.posten} spalten={[...postenSpalten, {
-            kopf: "Eigene Ausgabe", breite: "minmax(12rem, 1fr)", zelle: p =>
-              (p.art === "kosten" || p.art === "sonstiges") && <KostenAusgabe
-                posten={p} vorgangId={vorgang.id} datum={s.datum} vorschlagId={passendeAusgabe(p)}
-                dokumentId={s.dokument_id} dokumente={dokumente.data ?? []} anlegen={body => postenAusgabeAnlegen(p.id, body)}
-                verknuepfen={id => postenAusgabeVerknuepfen(p.id, id)} trennen={() => postenAusgabeTrennen(p.id)} />,
+            kopf: "Eigene Ausgabe und Erstattung", breite: "minmax(12rem, 1fr)", zelle: p =>
+              (p.art === "kosten" || p.art === "sonstiges") && <div className="grid gap-2">
+                <KostenAusgabe
+                  posten={p} vorgangId={vorgang.id} datum={s.datum} vorschlagId={passendeAusgabe(p)}
+                  dokumentId={s.dokument_id} dokumente={dokumente.data ?? []} anlegen={body => postenAusgabeAnlegen(p.id, body)}
+                  verknuepfen={id => postenAusgabeVerknuepfen(p.id, id)} trennen={() => postenAusgabeTrennen(p.id)} />
+                <KostenErstattung posten={p} ziel={{ art: "posten", id: p.id }} vorgangId={vorgang.id} />
+              </div>,
           }]} schluessel={(p) => p.id} mindestbreite={900} leer="Keine Posten erfasst." />
         </section>)}
       </div>

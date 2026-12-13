@@ -48,6 +48,9 @@ class Posten:
     entstanden_am: date | None = None
     vollstreckung: bool = False
     vorab_getilgt: Decimal = NULL
+    # Später zurückerhaltener Teil der Kosten. Er mindert die Kosten von Anfang an (z. B. Überschuss eines Vorschusses).
+    erstattet: Decimal = NULL
+    erstattet_am: date | None = None
 
 
 @dataclass(frozen=True)
@@ -120,6 +123,7 @@ class Postenvergleich:
     mietkonto_heute: Decimal | None = None
     mietkonto_differenz: Decimal | None = None
     vollstreckungskosten_id: int | None = None
+    erstattet: Decimal = NULL
 
 
 @dataclass(frozen=True)
@@ -198,13 +202,35 @@ def _kosten_bis(stufe: Stufe) -> deque[tuple[date, Posten]]:
     ))
 
 
+def _wirksamer_betrag(posten: Posten) -> Decimal:
+    """Kosten nach Erstattungen: ein Vorschuss ist nur in Höhe der tatsächlichen Kosten geschuldet."""
+    return max(posten.betrag - posten.erstattet, NULL)
+
+
 def _berechtigter_betrag(posten: Posten) -> Decimal:
-    return posten.betrag if posten.berechtigt_betrag is None else posten.berechtigt_betrag
+    betrag = posten.betrag if posten.berechtigt_betrag is None else posten.berechtigt_betrag
+    return min(betrag, _wirksamer_betrag(posten))
 
 
 def _offene_vollstreckungskosten(posten: Posten, *, berichtigt: bool) -> Decimal:
-    betrag = _berechtigter_betrag(posten) if berichtigt else posten.betrag
+    # Vollstreckungskosten stehen in keinem Titel; auch „laut Titel“ zählen nur die tatsächlichen Kosten.
+    betrag = _berechtigter_betrag(posten) if berichtigt else _wirksamer_betrag(posten)
     return max(betrag - posten.vorab_getilgt, NULL)
+
+
+def _erstattungshinweise(stufe: Stufe) -> list[str]:
+    hinweise = []
+    for p in [*stufe.posten, *stufe.nachtraegliche_kosten]:
+        if not p.erstattet:
+            continue
+        tag = f" am {p.erstattet_am:%d.%m.%Y}" if p.erstattet_am else ""
+        wo = "angesetzt" if p.vollstreckung else "in der berichtigten Fassung angesetzt"
+        hinweise.append(f"{p.bezeichnung}: {fmt_euro(p.erstattet)} erstattet{tag}, "
+                        f"{wo} sind {fmt_euro(_wirksamer_betrag(p))} ab Entstehung.")
+        if p.vollstreckung and p.vorab_getilgt > _berechtigter_betrag(p):
+            hinweise.append(f"{p.bezeichnung}: Vor der Stufe wurde mehr getilgt als nach der Erstattung geschuldet ist. "
+                            "Die Beträge der Stufe mit der Vorstufe abgleichen.")
+    return hinweise
 
 
 @dataclass
@@ -441,6 +467,7 @@ def forderungsaufstellung(stufe: Stufe, zahlungen: Sequence[Zahlung], stichtag: 
                  else "Es sind keine Hauptforderungen für die Zinsberechnung erfasst.")
         hinweise.append(f"{grund} Die erfassten Titelzinsen bleiben die Grundlage.")
 
+    hinweise.extend(_erstattungshinweise(stufe))
     berichtigt, spaeter = _berichtigen(
         stufe, zinsen, eroeffnung_am, zahlungen, neu_berechnen, seit_zinsbeginn, stichtag,
     )
@@ -463,11 +490,13 @@ def forderungsaufstellung(stufe: Stufe, zahlungen: Sequence[Zahlung], stichtag: 
         c, d = titel.stand.get(schluessel, NULL), berichtigt.stand.get(schluessel, NULL)
         vollstreckung = p is not None and p.vollstreckung
         entstanden = not vollstreckung or (p.entstanden_am or stufe.datum) <= stichtag
-        verzicht = p.betrag - _berechtigter_betrag(p) if p and entstanden else NULL
+        grundlage = (_wirksamer_betrag(p) if vollstreckung else p.betrag) if p else NULL
+        verzicht = grundlage - _berechtigter_betrag(p) if p and entstanden else NULL
         return Postenvergleich(
             schluessel, p.id if p and not vollstreckung else None, p.art if p else "zinsen", bezeichnung,
             a, b, a - b, c, d, c - d, verzicht, p.berechtigt_begruendung if p else None,
             vollstreckungskosten_id=p.id if vollstreckung else None,
+            erstattet=p.erstattet if p and entstanden else NULL,
         )
 
     posten = [vergleichen(_schluessel(p.id, p.vollstreckung), p, p.bezeichnung) for p in stufe.posten]

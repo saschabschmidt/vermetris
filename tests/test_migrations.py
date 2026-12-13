@@ -27,7 +27,7 @@ from app.services import kaution
 
 BASIS_REVISION = "am1a20261206"
 # Revisionen nach der Basis, älteste zuerst
-FOLGE_REVISIONEN = ["zb1a20261209", "mw1a20261212", "mw2a20261212", "mw2b20261212", "mw3a20261213", "mw3b20261213", "mw3c20261213", "nh1a20261211", "mw4a20261213", "mw4b20261213"]
+FOLGE_REVISIONEN = ["zb1a20261209", "mw1a20261212", "mw2a20261212", "mw2b20261212", "mw3a20261213", "mw3b20261213", "mw3c20261213", "nh1a20261211", "mw4a20261213", "mw4b20261213", "mw5a20261214"]
 HEAD_REVISION = FOLGE_REVISIONEN[-1]
 
 
@@ -355,3 +355,36 @@ def test_titelbuchung_downgrade_erhaelt_zahlung_und_mietanteil(basis_datei, basi
         ]
         assert conn.exec_driver_sql("PRAGMA foreign_key_check").all() == []
     command.upgrade(_alembic_config(basis_datei), "head")
+
+
+def test_kostenerstattung_hin_und_zurueck_mit_pruefung(basis_datei, basis_engine):
+    with basis_engine.begin() as conn:
+        conn.exec_driver_sql("INSERT INTO immobilien (id, name, adresse) VALUES (1, 'TEST-Haus', 'TEST-Anschrift')")
+        conn.exec_driver_sql("INSERT INTO einheiten (id, immobilie_id, typ) VALUES (1, 1, 'Wohnung')")
+        conn.exec_driver_sql("INSERT INTO mietvertraege (id, einheit_id, startdatum) VALUES (1, 1, '2026-01-01')")
+        conn.exec_driver_sql(
+            "INSERT INTO mahnvorgaenge (id, mietvertrag_id, bezeichnung, erstellt_am, geaendert_am) "
+            "VALUES (1, 1, 'TEST-Akte', '2026-01-15', '2026-01-15')"
+        )
+        conn.exec_driver_sql("INSERT INTO mahnstufen (id, vorgang_id, art, datum) VALUES (1, 1, 'mahnbescheid', '2026-02-01')")
+        conn.exec_driver_sql(
+            "INSERT INTO mahnposten (id, stufe_id, art, bezeichnung, betrag, erstattet_betrag, erstattet_am) "
+            "VALUES (1, 1, 'kosten', 'TEST-Kosten', 38, 10, '2026-03-01')"
+        )
+    for verstoss in (
+        "INSERT INTO mahnposten (stufe_id, art, bezeichnung, betrag, rang, erstattet_betrag, erstattet_am) "
+        "VALUES (1, 'hauptforderung', 'TEST-Forderung', 100, 0, 10, '2026-03-01')",
+        "UPDATE mahnposten SET erstattet_betrag = 50 WHERE id = 1",
+        "UPDATE mahnposten SET erstattet_am = NULL WHERE id = 1",
+    ):
+        with pytest.raises(IntegrityError), basis_engine.begin() as conn:
+            conn.exec_driver_sql(verstoss)
+    cfg = _alembic_config(basis_datei)
+    command.downgrade(cfg, "mw4b20261213")
+    assert "erstattet_betrag" not in {s["name"] for s in inspect(basis_engine).get_columns("mahnposten")}
+    command.upgrade(cfg, "head")
+    with basis_engine.connect() as conn:
+        assert conn.exec_driver_sql("SELECT id, betrag, erstattet_betrag FROM mahnposten").all() == [(1, 38, None)]
+        namen = {c["name"] for c in inspect(basis_engine).get_check_constraints("vollstreckungskosten")}
+        assert {"ck_vollstreckungskosten_erstattung", "ck_vollstreckungskosten_berichtigung"} <= namen
+        assert conn.exec_driver_sql("PRAGMA foreign_key_check").all() == []

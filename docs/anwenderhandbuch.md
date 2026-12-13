@@ -111,6 +111,14 @@ Wähle am Kostenposten **Als Ausgabe erfassen**, wenn du Gerichtskosten, Anwalts
 
 Eine erzeugte Folgestufe übernimmt die Ausgabenverknüpfung des Kostenpostens. Bei einer bestehenden oder manuell erfassten Stufe schlägt **Passende Ausgabe verknüpfen** eine eindeutig passende Ausgabe aus einer anderen Stufe vor. Prüfe den Vorschlag. Über **Vorhandene Ausgabe verknüpfen** kannst du auch eine andere passende Ausgabe der Immobilie wählen. **Verknüpfung trennen** lässt die Ausgabe im Ausgabenbuch stehen. Die steuerliche Aufstellung führt sie unter den sonstigen Werbungskosten. Steuerliche Zuordnung mit der Steuerberatung klären.
 
+#### Erstattete Kosten
+
+Gerichtsvollzieher verlangen meist einen Vorschuss und zahlen den Überschuss später zurück. Auch Gerichtskosten können teilweise erstattet werden. Wähle am Kostenposten **Erstattung erfassen** und trage Tag und Betrag der Erstattung ein. Die Kosten zählen dann von Anfang an nur in Höhe des nicht erstatteten Teils. Eine Zahlung des Mieters dazwischen tilgt also nur die tatsächlichen Kosten, der Rest geht nach § 367 BGB auf Zinsen und Hauptforderung. Bei Kosten einer Stufe ändert die Erstattung nur die berichtigte Ansicht, der Titel bleibt unverändert. Erfasse sie auf der maßgeblichen Stufe. Eine Folgestufe übernimmt den Betrag nach Erstattung.
+
+Mit **Neue Gutschrift anlegen** erfasst Vermetris die Erstattung als Ausgabe mit negativem Betrag in der Kategorie **Gerichts- und Vollstreckungskosten**. Unter **Passender Zahlungseingang** kannst du den Bankumsatz der Rückzahlung direkt zuordnen. Eine vorhandene Gutschrift lässt sich verknüpfen. Im Bankabgleich passt eine Gutschrift zu einem Zahlungseingang. **Erstattung entfernen** lässt die Gutschrift im Ausgabenbuch stehen. Nach einer Erstattung können gebuchte Titelzahlungen als **veraltet** erscheinen. Buche sie dann neu.
+
+Behält der Gerichtsvollzieher seine Kosten von eingezogenem Geld ein, erfasse die Zahlung des Mieters in voller Höhe. Den einbehaltenen Teil trägst du dabei als zweite Mietkonto-Zahlung ohne Bankumsatz ein und erfasst die Kosten als bezahlte Ausgabe ohne Bankumsatz.
+
 #### Berichtigte Kosten
 
 Wenn ein Kostenposten oder ein sonstiger Posten teilweise berechtigt ist, trage den berechtigten Betrag mit Begründung ein. Die berichtigte Forderungsaufstellung rechnet mit diesem Betrag und zeigt die Differenz als Teilverzicht. Ist die berechtigte Hauptforderung niedriger, berechnet Vermetris die Mahngebühr aus dem berichtigten Streitwert. Bei eindeutig zuordenbaren Gerichtskosten kannst du den Vorschlag übernehmen. Ob der Mieter die Differenz tragen muss, ist eine Rechtsfrage. Vermetris rechnet nur nach. Die Gerichtskosten-Gegenprobe verwendet weiterhin den Streitwert laut Bescheid.

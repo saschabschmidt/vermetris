@@ -204,3 +204,42 @@ def test_zahlung_zwischen_mahnbescheid_und_titel_tilgt_zuerst_kosten():
     stufe = Stufe(1, "vollstreckungsbescheid", tag(5, 31), posten=posten)
     a = aufstellung(posten, [Zahlung(1, tag(4, 15), D(100), im_titel_beruecksichtigt=False)], stufe=stufe)
     assert [p.eroeffnung_berichtigt for p in a.posten[:2]] == [D(0), D(438)]
+
+
+def test_erstatteter_vorschuss_mindert_vollstreckungskosten_ab_entstehung():
+    # Vorschuss 100 am 05.06., davon 60 am 01.07. zurück; Zahlung von 100 am 20.06. dazwischen.
+    vorschuss = Posten(7, "kosten", "Vorschuss Gerichtsvollzieher", D(100), entstanden_am=tag(6, 5),
+                       erstattet=D(60), erstattet_am=tag(7, 1))
+    stufe = Stufe(1, "vollstreckungsbescheid", tag(5, 31), posten=[Posten(1, "hauptforderung", "Forderung", D(500), 1)],
+                  nachtraegliche_kosten=[vorschuss])
+    a = aufstellung([], [Zahlung(1, tag(6, 20), D(100))], stufe=stufe)
+    for variante in (a.berichtigt, a.laut_titel):
+        # Nur die tatsächlichen Kosten von 40 werden getilgt, der Rest geht auf die Forderung.
+        assert variante.ereignisse[-2].anrechnung == {"vollstreckungskosten_7": D(40), "posten_1": D(60)}
+        assert variante.stand_gesamt == D(440)
+    kosten = next(p for p in a.posten if p.vollstreckungskosten_id == 7)
+    assert (kosten.erstattet, kosten.teilverzicht) == (D(60), D(0))
+    assert any("60,00 € erstattet am 01.07.2026" in h for h in a.hinweise)
+
+
+def test_erstattung_und_berichtigung_mindern_titelkosten_nicht_doppelt():
+    kosten = Posten(1, "kosten", "Gerichtskosten", D("62.75"), berechtigt_betrag=D(38),
+                    berechtigt_begruendung="Streitwert", erstattet=D("24.75"))
+    a = aufstellung([kosten, Posten(2, "hauptforderung", "Forderung", D(500), 1)])
+    assert [p.eroeffnung_laut_titel for p in a.posten[:2]] == [D("62.75"), D(500)]
+    assert [p.eroeffnung_berichtigt for p in a.posten[:2]] == [D(38), D(500)]
+    assert a.posten[0].teilverzicht == D("24.75")
+    # Ohne Berichtigung gilt der Betrag nach Erstattung.
+    a = aufstellung([replace(kosten, berechtigt_betrag=None, berechtigt_begruendung=None, erstattet=D(10)),
+                     Posten(2, "hauptforderung", "Forderung", D(500), 1)])
+    assert a.posten[0].eroeffnung_berichtigt == D("52.75")
+
+
+def test_vorab_getilgter_vorschuss_ueber_der_erstattung_wird_gemeldet():
+    vorschuss = Posten(7, "kosten", "Vorschuss", D(100), entstanden_am=tag(5, 1), erstattet=D(80),
+                       vorab_getilgt=D(50))
+    stufe = Stufe(1, "vollstreckungsbescheid", tag(5, 31), posten=[Posten(1, "hauptforderung", "Forderung", D(500), 1)],
+                  nachtraegliche_kosten=[vorschuss])
+    a = aufstellung([], stufe=stufe)
+    assert next(p for p in a.posten if p.vollstreckungskosten_id == 7).eroeffnung_berichtigt == D(0)
+    assert any("mehr getilgt" in h for h in a.hinweise)
