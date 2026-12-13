@@ -137,6 +137,30 @@ def _zuruecklegen(db: Session, zahlung: Zahlung, ersetzt: list[tuple[Forderung, 
     return rest
 
 
+def _aelteste_offene(db: Session, vorgang: Mahnvorgang, zahlung: Zahlung, z: Mahnzahlung, rest: Decimal) -> Decimal:
+    """Was weder verknüpft noch zurückgelegt werden konnte, tilgt die ältesten fälligen Mietforderungen des Vertrags."""
+    if rest <= 0:
+        return rest
+    kandidaten = sorted((f for f in vorgang.mietvertrag.forderungen
+                         if f.typ not in mietkonto.TITELFORDERUNGEN and f.typ != mietkonto.NK_NACHFORDERUNG
+                         and f.faellig_am <= zahlung.datum),
+                        key=lambda f: (f.faellig_am, f.monat, f.id))
+    positionen = []
+    for f in kandidaten:
+        teil = min(rest, max(mietkonto.offen_fuer_zahlung(f, zahlung.datum), NULL))
+        if teil > 0:
+            positionen.append((f.id, teil))
+            rest -= teil
+        if rest <= 0:
+            break
+    if positionen:
+        for zu in mietkonto.zuordnen(db, zahlung, positionen, "mahnwesen", mahnzahlung_id=z.id):
+            protokollieren(db, zu, "angelegt", "Hauptforderungsanteil ohne verknüpfte offene Forderung der ältesten "
+                                               "offenen Mietforderung zugeordnet.")
+        db.flush()
+    return rest
+
+
 def _titel_forderung(db: Session, vorgang: Mahnvorgang, z: Mahnzahlung, typ: str, betrag: Decimal) -> Forderung:
     f = Forderung(mietvertrag_id=vorgang.mietvertrag_id, einheit_id=vorgang.mietvertrag.einheit_id,
                   mahnzahlung_id=z.id, typ=typ, betrag=betrag, monat=mietkonto.monatserster(z.datum),
@@ -217,6 +241,7 @@ def buchen(db: Session, vorgang: Mahnvorgang, z: Mahnzahlung) -> None:
     for zu in neu:
         protokollieren(db, zu, "angelegt", "Anrechnung der Mahnzahlung im Mietkonto gebucht.")
     rest = _zuruecklegen(db, zahlung, ersetzt, z.betrag - sum(betraege.values(), NULL))
+    rest = _aelteste_offene(db, vorgang, zahlung, z, rest)
     daten = dict(gebucht_fingerabdruck=plan.fingerabdruck(), gebucht_am=jetzt(), gebucht_rest=rest)
     protokollieren(db, z, "gebucht", "Berichtigte Anrechnung im Mietkonto gebucht.", daten)
     for name, wert in daten.items():

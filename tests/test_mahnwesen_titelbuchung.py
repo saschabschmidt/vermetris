@@ -169,8 +169,9 @@ def test_teilzahlung_behaelt_rest_und_andere_buchung(client, stamm, db_session):
     assert z["rest"] == 38 and z["verfuegbarer_rest"] == 38
 
 
-def test_titelrest_ohne_bisherige_zuordnung_bleibt_mietzufluss(client, stamm, db_session):
+def test_titelrest_ohne_bisherige_zuordnung_geht_auf_aelteste_offene_miete(client, stamm, db_session):
     immo, vid = stamm
+    _jan_kaltmiete(client, vid, db_session)
     vorgang, stufe = _akte(client, vid, tag=TITELDATUM)
     _posten(client, stufe, "Gerichtskosten", 38, art="kosten", kostenart="gerichtskosten")
     _posten(client, stufe, "Unverknüpfte Hauptforderung", 500)
@@ -178,11 +179,17 @@ def test_titelrest_ohne_bisherige_zuordnung_bleibt_mietzufluss(client, stamm, db
     vorher = _steuerzeilen(client, immo)
     quelle, mahn = _titelzahlung(client, vid, vorgang, betrag=100, titelanteil=50)
     gebucht = _daten(client.post(_buchungspfad(mahn)))
-    assert Decimal(gebucht["gebucht_rest"]) == 12
+    assert Decimal(gebucht["gebucht_rest"]) == 0
     z = next(z for z in _konto(client, vid)["zahlungen"] if z["id"] == quelle["id"])
-    assert z["rest"] == 62 and z["verfuegbarer_rest"] == 50
+    assert z["rest"] == 50 and z["verfuegbarer_rest"] == 50
+    mahnwesen_zu = [zu for zu in z["zuordnungen"] if zu["methode"] == "mahnwesen" and zu["typ"] != "titelkosten"]
+    assert sum(Decimal(str(zu["betrag"])) for zu in mahnwesen_zu) == 12
     nachher = _steuerzeilen(client, immo)
-    assert float(nachher.get(ohne, 0)) - float(vorher.get(ohne, 0)) == 62
+    assert float(nachher.get(ohne, 0)) - float(vorher.get(ohne, 0)) == 50
+    # Rückgängig entfernt auch diese Zuordnung.
+    assert client.delete(_buchungspfad(mahn)).status_code == 204
+    z = next(z for z in _konto(client, vid)["zahlungen"] if z["id"] == quelle["id"])
+    assert z["rest"] == 100
 
 
 def test_nicht_gedeckte_titelbuchung_nennt_zahlung_und_bindung(client, stamm, db_session):
