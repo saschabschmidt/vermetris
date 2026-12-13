@@ -8,7 +8,7 @@ export type Kategorien = Schemas["KategorienRead"];
 export type AusgabeBankvorschlag = Schemas["AusgabeBankvorschlagRead"];
 
 function geaendert(qc: ReturnType<typeof useQueryClient>) {
-  for (const k of ["ausgaben", "bewirtschaftung", "ruecklagen", "massnahmen", "vorlagen", "bankumsaetze"]) void qc.invalidateQueries({ queryKey: [k] });
+  for (const k of ["ausgaben", "bewirtschaftung", "ruecklagen", "massnahmen", "vorlagen", "bankumsaetze", "mahnvorgang"]) void qc.invalidateQueries({ queryKey: [k] });
 }
 
 export type BankvorschlagAbfrage = { datum: string; zahlbetrag: number; lieferant: string; rechnungsnummer: string; ausgabe_id?: number };
@@ -42,6 +42,14 @@ export function useKategorieAnlegen() {
 
 export function useAusgaben(filter: { immobilie_id?: number; offen?: boolean; massnahme_id?: number } = {}) {
   return useQuery({ queryKey: ["ausgaben", filter], queryFn: () => auspacken(api.GET("/ausgaben", { params: { query: filter } })) });
+}
+
+export function useAusgabe(ausgabe_id: number) {
+  return useQuery({
+    queryKey: ["ausgaben", ausgabe_id],
+    queryFn: () => auspacken(api.GET("/ausgaben/{ausgabe_id}", { params: { path: { ausgabe_id } } })),
+    enabled: ausgabe_id > 0,
+  });
 }
 
 export function useAusgabeSpeichern() {

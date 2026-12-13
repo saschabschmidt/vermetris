@@ -17,7 +17,7 @@ from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, Tabl
 from app.reports import stil
 from app.services.basiszins import QUELLE
 from app.services.csv_export import csv_text
-from app.services.mahnwesen import Aufstellung, Variante, NULL
+from app.services.mahnwesen import Aufstellung, Variante, NULL, VOLLSTRECKUNGSKOSTEN
 from app.services.mietkonto import fmt_euro
 
 Variantenname = Literal["laut_titel", "berichtigt"]
@@ -39,7 +39,11 @@ def _fussnote(a: Aufstellung) -> str:
 
 
 def _posten(a: Aufstellung, *, mit_begruendungen: bool = True) -> Iterator[list[str | Decimal]]:
+    vollstreckung = False
     for p in a.posten:
+        if p.vollstreckungskosten_id is not None and not vollstreckung:
+            yield [VOLLSTRECKUNGSKOSTEN, *([""] * (len(POSTENKOPF) - 1))]
+            vollstreckung = True
         bezeichnung = p.bezeichnung
         if mit_begruendungen and p.berechtigt_begruendung:
             bezeichnung += f"\n{p.berechtigt_begruendung}"
@@ -54,7 +58,7 @@ def _posten(a: Aufstellung, *, mit_begruendungen: bool = True) -> Iterator[list[
 def _ereignisse(a: Aufstellung, variante: Variante) -> Iterator[list[str | Decimal]]:
     namen = {p.schluessel: p.bezeichnung for p in a.posten}
     for e in variante.ereignisse:
-        bezeichnung = "Zahlung" if e.zahlung_id is not None else "Zinsabschluss"
+        bezeichnung = e.bezeichnung or ("Zahlung" if e.zahlung_id is not None else "Zinsabschluss")
         yield [e.datum.strftime("%d.%m.%Y"), bezeichnung, e.zahlung if e.zahlung_id else "",
                sum(e.zinsen.values(), NULL), sum(e.anrechnung.values(), NULL), e.gesamtsaldo, e.ueberzahlung]
         for schluessel, name in namen.items():
@@ -108,8 +112,14 @@ def pdf_bytes(a: Aufstellung, bezeichnung: str, name: Variantenname) -> bytes:
 
     def tabelle(kopf: list[str], zeilen: Iterator[list[str | Decimal]], breiten: list[int],
                 ueberschrift: str | None = None) -> Table:
-        daten = [[zelle(k, fett) for k in kopf],
-                 *[[zelle(w, zahl if isinstance(w, Decimal) else text) for w in zeile] for zeile in zeilen]]
+        daten = [[zelle(k, fett) for k in kopf]]
+        gruppenzeilen = []
+        for zeile in zeilen:
+            if zeile[0] == VOLLSTRECKUNGSKOSTEN and all(wert == "" for wert in zeile[1:]):
+                gruppenzeilen.append(len(daten))
+                daten.append([zelle(zeile[0], fett), *zeile[1:]])
+            else:
+                daten.append([zelle(w, zahl if isinstance(w, Decimal) else text) for w in zeile])
         kopfzeile = 0
         if ueberschrift:
             daten.insert(0, [zelle(ueberschrift, abschnitt), *([""] * (len(kopf) - 1))])
@@ -126,6 +136,13 @@ def pdf_bytes(a: Aufstellung, bezeichnung: str, name: Variantenname) -> bytes:
         ]
         if ueberschrift:
             formatierung.append(("SPAN", (0, 0), (-1, 0)))
+        for nr in gruppenzeilen:
+            nr += kopfzeile
+            formatierung.extend([
+                ("SPAN", (0, nr), (-1, nr)),
+                ("BACKGROUND", (0, nr), (-1, nr), stil.KOPF_HINTERGRUND),
+                ("NOSPLIT", (0, nr), (-1, nr + 1)),
+            ])
         t.setStyle(TableStyle(formatierung))
         return t
 

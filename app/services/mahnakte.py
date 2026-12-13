@@ -50,12 +50,42 @@ def kosten_entstanden(stufen: list[Mahnstufe], stufe: Mahnstufe, posten: Mahnpos
     return min((s.datum for s in kandidaten), default=stufe.datum)
 
 
-def _rechnung_stufe(stufe: Mahnstufe, stufen: list[Mahnstufe]) -> mahnwesen.Stufe:
+def vollstreckungsposten(vorgang: Mahnvorgang) -> list[mahnwesen.Posten]:
+    return [
+        mahnwesen.Posten(k.id, "kosten", k.bezeichnung, k.betrag, entstanden_am=k.entstanden_am,
+                        berechtigt_betrag=k.berechtigt_betrag, berechtigt_begruendung=k.berechtigt_begruendung)
+        for m in vorgang.vollstreckungsmassnahmen for k in m.kosten
+    ]
+
+
+def _vorgetragene_tilgungen(
+    stufe: Mahnstufe, vorgang: Mahnvorgang, kosten: list[mahnwesen.Posten],
+) -> dict[tuple[int, int], Decimal]:
+    if not stufe.vollstreckungstilgungen:
+        return {}
+    zahlungstage = {z.id: z.datum for z in vorgang.zahlungen if z.datum < stufe.datum
+                    and (stufe.aus_vorstufe or z.im_titel_beruecksichtigt)}
+    entstehung = {p.id: p.entstanden_am for p in kosten}
+    return {
+        (t.kosten_id, t.zahlung_id): t.betrag
+        for t in stufe.vollstreckungstilgungen
+        if (tag := zahlungstage.get(t.zahlung_id)) is not None
+        and (entstanden := entstehung.get(t.kosten_id)) is not None and entstanden <= tag
+    }
+
+
+def _rechnung_stufe(stufe: Mahnstufe, vorgang: Mahnvorgang) -> mahnwesen.Stufe:
+    kosten = vollstreckungsposten(vorgang)
+    getilgt = defaultdict(lambda: mahnwesen.NULL)
+    for (kosten_id, _), betrag in _vorgetragene_tilgungen(stufe, vorgang, kosten).items():
+        getilgt[kosten_id] += betrag
+    stufen = list(vorgang.stufen)
     return mahnwesen.Stufe(stufe.id, stufe.art, stufe.datum, stufe.zinsen_berechnet_bis, [
         mahnwesen.Posten(p.id, p.art, p.bezeichnung, p.betrag, p.rang, p.zins_art, p.zins_wert,
                         p.zinsen_ab, p.berechtigt_betrag, p.berechtigt_begruendung,
                         kosten_entstanden(stufen, stufe, p)) for p in stufe.posten
-    ], aus_vorstufe=stufe.aus_vorstufe)
+    ], aus_vorstufe=stufe.aus_vorstufe,
+       nachtraegliche_kosten=[replace(p, vorab_getilgt=getilgt[p.id]) for p in kosten])
 
 
 def aufstellung_stufe(db: Session, vorgang: Mahnvorgang, stufe: Mahnstufe, stichtag: date) -> mahnwesen.Aufstellung:
@@ -63,7 +93,8 @@ def aufstellung_stufe(db: Session, vorgang: Mahnvorgang, stufe: Mahnstufe, stich
                  for z in vorgang.zahlungen]
     saetze = {e.gueltig_ab: basiszins.Satz(e.satz, e.quelle) for e in basiszins.liste(db)}
     try:
-        return mahnwesen.forderungsaufstellung(_rechnung_stufe(stufe, list(vorgang.stufen)), zahlungen, stichtag, vorgang.zinsmethode, saetze)
+        eingabe = _rechnung_stufe(stufe, vorgang)
+        return mahnwesen.forderungsaufstellung(eingabe, zahlungen, stichtag, vorgang.zinsmethode, saetze)
     except (mahnwesen.MahnwesenFehler, basiszins.BasiszinsFehler) as exc:
         raise HTTPException(422, str(exc)) from exc
 
@@ -217,6 +248,20 @@ def fristen(vorgang: Mahnvorgang, heute: date | None = None) -> Mahnfristen | No
     return daten
 
 
+def vollstreckung_hinweise(vorgang: Mahnvorgang, heute: date | None = None) -> list[str]:
+    heute = heute or date.today()
+    hinweise = []
+    for massnahme in vorgang.vollstreckungsmassnahmen:
+        tag = massnahme.beantragt_am
+        if massnahme.status != "beantragt" or massnahme.erledigt_am is not None or tag >= heute:
+            continue
+        jahr, monat = divmod(tag.year * 12 + tag.month - 1 + 3, 12)
+        monat += 1
+        if jahr <= date.max.year and heute > date(jahr, monat, min(tag.day, monthrange(jahr, monat)[1])):
+            hinweise.append(f"Vollstreckungsauftrag vom {tag:%d.%m.%Y} ohne Rückmeldung")
+    return hinweise
+
+
 def zahlungen_seit_mahnbescheid(vorgang: Mahnvorgang) -> list[Mahnzahlung]:
     bescheid = letzter_mahnbescheid(vorgang)
     if bescheid is None or bescheid.zugestellt_am is None:
@@ -224,14 +269,27 @@ def zahlungen_seit_mahnbescheid(vorgang: Mahnvorgang) -> list[Mahnzahlung]:
     return [z for z in vorgang.zahlungen if z.datum >= bescheid.zugestellt_am]
 
 
-def folgeposten(db: Session, vorgang: Mahnvorgang, stufe: Mahnstufe, datum: date) -> list[tuple[dict, list[int]]]:
+def folgeposten(
+    db: Session, vorgang: Mahnvorgang, stufe: Mahnstufe, datum: date,
+) -> tuple[list[tuple[dict, list[int]]], dict[tuple[int, int], Decimal]]:
     if datum <= stufe.datum:
         raise HTTPException(422, "Das Datum der Folgestufe muss nach dem Datum der Vorstufe liegen.")
     vorkalkulation = aufstellung_stufe(db, vorgang, stufe, datum - mahnwesen.TAG)
+    tilgungen = _vorgetragene_tilgungen(stufe, vorgang, vollstreckungsposten(vorgang))
+    kosten_ids = {p.schluessel: p.vollstreckungskosten_id for p in vorkalkulation.posten
+                  if p.vollstreckungskosten_id is not None}
+    for ereignis in vorkalkulation.berichtigt.ereignisse:
+        if ereignis.zahlung_id is not None:
+            tilgungen.update(
+                ((kosten_ids[konto], ereignis.zahlung_id), betrag)
+                for konto, betrag in ereignis.anrechnung.items() if konto in kosten_ids
+            )
     alt = {p.id: p for p in stufe.posten}
     vorschlag = []
     zinsen = mahnwesen.NULL
     for p in vorkalkulation.posten:
+        if p.vollstreckungskosten_id is not None:
+            continue
         if p.art == "zinsen":
             zinsen += p.stand_berichtigt
         elif p.stand_berichtigt > 0:
@@ -243,4 +301,4 @@ def folgeposten(db: Session, vorgang: Mahnvorgang, stufe: Mahnstufe, datum: date
             ), [f.forderung_id for f in quelle.forderungen]))
     if zinsen:
         vorschlag.append((dict(art="zinsen", bezeichnung="Zinsen bis zur Folgestufe", betrag=zinsen), []))
-    return vorschlag
+    return vorschlag, tilgungen

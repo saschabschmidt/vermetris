@@ -25,7 +25,7 @@ function eingabebetrag(wert?: string | null) {
   return wert == null ? "" : betragAlsText(Number(wert));
 }
 
-function FormularDialog<T>({ titel, schliessen, speichern, nachSpeichern, children }: {
+export function FormularDialog<T>({ titel, schliessen, speichern, nachSpeichern, children }: {
   titel: string; schliessen: () => void; speichern: (daten: FormData) => Promise<T>; nachSpeichern?: (ergebnis: T) => void; children: ReactNode;
 }) {
   const formular = useId();
@@ -277,7 +277,7 @@ export function MahndatenLoeschen({ ziel, schliessen, fertig }: { ziel: Loeschzi
     <Button variante="gefahr" onClick={() => loeschen.mutate(undefined)} disabled={loeschen.isPending}>Löschen</Button>
   </>}>
     <p>{ziel.bezeichnung} wird aus der Mahnakte entfernt.</p>
-    {ziel.art === "vorgang" && <p>Alle erfassten Stufen, Posten und Zahlungen des Vorgangs werden ebenfalls entfernt.</p>}
+    {ziel.art === "vorgang" && <p>Alle erfassten Stufen, Posten, Zahlungen und Vollstreckungsmaßnahmen des Vorgangs werden ebenfalls entfernt.</p>}
     {ziel.art === "stufe" && <p>Alle Posten dieser Stufe werden ebenfalls entfernt.</p>}
     {loeschen.isError && <FehlerAnzeige fehler={loeschen.error} />}
   </Dialog>;

@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { Link, useLocation } from "react-router-dom";
+import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { ausgleichText, saldoText, umfangText, useBetriebskosten, useBetriebskostenAendern, useBetriebskostenVorauszahlungsvorschlag } from "../api/betriebskosten";
 import type { AusgleichIn, BetriebskostenAbrechnung, BetriebskostenFassung, FassungIn } from "../api/betriebskosten";
@@ -351,17 +352,25 @@ function BelegLinks({ fassung }: { fassung: BetriebskostenFassung }) {
 function AbrechnungsZeile({ a, vertrag, einheiten }: { a: BetriebskostenAbrechnung; vertrag: Mietvertrag; einheiten: Einheit[] }) {
   const [dialog, setDialog] = useState<"berechnen" | "fassung" | "korrektur" | "uebernehmen" | "ausgleich" | "vorauszahlung" | number | null>(null);
   const aendern = useBetriebskostenAendern();
+  const { hash } = useLocation();
+  const anker = `betriebskosten-${a.id}`;
+  useEffect(() => {
+    if (hash === `#${anker}`) document.getElementById(anker)?.scrollIntoView({ block: "nearest" });
+  }, [anker, hash]);
+  const titeltilgung = a.titeltilgungen.reduce((summe, t) => summe + t.betrag, 0);
   const letzte = a.fassungen.at(-1)!;
   const wirksam = a.fassungen.find((f) => f.id === a.wirksame_fassung_id);
   const schliessen = () => { setDialog(null); aendern.reset(); };
 
   return (
-    <article className="flex flex-col gap-2 rounded-lg border border-line p-3 text-sm">
+    <article id={anker} className="flex flex-col gap-2 rounded-lg border border-line p-3 text-sm">
       <header className="flex flex-wrap items-start justify-between gap-2">
         <div className="flex flex-col gap-0.5">
           <h3 className="m-0 font-semibold"><Datum iso={a.von} /> bis <Datum iso={a.bis} /> · {umfangText[a.umfang]}</h3>
           <span className="text-muted">Zugangsfrist <Datum iso={a.frist_am} />{a.einwendungsfrist_am ? <> · Einwendungsfrist <Datum iso={a.einwendungsfrist_am} /></> : null}</span>
-          {a.offen !== null ? <span className={a.offen !== 0 ? "font-medium" : "text-muted"}>{wirksam?.nur_zahlungshistorie && a.offen === 0 ? "Zahlungshistorie" : saldoText(a.offen)}{a.offen !== 0 ? <> offen <Betrag wert={Math.abs(a.offen)} waehrung /></> : null}</span>
+          {a.offen !== null ? <span className={a.offen !== 0 ? "font-medium" : "text-muted"}>{wirksam?.nur_zahlungshistorie && a.offen === 0 ? "Zahlungshistorie" : saldoText(a.offen)}{a.offen !== 0 ? <> offen <Betrag wert={Math.abs(a.offen)} waehrung /></> : null}
+            {a.offen === 0 && !wirksam?.nur_zahlungshistorie && titeltilgung > 0 &&
+              <> · davon <Betrag wert={titeltilgung} waehrung /> über Mahnvorgang</>}</span>
             : <span className="text-muted">Entwurf · {saldoText(letzte.saldo)} <Betrag wert={Math.abs(letzte.saldo)} waehrung /></span>}
         </div>
         <div className="flex flex-wrap gap-2">
@@ -402,7 +411,7 @@ function AbrechnungsZeile({ a, vertrag, einheiten }: { a: BetriebskostenAbrechnu
           </li>)}
         </ul>
       </details>
-      {a.ausgleiche.length ? <details open>
+      {a.ausgleiche.length > 0 || a.titeltilgungen.length > 0 ? <details open>
         <summary className="cursor-pointer">Ausgleiche ({a.ausgleiche.length})</summary>
         <ul className="m-0 list-none p-0">
           {a.ausgleiche.map((z) => <li key={z.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-line-soft py-1">
@@ -410,6 +419,12 @@ function AbrechnungsZeile({ a, vertrag, einheiten }: { a: BetriebskostenAbrechnu
               {z.storniert_am ? ` · storniert: ${z.storno_grund}` : ""}</span>
             {z.beleg_id ? <a href={dateiUrl(z.beleg_id)} target="_blank" rel="noreferrer" className="text-accent-text underline">Beleg</a> : null}
             {!z.storniert_am ? <Button groesse="klein" variante="leise" onClick={() => setDialog(z.id)}>Stornieren</Button> : null}
+          </li>)}
+        </ul>
+        <ul className="m-0 list-none p-0">
+          {a.titeltilgungen.map(t => <li key={t.vorgang_id} className="border-t border-line-soft py-1">
+            Über Mahnvorgang <Link className="text-accent-text underline" to={`/mahnwesen/vorgaenge/${t.vorgang_id}`}>„{t.bezeichnung}“</Link> getilgt:{" "}
+            <Betrag wert={t.betrag} waehrung /> (zuletzt am <Datum iso={t.zuletzt_am} />)
           </li>)}
         </ul>
       </details> : null}

@@ -22,9 +22,15 @@ class Anrechnung:
     zinsen: Decimal
     kosten: Decimal
     hauptforderungen: tuple[tuple[Decimal, tuple[int, ...]], ...]
+    vollstreckungskosten: tuple[mahnwesen.Posten, ...] = ()
 
     def fingerabdruck(self) -> str:
-        daten = (self.zinsen, self.kosten, self.hauptforderungen)
+        daten = [self.zinsen, self.kosten, self.hauptforderungen]
+        if self.vollstreckungskosten:
+            daten.append([
+                (p.id, p.entstanden_am.isoformat(), p.betrag, p.berechtigt_betrag)
+                for p in self.vollstreckungskosten if p.entstanden_am is not None
+            ])
         return sha256(json.dumps(daten, default=lambda wert: format(wert, ".2f")).encode()).hexdigest()
 
 
@@ -52,7 +58,11 @@ def anrechnung(db: Session, vorgang: Mahnvorgang, z: Mahnzahlung) -> Anrechnung:
             kosten += betrag
         else:
             hauptforderungen.append((betrag, verknuepft[p.posten_id]))
-    return Anrechnung(zinsen, kosten, tuple(hauptforderungen))
+    vollstreckungskosten = tuple(sorted(
+        (p for p in mahnakte.vollstreckungsposten(vorgang) if p.entstanden_am and p.entstanden_am <= z.datum),
+        key=lambda p: p.id,
+    ))
+    return Anrechnung(zinsen, kosten, tuple(hauptforderungen), vollstreckungskosten)
 
 
 def buchung_veraltet(db: Session, vorgang: Mahnvorgang, z: Mahnzahlung) -> bool:
