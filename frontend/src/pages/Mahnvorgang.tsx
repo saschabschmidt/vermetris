@@ -8,6 +8,7 @@ import { useMietkonto } from "../api/mietkonto";
 import { Forderungsaufstellung } from "../components/Forderungsaufstellung";
 import { FolgestufeDialog, MahndatenLoeschen, PostenDialog, StufeDialog, VorgangDialog, ZahlungDialog } from "../components/Mahnformulare";
 import { KostenAusgabe } from "../components/KostenAusgabe";
+import { Vollstreckung } from "../components/Vollstreckung";
 import { Mahnfristen } from "../components/Mahnfristen";
 import type { Loeschziel } from "../components/Mahnformulare";
 import { Betrag, Button, Datum, FehlerAnzeige, Laden, Panel, SeitenKopf, Tabelle, formatDatum } from "../design";
@@ -143,6 +144,7 @@ function Akteninhalt({ vorgang }: { vorgang: Vorgang }) {
         </section>)}
       </div>
     </Panel>
+    <Vollstreckung vorgang={vorgang} dokumente={dokumente.data ?? []} />
     <Panel titel="Zahlungen" aktionen={<div className="flex flex-wrap gap-2">
       {vorgang.zahlungen.some(z => z.zahlung_id && (!z.gebucht_am || z.buchung_veraltet)) &&
         <Button groesse="klein" disabled={buchungLaeuft} onClick={() => alleBuchungen.mutate(undefined)}>Alle buchen</Button>}

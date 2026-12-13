@@ -42,6 +42,10 @@ class Mahnvorgang(Base):
     erstellt_am = Column(DateTime, nullable=False, default=jetzt)
     geaendert_am = Column(DateTime, nullable=False, default=jetzt, onupdate=jetzt)
 
+    vollstreckungsmassnahmen = relationship(
+        "Vollstreckungsmassnahme", cascade="all, delete-orphan",
+        order_by="(Vollstreckungsmassnahme.beantragt_am, Vollstreckungsmassnahme.id)",
+    )
     mietvertrag = relationship("Mietvertrag")
     stufen = relationship("Mahnstufe", cascade="all, delete-orphan", order_by="(Mahnstufe.datum, Mahnstufe.id)")
     zahlungen = relationship("Mahnzahlung", back_populates="vorgang", cascade="all, delete-orphan", order_by="(Mahnzahlung.datum, Mahnzahlung.id)")
@@ -149,3 +153,59 @@ class Mahnzahlung(Base):
 
     zahlung = relationship("Zahlung", back_populates="mahnzahlungen")
     vorgang = relationship("Mahnvorgang", back_populates="zahlungen")
+
+
+class Vollstreckungsmassnahme(Base):
+    __tablename__ = "vollstreckungsmassnahmen"
+    __table_args__ = (
+        CheckConstraint("art IN ('gerichtsvollzieher', 'vermoegensauskunft', 'pfaendung_forderung', 'sonstige')",
+                        name="ck_vollstreckungsmassnahme_art"),
+        CheckConstraint("status IN ('beantragt', 'laeuft', 'erfolgreich', 'teilweise', 'fruchtlos', 'zurueckgenommen')",
+                        name="ck_vollstreckungsmassnahme_status"),
+        CheckConstraint("erledigt_am IS NULL OR erledigt_am >= beantragt_am",
+                        name="ck_vollstreckungsmassnahme_erledigt"),
+    )
+
+    id = Column(Integer, primary_key=True)
+    vorgang_id = Column(Integer, ForeignKey("mahnvorgaenge.id", ondelete="CASCADE"), nullable=False, index=True)
+    art = Column(String, nullable=False)
+    beantragt_am = Column(Date, nullable=False)
+    stelle = Column(String)
+    aktenzeichen = Column(String)
+    status = Column(String, nullable=False, default="beantragt", server_default="beantragt")
+    erledigt_am = Column(Date)
+    dokument_id = Column(Integer, ForeignKey("dokumente.id", ondelete="SET NULL"), index=True)
+    bemerkung = Column(Text)
+    erstellt_am = Column(DateTime, nullable=False, default=jetzt)
+    geaendert_am = Column(DateTime, nullable=False, default=jetzt, onupdate=jetzt)
+
+    kosten = relationship("Vollstreckungskosten", cascade="all, delete-orphan",
+                          order_by="(Vollstreckungskosten.entstanden_am, Vollstreckungskosten.id)")
+
+
+class Vollstreckungskosten(Base):
+    __tablename__ = "vollstreckungskosten"
+    __table_args__ = (
+        CheckConstraint("betrag >= 0", name="ck_vollstreckungskosten_betrag"),
+        CheckConstraint("kostenart IN ('gerichtskosten', 'anwaltskosten', 'auslagen', 'mahnkosten', 'sonstige')",
+                        name="ck_vollstreckungskosten_kostenart"),
+        CheckConstraint(
+            "(berechtigt_betrag IS NULL AND berechtigt_begruendung IS NULL) OR "
+            "(berechtigt_betrag IS NOT NULL AND berechtigt_betrag BETWEEN 0 AND betrag "
+            "AND berechtigt_begruendung IS NOT NULL AND length(trim(berechtigt_begruendung)) > 0)",
+            name="ck_vollstreckungskosten_berichtigung",
+        ),
+    )
+
+    id = Column(Integer, primary_key=True)
+    massnahme_id = Column(Integer, ForeignKey("vollstreckungsmassnahmen.id", ondelete="CASCADE"),
+                          nullable=False, index=True)
+    bezeichnung = Column(String, nullable=False)
+    betrag = Column(Geld(), nullable=False)
+    entstanden_am = Column(Date, nullable=False)
+    kostenart = Column(String)
+    ausgabe_id = Column(Integer, ForeignKey("ausgaben.id", ondelete="SET NULL"), index=True)
+    berechtigt_betrag = Column(Geld())
+    berechtigt_begruendung = Column(Text)
+
+    ausgabe = relationship("Ausgabe")

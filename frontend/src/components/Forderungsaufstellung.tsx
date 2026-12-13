@@ -31,7 +31,7 @@ function Ereignisliste({ aufstellung, variante }: { aufstellung: Schemas["Aufste
       return <li key={e.zahlung_id ?? nr + "-abschluss"} className="py-2">
         <details>
           <summary className="cursor-pointer rounded-sm text-sm focus-visible:outline-2 focus-visible:outline-accent">
-            <Datum iso={e.datum} /> · {e.zahlung_id ? <>Zahlung <Betrag wert={Number(e.zahlung)} waehrung /></> : "Zinsabschluss"}
+            <Datum iso={e.datum} /> · {e.zahlung_id ? <>Zahlung <Betrag wert={Number(e.zahlung)} waehrung /></> : e.bezeichnung ?? "Zinsabschluss"}
             {" · Stand "}<Betrag wert={Number(e.gesamtsaldo)} waehrung />
             {Number(e.ueberzahlung) > 0 && <> · Überzahlung <Betrag wert={Number(e.ueberzahlung)} waehrung /></>}
           </summary>
@@ -100,7 +100,13 @@ export function Forderungsaufstellung({ vorgangId, hatStufen }: { vorgangId: num
         </div>
         {[...new Set([...a.hinweise, ...stand.hinweise])].map((h) => <Hinweis key={h} art="warnung">{h}</Hinweis>)}
         {uebernehmen.isError && <FehlerAnzeige fehler={uebernehmen.error} />}
-        <Tabelle zeilen={a.posten} spalten={[...vergleich, ...abgleich]} schluessel={(p) => p.schluessel} mindestbreite={1450} />
+        <Tabelle zeilen={a.posten.filter(p => p.vollstreckungskosten_id == null)}
+          spalten={[...vergleich, ...abgleich]} schluessel={(p) => p.schluessel} mindestbreite={1450} />
+        {a.posten.some(p => p.vollstreckungskosten_id != null) && <div>
+          <h3 className="mb-2 mt-0 text-sm font-semibold">Kosten der Zwangsvollstreckung (§ 788 ZPO)</h3>
+          <Tabelle zeilen={a.posten.filter(p => p.vollstreckungskosten_id != null)}
+            spalten={vergleich} schluessel={(p) => p.schluessel} mindestbreite={950} />
+        </div>}
         <div>
           <h3 className="m-0 text-sm font-semibold">Ereignisse</h3>
           <Ereignisliste key={variante} aufstellung={a} variante={variante} />

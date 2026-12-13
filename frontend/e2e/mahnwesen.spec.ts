@@ -121,3 +121,50 @@ test("Betriebskosten zeigen die Titeltilgung und schlagen nur den offenen Rest v
   await verweis.click();
   await expect(page.getByText("Nachforderung aus", { exact: false })).toBeVisible();
 });
+
+test("Vollstreckungsmaßnahme, Kosten und zugehörige Ausgabe am Vorgang erfassen", async ({ page, request }) => {
+  async function erfassen(pfad: string, data: object) {
+    const antwort = await request.post(`/api${pfad}`, { data });
+    expect(antwort.ok(), await antwort.text()).toBe(true);
+    return antwort.json();
+  }
+
+  const objekt = await erfassen("/immobilien/", { name: "TEST-Objekt Vollstreckung", adresse: "Testweg 4" });
+  const einheit = await erfassen("/einheiten/", { immobilie_id: objekt.id, typ: "Wohnung" });
+  const mieter = await erfassen("/miete/mieter", { vorname: "TEST", nachname: "Vollstreckung" });
+  const vertrag = await erfassen("/miete/vertraege", {
+    einheit_id: einheit.id, mieter_id: mieter.id, startdatum: "2025-01-01",
+    erste_kondition: { kaltmiete: 500, nk_vorauszahlung: 0 },
+  });
+  const vorgang = await erfassen(`/miete/vertraege/${vertrag.id}/mahnvorgaenge`, { bezeichnung: "Testakte Vollstreckung" });
+  const pfad = `/mahnwesen/vorgaenge/${vorgang.id}`;
+  await erfassen(`${pfad}/stufen`, { art: "urteil", datum: "2026-05-31" });
+
+  await page.goto(pfad);
+  await page.getByRole("button", { name: "Maßnahme erfassen" }).click();
+  const massnahme = page.getByRole("dialog", { name: "Vollstreckungsmaßnahme erfassen" });
+  await massnahme.getByLabel("Beantragt am").fill("2026-06-05");
+  await massnahme.getByLabel("Stelle").fill("Testgericht");
+  await massnahme.getByLabel("Aktenzeichen").fill("TEST 12/26");
+  await massnahme.getByRole("button", { name: "Speichern" }).click();
+  await expect(page.getByText("Vollstreckungsauftrag vom 05.06.2026 ohne Rückmeldung")).toBeVisible();
+
+  await page.getByRole("button", { name: "Kosten erfassen" }).click();
+  const kosten = page.getByRole("dialog", { name: "Vollstreckungskosten erfassen" });
+  await kosten.getByLabel("Bezeichnung").fill("Testvorschuss");
+  await kosten.getByLabel("Betrag (€)", { exact: true }).fill("50,00");
+  await kosten.getByLabel("Entstanden am").fill("2026-06-10");
+  await kosten.getByRole("button", { name: "Speichern" }).click();
+  await page.getByLabel("Stichtag").fill("2026-06-30");
+  await expect(page.getByRole("heading", { name: "Kosten der Zwangsvollstreckung (§ 788 ZPO)" })).toBeVisible();
+  await expect(page.getByText("Kosten entstanden: Testvorschuss", { exact: false })).toBeVisible();
+
+  await page.getByRole("button", { name: "Als Ausgabe erfassen" }).click();
+  const ausgabe = page.getByRole("dialog", { name: "Als Ausgabe erfassen" });
+  await expect(ausgabe.getByLabel("Betrag (€)")).toHaveValue("50,00");
+  await expect(ausgabe.getByLabel("Lieferant")).toHaveValue("Testgericht");
+  await ausgabe.getByLabel("Bezahlt am").fill("2026-06-11");
+  await ausgabe.getByRole("button", { name: "Speichern" }).click();
+  await page.getByRole("link", { name: /Ausgabe vom/ }).click();
+  await expect(page.getByRole("dialog").getByLabel("Beschreibung")).toHaveValue(/Testvorschuss.*TEST 12\/26/);
+});

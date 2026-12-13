@@ -101,6 +101,12 @@ Der Kontoauszug zeigt die Zahlungszuordnung aus dem Mietkonto. Für Kosten, Zins
 
 Wähle am Kostenposten **Als Ausgabe erfassen**, wenn du Gerichtskosten, Anwaltskosten oder Auslagen selbst bezahlt hast. Gib das Zahlungsdatum an und prüfe Betrag, Lieferant und den vorbelegten Beleg der Stufe. Die Ausgabe wird an der Haupteinheit des Mietvertrags in der Kategorie **Gerichts- und Vollstreckungskosten** erfasst und lässt sich im Bankabgleich einem Umsatz zuordnen. Der Kostenposten bleibt in der Forderungsaufstellung bestehen. **Verknüpfung trennen** lässt die Ausgabe im Ausgabenbuch stehen. Die steuerliche Aufstellung führt die Ausgabe unter den sonstigen Werbungskosten. Steuerliche Zuordnung mit der Steuerberatung klären.
 
+#### Zwangsvollstreckung
+
+Unter **Zwangsvollstreckung** erfasst du Maßnahmen zum Vorgang, etwa einen Gerichtsvollzieherauftrag, eine Vermögensauskunft oder einen Pfändungs- und Überweisungsbeschluss. Halte Antragsdatum, Stelle, Aktenzeichen und Status fest. Bei einem Antrag mit Status **Beantragt** erscheint nach mehr als drei Monaten ohne Erledigungsdatum ein Hinweis am Vorgang.
+
+Erfasse unter der Maßnahme die **Vollstreckungskosten** mit dem Datum der Rechnung oder des Vorschusses. Ab ihrer Entstehung werden sie bei gesetzlicher Anrechnung zusammen mit den Titelkosten vor Zinsen und Hauptforderungen getilgt. Auf Vollstreckungskosten laufen keine Zinsen. Mit **Berechtigter Betrag** und **Begründung** erfasst du einen Teilverzicht in der berichtigten Ansicht. Die Aufstellung, PDF und CSV zeigen die Kosten in einer eigenen Gruppe nach § 788 ZPO und nennen nach der Eröffnung entstandene Kosten in der Ereignisliste. Eigene Zahlungen kannst du am Kostenposten als Ausgabe erfassen. Änderungen an den für eine gebuchte Zahlung maßgeblichen Kosten können die Titelbuchung als **veraltet** markieren. Prüfe dann die Anrechnung und buche bei Bedarf neu.
+
 **Erfundenes Beispiel.** Ein Vollstreckungsbescheid nennt eine Hauptforderung von 800,00 € mit 5 % Festzins ab 1. März und rechnet bis 30. April 6,67 € Zinsen aus. Bei der Methode 30/360 und einem begründeten berechtigten Betrag von 500,00 € beträgt der berichtigte Zinsstand zur Eröffnung 4,17 €. Die Gegenüberstellung zeigt 300,00 € Teilverzicht. Zahlungen kannst du anschließend in der Ereignisliste nachvollziehen.
 
 ### Angemietete Einheiten untervermieten

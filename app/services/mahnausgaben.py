@@ -7,7 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models import Ausgabe, AusgabePosition
-from app.models_mahnwesen import Mahnposten, Mahnvorgang
+from app.models_mahnwesen import Mahnposten, Mahnvorgang, Vollstreckungskosten
 from app.schemas_mahnwesen import MahnausgabeAnsicht, MahnausgabeEingabe
 from app.services.audit import protokollieren
 
@@ -25,7 +25,7 @@ def lesen(ausgabe: Ausgabe | None) -> MahnausgabeAnsicht | None:
                              betrag=sum(p.betrag for p in ausgabe.positionen))
 
 
-def erfassen(db: Session, vorgang: Mahnvorgang, posten, eingabe: MahnausgabeEingabe,
+def erfassen(db: Session, vorgang: Mahnvorgang, posten: Mahnposten | Vollstreckungskosten, eingabe: MahnausgabeEingabe,
              aktenzeichen: str | None, dokument_id: int | None, *, belegdatum: date | None = None,
              stelle: str | None = None) -> None:
     if posten.ausgabe_id is not None:
@@ -52,17 +52,18 @@ def erfassen(db: Session, vorgang: Mahnvorgang, posten, eingabe: MahnausgabeEing
     _verknuepfen(db, posten, ausgabe.id, "Ausgabe mit dem Kostenposten verknüpft.")
 
 
-def _verknuepfen(db: Session, posten, ausgabe_id: int | None, grund: str) -> None:
+def _verknuepfen(db: Session, posten: Mahnposten | Vollstreckungskosten, ausgabe_id: int | None, grund: str) -> None:
     if posten.ausgabe_id != ausgabe_id:
         protokollieren(db, posten, "geaendert", grund, {"ausgabe_id": ausgabe_id})
         posten.ausgabe_id = ausgabe_id
 
 
-def trennen(db: Session, posten) -> None:
+def trennen(db: Session, posten: Mahnposten | Vollstreckungskosten) -> None:
     _verknuepfen(db, posten, None, "Ausgabe vom Kostenposten getrennt.")
 
 
 def geloeschte_ausgabe_protokollieren(db: Session, ausgabe_id: int) -> None:
     """Die Datenbank entfernt den Verweis beim Löschen der Ausgabe."""
-    for posten in db.scalars(select(Mahnposten).filter_by(ausgabe_id=ausgabe_id).with_for_update()):
-        protokollieren(db, posten, "geaendert", "Verknüpfte Ausgabe gelöscht.", {"ausgabe_id": None})
+    for modell in (Mahnposten, Vollstreckungskosten):
+        for posten in db.scalars(select(modell).filter_by(ausgabe_id=ausgabe_id).with_for_update()):
+            protokollieren(db, posten, "geaendert", "Verknüpfte Ausgabe gelöscht.", {"ausgabe_id": None})

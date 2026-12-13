@@ -7,6 +7,8 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- Mahnwesen: Vollstreckungsmaßnahmen und ihre Kosten erfassen. Die Forderungsaufstellung und Titelbuchung berücksichtigen die Kosten ab ihrer Entstehung. Bei mehr als drei Monaten ohne Rückmeldung erscheint ein Hinweis am Vorgang.
+
 - Betriebskosten: Gebuchte Titeltilgungen erscheinen je Mahnvorgang in der Abrechnung und zählen zum angezeigten Ausgleich.
 - Mahnwesen: Selbst bezahlte Gerichtskosten, Anwaltskosten und Auslagen am Kostenposten als Ausgabe erfassen und im Bankabgleich zuordnen.
 
