@@ -8,7 +8,8 @@ from app.geld import Geld
 from app.models import Base
 
 
-# Erstattung: Betrag und Tag gehören zusammen, die Gutschrift nur zu einer Erstattung.
+# Erstattung: Betrag und Tag gehören zusammen; eine Gutschrift gibt es nur zu einer Erstattung.
+# Mehrere Erstattungen dürfen eine Gutschrift teilen, zusammen höchstens bis zu ihrem Betrag (mahnausgaben).
 ERSTATTUNG_PRUEFUNG = (
     "(erstattet_betrag IS NULL AND erstattet_am IS NULL AND erstattung_ausgabe_id IS NULL) OR "
     "({art}erstattet_betrag > 0 AND erstattet_betrag <= betrag AND erstattet_am IS NOT NULL)"

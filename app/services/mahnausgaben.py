@@ -17,6 +17,7 @@ from app.schemas_mahnwesen import (
 )
 from app.services import bankzuordnung
 from app.services.audit import protokollieren
+from app.services.mietkonto import fmt_euro
 
 _LIEFERANTEN = {
     "gerichtskosten": "Gerichtskasse",
@@ -168,6 +169,8 @@ def erstattung_setzen(db: Session, vorgang: Mahnvorgang, posten: Mahnposten | Vo
         if ausgabe is None or ausgabe.immobilie_id != vorgang.mietvertrag.einheit.immobilie_id or _summe(ausgabe) >= 0:
             raise HTTPException(422, "Bitte eine Gutschrift (negativer Betrag) der Immobilie des Mietvertrags wählen.")
         _erstattung_verknuepfen(db, posten, ausgabe.id, "Vorhandene Gutschrift mit der Erstattung verknüpft.")
+    if posten.erstattung_ausgabe_id is not None and eingabe.gutschrift != "anlegen":
+        _gutschrift_deckt(db, posten.erstattung_ausgabe_id)
     elif eingabe.gutschrift == "anlegen":
         umsatz = None if eingabe.bankumsatz_id is None else _bankumsatz(db, eingabe.bankumsatz_id, eingang=True)
         lieferant = eingabe.lieferant
@@ -192,6 +195,18 @@ def erstattung_setzen(db: Session, vorgang: Mahnvorgang, posten: Mahnposten | Vo
             if umsatz is not None:
                 _bank_zuordnen(db, umsatz, ausgabe, eingabe.erstattet_betrag, "Bankumsatz der Gutschrift zugeordnet.")
             _erstattung_verknuepfen(db, posten, ausgabe.id, "Gutschrift mit der Erstattung verknüpft.")
+
+
+def _gutschrift_deckt(db: Session, ausgabe_id: int) -> None:
+    """Eine Gutschrift kann mehrere Erstattungen decken, zusammen aber nicht mehr als ihren Betrag."""
+    db.flush()
+    ausgabe = db.get(Ausgabe, ausgabe_id)
+    verknuepft = sum((db.scalar(select(func.sum(modell.erstattet_betrag)).where(
+        modell.erstattung_ausgabe_id == ausgabe_id)) or Decimal("0.00")
+        for modell in (Mahnposten, Vollstreckungskosten)), Decimal("0.00"))
+    if verknuepft > -_summe(ausgabe):
+        raise HTTPException(422, "Die verknüpften Erstattungen übersteigen den Betrag der Gutschrift "
+                                 f"({fmt_euro(-_summe(ausgabe))}).")
 
 
 def erstattung_entfernen(db: Session, posten: Mahnposten | Vollstreckungskosten) -> None:

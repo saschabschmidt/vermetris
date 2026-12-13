@@ -229,8 +229,16 @@ def _erstattungshinweise(stufe: Stufe) -> list[str]:
                         f"{wo} sind {fmt_euro(_wirksamer_betrag(p))} ab Entstehung.")
         if p.vollstreckung and p.vorab_getilgt > _berechtigter_betrag(p):
             hinweise.append(f"{p.bezeichnung}: Vor der Stufe wurde mehr getilgt als nach der Erstattung geschuldet ist. "
-                            "Die Beträge der Stufe mit der Vorstufe abgleichen.")
+                            "Der Überschuss wird zu Beginn der Stufe nach § 367 BGB auf die übrigen Posten angerechnet. "
+                            "Zinsen seit der damaligen Zahlung sind dabei nicht neu berechnet; dafür die Folgestufe "
+                            "neu aus der Vorstufe ableiten.")
     return hinweise
+
+
+def _vorab_ueberschuss(stufe: Stufe, *, berichtigt: bool) -> Decimal:
+    """Vor der Stufe auf Vollstreckungskosten getilgt, aber nach Erstattung oder Berichtigung nicht mehr geschuldet."""
+    return sum((max(p.vorab_getilgt - (_berechtigter_betrag(p) if berichtigt else _wirksamer_betrag(p)), NULL)
+                for p in stufe.nachtraegliche_kosten), NULL)
 
 
 @dataclass
@@ -324,7 +332,16 @@ class _Konten:
         ))
 
     def fortschreiben(self, zahlungen: Sequence[Zahlung], stichtag: date, eroeffnung_am: date,
-                      eroeffnung: dict[str, Decimal]) -> Variante:
+                      eroeffnung: dict[str, Decimal], *, vortrag: Decimal = NULL, vortrag_am: date | None = None) -> Variante:
+        if vortrag > 0 and vortrag_am is not None:
+            # Überschuss früherer Tilgungen geht vor allen Zahlungen der Stufe auf die übrigen Posten.
+            self.kosten_eroeffnen(vortrag_am, eroeffnung_am)
+            neu = self.verzinsen(vortrag_am, LAUFENDE_ZINSEN)
+            self.anwenden(Zahlung(0, vortrag_am, vortrag), neu)
+            self.ereignisse[-1] = replace(
+                self.ereignisse[-1], zahlung_id=None,
+                bezeichnung=f"Überschuss vorab getilgter Vollstreckungskosten angerechnet: {fmt_euro(vortrag)}",
+            )
         for zahlung in zahlungen:
             self.kosten_eroeffnen(zahlung.datum, eroeffnung_am)
             neu = self.verzinsen(zahlung.datum, LAUFENDE_ZINSEN)
@@ -479,8 +496,12 @@ def forderungsaufstellung(stufe: Stufe, zahlungen: Sequence[Zahlung], stichtag: 
     )
     variante_titel = titel.fortschreiben(
         [z for z in zahlungen if z.datum >= stufe.datum], stichtag, eroeffnung_am, titel_start,
+        vortrag=_vorab_ueberschuss(stufe, berichtigt=False), vortrag_am=stufe.datum,
     )
-    variante_berichtigt = berichtigt.fortschreiben(spaeter, stichtag, eroeffnung_am, berichtigt_start)
+    variante_berichtigt = berichtigt.fortschreiben(
+        spaeter, stichtag, eroeffnung_am, berichtigt_start,
+        vortrag=_vorab_ueberschuss(stufe, berichtigt=True), vortrag_am=stufe.datum,
+    )
     auszahlungen = sorted((r for r in rueckzahlungen if r.datum <= stichtag), key=lambda r: (r.datum, r.id))
     variante_titel = _rueckzahlungen_anrechnen(variante_titel, auszahlungen, titel_start)
     variante_berichtigt = _rueckzahlungen_anrechnen(variante_berichtigt, auszahlungen, berichtigt_start)

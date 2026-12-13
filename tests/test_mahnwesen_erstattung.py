@@ -82,6 +82,17 @@ def test_erstatteter_vorschuss_als_gutschrift_mit_bankeingang(client, stamm):
         "erstattet_am": "2026-07-01", "erstattet_betrag": 60, "gutschrift": "verknuepfen", "ausgabe_id": gutschrift["id"],
     }))
     assert daten["erstattung_ausgabe_id"] == gutschrift["id"]
+    # Eine Gutschrift deckt Erstattungen nur bis zu ihrem Betrag, auch über mehrere Kostenposten.
+    assert client.put(pfad + "/erstattung", json={"erstattet_am": "2026-07-01", "erstattet_betrag": 70}).status_code == 422
+    zweite = _daten(client.post(f"/mahnwesen/vollstreckung/{kosten['massnahme_id']}/kosten", json=KOSTEN), 201)
+    assert client.put(f"/mahnwesen/vollstreckung/kosten/{zweite['id']}/erstattung", json={
+        "erstattet_am": "2026-07-01", "erstattet_betrag": 10, "gutschrift": "verknuepfen", "ausgabe_id": gutschrift["id"],
+    }).status_code == 422
+    _daten(client.put(pfad + "/erstattung", json={"erstattet_am": "2026-07-01", "erstattet_betrag": 50}))
+    daten = _daten(client.put(f"/mahnwesen/vollstreckung/kosten/{zweite['id']}/erstattung", json={
+        "erstattet_am": "2026-07-01", "erstattet_betrag": 10, "gutschrift": "verknuepfen", "ausgabe_id": gutschrift["id"],
+    }))
+    assert daten["erstattung_ausgabe_id"] == gutschrift["id"]
 
 
 def test_erstattung_von_gerichtskosten_auf_der_stufe(client, stamm):
@@ -140,6 +151,7 @@ def test_gutschrift_im_bankabgleich_und_datev(client, stamm, db_session):
     assert zuordnen(ausgang, ausgabe_id=gutschrift["id"]).status_code == 422
     assert zuordnen(eingang, ausgabe_neu={"immobilie_id": immo, "kategorie": "rechtsverfolgung"}).status_code == 422
     assert zuordnen(eingang, ausgabe_id=gutschrift["id"], betrag=61).status_code == 422
+    assert zuordnen(eingang, ausgabe_id=gutschrift["id"], betrag=50, skonto_uebernehmen=True).status_code == 422
     assert _daten(zuordnen(eingang, ausgabe_id=gutschrift["id"]), 201)["status"] == "zugeordnet"
 
 

@@ -243,3 +243,8 @@ def test_vorab_getilgter_vorschuss_ueber_der_erstattung_wird_gemeldet():
     a = aufstellung([], stufe=stufe)
     assert next(p for p in a.posten if p.vollstreckungskosten_id == 7).eroeffnung_berichtigt == D(0)
     assert any("mehr getilgt" in h for h in a.hinweise)
+    # Der Überschuss von 30 geht nach § 367 BGB auf die Forderung, in beiden Varianten.
+    for variante in (a.berichtigt, a.laut_titel):
+        vortrag = variante.ereignisse[0]
+        assert (vortrag.datum, vortrag.zahlung_id, vortrag.anrechnung) == (tag(5, 31), None, {"posten_1": D(30)})
+        assert variante.stand_gesamt == D(470)
