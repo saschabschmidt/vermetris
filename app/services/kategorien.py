@@ -56,6 +56,7 @@ GRUNDKATEGORIEN: list[Grundkategorie] = [
     Grundkategorie("geldbeschaffung", "Geldbeschaffungskosten", False, GRUPPE_FINANZIERUNG),
     Grundkategorie("kontofuehrung", "Kontoführung", False, GRUPPE_SONSTIGES),
     Grundkategorie("rechts_steuerberatung", "Rechts- und Steuerberatung", False, GRUPPE_SONSTIGES),
+    Grundkategorie("rechtsverfolgung", "Gerichts- und Vollstreckungskosten", False, GRUPPE_SONSTIGES),
     Grundkategorie("fahrtkosten", "Fahrtkosten", False, GRUPPE_SONSTIGES),
     Grundkategorie("sonstiges", "Sonstiges", False, GRUPPE_SONSTIGES),
     Grundkategorie("hauptmiete", "Miete an Hauptvermieter (Untervermietung)", False, GRUPPE_UNTERVERMIETUNG),

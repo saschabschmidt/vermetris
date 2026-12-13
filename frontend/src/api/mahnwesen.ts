@@ -38,7 +38,7 @@ export function useMahndatenAendern<T, R>(speichern: (daten: T) => Promise<R>, f
   return useMutation({
     mutationFn: speichern,
     onSuccess: (ergebnis) => {
-      for (const bereich of ["mahnvorgaenge", "mahnvorgang", "forderungsaufstellung", "mietkonto", "kontoauszug", "mahnfristwarnungen"]) {
+      for (const bereich of ["mahnvorgaenge", "mahnvorgang", "forderungsaufstellung", "mietkonto", "kontoauszug", "mahnfristwarnungen", "betriebskosten"]) {
         void qc.invalidateQueries({ queryKey: [bereich] });
       }
       fertig(ergebnis);
@@ -120,4 +120,40 @@ export function alleMahnzahlungenBuchen(vorgang_id: number) {
 
 export function mahnzahlungBuchungLoeschen(mahnzahlung_id: number) {
   return auspacken(api.DELETE("/mahnwesen/zahlungen/{mahnzahlung_id}/buchen", { params: { path: { mahnzahlung_id } } }));
+}
+
+export function postenAusgabeAnlegen(posten_id: number, body: Schemas["MahnausgabeEingabe"]) {
+  return auspacken(api.POST("/mahnwesen/posten/{posten_id}/ausgabe", { params: { path: { posten_id } }, body }));
+}
+
+export function postenAusgabeTrennen(posten_id: number) {
+  return auspacken(api.DELETE("/mahnwesen/posten/{posten_id}/ausgabe", { params: { path: { posten_id } } }));
+}
+
+export function vollstreckungSpeichern(vorgang_id: number, massnahme_id: number | undefined, body: Schemas["VollstreckungsmassnahmeEingabe"]) {
+  return massnahme_id === undefined
+    ? auspacken(api.POST("/mahnwesen/vorgaenge/{vorgang_id}/vollstreckung", { params: { path: { vorgang_id } }, body }))
+    : auspacken(api.PUT("/mahnwesen/vollstreckung/{massnahme_id}", { params: { path: { massnahme_id } }, body }));
+}
+
+export function vollstreckungLoeschen(massnahme_id: number) {
+  return auspacken(api.DELETE("/mahnwesen/vollstreckung/{massnahme_id}", { params: { path: { massnahme_id } } }));
+}
+
+export function vollstreckungskostenSpeichern(massnahme_id: number, kosten_id: number | undefined, body: Schemas["VollstreckungskostenEingabe"]) {
+  return kosten_id === undefined
+    ? auspacken(api.POST("/mahnwesen/vollstreckung/{massnahme_id}/kosten", { params: { path: { massnahme_id } }, body }))
+    : auspacken(api.PUT("/mahnwesen/vollstreckung/kosten/{kosten_id}", { params: { path: { kosten_id } }, body }));
+}
+
+export function vollstreckungskostenLoeschen(kosten_id: number) {
+  return auspacken(api.DELETE("/mahnwesen/vollstreckung/kosten/{kosten_id}", { params: { path: { kosten_id } } }));
+}
+
+export function vollstreckungsausgabeAnlegen(kosten_id: number, body: Schemas["MahnausgabeEingabe"]) {
+  return auspacken(api.POST("/mahnwesen/vollstreckung/kosten/{kosten_id}/ausgabe", { params: { path: { kosten_id } }, body }));
+}
+
+export function vollstreckungsausgabeTrennen(kosten_id: number) {
+  return auspacken(api.DELETE("/mahnwesen/vollstreckung/kosten/{kosten_id}/ausgabe", { params: { path: { kosten_id } } }));
 }

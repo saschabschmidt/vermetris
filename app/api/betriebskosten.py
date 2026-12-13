@@ -167,6 +167,15 @@ class SaldoVeraltet(BaseModel):
     betrag: float
 
 
+class TiteltilgungRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    vorgang_id: int
+    bezeichnung: str
+    betrag: float
+    zuletzt_am: date
+
+
 class AbrechnungRead(BaseModel):
     id: int
     mietvertrag_id: int
@@ -178,6 +187,7 @@ class AbrechnungRead(BaseModel):
     einwendungsfrist_am: date | None
     fassungen: list[FassungRead]
     ausgleiche: list[AusgleichRead]
+    titeltilgungen: list[TiteltilgungRead]
     wirksame_fassung_id: int | None
     forderung_id: int | None
     offen: float | None
@@ -207,6 +217,7 @@ def _lesen(a: BetriebskostenAbrechnung) -> AbrechnungRead:
         if letzte.zugegangen_am else None,
         fassungen=[FassungRead.model_validate(fassung) for fassung in a.fassungen],
         ausgleiche=[AusgleichRead.model_validate(ausgleich) for ausgleich in a.ausgleiche],
+        titeltilgungen=[TiteltilgungRead.model_validate(t) for t in service.titeltilgungen(a)],
         wirksame_fassung_id=f.id if f else None, forderung_id=a.forderung_id,
         offen=service.offen(a), eingang_buchbar=service.eingang_buchbar(a), herkunft=a.herkunft,
         abloesbar=[OffeneVorauszahlung(id=f.id, von=f.von, bis=f.bis, betrag=betrag)

@@ -131,7 +131,22 @@ class MahnpostenEingabe(BaseModel):
         return self
 
 
+class MahnausgabeEingabe(BaseModel):
+    bezahlt_am: date
+    betrag: Geldbetrag | None = None
+    lieferant: Datumstext | None = None
+    dokument_id: int | None = None
+
+
+class MahnausgabeAnsicht(BaseModel):
+    id: int
+    bezahlt_am: date | None
+    betrag: Decimal
+
+
 class MahnpostenAnsicht(MahnpostenEingabe):
+    ausgabe_id: int | None = None
+    ausgabe: MahnausgabeAnsicht | None = None
     id: int
     stufe_id: int
 
@@ -185,7 +200,65 @@ class FehlendeMietzahlung(BaseModel):
     betrag: Decimal
 
 
+Vollstreckungsart = Literal["gerichtsvollzieher", "vermoegensauskunft", "pfaendung_forderung", "sonstige"]
+Vollstreckungsstatus = Literal["beantragt", "laeuft", "erfolgreich", "teilweise", "fruchtlos", "zurueckgenommen"]
+
+
+class VollstreckungskostenEingabe(BaseModel):
+    bezeichnung: Bezeichnung
+    betrag: Geldbetrag
+    entstanden_am: date
+    kostenart: Kostenart | None = None
+    berechtigt_betrag: Geldbetrag | None = None
+    berechtigt_begruendung: Bemerkung | None = None
+
+    @model_validator(mode="after")
+    def berichtigung_pruefen(self) -> Self:
+        if self.berechtigt_betrag is not None:
+            if self.berechtigt_betrag > self.betrag or not self.berechtigt_begruendung:
+                raise ValueError("Der berechtigte Betrag darf die Kosten nicht überschreiten und braucht eine Begründung.")
+        elif self.berechtigt_begruendung is not None:
+            raise ValueError("Bitte zur Begründung den berechtigten Betrag angeben.")
+        return self
+
+
+class VollstreckungskostenAnsicht(VollstreckungskostenEingabe):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    massnahme_id: int
+    ausgabe_id: int | None
+    ausgabe: MahnausgabeAnsicht | None = None
+
+
+class VollstreckungsmassnahmeEingabe(BaseModel):
+    art: Vollstreckungsart
+    beantragt_am: date
+    stelle: Datumstext | None = None
+    aktenzeichen: Datumstext | None = None
+    status: Vollstreckungsstatus = "beantragt"
+    erledigt_am: date | None = None
+    dokument_id: int | None = None
+    bemerkung: Bemerkung | None = None
+
+    @model_validator(mode="after")
+    def erledigung_pruefen(self) -> Self:
+        if self.erledigt_am is not None and self.erledigt_am < self.beantragt_am:
+            raise ValueError("Das Erledigungsdatum darf nicht vor dem Antragsdatum liegen.")
+        return self
+
+
+class VollstreckungsmassnahmeAnsicht(VollstreckungsmassnahmeEingabe):
+    id: int
+    vorgang_id: int
+    erstellt_am: datetime
+    geaendert_am: datetime
+    kosten: list[VollstreckungskostenAnsicht]
+
+
 class MahnvorgangAnsicht(MahnvorgangKurz):
+    vollstreckung: list[VollstreckungsmassnahmeAnsicht]
+    vollstreckung_hinweise: list[str]
     stufen: list[MahnstufeAnsicht]
     zahlungen: list[MahnzahlungAnsicht]
     fehlende_mietzahlungen: list[FehlendeMietzahlung]

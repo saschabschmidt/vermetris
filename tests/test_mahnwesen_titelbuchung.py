@@ -228,3 +228,78 @@ def test_ausgleich_mit_verknuepfter_mahnzahlung_laesst_sich_nicht_still_stornier
     assert antwort.status_code == 409
     assert "Mahnvorgang „Testakte“" in antwort.json()["detail"]
 
+
+
+def test_nachforderung_zeigt_titeltilgung_und_offenen_rest(client, stamm):
+    _, vid = stamm
+    a = _daten(_uebernahme(client, _entwurf(client, vid, 300)))
+    vorgang, stufe = _akte(client, vid, art="vollstreckungsbescheid", tag=TITELDATUM)
+    _posten(client, stufe, "Betriebskosten", 300, forderung_ids=[a["forderung_id"]])
+    _, mahn = _titelzahlung(client, vid, vorgang, betrag=300, titelanteil=300)
+    _daten(client.post(_buchungspfad(mahn)))
+
+    def abrechnung():
+        return _daten(client.get(f"/betriebskosten/vertraege/{vid}"))[0]
+
+    stand = abrechnung()
+    assert stand["offen"] == stand["eingang_buchbar"] == 0
+    assert stand["ausgleiche"] == []
+    akte = _daten(client.get(vorgang))
+    assert stand["titeltilgungen"] == [{"vorgang_id": akte["id"], "bezeichnung": akte["bezeichnung"],
+                                      "betrag": 300, "zuletzt_am": TAG}]
+
+    assert client.delete(_buchungspfad(mahn)).status_code == 204
+    stand = abrechnung()
+    assert stand["offen"] == stand["eingang_buchbar"] == 300
+    assert stand["titeltilgungen"] == []
+    assert client.delete(f"/mahnwesen/zahlungen/{mahn['id']}").status_code == 204
+
+    for tag in (TAG, "2026-01-21"):
+        z = _daten(client.post("/miete/zahlungen", json={
+            "mietvertrag_id": vid, "datum": tag, "betrag": 100, "status": "bezahlt", "zuordnungen": [],
+        }), 201)
+        mahn = _daten(client.post(vorgang + "/zahlungen", json={"datum": tag, "betrag": 100, "zahlung_id": z["id"]}), 201)
+        _daten(client.post(_buchungspfad(mahn)))
+    stand = abrechnung()
+    assert stand["offen"] == stand["eingang_buchbar"] == 100
+    assert stand["titeltilgungen"] == [{"vorgang_id": akte["id"], "bezeichnung": akte["bezeichnung"],
+                                      "betrag": 200, "zuletzt_am": "2026-01-21"}]
+
+
+def test_eigene_gerichtskosten_ausgabe_und_erstattung(client, stamm, db_session):
+    immo, vid = stamm
+    vorgang, stufe = _akte(client, vid, art="vollstreckungsbescheid", tag=TITELDATUM)
+    posten = _posten(client, stufe, "Gerichtskosten", 38, art="kosten", kostenart="gerichtskosten")
+    postenpfad = f"/mahnwesen/posten/{posten['id']}"
+    pfad = postenpfad + "/ausgabe"
+    steuer_vorher = _steuer(client, immo, 2026)["werbungskosten_summe"]
+    aufstellung_vorher = _daten(client.get(vorgang + "/forderungsaufstellung", params={"stichtag": TAG}))
+
+    bezahlt = {"bezahlt_am": "2026-02-01"}
+    assert client.post(pfad, json={}).status_code == 422
+    erfassung = _daten(client.post(pfad, json=bezahlt), 201)
+    ausgabe_id = erfassung["ausgabe_id"]
+    assert Decimal(erfassung["ausgabe"]["betrag"]) == 38
+    assert erfassung["ausgabe"]["bezahlt_am"] == "2026-02-01"
+    ausgabe = _daten(client.get(f"/ausgaben/{ausgabe_id}"))
+    assert ausgabe["immobilie_id"] == immo
+    assert ausgabe["einheit_id"] == db_session.get(Mietvertrag, vid).einheit_id
+    assert ausgabe["lieferant"] == "Gerichtskasse"
+    assert ausgabe["summe"] == 38
+    assert [(p["kategorie"], p["umlagefaehig"]) for p in ausgabe["positionen"]] == [("rechtsverfolgung", False)]
+    assert client.post(pfad, json=bezahlt).status_code == 409
+    assert _daten(client.get(vorgang + "/forderungsaufstellung", params={"stichtag": TAG})) == aufstellung_vorher
+    assert _steuer(client, immo, 2026)["werbungskosten_summe"] - steuer_vorher == 38
+
+    _, mahn = _titelzahlung(client, vid, vorgang, betrag=38, titelanteil=38)
+    _daten(client.post(_buchungspfad(mahn)))
+    assert _steuerzeilen(client, immo)["Erstattete Verfahrenskosten (Zufluss)"] == 38
+
+    assert client.delete(pfad).status_code == 204
+    assert _daten(client.get(postenpfad))["ausgabe_id"] is None
+    assert client.get(f"/ausgaben/{ausgabe_id}").status_code == 200
+    assert client.delete(f"/ausgaben/{ausgabe_id}").status_code == 204
+
+    ausgabe_id = _daten(client.post(pfad, json=bezahlt), 201)["ausgabe_id"]
+    assert client.delete(f"/ausgaben/{ausgabe_id}").status_code == 204
+    assert _daten(client.get(postenpfad))["ausgabe_id"] is None
