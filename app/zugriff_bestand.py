@@ -68,6 +68,6 @@ def objektfelder(objekt: Immobilie) -> ImmobilieSchema:
 def einheitsfelder(einheit: Einheit) -> EinheitSchema:
     return EinheitSchema(
         id=einheit.id, immobilie_id=einheit.immobilie_id, typ=einheit.typ,
-        bezeichnung=einheit.bezeichnung, flaeche=einheit.flaeche,
+        bezeichnung=einheit.bezeichnung, nummer_im_haus=einheit.nummer_im_haus, flaeche=einheit.flaeche,
         zimmeranzahl=einheit.zimmeranzahl, mea_zaehler=einheit.mea_zaehler, mea_nenner=einheit.mea_nenner,
     )
