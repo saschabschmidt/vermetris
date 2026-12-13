@@ -10011,6 +10011,8 @@ export interface components {
             mea_nenner?: number | null;
             /** Mea Zaehler */
             mea_zaehler?: number | null;
+            /** Nummer Im Haus */
+            nummer_im_haus?: string | null;
             /** Titelbild Dokument Id */
             titelbild_dokument_id?: number | null;
             /** Typ */
@@ -10084,6 +10086,8 @@ export interface components {
             mea_nenner?: number | null;
             /** Mea Zaehler */
             mea_zaehler?: number | null;
+            /** Nummer Im Haus */
+            nummer_im_haus?: string | null;
             /** Typ */
             typ: string;
             /** Zimmeranzahl */
@@ -10144,6 +10148,8 @@ export interface components {
             mea_nenner?: number | null;
             /** Mea Zaehler */
             mea_zaehler?: number | null;
+            /** Nummer Im Haus */
+            nummer_im_haus?: string | null;
             /** Titelbild Dokument Id */
             titelbild_dokument_id?: number | null;
             /** Typ */

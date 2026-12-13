@@ -24,6 +24,7 @@ from app.schemas_betriebskosten import (
 )
 from app.services import betriebskosten, dokumente, mietkonto
 from app.services.kategorien import grundkategorie
+from app.services import einheitsnamen
 
 NULL = Decimal("0.00")
 HEIZUNG = "heizung_warmwasser"
@@ -277,7 +278,8 @@ def berechnen(db: Session, vertrag: Mietvertrag, daten: BerechnungIn, *, sperren
                 glasfaser_jahresanteile[p.einheit_id, von.year] += einheitsanteil
         mieteranteil, tage = _anteil(einheitsanteil, von, bis, nutzung_von, nutzung_bis) if p.umlagefaehig else (NULL, 0)
         positionen.append(KostenzeileRead(
-            bezeichnung=p.bezeichnung, einheit=einheit.bezeichnung or einheit.typ,
+            # Die Abrechnung geht an den Mieter: Nummer im Haus statt eigener Nummerierung (11.12.2026)
+            bezeichnung=p.bezeichnung, einheit=einheitsnamen.extern(einheit),
             beleg_id=beleg.id, belegname=beleg.dateiname, beleg_sha256=beleg.sha256,
             belegzeile=p.belegzeile, zeitraum_von=von, zeitraum_bis=bis, gesamt=p.gesamt, abgedeckt=abgedeckt,
             schluessel=schluessel, einheitsanteil=einheitsanteil, mieteranteil=mieteranteil,

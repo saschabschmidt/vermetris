@@ -5,7 +5,7 @@ import { erwerbName, useEinheitAendern } from "../api/stammdaten";
 import type { Einheit, Erwerb } from "../api/stammdaten";
 import { betragAlsText, parseBetrag } from "../lib/zahlen";
 import { meaFuerApi, meaText } from "../lib/mea";
-import { EINHEIT_TYPEN, einheitSchema } from "../lib/einheit";
+import { EINHEIT_TYPEN, einheitSchema, zimmerParsen, zimmerText } from "../lib/einheit";
 import type { EinheitFormular } from "../lib/einheit";
 
 export function EinheitBearbeiten({ einheit, erwerbe, schliessen }: { einheit: Einheit; erwerbe: Erwerb[]; schliessen: () => void }) {
@@ -15,8 +15,9 @@ export function EinheitBearbeiten({ einheit, erwerbe, schliessen }: { einheit: E
     defaultValues: {
       typ: einheit.typ,
       bezeichnung: einheit.bezeichnung ?? "",
+      nummer_im_haus: einheit.nummer_im_haus ?? "",
       flaeche: einheit.flaeche ? String(einheit.flaeche).replace(".", ",") : "",
-      zimmeranzahl: einheit.zimmeranzahl ? String(einheit.zimmeranzahl) : "",
+      zimmeranzahl: zimmerText(einheit.zimmeranzahl),
       erwerb_id: einheit.erwerb_id ? String(einheit.erwerb_id) : "",
       kaufpreisanteil: betragAlsText(einheit.kaufpreisanteil),
       mea: meaText(einheit.mea_zaehler, einheit.mea_nenner),
@@ -31,8 +32,9 @@ export function EinheitBearbeiten({ einheit, erwerbe, schliessen }: { einheit: E
       body: {
         typ: w.typ,
         bezeichnung: w.bezeichnung.trim() || null,
+        nummer_im_haus: w.nummer_im_haus?.trim() || null,
         flaeche: parseBetrag(w.flaeche),
-        zimmeranzahl: w.zimmeranzahl.trim() ? Number(w.zimmeranzahl) : null,
+        zimmeranzahl: zimmerParsen(w.zimmeranzahl) as number | null,
         erwerb_id: w.erwerb_id ? Number(w.erwerb_id) : null,
         kaufpreisanteil: parseBetrag(w.kaufpreisanteil),
         ...meaFuerApi(w.mea),
@@ -51,9 +53,10 @@ export function EinheitBearbeiten({ einheit, erwerbe, schliessen }: { einheit: E
               {EINHEIT_TYPEN.map((t) => <option key={t} value={t}>{t}</option>)}
             </Auswahl>
           </Feld>
-          <Feld label="Bezeichnung" fehler={f.bezeichnung?.message}><Eingabe {...register("bezeichnung")} /></Feld>
+          <Feld label="Bezeichnung" fehler={f.bezeichnung?.message} hinweis="eigene Nummerierung, nur intern"><Eingabe {...register("bezeichnung")} /></Feld>
+          <Feld label="Nummer im Haus" fehler={f.nummer_im_haus?.message} hinweis="laut Hausverwaltung, Klingel, Briefkasten; für Schreiben an Mieter"><Eingabe {...register("nummer_im_haus")} placeholder="z. B. Whg. 7" /></Feld>
           <Feld label="Fläche (m²)" fehler={f.flaeche?.message}><BetragEingabe {...register("flaeche")} /></Feld>
-          <Feld label="Zimmer" fehler={f.zimmeranzahl?.message}><Eingabe {...register("zimmeranzahl")} inputMode="numeric" /></Feld>
+          <Feld label="Zimmer" fehler={f.zimmeranzahl?.message}><Eingabe {...register("zimmeranzahl")} inputMode="decimal" placeholder="z. B. 2,5" /></Feld>
           <Feld label="Erwerb">
             <Auswahl {...register("erwerb_id")}>
               <option value="">nicht zugeordnet</option>
