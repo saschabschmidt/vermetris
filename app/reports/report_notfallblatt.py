@@ -13,6 +13,7 @@ from reportlab.lib.units import mm
 from reportlab.platypus import Paragraph, Preformatted, SimpleDocTemplate, Spacer
 
 from app import zeitbasis
+from app.reports import stil
 from app.models_extensions import SicherungZiel
 from app.services.sicherung import ziel_anzeige
 
@@ -22,8 +23,9 @@ def notfallblatt(passwort: str, ziele: list[SicherungZiel]) -> bytes:
     doc = SimpleDocTemplate(puffer, pagesize=A4, leftMargin=20 * mm, rightMargin=20 * mm, topMargin=18 * mm, bottomMargin=18 * mm,
                             title="Vermetris – Notfallblatt Datensicherung")
     st = getSampleStyleSheet()
-    gross = ParagraphStyle("pw", parent=st["Code"], fontSize=15, leading=20, spaceBefore=4, spaceAfter=4)
-    code = ParagraphStyle("code", parent=st["Code"], fontSize=8.5, leading=11)
+    # Passwort und Befehle in Festbreite; Liberation Mono statt Courier, das nur Windows-1252 kennt
+    gross = ParagraphStyle("pw", parent=st["Code"], fontName=stil.SCHRIFT_MONO, fontSize=15, leading=20, spaceBefore=4, spaceAfter=4)
+    code = ParagraphStyle("code", parent=st["Code"], fontName=stil.SCHRIFT_MONO, fontSize=8.5, leading=11)
     s: list = [
         Paragraph("Vermetris – Notfallblatt Datensicherung", st["Title"]),
         Paragraph(f"Erstellt am {zeitbasis.ortszeit():%d.%m.%Y %H:%M}. Ausdrucken und sicher aufbewahren, getrennt vom Rechner mit Vermetris "
