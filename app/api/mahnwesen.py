@@ -15,12 +15,13 @@ from app.models_mahnwesen import (
     Vollstreckungsmassnahme, jetzt,
 )
 from app.reports import mahnwesen as bericht
+from app.reports import mieterabrechnung as mieterbrief
 from app.schemas_mahnwesen import (
-    AufrechnungEingabe, AufrechnungVorschlag, FolgestufeEingabe, KostenerstattungEingabe, MahnausgabeBankumsatz, MahnausgabeEingabe, MahnausgabeKandidat, MahnausgabeVerknuepfung, MahnpostenAnsicht, MahnpostenEingabe, MahnstufeAnsicht, MahnstufeEingabe, MahnvorgangAnsicht,
+    AufrechnungEingabe, AufrechnungVorschlag, FolgestufeEingabe, MieterabrechnungEingabe, MieterabrechnungVorbelegung, KostenerstattungEingabe, MahnausgabeBankumsatz, MahnausgabeEingabe, MahnausgabeKandidat, MahnausgabeVerknuepfung, MahnpostenAnsicht, MahnpostenEingabe, MahnstufeAnsicht, MahnstufeEingabe, MahnvorgangAnsicht,
     MahnvorgangEingabe, MahnvorgangKurz, MahnzahlungAnsicht, MahnzahlungEingabe, VollstreckungskostenAnsicht,
     VollstreckungskostenEingabe, VollstreckungsmassnahmeAnsicht, VollstreckungsmassnahmeEingabe,
 )
-from app.services import gkg, mahnakte, mahnausgaben, mietkonto, titelbuchung
+from app.services import gkg, mahnakte, mahnausgaben, mieterabrechnung, mietkonto, titelbuchung
 from app.services.audit import protokollieren
 from app.services.mahnwesen import NULL, TAG, Aufstellung
 from app.zugriff import nur_admin
@@ -658,6 +659,32 @@ def forderungsaufstellung_csv(vorgang_id: int, stichtag: date | None = None,
     vorgang = _mahnvorgang(db, vorgang_id)
     a = mahnakte.aufstellung(db, vorgang, stichtag)
     return _export(bericht.csv_bytes(a, vorgang.bezeichnung, variante), "text/csv", vorgang_id, a, "csv")
+
+
+@router.get(VORGANG + "/mieterabrechnung/vorbelegung", dependencies=[nur_admin], response_model=MieterabrechnungVorbelegung)
+def mieterabrechnung_vorbelegung(vorgang_id: int, stichtag: date, db: Session = Depends(get_db)):
+    from app.api.betriebskosten import entwurf as bk_entwurf
+
+    vorgang = _mahnvorgang(db, vorgang_id)
+    daten = mieterabrechnung.berechnen(db, vorgang, stichtag)
+    return MieterabrechnungVorbelegung(
+        absender=bk_entwurf(vorgang.mietvertrag_id, db).absender,
+        empfaengeranschrift=mieterabrechnung.anschrift(vorgang, stichtag),
+        schlusstext=mieterabrechnung.schlusstext(daten),
+    )
+
+
+@router.post(VORGANG + "/mieterabrechnung.pdf", dependencies=[nur_admin], response_class=Response,
+             responses={200: {"content": {"application/pdf": {}}}})
+def mieterabrechnung_pdf(vorgang_id: int, eingabe: MieterabrechnungEingabe, db: Session = Depends(get_db)):
+    vorgang = _mahnvorgang(db, vorgang_id)
+    daten = mieterabrechnung.berechnen(db, vorgang, eingabe.stichtag)
+    inhalt = mieterbrief.pdf_bytes(daten, absender=eingabe.absender, anschrift=eingabe.empfaengeranschrift,
+                                   datum=date.today(), schlusstext=eingabe.schlusstext)
+    dateiname = f"Abrechnung_Titel_{vorgang_id}_{eingabe.stichtag.isoformat()}.pdf"
+    return Response(inhalt, media_type="application/pdf",
+                    headers={"Content-Disposition": f'attachment; filename="{dateiname}"',
+                             "Cache-Control": "private, no-store"})
 
 
 def _export(inhalt: bytes, typ: str, vorgang_id: int, a: Aufstellung, endung: str) -> Response:

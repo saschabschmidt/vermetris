@@ -359,3 +359,17 @@ class MahnvorgangAnsicht(MahnvorgangKurz):
     fehlende_mietzahlungen: list[FehlendeMietzahlung]
     zahlungen_seit_mahnbescheid: list[MahnzahlungAnsicht]
     summe_seit_mahnbescheid: Decimal
+
+
+class MieterabrechnungVorbelegung(BaseModel):
+    absender: str
+    empfaengeranschrift: str
+    schlusstext: str
+
+
+class MieterabrechnungEingabe(BaseModel):
+    """Schreiben an den Mieter mit der Abrechnung des Titels (Texte vom Nutzer geprüft)."""
+    stichtag: date
+    absender: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)]
+    empfaengeranschrift: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)]
+    schlusstext: Annotated[str, StringConstraints(strip_whitespace=True, max_length=4000)] = ""
