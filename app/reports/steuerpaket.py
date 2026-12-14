@@ -126,11 +126,12 @@ def _liesmich(a: dict, posten: list[dict], fehlend_ohne: list[dict], fehlend_dat
         teile += ["", "Bescheinigungen und Abrechnungen"]
         teile += [f"- {x}" for x in bescheinigt] or ["- keine hinterlegt"]
         teile += ["Zugeordnet werden Grundsteuerbescheide nach Leistungszeitraum, Zinsbescheinigungen und Abrechnungen nach",
-                  "der Jahreszahl in der Beschreibung, sonst nach dem Datum des Schreibens (1.12. des Jahres bis 30.11. des",
+                  "den Jahreszahlen in der Beschreibung, sonst nach dem Datum des Schreibens (1.12. des Jahres bis 30.11. des",
                   "Folgejahres). Abrechnungen an Mieter sind nicht enthalten, weil sie Namen enthalten."]
     if anzahl_umsaetze:
-        teile += ["", "Im Kontoauszug-Auszug stehen bei Mieteinnahmen und Rückzahlungen an Mieter statt Gegenpartei und",
-                  "Verwendungszweck nur die Vertragsnummern. Darlehensraten enthalten Zins und Tilgung."]
+        teile += ["", "Im Kontoauszug-Auszug stehen Beträge mit dem Vorzeichen des Kontoauszugs (Eingang positiv, Ausgang",
+                  "negativ). Bei Mieteinnahmen und Rückzahlungen an Mieter stehen statt Gegenpartei und Verwendungszweck",
+                  "nur die Vertragsnummern. Darlehensraten enthalten Zins und Tilgung."]
     if a.get("hinweise"):
         teile += ["", "Hinweise aus der Aufstellung"] + [f"- {h}" for h in a["hinweise"]]
     teile += ["", "Die Aufstellung ist eine Arbeitshilfe für die Steuererklärung, keine Steuerberatung."]
