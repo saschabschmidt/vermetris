@@ -209,14 +209,17 @@ jobs:
           import io
           import app
           from app.reports import stil
-          from reportlab.lib.styles import getSampleStyleSheet
+          from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
           from reportlab.platypus import Paragraph, SimpleDocTemplate, Table
           assert stil.UNICODE, "Liberation-Schriften fehlen im Image"
           st = getSampleStyleSheet()
           puffer = io.BytesIO()
-          SimpleDocTemplate(puffer).build([Paragraph("Ł − → <b>fett</b>", st["Title"]), Paragraph("Ş ≤ Σ", st["BodyText"]), Table([["Ł"]])])
+          mono = ParagraphStyle("mono", parent=st["Code"], fontName=stil.SCHRIFT_MONO)
+          SimpleDocTemplate(puffer).build([Paragraph("Ł − → <b>fett</b>", st["Title"]), Paragraph("Ş ≤ Σ", st["BodyText"]),
+                                           Table([["Ł"]]), Paragraph("restic −→", mono)])
           pdf = puffer.getvalue()
           assert b"/FontFile2" in pdf and b"/BaseFont /Helvetica" not in pdf, "Berichte nutzen noch Helvetica"
+          assert b"LiberationMono" in pdf and b"/BaseFont /Courier" not in pdf, "Festbreite nutzt noch Courier"
           print("PDF-Schrift: Liberation Sans eingebettet")
           PY
           )"

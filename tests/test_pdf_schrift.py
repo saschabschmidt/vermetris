@@ -5,15 +5,17 @@ PDFs suchen. Hier wird die Schriftfamilie ausdrücklich registriert und benutzt.
 Grundschrift ist, prüft der CI-Job docker-smoke.
 """
 import io
+import os
 
 import pytest
+
+from app import pdfschrift  # vor reportlab.lib.styles: legt die Grundschrift fest (siehe app/pdfschrift.py)
+from app.reports import stil
+
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.platypus import Paragraph, SimpleDocTemplate, Table, TableStyle
-
-from app import pdfschrift
-from app.reports import stil
 
 TEXT = "TEST-Łukasz Şahin: 5 − 3 ≤ Σ → „Anführung“ €"
 
@@ -21,12 +23,15 @@ TEXT = "TEST-Łukasz Şahin: 5 − 3 ≤ Σ → „Anführung“ €"
 @pytest.fixture
 def familie():
     if not pdfschrift.registrieren():
+        if os.environ.get("CI"):  # in der CI nicht stillschweigend überspringen
+            pytest.fail("Liberation-Schriften fehlen auf dem CI-Runner (Paket fonts-liberation2)")
         pytest.skip("Liberation-Schriften auf diesem Rechner nicht installiert")
     return pdfschrift.FAMILIE
 
 
 def test_schriften_sind_truetype_mit_allen_zeichen(familie):
-    for name in (familie, f"{familie}-Bold", f"{familie}-Italic", f"{familie}-BoldItalic"):
+    namen = [f + s for f in (familie, pdfschrift.FAMILIE_MONO) for s in ("", "-Bold", "-Italic", "-BoldItalic")]
+    for name in namen:
         schrift = pdfmetrics.getFont(name)
         assert isinstance(schrift, TTFont), name
         cmap = schrift.face.charToGlyph
@@ -52,4 +57,5 @@ def test_laufweite_wie_helvetica(familie):
 
 
 def test_in_tests_abgeschaltet():
-    assert stil.UNICODE is False and stil.SCHRIFT == "Helvetica"  # conftest setzt VERMETRIS_PDF_UNICODE=aus
+    # conftest setzt VERMETRIS_PDF_UNICODE=aus
+    assert stil.UNICODE is False and stil.SCHRIFT == "Helvetica" and stil.SCHRIFT_MONO == "Courier"

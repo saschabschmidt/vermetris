@@ -4,6 +4,8 @@ Die eingebauten PDF-Schriften (Helvetica) kennen nur Windows-1252; Zeichen wie �
 wie „Łukasz“ erschienen als Kästchen. Liberation Sans (SIL OFL 1.1) hat dieselben Laufweiten wie Helvetica,
 Umbrüche verschieben sich also nicht.
 
+Für Festbreitentext (Passwort und Befehle im Notfallblatt) gibt es Liberation Mono statt Courier.
+
 Die Schrift wird als eigene Familie „LiberationSans“ registriert und als Grundschrift von reportlab gesetzt
 (rl_config.canvas_basefontname). Das muss vor dem ersten Import von reportlab.lib.styles geschehen, weil
 reportlab dort die Grundschrift übernimmt; deshalb importiert app/__init__.py dieses Modul.
@@ -20,9 +22,14 @@ from pathlib import Path
 SCHRIFTEN_ENV = "VERMETRIS_SCHRIFTEN"
 UNICODE_ENV = "VERMETRIS_PDF_UNICODE"
 FAMILIE = "LiberationSans"
+FAMILIE_MONO = "LiberationMono"
 _ORDNER = ("/usr/share/fonts/truetype/liberation2", "/usr/share/fonts/truetype/liberation")
-_DATEIEN = ("LiberationSans-Regular.ttf", "LiberationSans-Bold.ttf", "LiberationSans-Italic.ttf", "LiberationSans-BoldItalic.ttf")
-_NAMEN = (FAMILIE, f"{FAMILIE}-Bold", f"{FAMILIE}-Italic", f"{FAMILIE}-BoldItalic")
+_SCHNITTE = ("Regular", "Bold", "Italic", "BoldItalic")
+_DATEIEN = tuple(f"{f}-{s}.ttf" for f in (FAMILIE, FAMILIE_MONO) for s in _SCHNITTE)
+
+
+def _namen(familie: str) -> tuple[str, str, str, str]:
+    return (familie, f"{familie}-Bold", f"{familie}-Italic", f"{familie}-BoldItalic")
 
 
 def _dateien() -> list[Path] | None:
@@ -35,7 +42,7 @@ def _dateien() -> list[Path] | None:
 
 
 def registrieren() -> bool:
-    """Registriert die Familie LiberationSans (idempotent); False, wenn die Dateien fehlen."""
+    """Registriert die Familien LiberationSans und LiberationMono (idempotent); False, wenn Dateien fehlen."""
     from reportlab.pdfbase import pdfmetrics
     from reportlab.pdfbase.ttfonts import TTFont
 
@@ -44,9 +51,12 @@ def registrieren() -> bool:
     pfade = _dateien()
     if pfade is None:
         return False
-    for name, pfad in zip(_NAMEN, pfade):
+    namen = (*_namen(FAMILIE), *_namen(FAMILIE_MONO))
+    for name, pfad in zip(namen, pfade):
         pdfmetrics.registerFont(TTFont(name, str(pfad)))
-    pdfmetrics.registerFontFamily(FAMILIE, normal=_NAMEN[0], bold=_NAMEN[1], italic=_NAMEN[2], boldItalic=_NAMEN[3])
+    for familie in (FAMILIE, FAMILIE_MONO):
+        n = _namen(familie)
+        pdfmetrics.registerFontFamily(familie, normal=n[0], bold=n[1], italic=n[2], boldItalic=n[3])
     return True
 
 
@@ -65,5 +75,6 @@ def _einrichten() -> bool:
 
 
 AKTIV = _einrichten()
-NORMAL = _NAMEN[0] if AKTIV else "Helvetica"
-FETT = _NAMEN[1] if AKTIV else "Helvetica-Bold"
+NORMAL = FAMILIE if AKTIV else "Helvetica"
+FETT = f"{FAMILIE}-Bold" if AKTIV else "Helvetica-Bold"
+MONO = FAMILIE_MONO if AKTIV else "Courier"  # reportlabs Stil „Code“ ist fest Courier

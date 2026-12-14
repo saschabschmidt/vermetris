@@ -10,6 +10,7 @@ from app import pdfschrift
 # Schrift: Liberation Sans (Unicode, Laufweiten wie Helvetica), sonst Helvetica; siehe app/pdfschrift.py
 SCHRIFT = pdfschrift.NORMAL
 SCHRIFT_FETT = pdfschrift.FETT
+SCHRIFT_MONO = pdfschrift.MONO
 UNICODE = pdfschrift.AKTIV
 
 # Text und Grundfarbe
