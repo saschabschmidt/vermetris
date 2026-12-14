@@ -16242,6 +16242,21 @@ export interface components {
              */
             rueckstand: number;
             /**
+             * Rueckstand Gesamt
+             * @default 0
+             */
+            rueckstand_gesamt: number;
+            /**
+             * Rueckstand Nachzahlungen
+             * @default 0
+             */
+            rueckstand_nachzahlungen: number;
+            /**
+             * Rueckstand Titel
+             * @default 0
+             */
+            rueckstand_titel: number;
+            /**
              * Rueckzahlungen
              * @default 0
              */
@@ -16308,12 +16323,27 @@ export interface components {
              */
             rueckstand: number;
             /**
+             * Rueckstand Gesamt
+             * @default 0
+             */
+            rueckstand_gesamt: number;
+            /**
              * Rueckstand Monate
              * @default 0
              */
             rueckstand_monate: number;
+            /**
+             * Rueckstand Nachzahlungen
+             * @default 0
+             */
+            rueckstand_nachzahlungen: number;
             /** Rueckstand Seit */
             rueckstand_seit?: string | null;
+            /**
+             * Rueckstand Titel
+             * @default 0
+             */
+            rueckstand_titel: number;
             /**
              * Rueckzahlungen
              * @default 0

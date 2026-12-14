@@ -45,10 +45,18 @@ class Zeile:
     rueckstand: Decimal = NULL
     rueckstand_monate: int = 0
     rueckstand_seit: Optional[date] = None
+    # Weitere fällige, offene Forderungen außerhalb der Monatsmiete (14.12.2026)
+    rueckstand_nachzahlungen: Decimal = NULL  # Nachforderungen aus Betriebskostenabrechnungen
+    rueckstand_titel: Decimal = NULL  # Zinsen und Kosten aus Titeln (Mahnwesen)
     faellig_am: Optional[date] = None
     zahlungen: list[Zahlung] = field(default_factory=list)
     status: str = "offen"
     hinweise: list[str] = field(default_factory=list)
+
+    @property
+    def rueckstand_gesamt(self) -> Decimal:
+        """Alles Fällige und Offene außer der Miete des angezeigten Monats."""
+        return self.rueckstand + self.rueckstand_nachzahlungen + self.rueckstand_titel
 
     @property
     def offen(self) -> Optional[Decimal]:
@@ -120,6 +128,14 @@ def berechne(db: Session, jahr: int, monat: int, immobilie_id: int | None = None
             zeile.rueckstand = sum((mietkonto.offen(f, heute) for f in frueher), NULL)
             zeile.rueckstand_monate = len({f.monat for f in frueher})
             zeile.rueckstand_seit = min(f.monat for f in frueher)
+        for f in v.forderungen:
+            if f.faellig_am <= heute and f.typ in (mietkonto.NK_NACHFORDERUNG, *mietkonto.TITELFORDERUNGEN):
+                betrag = mietkonto.offen(f, heute)
+                if betrag > 0:
+                    if f.typ == mietkonto.NK_NACHFORDERUNG:
+                        zeile.rueckstand_nachzahlungen += betrag
+                    else:
+                        zeile.rueckstand_titel += betrag
 
         if zeile.forderungen:
             zeile.soll = sum((auf_cent(f.betrag) for f in zeile.forderungen), NULL)
@@ -159,6 +175,10 @@ def berechne(db: Session, jahr: int, monat: int, immobilie_id: int | None = None
                 f"Rückstand aus früheren Monaten: {fmt_euro(zeile.rueckstand)} ({monate}, ältester {zeile.rueckstand_seit:%m/%Y}). "
                 "Einzelheiten im Mietkonto."
             )
+        if zeile.rueckstand_nachzahlungen:
+            zeile.hinweise.append(f"Offene Nachzahlung aus Betriebskostenabrechnungen: {fmt_euro(zeile.rueckstand_nachzahlungen)}.")
+        if zeile.rueckstand_titel:
+            zeile.hinweise.append(f"Offene Zinsen und Kosten aus Titeln: {fmt_euro(zeile.rueckstand_titel)}.")
         if v.kuendigung_zum is not None:
             durch = {"mieter": " durch den Mieter", "vermieter": " durch den Vermieter", "einvernehmlich": " einvernehmlich"}.get(v.kuendigung_durch or "", "")
             text = f"Mietvertrag gekündigt{durch} zum {fmt_datum(v.kuendigung_zum)}."
@@ -183,6 +203,9 @@ def summen(zeilen: list[Zeile]) -> dict:
         "ist": sum((z.ist for z in zeilen), NULL),
         "offen": sum((z.offen for z in zeilen if z.offen is not None), NULL),
         "rueckstand": sum((z.rueckstand for z in zeilen), NULL),
+        "rueckstand_nachzahlungen": sum((z.rueckstand_nachzahlungen for z in zeilen), NULL),
+        "rueckstand_titel": sum((z.rueckstand_titel for z in zeilen), NULL),
+        "rueckstand_gesamt": sum((z.rueckstand_gesamt for z in zeilen), NULL),
         "guthaben": sum((z.guthaben for z in zeilen), NULL),
         "zufluss": sum((z.zufluss for z in zeilen), NULL),
         "rueckzahlungen": sum((z.rueckzahlungen for z in zeilen), NULL),
