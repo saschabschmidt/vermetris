@@ -9,6 +9,7 @@ import { Forderungsaufstellung } from "../components/Forderungsaufstellung";
 import { FolgestufeDialog, MahndatenLoeschen, PostenDialog, StufeDialog, VorgangDialog, ZahlungDialog } from "../components/Mahnformulare";
 import { KostenAusgabe } from "../components/KostenAusgabe";
 import { KostenErstattung } from "../components/KostenErstattung";
+import { TitelRest } from "../components/TitelAufrechnung";
 import { Vollstreckung } from "../components/Vollstreckung";
 import { Mahnfristen } from "../components/Mahnfristen";
 import type { Loeschziel } from "../components/Mahnformulare";
@@ -95,9 +96,7 @@ function Akteninhalt({ vorgang }: { vorgang: Vorgang }) {
     { kopf: "Bemerkung", breite: "minmax(10rem, 1fr)", zelle: (z) => z.bemerkung || "–" },
     { kopf: "Buchung im Mietkonto", breite: "minmax(14rem, 1fr)", zelle: z => z.zahlung_id ? <div className="grid gap-1">
       {z.gebucht_am && <span>{z.buchung_veraltet ? "Buchung veraltet – neu buchen" : "Im Mietkonto gebucht"}</span>}
-      {Number(z.gebucht_rest ?? 0) > 0 && <span className="text-muted">
-        <Betrag wert={Number(z.gebucht_rest)} waehrung /> verbleiben ohne Zuordnung.
-      </span>}
+      {z.gebucht_am && !z.buchung_veraltet && <TitelRest zahlung={z} />}
       <div className="flex flex-wrap gap-1">
         {(!z.gebucht_am || z.buchung_veraltet) && <Button groesse="klein" disabled={buchungLaeuft}
           onClick={() => buchung.mutate(z)}>{z.gebucht_am ? "Neu buchen" : "Im Mietkonto buchen"}</Button>}

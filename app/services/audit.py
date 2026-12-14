@@ -69,7 +69,7 @@ def _snapshot(obj) -> dict:
     if obj.__tablename__ in {
         "basiszinssaetze", "mahnvorgaenge", "mahnstufen", "mahnposten", "mahnzahlungen", "zahlung_zuordnungen",
         "vollstreckungsmassnahmen", "vollstreckungskosten", "mahnstufen_vollstreckungstilgungen",
-        "bank_zuordnungen", "mietrueckzahlungen", "mietrueckzahlungsanteile",
+        "bank_zuordnungen", "mietrueckzahlungen", "mietrueckzahlungsanteile", "mahnzahlung_aufrechnungen",
         "betriebskosten_fassungen", "betriebskosten_ausgleiche", "mietkonditionen", "forderungen",
         "anschaffungspruefungen", "anschaffungspruefung_positionen", "erwerb_nebenkosten",
     }:

@@ -3423,6 +3423,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/mahnwesen/aufrechnungen/{aufrechnung_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Aufrechnung Entfernen */
+        delete: operations["aufrechnung_entfernen_mahnwesen_aufrechnungen__aufrechnung_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/mahnwesen/ausgabe-bankumsaetze": {
         parameters: {
             query?: never;
@@ -3932,6 +3949,40 @@ export interface paths {
         post?: never;
         /** Zahlung Loeschen */
         delete: operations["zahlung_loeschen_mahnwesen_zahlungen__mahnzahlung_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mahnwesen/zahlungen/{mahnzahlung_id}/aufrechnung-vorschlag": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Aufrechnung Vorschlag */
+        get: operations["aufrechnung_vorschlag_mahnwesen_zahlungen__mahnzahlung_id__aufrechnung_vorschlag_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mahnwesen/zahlungen/{mahnzahlung_id}/aufrechnungen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Aufrechnung Erklaeren */
+        post: operations["aufrechnung_erklaeren_mahnwesen_zahlungen__mahnzahlung_id__aufrechnungen_post"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -7074,6 +7125,58 @@ export interface components {
             id?: number | null;
             /** Name */
             name?: string | null;
+        };
+        /** AufrechnungAnsicht */
+        AufrechnungAnsicht: {
+            /** Betrag */
+            betrag: string;
+            /**
+             * Erklaert Am
+             * Format: date
+             */
+            erklaert_am: string;
+            /** Forderung */
+            forderung: string;
+            /** Forderung Id */
+            forderung_id: number;
+            /** Id */
+            id: number;
+        };
+        /**
+         * AufrechnungEingabe
+         * @description Erklärte Aufrechnung der Überzahlung auf den Titel mit anderen fälligen Forderungen.
+         */
+        AufrechnungEingabe: {
+            /**
+             * Erklaert Am
+             * Format: date
+             */
+            erklaert_am: string;
+            /** Positionen */
+            positionen: components["schemas"]["AufrechnungPosition"][];
+        };
+        /** AufrechnungPosition */
+        AufrechnungPosition: {
+            /** Betrag */
+            betrag: number | string;
+            /** Forderung Id */
+            forderung_id: number;
+        };
+        /** AufrechnungVorschlag */
+        AufrechnungVorschlag: {
+            /**
+             * Faellig Am
+             * Format: date
+             */
+            faellig_am: string;
+            /** Forderung */
+            forderung: string;
+            /** Forderung Id */
+            forderung_id: number;
+            /** Offen */
+            offen: string;
+            /** Vorschlag */
+            vorschlag: string;
         };
         /** Aufstellung */
         Aufstellung: {
@@ -13221,6 +13324,11 @@ export interface components {
              * @enum {string}
              */
             anrechnung: "gesetzlich" | "posten";
+            /**
+             * Aufrechnungen
+             * @default []
+             */
+            aufrechnungen: components["schemas"]["AufrechnungAnsicht"][];
             /** Bemerkung */
             bemerkung?: string | null;
             /** Betrag */
@@ -13239,6 +13347,8 @@ export interface components {
             gebucht_am?: string | null;
             /** Gebucht Rest */
             gebucht_rest?: string | null;
+            /** Gebucht Ueberzahlung */
+            gebucht_ueberzahlung?: string | null;
             /** Id */
             id: number;
             /**
@@ -25295,6 +25405,35 @@ export interface operations {
             };
         };
     };
+    aufrechnung_entfernen_mahnwesen_aufrechnungen__aufrechnung_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                aufrechnung_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     ausgabe_bankumsaetze_mahnwesen_ausgabe_bankumsaetze_get: {
         parameters: {
             query: {
@@ -26893,6 +27032,74 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    aufrechnung_vorschlag_mahnwesen_zahlungen__mahnzahlung_id__aufrechnung_vorschlag_get: {
+        parameters: {
+            query: {
+                erklaert_am: string;
+            };
+            header?: never;
+            path: {
+                mahnzahlung_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AufrechnungVorschlag"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    aufrechnung_erklaeren_mahnwesen_zahlungen__mahnzahlung_id__aufrechnungen_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mahnzahlung_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AufrechnungEingabe"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MahnzahlungAnsicht"];
+                };
             };
             /** @description Validation Error */
             422: {

@@ -10,13 +10,13 @@ from app.db import get_db, sqlite_schreibsperre
 from app.models import Forderung, Mietrueckzahlung, Mietrueckzahlungsanteil, Mietvertrag, Zahlung
 from app.models_extensions import Dokument
 from app.models_mahnwesen import (
-    Mahnposten, MahnpostenForderung, Mahnstufe, MahnstufeVollstreckungstilgung, Mahnvorgang, Mahnzahlung,
+    Mahnposten, MahnpostenForderung, Mahnstufe, MahnstufeVollstreckungstilgung, Mahnvorgang, Mahnzahlung, MahnzahlungAufrechnung,
     Vollstreckungskosten,
     Vollstreckungsmassnahme, jetzt,
 )
 from app.reports import mahnwesen as bericht
 from app.schemas_mahnwesen import (
-    FolgestufeEingabe, KostenerstattungEingabe, MahnausgabeBankumsatz, MahnausgabeEingabe, MahnausgabeKandidat, MahnausgabeVerknuepfung, MahnpostenAnsicht, MahnpostenEingabe, MahnstufeAnsicht, MahnstufeEingabe, MahnvorgangAnsicht,
+    AufrechnungEingabe, AufrechnungVorschlag, FolgestufeEingabe, KostenerstattungEingabe, MahnausgabeBankumsatz, MahnausgabeEingabe, MahnausgabeKandidat, MahnausgabeVerknuepfung, MahnpostenAnsicht, MahnpostenEingabe, MahnstufeAnsicht, MahnstufeEingabe, MahnvorgangAnsicht,
     MahnvorgangEingabe, MahnvorgangKurz, MahnzahlungAnsicht, MahnzahlungEingabe, VollstreckungskostenAnsicht,
     VollstreckungskostenEingabe, VollstreckungsmassnahmeAnsicht, VollstreckungsmassnahmeEingabe,
 )
@@ -111,10 +111,13 @@ def _vorgang_kurz(vorgang: Mahnvorgang) -> MahnvorgangKurz:
 
 
 def _zahlung_lesen(db: Session, vorgang: Mahnvorgang, z: Mahnzahlung) -> MahnzahlungAnsicht:
-    return MahnzahlungAnsicht.model_validate(z).model_copy(update={
-        "buchung_veraltet": titelbuchung.buchung_veraltet(db, vorgang, z),
-        "gebucht_rest": mietkonto.offener_titelrest(z) if z.gebucht_rest is not None else None,
-    })
+    daten = {spalte.name: getattr(z, spalte.name) for spalte in Mahnzahlung.__table__.columns}
+    rest = mietkonto.offener_titelrest(z) if z.gebucht_rest is not None else None
+    if rest is not None and z.gebucht_ueberzahlung is not None:
+        daten["gebucht_ueberzahlung"] = min(z.gebucht_ueberzahlung, rest)
+    daten["gebucht_rest"] = rest
+    return MahnzahlungAnsicht(**daten, buchung_veraltet=titelbuchung.buchung_veraltet(db, vorgang, z),
+                              aufrechnungen=titelbuchung.aufrechnungen_lesen(z))
 
 
 def _vorgang_lesen(db: Session, vorgang: Mahnvorgang) -> MahnvorgangAnsicht:
@@ -590,6 +593,31 @@ def zahlung_buchen(mahnzahlung_id: int, db: Session = Depends(get_db)):
 def buchung_rueckgaengig(mahnzahlung_id: int, db: Session = Depends(get_db)):
     zahlung, vorgang = _zahlung_und_vorgang_sperren(db, mahnzahlung_id)
     titelbuchung.rueckgaengig(db, zahlung)
+    vorgang.geaendert_am = jetzt()
+    db.commit()
+
+
+@router.get(ZAHLUNG + "/aufrechnung-vorschlag", dependencies=[nur_admin], response_model=list[AufrechnungVorschlag])
+def aufrechnung_vorschlag(mahnzahlung_id: int, erklaert_am: date, db: Session = Depends(get_db)):
+    zahlung = _laden(db, Mahnzahlung, mahnzahlung_id, "Mahnzahlung")
+    vorgang = _mahnvorgang(db, zahlung.vorgang_id)
+    return titelbuchung.aufrechnung_vorschlag(db, vorgang, zahlung, erklaert_am)
+
+
+@router.post(ZAHLUNG + "/aufrechnungen", dependencies=[nur_admin], response_model=MahnzahlungAnsicht, status_code=201)
+def aufrechnung_erklaeren(mahnzahlung_id: int, eingabe: AufrechnungEingabe, db: Session = Depends(get_db)):
+    zahlung, vorgang = _zahlung_und_vorgang_sperren(db, mahnzahlung_id)
+    titelbuchung.aufrechnen(db, vorgang, zahlung, eingabe.erklaert_am, eingabe.positionen)
+    vorgang.geaendert_am = jetzt()
+    db.commit()
+    return _zahlung_lesen(db, vorgang, zahlung)
+
+
+@router.delete("/mahnwesen/aufrechnungen/{aufrechnung_id}", dependencies=[nur_admin], status_code=204)
+def aufrechnung_entfernen(aufrechnung_id: int, db: Session = Depends(get_db)):
+    a = _laden(db, MahnzahlungAufrechnung, aufrechnung_id, "Aufrechnung")
+    zahlung, vorgang = _zahlung_und_vorgang_sperren(db, a.mahnzahlung_id)
+    titelbuchung.aufrechnung_entfernen(db, vorgang, a)
     vorgang.geaendert_am = jetzt()
     db.commit()
 

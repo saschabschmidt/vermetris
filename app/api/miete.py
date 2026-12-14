@@ -936,7 +936,7 @@ def zuordnung_loesen(zuordnung_id: int, db: Session = Depends(get_db)):
     mietkonto.zahlung_sperren(db, zahlung)
     if z not in zahlung.zuordnungen:
         raise HTTPException(status_code=404, detail="Zuordnung nicht gefunden")
-    if z.methode == "mahnwesen":
+    if z.methode in {"mahnwesen", "aufrechnung"}:
         raise HTTPException(409, "Bitte diese Zuordnung im Mahnvorgang korrigieren.")
     if z.methode == "betriebskosten":
         raise HTTPException(409, "Bitte den Ausgleich bei der Betriebskostenabrechnung korrigieren.")

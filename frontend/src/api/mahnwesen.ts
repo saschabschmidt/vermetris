@@ -211,3 +211,23 @@ export function vollstreckungsausgabeVerknuepfen(kosten_id: number, ausgabe_id: 
 export function gerichtskostenBerichtigen(posten_id: number) {
   return auspacken(api.POST("/mahnwesen/posten/{posten_id}/gerichtskosten-berichtigen", { params: { path: { posten_id } } }));
 }
+
+export function useAufrechnungVorschlag(mahnzahlung_id: number, erklaert_am: string, aktiv: boolean) {
+  return useQuery({
+    queryKey: ["aufrechnung-vorschlag", mahnzahlung_id, erklaert_am],
+    enabled: aktiv && Boolean(erklaert_am),
+    queryFn: () => auspacken(api.GET("/mahnwesen/zahlungen/{mahnzahlung_id}/aufrechnung-vorschlag", {
+      params: { path: { mahnzahlung_id }, query: { erklaert_am } },
+    })),
+  });
+}
+
+export function aufrechnungErklaeren(mahnzahlung_id: number, body: Schemas["AufrechnungEingabe"]) {
+  return auspacken(api.POST("/mahnwesen/zahlungen/{mahnzahlung_id}/aufrechnungen", {
+    params: { path: { mahnzahlung_id } }, body,
+  }));
+}
+
+export function aufrechnungEntfernen(aufrechnung_id: number) {
+  return auspacken(api.DELETE("/mahnwesen/aufrechnungen/{aufrechnung_id}", { params: { path: { aufrechnung_id } } }));
+}

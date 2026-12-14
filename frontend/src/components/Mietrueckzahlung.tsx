@@ -9,10 +9,12 @@ export function RueckzahlungDialog({ vertragId, vorgangId, hoechstens, tag, schl
   vertragId: number; vorgangId?: number; hoechstens: number; tag?: string; schliessen: () => void;
 }) {
   const [datum, setDatum] = useState(tag && tag <= heute() ? tag : heute());
-  const [betrag, setBetrag] = useState(betragAlsText(hoechstens));
+  const [eingabe, setBetrag] = useState<string | null>(null);
   const erfassen = useRueckzahlungErfassen(vertragId);
   const guthaben = useRueckzahlungGuthaben(vertragId, datum);
   const maximum = Math.min(hoechstens, guthaben.data ?? 0);
+  // Vorbelegt mit dem rückzahlbaren Betrag: höchstens das freie Guthaben im Mietkonto
+  const betrag = eingabe ?? (guthaben.data == null ? "" : betragAlsText(maximum));
   const wert = parseBetrag(betrag);
   const gueltig = wert != null && wert > 0 && wert <= maximum;
 
@@ -25,7 +27,8 @@ export function RueckzahlungDialog({ vertragId, vorgangId, hoechstens, tag, schl
         { onSuccess: schliessen });
     }}>
       <Feld label="Ausgezahlt am"><Eingabe type="date" required max={heute()} value={datum} onChange={e => setDatum(e.target.value)} /></Feld>
-      <Feld label="Betrag (€)" hinweis={guthaben.data == null ? undefined : `Rückzahlbar ${formatEUR(maximum)}`}>
+      <Feld label="Betrag (€)" hinweis={guthaben.data == null ? undefined : maximum < hoechstens
+        ? `Rückzahlbar ${formatEUR(maximum)} (freies Guthaben im Mietkonto)` : `Rückzahlbar ${formatEUR(maximum)}`}>
         <BetragEingabe required value={betrag} onChange={e => setBetrag(e.target.value)} />
       </Feld>
       <Feld label="Grund"><Eingabe name="grund" required maxLength={2000} defaultValue={vorgangId ? "Überzahlung im Mahnvorgang" : ""} /></Feld>
