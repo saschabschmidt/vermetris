@@ -19,6 +19,7 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 ### Behoben
 
 - Indexmiete: „Anpassung möglich“ zeigt keine Verträge mehr, die zum Kündigungstermin bereits enden oder bei denen die Anpassung erst nach dem Kündigungstermin wirksam würde. Bisher zählte nur ein gesetztes Vertragsende.
+- PDF-Berichte: Zeichen außerhalb von Windows-1252, etwa „−“, „→“, „≤“ oder Namen wie „Łukasz“, erschienen als Kästchen. Die Berichte betten jetzt die Schriften Liberation Sans und, für Passwort und Befehle im Notfallblatt, Liberation Mono ein (im Docker-Image enthalten), mit denselben Laufweiten wie bisher.
 
 ### Hinweis zum Update
 

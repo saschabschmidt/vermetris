@@ -315,7 +315,7 @@ def portfolio_pdf(db: Session, jahr: int, stichtag: date) -> bytes:
     teile += pdf_teile(bank, st)
     teile.append(Paragraph(escape("DSCR = (Einnahmen − nicht umlagefähige Bewirtschaftungskosten) / (Zinsen + Tilgung). "
                                   "Nettorendite = (Soll-Kaltmiete − Bewirtschaftungskosten) / Anschaffungskosten inkl. Nebenkosten. "
-                                  "Erstellt mit Vermetris; Angaben ohne Gewähr.").replace("−", "-"), klein))
+                                  "Erstellt mit Vermetris; Angaben ohne Gewähr."), klein))
     teile.append(Paragraph(escape(ltv_fussnote(db)), klein))
     doc.build(teile)
     return puffer.getvalue()

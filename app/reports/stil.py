@@ -5,9 +5,13 @@ Festlegungen eines Berichts (z. B. Zeiträume eines Diagramms) bleiben im jeweil
 """
 from reportlab.lib import colors
 
-# Schrift
-SCHRIFT = "Helvetica"
-SCHRIFT_FETT = "Helvetica-Bold"
+from app import pdfschrift
+
+# Schrift: Liberation Sans (Unicode, Laufweiten wie Helvetica), sonst Helvetica; siehe app/pdfschrift.py
+SCHRIFT = pdfschrift.NORMAL
+SCHRIFT_FETT = pdfschrift.FETT
+SCHRIFT_MONO = pdfschrift.MONO
+UNICODE = pdfschrift.AKTIV
 
 # Text und Grundfarbe
 TEXT = colors.HexColor("#444441")  # Beschriftungen in Diagrammen
