@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { Auswahl, Betrag, Block, BlockAnordnenKnopf, BlockListe, BlockSeite, Button, Datum, Eingabe, Feld, FehlerAnzeige, Hinweis, Laden, Leer, Panel, SeitenKopf, StatusAnzeige, Tabelle } from "../design";
+import { Auswahl, Betrag, Block, BlockAnordnenKnopf, BlockListe, BlockSeite, Button, Datum, Dialog, Eingabe, Feld, FehlerAnzeige, Hinweis, Laden, Leer, Panel, SeitenKopf, StatusAnzeige, Tabelle } from "../design";
 import type { Spalte } from "../design";
 import { ENTGELT_GRUNDLAGEN, FELDER, useBankAbgleich, useBankAbgleichSetzen, useBankImport, useBankimporte, useBankkontoAendern, useBankkontoAnlegen, useBankkonten, useBankumsaetze, useBankVorschau, zielText } from "../api/bank";
 import type { BankImportLauf, BankProfil, BankUmsatz, BankVorschau, Bankkonto } from "../api/bank";
@@ -63,7 +63,7 @@ export default function Bank() {
                   schliessen={() => setSammel({ offen: false, laufId: null })} oeffneEinzeln={(id) => setOffenId(id)} />
               </>
             ) : (
-              <Panel><Leer titel="Noch kein Bankkonto">Lege links ein Konto an. Danach kannst du dessen Kontoauszüge importieren.</Leer></Panel>
+              <Panel><Leer titel="Noch kein Bankkonto">Lege links mit „Neues Konto“ ein Konto an. Danach kannst du dessen Kontoauszüge importieren.</Leer></Panel>
             )}
           </BlockListe>
         </div>
@@ -73,70 +73,107 @@ export default function Bank() {
 }
 
 function Konten({ konten, gewaehlt, waehlen }: { konten: Bankkonto[]; gewaehlt: number | null; waehlen: (id: number) => void }) {
-  const anlegen = useBankkontoAnlegen();
-  const aendern = useBankkontoAendern();
-  const eigentuemer = useEigentuemer();
-  const immobilien = useImmobilien();
-  const einheiten = useEinheiten();
-  const [w, setW] = useState({ name: "", iban: "", bank: "", art: "objekt" });
-  const [inhaber, setInhaber] = useState<number[]>([]);
+  const [einstellungenId, setEinstellungenId] = useState<number | null>(null);
+  const [neu, setNeu] = useState(false);
+  // Der Dialog gehört zum gewählten Konto: Wechselt die Auswahl, schließt er.
+  const einstellungen = einstellungenId !== null && einstellungenId === gewaehlt ? konten.find((k) => k.id === einstellungenId) ?? null : null;
   return (
-    <Panel titel="Konten">
+    <Panel titel="Konten" aktionen={<Button groesse="klein" variante="leise" onClick={() => setNeu(true)}>Neues Konto</Button>}>
       <div className="flex flex-col gap-3 px-4 pb-4">
         {konten.length ? (
           <ul className="m-0 flex list-none flex-col gap-1 p-0" aria-label="Bankkonten">
             {konten.map((k) => (
-              <li key={k.id}>
+              <li key={k.id} className={`rounded-lg border ${k.id === gewaehlt ? "border-accent bg-raised" : "border-line"} ${k.aktiv ? "" : "opacity-60"}`}>
                 <button type="button" onClick={() => waehlen(k.id)} aria-pressed={k.id === gewaehlt}
-                  className={`flex w-full flex-col items-start rounded-lg border px-3 py-2 text-left text-sm ${k.id === gewaehlt ? "border-accent bg-raised" : "border-line"} ${k.aktiv ? "" : "opacity-60"}`}>
+                  className="flex w-full flex-col items-start rounded-lg px-3 py-2 text-left text-sm">
                   <span className="font-semibold">{k.name}{k.aktiv ? "" : " (inaktiv)"}</span>
                   <span className="text-[12.5px] text-muted">{[k.bank, k.iban_maskiert, ARTEN.find(([a]) => a === k.art)?.[1]].filter(Boolean).join(" · ")}</span>
                   {k.inhaber.length ? <span className="text-[12.5px] text-muted">Inhaber: {k.inhaber.join(", ")}</span> : null}
                   <span className="text-[12.5px] text-muted">{k.umsaetze} Umsätze, {k.offen} offen{k.letzter_buchungstag ? <> · bis <Datum iso={k.letzter_buchungstag} /></> : null}</span>
+                  {k.entgelt_hinweise.length ? <span role="status" className="text-[12px] font-medium text-warn">Bitte Kontoeinstellungen prüfen</span> : null}
                 </button>
                 {k.id === gewaehlt ? (
-                  <div className="flex flex-col gap-1 px-1 pt-1">
-                    <InhaberWahl eigentuemer={eigentuemer.data ?? []} gewaehlt={k.inhaber_ids} setze={(ids) => aendern.mutate({ id: k.id, body: { inhaber_ids: ids } })} legende={`Kontoinhaber von „${k.name}“`} />
-                    <WeitereEinheitenAuswahl einheiten={einheiten.data ?? []} immobilien={immobilien.data ?? []}
-                      ausgewaehlt={k.einheit_ids} ganzesObjekt disabled={aendern.isPending}
-                      onChange={(ids) => aendern.mutate({ id: k.id, body: { einheit_ids: ids } })}
-                      legende="Kontogebühren und Zinsen dieses Kontos buchen auf" />
-                    <Feld label="Aufteilung bei mehreren Einheiten"
-                      hinweis="Nur für Bankentgelte; Kaufpreis, Rechnungen und Mieten werden je Umsatz zugeordnet.">
-                      <Auswahl value={k.entgelt_grundlage} disabled={aendern.isPending}
-                        onChange={(e) => aendern.mutate({ id: k.id, body: { entgelt_grundlage: e.target.value as Bankkonto["entgelt_grundlage"] } })}>
-                        {Object.entries(ENTGELT_GRUNDLAGEN).map(([wert, text]) => <option key={wert} value={wert}>{text}</option>)}
-                      </Auswahl>
-                    </Feld>
-                    {k.entgelt_hinweise.map((hinweis, i) => <Hinweis key={i} art="warnung">{hinweis}</Hinweis>)}
-                    {aendern.isError ? <Hinweis art="fehler">{aendern.error.message}</Hinweis> : null}
-                    <Button className="self-start" groesse="klein" variante="leise" onClick={() => aendern.mutate({ id: k.id, body: { aktiv: !k.aktiv } })}>{k.aktiv ? "Deaktivieren" : "Aktivieren"}</Button>
+                  <div className="px-3 pb-2">
+                    <Button groesse="klein" variante="leise" onClick={() => setEinstellungenId(k.id)}>Kontoeinstellungen</Button>
                   </div>
                 ) : null}
               </li>
             ))}
           </ul>
-        ) : null}
-        <form className="flex flex-col gap-2" aria-label="Bankkonto anlegen" onSubmit={async (e) => {
-          e.preventDefault();
-          const k = await anlegen.mutateAsync({ name: w.name.trim(), iban: w.iban.trim() || null, bank: w.bank.trim() || null, art: w.art as "objekt" | "gemischt", inhaber_ids: inhaber }).catch(() => undefined);
-          if (k) { setW({ name: "", iban: "", bank: "", art: "objekt" }); setInhaber([]); waehlen(k.id); }
-        }}>
-          <span className="text-[12.5px] text-muted">Neues Konto</span>
-          <Feld label="Name"><Eingabe value={w.name} onChange={(e) => setW({ ...w, name: e.target.value })} placeholder="z. B. Mietkonto Volksbank" /></Feld>
-          <Feld label="IBAN" hinweis="optional, wird maskiert angezeigt"><Eingabe value={w.iban} onChange={(e) => setW({ ...w, iban: e.target.value })} autoComplete="off" /></Feld>
-          <Feld label="Bank" hinweis="optional"><Eingabe value={w.bank} onChange={(e) => setW({ ...w, bank: e.target.value })} /></Feld>
-          <Feld label="Art">
-            <Auswahl value={w.art} onChange={(e) => setW({ ...w, art: e.target.value })}>
-              {ARTEN.map(([a, n]) => <option key={a} value={a}>{n}</option>)}
-            </Auswahl>
-          </Feld>
-          <InhaberWahl eigentuemer={eigentuemer.data ?? []} gewaehlt={inhaber} setze={setInhaber} legende="Kontoinhaber" />
-          <Button type="submit" className="self-start" disabled={!w.name.trim() || anlegen.isPending}>Konto anlegen</Button>
-          {anlegen.isError ? <Hinweis art="fehler">{anlegen.error.message}</Hinweis> : null}
-        </form>
+        ) : (
+          <span className="text-[13px] text-muted">Noch kein Konto angelegt.</span>
+        )}
       </div>
+      {einstellungen ? <KontoEinstellungen konto={einstellungen} schliessen={() => setEinstellungenId(null)} /> : null}
+      {neu ? <KontoAnlegen schliessen={() => setNeu(false)} angelegt={(id) => { setNeu(false); waehlen(id); }} /> : null}
     </Panel>
+  );
+}
+
+// 14.12.2026: Einstellungen je Konto im Dialog statt zwischen den Konten der Liste.
+function KontoEinstellungen({ konto: k, schliessen }: { konto: Bankkonto; schliessen: () => void }) {
+  const aendern = useBankkontoAendern();
+  const eigentuemer = useEigentuemer();
+  const immobilien = useImmobilien();
+  const einheiten = useEinheiten();
+  return (
+    <Dialog offen titel={`Kontoeinstellungen „${k.name}“`} beiSchliessen={schliessen} breit
+      aktionen={<Button onClick={schliessen}>Schließen</Button>}>
+      <div className="flex flex-col gap-3">
+        <span className="text-[12.5px] text-muted">Änderungen werden sofort gespeichert.</span>
+        <InhaberWahl eigentuemer={eigentuemer.data ?? []} gewaehlt={k.inhaber_ids} setze={(ids) => aendern.mutate({ id: k.id, body: { inhaber_ids: ids } })} legende={`Kontoinhaber von „${k.name}“`} />
+        <WeitereEinheitenAuswahl einheiten={einheiten.data ?? []} immobilien={immobilien.data ?? []}
+          ausgewaehlt={k.einheit_ids} ganzesObjekt disabled={aendern.isPending}
+          onChange={(ids) => aendern.mutate({ id: k.id, body: { einheit_ids: ids } })}
+          legende="Kontogebühren und Zinsen dieses Kontos buchen auf" />
+        <Feld label="Aufteilung bei mehreren Einheiten"
+          hinweis="Nur für Bankentgelte; Kaufpreis, Rechnungen und Mieten werden je Umsatz zugeordnet.">
+          <Auswahl value={k.entgelt_grundlage} disabled={aendern.isPending}
+            onChange={(e) => aendern.mutate({ id: k.id, body: { entgelt_grundlage: e.target.value as Bankkonto["entgelt_grundlage"] } })}>
+            {Object.entries(ENTGELT_GRUNDLAGEN).map(([wert, text]) => <option key={wert} value={wert}>{text}</option>)}
+          </Auswahl>
+        </Feld>
+        {k.entgelt_hinweise.map((hinweis, i) => <Hinweis key={i} art="warnung">{hinweis}</Hinweis>)}
+        {aendern.isError ? <Hinweis art="fehler">{aendern.error.message}</Hinweis> : null}
+        <div className="flex flex-col gap-1">
+          <span className="text-[12.5px] text-muted">{k.aktiv ? "Ein inaktives Konto bleibt mit seinen Umsätzen erhalten, wird aber ausgegraut." : "Das Konto ist inaktiv."}</span>
+          <Button className="self-start" groesse="klein" variante="leise" disabled={aendern.isPending}
+            onClick={() => aendern.mutate({ id: k.id, body: { aktiv: !k.aktiv } })}>{k.aktiv ? "Konto deaktivieren" : "Konto aktivieren"}</Button>
+        </div>
+      </div>
+    </Dialog>
+  );
+}
+
+function KontoAnlegen({ schliessen, angelegt }: { schliessen: () => void; angelegt: (id: number) => void }) {
+  const anlegen = useBankkontoAnlegen();
+  const eigentuemer = useEigentuemer();
+  const [w, setW] = useState({ name: "", iban: "", bank: "", art: "objekt" });
+  const [inhaber, setInhaber] = useState<number[]>([]);
+  return (
+    <Dialog offen titel="Neues Bankkonto" beiSchliessen={schliessen} schliessenGesperrt={anlegen.isPending}>
+      <form className="flex flex-col gap-2" aria-label="Bankkonto anlegen" onSubmit={async (e) => {
+        e.preventDefault();
+        if (anlegen.isPending) return;  // schneller Doppelklick vor dem nächsten Rendern
+        const k = await anlegen.mutateAsync({ name: w.name.trim(), iban: w.iban.trim() || null, bank: w.bank.trim() || null, art: w.art as "objekt" | "gemischt", inhaber_ids: inhaber }).catch(() => undefined);
+        if (k) angelegt(k.id);
+      }}>
+        <Feld label="Name"><Eingabe value={w.name} onChange={(e) => setW({ ...w, name: e.target.value })} placeholder="z. B. Mietkonto Volksbank" /></Feld>
+        <Feld label="IBAN" hinweis="optional, wird maskiert angezeigt"><Eingabe value={w.iban} onChange={(e) => setW({ ...w, iban: e.target.value })} autoComplete="off" /></Feld>
+        <Feld label="Bank" hinweis="optional"><Eingabe value={w.bank} onChange={(e) => setW({ ...w, bank: e.target.value })} /></Feld>
+        <Feld label="Art">
+          <Auswahl value={w.art} onChange={(e) => setW({ ...w, art: e.target.value })}>
+            {ARTEN.map(([a, n]) => <option key={a} value={a}>{n}</option>)}
+          </Auswahl>
+        </Feld>
+        <InhaberWahl eigentuemer={eigentuemer.data ?? []} gewaehlt={inhaber} setze={setInhaber} legende="Kontoinhaber" />
+        {anlegen.isError ? <Hinweis art="fehler">{anlegen.error.message}</Hinweis> : null}
+        <div className="flex justify-end gap-2">
+          <Button type="button" variante="leise" onClick={schliessen} disabled={anlegen.isPending}>Abbrechen</Button>
+          <Button type="submit" disabled={!w.name.trim() || anlegen.isPending}>Konto anlegen</Button>
+        </div>
+      </form>
+    </Dialog>
   );
 }
 
