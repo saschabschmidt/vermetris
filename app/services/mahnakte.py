@@ -1,7 +1,7 @@
 """Datenbankabfragen und Verknüpfungen zu erfassten Mahnvorgängen."""
 from calendar import monthrange
 from collections import defaultdict
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from datetime import date, timedelta
 from decimal import Decimal
 
@@ -166,16 +166,34 @@ def _massgeblich(vorgang: Mahnvorgang) -> Mahnstufe:
         raise HTTPException(422, str(exc)) from exc
 
 
-def _uebersehene_zahlungen(vorgang: Mahnvorgang, stufe: Mahnstufe) -> dict[int, date]:
-    """Mietkonto-Zahlungen, die im Vorgang als vom Titel nicht berücksichtigt erfasst sind.
+@dataclass(frozen=True)
+class _Uebersehen:
+    datum: date
+    betrag: Decimal  # Summe der als nicht berücksichtigt erfassten Mahnzahlungen
+    anteil: Decimal  # Anteil an der Mietkonto-Zahlung (0 bis 1)
 
-    Die berichtigte Rechnung zieht sie selbst ab; im Stand „zum Bescheid“ würden sie sonst doppelt mindern.
-    Bei einer noch nicht abgeglichenen Folgestufe stecken sie schon in den Beträgen.
+
+def _uebersehene_zahlungen(vorgang: Mahnvorgang, stufe: Mahnstufe) -> dict[int, _Uebersehen]:
+    """Mietkonto-Zahlungen, die im Vorgang ganz oder teilweise als vom Titel nicht berücksichtigt erfasst sind.
+
+    Die berichtigte Rechnung zieht diesen Teil selbst ab; im Stand „zum Bescheid“ würde er sonst doppelt mindern.
+    Ist eine Zahlung auf mehrere Mahnzahlungen aufgeteilt, gilt nur der nicht berücksichtigte Anteil.
+    Bei einer noch nicht abgeglichenen Folgestufe stecken solche Zahlungen schon in den Beträgen.
     """
     if stufe.aus_vorstufe:
         return {}
-    return {z.zahlung_id: z.datum for z in vorgang.zahlungen
-            if z.zahlung_id is not None and z.datum < stufe.datum and not z.im_titel_beruecksichtigt}
+    summen: dict[int, Decimal] = defaultdict(lambda: mahnwesen.NULL)
+    quellen = {}
+    for z in vorgang.zahlungen:
+        if z.zahlung_id is not None and z.datum < stufe.datum and not z.im_titel_beruecksichtigt:
+            summen[z.zahlung_id] += z.betrag
+            quellen[z.zahlung_id] = z
+    return {
+        zid: _Uebersehen(quellen[zid].datum, betrag,
+                         min(betrag / quellen[zid].zahlung.betrag, Decimal(1)) if quellen[zid].zahlung.betrag > 0
+                         else Decimal(1))
+        for zid, betrag in summen.items()
+    }
 
 
 def mietkonto_abgleich(db: Session, vorgang: Mahnvorgang, stufe: Mahnstufe) -> dict[int, tuple[Decimal, Decimal]]:
@@ -185,7 +203,7 @@ def mietkonto_abgleich(db: Session, vorgang: Mahnvorgang, stufe: Mahnstufe) -> d
     als vom Titel nicht berücksichtigt erfassten. Zahlungen am Tag des Bescheids zählen wie in der
     Rechnung als danach.
     """
-    ohne = frozenset(_uebersehene_zahlungen(vorgang, stufe))
+    ohne = {zid: u.anteil for zid, u in _uebersehene_zahlungen(vorgang, stufe).items()}
     forderungen = db.execute(
         select(MahnpostenForderung.posten_id, Forderung)
         .join(Forderung, Forderung.id == MahnpostenForderung.forderung_id)
@@ -196,10 +214,10 @@ def mietkonto_abgleich(db: Session, vorgang: Mahnvorgang, stufe: Mahnstufe) -> d
     tag = stufe.datum
     heute = date.today()
     for posten_id, f in forderungen:
-        bezahlt = sum((z.betrag for z in f.zuordnungen if z.zahlung.datum < tag and z.zahlung_id not in ohne),
+        bezahlt = sum((mietkonto.ohne_anteil(z, ohne) for z in f.zuordnungen if z.zahlung.datum < tag),
                       mahnwesen.NULL)
         damals = f.betrag - mietkonto.summe_erlassen(f, tag) - mietkonto.summe_abgeloest(
-            f, tag, ohne_zahlungen=ohne,
+            f, tag, ausnehmen=ohne,
         ) - bezahlt
         summe_damals, summe_heute = ausgabe.get(posten_id, (mahnwesen.NULL, mahnwesen.NULL))
         ausgabe[posten_id] = (summe_damals + damals, summe_heute + mietkonto.offen(f, heute))
@@ -296,9 +314,11 @@ def aufstellung(db: Session, vorgang: Mahnvorgang, stichtag: date | None) -> mah
     stufe = _massgeblich(vorgang)
     rechnung = aufstellung_stufe(db, vorgang, stufe, stichtag or date.today())
     abgleich = mietkonto_abgleich(db, vorgang, stufe)
-    hinweise = [f"„Mietkonto zum Bescheid“ enthält die Zahlung vom {tag:%d.%m.%Y} nicht. Sie ist als vom Titel "
-                "nicht berücksichtigt erfasst und wird in der berichtigten Rechnung angerechnet."
-                for tag in sorted(set(_uebersehene_zahlungen(vorgang, stufe).values()))] if abgleich else []
+    hinweise = [
+        f"„Mietkonto zum Bescheid“ enthält {mietkonto.fmt_euro(u.betrag)} der Zahlung vom {u.datum:%d.%m.%Y} nicht. "
+        "Dieser Teil ist als vom Titel nicht berücksichtigt erfasst und wird in der berichtigten Rechnung angerechnet."
+        for u in sorted(_uebersehene_zahlungen(vorgang, stufe).values(), key=lambda u: u.datum)
+    ] if abgleich else []
     posten = []
     for p in rechnung.posten:
         if p.art != "hauptforderung":

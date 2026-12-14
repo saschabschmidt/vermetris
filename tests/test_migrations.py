@@ -388,3 +388,17 @@ def test_kostenerstattung_hin_und_zurueck_mit_pruefung(basis_datei, basis_engine
         namen = {c["name"] for c in inspect(basis_engine).get_check_constraints("vollstreckungskosten")}
         assert {"ck_vollstreckungskosten_erstattung", "ck_vollstreckungskosten_berichtigung"} <= namen
         assert conn.exec_driver_sql("PRAGMA foreign_key_check").all() == []
+
+
+def test_mahnposten_vorgaenger_hin_und_zurueck(basis_datei, basis_engine):
+    pruefungen = {"ck_mahnposten_berichtigung", "ck_mahnposten_erstattung"}
+    assert pruefungen <= {c["name"] for c in inspect(basis_engine).get_check_constraints("mahnposten")}
+    fks = {fk["name"]: fk for fk in inspect(basis_engine).get_foreign_keys("mahnposten")}
+    assert fks["fk_mahnposten_vorgaenger"]["referred_table"] == "mahnposten"
+    assert fks["fk_mahnposten_vorgaenger"]["options"].get("ondelete") == "SET NULL"
+    cfg = _alembic_config(basis_datei)
+    command.downgrade(cfg, "mw5a20261214")
+    assert "vorgaenger_id" not in {s["name"] for s in inspect(basis_engine).get_columns("mahnposten")}
+    assert pruefungen <= {c["name"] for c in inspect(basis_engine).get_check_constraints("mahnposten")}
+    command.upgrade(cfg, "head")
+    assert "vorgaenger_id" in {s["name"] for s in inspect(basis_engine).get_columns("mahnposten")}

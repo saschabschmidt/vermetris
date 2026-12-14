@@ -3,7 +3,8 @@ from datetime import date
 from decimal import Decimal
 
 from app.models import Mietvertrag
-from app.services import mietkonto
+from app.models_mahnwesen import Mahnposten, Mahnstufe, Mahnvorgang
+from app.services import mahnakte, mietkonto
 from test_betriebskosten import _daten, stamm  # noqa: F401
 from test_mahnwesen_abgleich import _akte, _posten
 
@@ -84,7 +85,7 @@ def test_zahlung_vor_dem_bescheid_mit_bestimmung_und_mietkonto(client, stamm, db
     assert anrechnung == {f"posten_{vb_januar['id']}": 500}
     # Die übersehene Zahlung mindert in „berichtigt“, also nicht noch einmal im Mietkonto-Stand.
     assert zum_bescheid == 500
-    assert any("enthält die Zahlung vom 17.01.2026 nicht" in h for h in hinweise)
+    assert any("enthält 500,00 € der Zahlung vom 17.01.2026 nicht" in h for h in hinweise)
 
     # Die Titelbuchung ändert den Stand zum Bescheid nicht mehr.
     gebucht = _daten(client.post(f"/mahnwesen/zahlungen/{mahn['id']}/buchen"))
@@ -100,3 +101,63 @@ def test_zahlung_vor_dem_bescheid_mit_bestimmung_und_mietkonto(client, stamm, db
     zeile = next(p for p in a["posten"] if p["posten_id"] == vb_januar["id"])
     assert Decimal(zeile["mietkonto_zum_bescheid"]) == 0
     assert not any(e["zahlung_id"] == mahn["id"] for e in a["berichtigt"]["ereignisse"])
+
+
+def _januar(db_session, vid, kalt_betrag="500", nk_betrag="100"):
+    vertrag = db_session.get(Mietvertrag, vid)
+    januar = date(2026, 1, 1)
+    mietkonto.sollstellung(db_session, vertrag, januar, ab_monat=januar)
+    db_session.flush()
+    kalt, nk = sorted((f for f in vertrag.forderungen if f.monat == januar), key=lambda f: f.typ)
+    kalt.betrag, nk.betrag = Decimal(kalt_betrag), Decimal(nk_betrag)
+    db_session.commit()
+    return kalt.id, nk.id
+
+
+def _mietzahlung(client, vid, tag, betrag, forderung_id):
+    return _daten(client.post("/miete/zahlungen", json={
+        "mietvertrag_id": vid, "datum": tag, "betrag": betrag, "status": "bezahlt",
+        "zuordnungen": [{"forderung_id": forderung_id, "betrag": betrag}],
+    }), 201)
+
+
+def test_aufgeteilte_zahlung_und_zahlung_am_bescheidtag(client, stamm, db_session):
+    _, vid = stamm
+    kalt, nk = _januar(db_session, vid)
+    vorgang, mb = _akte(client, vid, tag="2026-01-19")
+    januar = _posten(client, mb, "Januar", 500, forderung_ids=[kalt])
+    nebenkosten = _posten(client, mb, "NK Januar", 100, forderung_ids=[nk])
+    miete = _mietzahlung(client, vid, "2026-01-17", 500, kalt)
+    for betrag, beruecksichtigt in ((300, True), (200, False)):
+        _daten(client.post(vorgang + "/zahlungen", json={
+            "datum": "2026-01-17", "betrag": betrag, "zahlung_id": miete["id"],
+            "im_titel_beruecksichtigt": beruecksichtigt,
+        }), 201)
+    _mietzahlung(client, vid, "2026-01-19", 100, nk)
+    a = _daten(client.get(vorgang + "/forderungsaufstellung", params={"stichtag": "2026-01-31"}))
+    stand = {p["posten_id"]: Decimal(p["mietkonto_zum_bescheid"]) for p in a["posten"]
+             if p["posten_id"] in (januar["id"], nebenkosten["id"])}
+    # Nur die 200 € „nicht berücksichtigt“ fehlen im Mietkonto-Stand; die 300 € zählen.
+    assert stand[januar["id"]] == 200
+    # Die Zahlung am Tag des Bescheids gilt wie in der Rechnung als danach.
+    assert stand[nebenkosten["id"]] == 100
+    assert any("enthält 200,00 € der Zahlung vom 17.01.2026 nicht" in h for h in a["hinweise"])
+
+
+def test_zuordnung_mehrdeutig_und_herkunft_mit_zyklus(client, stamm, db_session):
+    _, vid = stamm
+    kalt, _ = _januar(db_session, vid)
+    vorgang, mb = _akte(client, vid, tag="2026-01-19")
+    mb_januar = _posten(client, mb, "Januar", 500, forderung_ids=[kalt])
+    vb = _daten(client.post(vorgang + "/stufen", json={"art": "vollstreckungsbescheid", "datum": "2026-02-10"}), 201)
+    a = _posten(client, f"/mahnwesen/stufen/{vb['id']}", "Teil A", 250, forderung_ids=[kalt])
+    b = _posten(client, f"/mahnwesen/stufen/{vb['id']}", "Teil B", 250, forderung_ids=[kalt])
+    akte = db_session.get(Mahnvorgang, int(vorgang.rsplit("/", 1)[1]))
+    # Gleiche Forderungen an zwei Posten: nicht eindeutig
+    assert mahnakte.entsprechender_posten(akte, db_session.get(Mahnstufe, vb["id"]), mb_januar["id"]) is None
+    # Ein Zyklus in der Herkunft bricht ab; die Forderung findet den Posten des Mahnbescheids.
+    db_session.get(Mahnposten, a["id"]).vorgaenger_id = b["id"]
+    db_session.get(Mahnposten, b["id"]).vorgaenger_id = a["id"]
+    db_session.commit()
+    stufe = db_session.get(Mahnstufe, int(mb.rsplit("/", 1)[1]))
+    assert mahnakte.entsprechender_posten(akte, stufe, a["id"]).id == mb_januar["id"]

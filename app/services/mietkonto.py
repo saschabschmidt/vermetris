@@ -29,7 +29,7 @@ import re
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal
-from typing import Iterable, Optional
+from typing import Iterable, Mapping, Optional
 
 from fastapi import HTTPException
 from sqlalchemy.orm import Session, joinedload, selectinload
@@ -170,25 +170,30 @@ def summe_erlassen(forderung: Forderung, stichtag: date | None = None) -> Decima
     return sum((e.betrag for e in forderung.erlasse if stichtag is None or e.wirksam_am <= stichtag), NULL)
 
 
+def ohne_anteil(zuordnung, ausnehmen: Mapping[int, Decimal] | None) -> Decimal:
+    """Zuordnungsbetrag ohne den ausgenommenen Anteil seiner Zahlung (0 bis 1, je Zahlungs-ID)."""
+    anteil = (ausnehmen or {}).get(zuordnung.zahlung_id, NULL)
+    return auf_cent(zuordnung.betrag) - auf_cent(auf_cent(zuordnung.betrag) * anteil)
+
+
 def abgeloest_wirksam(abloesung, stichtag: date | None = None, *,
-                       ohne_zahlungen: frozenset[int] = frozenset()) -> Decimal:
+                       ausnehmen: Mapping[int, Decimal] | None = None) -> Decimal:
     """Wirksamer Ablösungsbetrag (06.12.2026): Abgelöst wird nur, was bis zum Wirksamwerden
     der Abrechnung (Zugang, `wirksam_am`) tatsächlich nicht gezahlt war. Eine Zahlung mit
     Datum ≤ wirksam_am ist eine echte Vorauszahlung – egal wann sie in Vermetris erfasst
     wurde. Spätere Zuordnungen zählen nicht in die Ablösung hinein."""
     f = abloesung.forderung
     stichtag = stichtag or date.today()
-    frueh = sum((auf_cent(z.betrag) for z in f.zuordnungen if z.zahlung.datum <= abloesung.wirksam_am
-                  and z.zahlung_id not in ohne_zahlungen), NULL)
+    frueh = sum((ohne_anteil(z, ausnehmen) for z in f.zuordnungen if z.zahlung.datum <= abloesung.wirksam_am), NULL)
     basis = auf_cent(f.betrag) - summe_erlassen(f, stichtag) - frueh
     return max(NULL, min(auf_cent(abloesung.betrag), basis))
 
 
 def summe_abgeloest(forderung: Forderung, stichtag: date | None = None, *,
-                    ohne_zahlungen: frozenset[int] = frozenset()) -> Decimal:
+                    ausnehmen: Mapping[int, Decimal] | None = None) -> Decimal:
     stichtag = stichtag or date.today()
     return sum((
-        abgeloest_wirksam(a, stichtag, ohne_zahlungen=ohne_zahlungen) for a in forderung.betriebskosten_abloesungen
+        abgeloest_wirksam(a, stichtag, ausnehmen=ausnehmen) for a in forderung.betriebskosten_abloesungen
         if a.wirksam_am <= stichtag and (a.aufgehoben_am is None or a.aufgehoben_am > stichtag)
     ), NULL)
 
