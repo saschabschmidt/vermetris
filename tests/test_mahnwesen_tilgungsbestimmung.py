@@ -31,7 +31,7 @@ def test_bestimmung_folgt_dem_posten_in_die_folgestufe(client, stamm):
     anrechnung, a = _ereignis(client, vorgang, zahlung["id"], "2026-07-31")
     assert anrechnung == {f"posten_{vb_juni['id']}": 200}
     assert any("gilt für den entsprechenden Posten „Rückstand 06/2026“" in h for h in a["hinweise"])
-    assert not any("gehört zu einer anderen Stufe" in h for h in a["hinweise"])
+    assert not any("gehört zu einer anderen Stufe" in h for h in a["berichtigt"]["hinweise"])
 
     # Zwei gleich bezeichnete Posten ohne Herkunft: nicht eindeutig, also gesetzlich mit Hinweis.
     vorgang2, mahnung = _akte(client, vid, art="mahnung", tag="2026-05-05")
@@ -43,7 +43,7 @@ def test_bestimmung_folgt_dem_posten_in_die_folgestufe(client, stamm):
         "datum": "2026-07-20", "betrag": 100, "anrechnung": "posten", "posten_id": alt["id"],
     }), 201)
     _, a = _ereignis(client, vorgang2, z2["id"], "2026-07-31")
-    assert any("gehört zu einer anderen Stufe" in h for h in a["hinweise"])
+    assert any("gehört zu einer anderen Stufe" in h for h in a["berichtigt"]["hinweise"])
 
 
 def test_zahlung_vor_dem_bescheid_mit_bestimmung_und_mietkonto(client, stamm, db_session):
