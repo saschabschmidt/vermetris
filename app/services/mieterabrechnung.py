@@ -36,6 +36,8 @@ class Vollstreckungsposten:
     erstattet: Decimal
     erstattet_am: date | None
     angesetzt: Decimal
+    # vor der maßgeblichen Stufe schon bezahlt (aus der Vorstufe vorgetragen)
+    vorher_bezahlt: Decimal = NULL
 
 
 @dataclass(frozen=True)
@@ -98,13 +100,13 @@ def berechnen(db: Session, vorgang: Mahnvorgang, stichtag: date) -> Mieterabrech
         for p in a.posten if p.vollstreckungskosten_id is None
         and (p.posten_id is not None or p.eroeffnung_laut_titel or p.eroeffnung_berichtigt)
     ]
+    # Dieselben Posten wie in der Rechnung, mit vor der Stufe getilgten Beträgen
     vollstreckung = []
-    for m in vorgang.vollstreckungsmassnahmen:
-        for k in m.kosten:
-            wirksam = max(k.betrag - (k.erstattet_betrag or NULL), NULL)
-            angesetzt = min(wirksam, k.berechtigt_betrag if k.berechtigt_betrag is not None else k.betrag)
-            vollstreckung.append(Vollstreckungsposten(
-                k.bezeichnung, k.entstanden_am, k.betrag, k.erstattet_betrag or NULL, k.erstattet_am, angesetzt))
+    for k in mahnakte._rechnung_stufe(mahnakte._massgeblich(vorgang), vorgang).nachtraegliche_kosten:
+        angesetzt = mahnwesen._berechtigter_betrag(k)
+        vollstreckung.append(Vollstreckungsposten(
+            k.bezeichnung, k.entstanden_am, k.betrag, k.erstattet, k.erstattet_am, angesetzt,
+            min(k.vorab_getilgt, angesetzt)))
     vollstreckung.sort(key=lambda p: (p.entstanden_am or date.min, p.bezeichnung))
 
     buchungen = []
@@ -140,17 +142,20 @@ def berechnen(db: Session, vorgang: Mahnvorgang, stichtag: date) -> Mieterabrech
 
 def schlusstext(d: Mieterabrechnung) -> str:
     """Vorschlag für den Abschluss des Schreibens; der Nutzer passt ihn vor dem Erstellen an."""
-    tag = f"{d.stichtag:%d.%m.%Y}"
+    teile = []
     if d.offen > 0:
-        return f"Zum {tag} sind aus dem Titel noch {fmt_euro(d.offen)} offen. Bitte überweisen Sie diesen Betrag."
-    teile = ["Die Forderung aus dem Titel ist vollständig beglichen."]
-    if d.ueberzahlung > 0 or d.zurueckgezahlt > 0:
-        teile.append(f"Insgesamt haben Sie {fmt_euro(d.ueberzahlung + d.zurueckgezahlt)} mehr gezahlt als geschuldet.")
+        teile.append(f"Zum {d.stichtag:%d.%m.%Y} sind aus dem Titel noch {fmt_euro(d.offen)} offen.")
+    else:
+        teile.append("Die Forderung aus dem Titel ist vollständig beglichen.")
+        if d.ueberzahlung > 0 or d.zurueckgezahlt > 0:
+            teile.append(f"Insgesamt haben Sie {fmt_euro(d.ueberzahlung + d.zurueckgezahlt)} mehr gezahlt als geschuldet.")
     if d.zurueckgezahlt > 0:
-        teile.append(f"Davon habe ich Ihnen bereits {fmt_euro(d.zurueckgezahlt)} erstattet.")
+        teile.append(f"An Sie zurückgezahlt habe ich bereits {fmt_euro(d.zurueckgezahlt)}.")
     for x in d.aufrechnungen:
         teile.append(f"Mit {fmt_euro(x.betrag)} habe ich am {x.erklaert_am:%d.%m.%Y} gegen {x.forderung} aufgerechnet.")
-    if d.zu_erstatten > 0:
+    if d.offen > 0:
+        teile.append("Bitte überweisen Sie den offenen Betrag.")
+    elif d.zu_erstatten > 0:
         teile.append(f"Den verbleibenden Betrag von {fmt_euro(d.zu_erstatten)} erstatte ich Ihnen.")
     return " ".join(teile)
 

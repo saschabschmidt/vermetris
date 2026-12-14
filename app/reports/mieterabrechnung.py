@@ -69,8 +69,11 @@ def pdf_bytes(d: Mieterabrechnung, *, absender: str, anschrift: str, datum: date
 
     # 1. Forderung laut Titel
     inhalt.append(absatz("1. Forderung laut Titel", abschnitt))
-    zeilen = [[absatz(f"{p.bezeichnung} ({ARTEN.get(p.art, p.art)})", klein), betrag(p.laut_titel), betrag(p.angesetzt)]
-              for p in d.titelposten]
+    def postentext(p) -> str:
+        art = ARTEN.get(p.art, p.art)
+        return p.bezeichnung if art.casefold() in p.bezeichnung.casefold() else f"{p.bezeichnung} ({art})"
+
+    zeilen = [[absatz(postentext(p), klein), betrag(p.laut_titel), betrag(p.angesetzt)] for p in d.titelposten]
     titel_summe = sum((p.laut_titel for p in d.titelposten), Decimal("0"))
     angesetzt_summe = sum((p.angesetzt for p in d.titelposten), Decimal("0"))
     zeilen.append([absatz("Summe", fett), betrag(titel_summe, summe=True), betrag(angesetzt_summe, summe=True)])
@@ -82,6 +85,7 @@ def pdf_bytes(d: Mieterabrechnung, *, absender: str, anschrift: str, datum: date
     # 2. Kosten der Zwangsvollstreckung
     if d.vollstreckung:
         inhalt.append(absatz("2. Kosten der Zwangsvollstreckung (§ 788 ZPO)", abschnitt))
+        vorher = any(p.vorher_bezahlt for p in d.vollstreckung)
         zeilen = []
         for p in d.vollstreckung:
             erstattet = ""
@@ -89,14 +93,23 @@ def pdf_bytes(d: Mieterabrechnung, *, absender: str, anschrift: str, datum: date
                 erstattet = fmt_euro(p.erstattet) + (f"\nam {p.erstattet_am:%d.%m.%Y}" if p.erstattet_am else "")
             zeilen.append([absatz(p.bezeichnung, klein),
                            absatz(f"{p.entstanden_am:%d.%m.%Y}" if p.entstanden_am else "", klein),
-                           betrag(p.betrag), absatz(erstattet, zahl), betrag(p.angesetzt)])
-        zeilen.append([absatz("Summe", fett), "", betrag(sum((p.betrag for p in d.vollstreckung), Decimal("0")), summe=True),
-                       betrag(sum((p.erstattet for p in d.vollstreckung), Decimal("0")), summe=True),
-                       betrag(sum((p.angesetzt for p in d.vollstreckung), Decimal("0")), summe=True)])
-        inhalt.append(tabelle(["Kosten", "entstanden am", "Betrag", "erstattet", "verlangt"], zeilen,
-                              [76, 25, 25, 25, 25], summenzeile=True, zahlen_ab=2))
+                           betrag(p.betrag), absatz(erstattet, zahl), betrag(p.angesetzt),
+                           *([betrag(p.vorher_bezahlt or None)] if vorher else [])])
+        summe = lambda feld: sum((getattr(p, feld) for p in d.vollstreckung), Decimal("0"))  # noqa: E731
+        zeilen.append([absatz("Summe", fett), "", betrag(summe("betrag"), summe=True),
+                       betrag(summe("erstattet"), summe=True), betrag(summe("angesetzt"), summe=True),
+                       *([betrag(summe("vorher_bezahlt"), summe=True)] if vorher else [])])
+        kopf = ["Kosten", "entstanden am", "Betrag", "erstattet", "verlangt"]
+        breiten = [76, 25, 25, 25, 25]
+        if vorher:
+            kopf.append("vor dem Titel bezahlt")
+            breiten = [56, 22, 22, 24, 24, 28]
+        inhalt.append(tabelle(kopf, zeilen, breiten, summenzeile=True, zahlen_ab=2))
         if any(p.erstattet for p in d.vollstreckung):
             inhalt.append(absatz("Erstattete Vorschüsse sind von Anfang an nicht als Kosten berücksichtigt.", klein))
+        if vorher:
+            inhalt.append(absatz("Vor dem Titel bezahlte Kosten sind in der folgenden Verrechnung bereits abgezogen.",
+                                 klein))
 
     # 3. Zahlungen und Verrechnung
     nr = 3 if d.vollstreckung else 2
