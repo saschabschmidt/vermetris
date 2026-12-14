@@ -204,6 +204,8 @@ jobs:
           docker run --rm vermetris:ci python -m pip list --format=json | tee "$RUNNER_TEMP/backend-pakete.json"
           jq -e 'all(.[]; .name | ascii_downcase | test("^(pytest|pytest-xdist|httpx|psycopg2(-binary)?)$") | not)' "$RUNNER_TEMP/backend-pakete.json"
           docker image inspect --format 'Backend-Image (Bytes) {{.Size}}' vermetris:ci
+          # PDF-Berichte: Unicode-Schrift im Image vorhanden (app/reports/stil.py)
+          docker run --rm vermetris:ci python -c "from app.reports import stil; assert stil.UNICODE, 'Liberation-Schriften fehlen'"
 
       - name: Container mit aktivem Login und leerem Datenvolume starten
         run: |

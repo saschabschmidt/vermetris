@@ -13,6 +13,7 @@ from reportlab.lib.units import mm
 from reportlab.platypus import Paragraph, Preformatted, SimpleDocTemplate, Spacer
 
 from app import zeitbasis
+from app.reports import stil  # noqa: F401  Unicode-Schrift registrieren
 from app.models_extensions import SicherungZiel
 from app.services.sicherung import ziel_anzeige
 
