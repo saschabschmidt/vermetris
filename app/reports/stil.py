@@ -22,6 +22,9 @@ SCHRIFT_FETT = "Helvetica-Bold"
 # unter deren Namen gilt sie für alle Berichte, Stilvorlagen, Tabellen und Diagramme, ohne dass sich
 # Umbrüche verschieben. Fehlt sie, bleibt es bei den eingebauten Schriften (mit Warnung).
 SCHRIFTEN_ENV = "VERMETRIS_SCHRIFTEN"
+# „aus“ behält die eingebauten Schriften. Die Tests setzen das, weil sie Text in den unkomprimierten
+# Inhaltsströmen der PDFs suchen; bei eingebetteten TrueType-Teilschriften ist er dort nicht lesbar.
+UNICODE_ENV = "VERMETRIS_PDF_UNICODE"
 _ORDNER = ("/usr/share/fonts/truetype/liberation2", "/usr/share/fonts/truetype/liberation")
 _FAMILIEN = {
     "Helvetica": ("LiberationSans-Regular.ttf", "LiberationSans-Bold.ttf", "LiberationSans-Italic.ttf", "LiberationSans-BoldItalic.ttf"),
@@ -30,7 +33,7 @@ _FAMILIEN = {
 _ENDUNGEN = {"Helvetica": ("", "-Bold", "-Oblique", "-BoldOblique"), "Courier": ("", "-Bold", "-Oblique", "-BoldOblique")}
 
 
-def _unicode_schrift_registrieren() -> bool:
+def unicode_schrift_registrieren() -> bool:
     ordner = [o for o in (os.environ.get(SCHRIFTEN_ENV), *_ORDNER) if o]
     for o in ordner:
         dateien = {familie: [Path(o) / d for d in namen] for familie, namen in _FAMILIEN.items()}
@@ -49,7 +52,7 @@ def _unicode_schrift_registrieren() -> bool:
     return False
 
 
-UNICODE = _unicode_schrift_registrieren()
+UNICODE = os.environ.get(UNICODE_ENV, "").strip().lower() != "aus" and unicode_schrift_registrieren()
 
 # Text und Grundfarbe
 TEXT = colors.HexColor("#444441")  # Beschriftungen in Diagrammen
