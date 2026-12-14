@@ -1,4 +1,6 @@
 """Mietarten (23.11.2026): Indexmiete (§ 557b BGB), Staffelmiete (§ 557a BGB), Nebenkostenart, Indexwerte."""
+from datetime import date, timedelta
+
 import pytest
 
 from app.models import Einheit, Immobilie, Mieter
@@ -105,6 +107,14 @@ def test_vpi_mehrere_und_faellig(client, stamm):
                  mietart="index", index_basis_monat="2022-10-01", index_basis_wert=110.0, index_basisjahr=2020)
     f = client.get("/miete/indexanpassungen/faellig").json()
     assert [x["mietvertrag_id"] for x in f] == [v["id"]] and f[0]["moeglich"] is True and f[0]["miete_neu"] == 1099.09
+
+    # Gekündigt: nach dem Wirksamwerden noch gelistet, davor oder bereits beendet nicht (Vertragsende nicht gesetzt)
+    wirksam = date.fromisoformat(f[0]["wirksam_ab"])
+    for termin, gelistet in ((wirksam, True), (wirksam - timedelta(days=1), False), (date.today() - timedelta(days=1), False)):
+        r = client.patch(f"/miete/vertraege/{v['id']}", json={"kuendigung_zum": termin.isoformat(), "kuendigung_durch": "mieter"})
+        assert r.status_code == 200, r.text
+        ids = [x["mietvertrag_id"] for x in client.get("/miete/indexanpassungen/faellig").json()]
+        assert (v["id"] in ids) is gelistet, termin
 
 
 @pytest.fixture
