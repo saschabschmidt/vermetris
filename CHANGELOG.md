@@ -5,6 +5,10 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ## [Unveröffentlicht]
 
+### Geändert
+
+- Bankumsätze: Die Kontenliste ist aufgeräumt. Kontoinhaber, Einheiten für Bankentgelte, Aufteilung und Aktivieren/Deaktivieren stehen im Dialog „Kontoeinstellungen“ des gewählten Kontos, ein neues Konto legt man über „Neues Konto“ an.
+
 ## [0.3.0] – 2026-12-14
 
 Mahnwesen und Mietkonto.

@@ -14,6 +14,7 @@ test("Kontoauszug importieren, zuordnen und Wiederholung erkennen", async ({ pag
   await page.getByRole("link", { name: "Bankumsätze", exact: true }).first().click();
   await expect(page.getByRole("heading", { name: "Bankumsätze", level: 1 })).toBeVisible();
 
+  await page.getByRole("button", { name: "Neues Konto", exact: true }).click();
   const form = page.getByRole("form", { name: "Bankkonto anlegen" });
   await form.getByLabel("Name", { exact: true }).fill("E2E Mietkonto");
   await form.getByLabel("IBAN", { exact: true }).fill("DE02 1203 0000 0000 2020 51");
@@ -237,18 +238,22 @@ test("Bankentgelt nach Fläche auf zwei Wohnungen des Kontos buchen", async ({ p
   expect(konto.ok()).toBe(true);
   await page.goto(`/bank?konto=${(await konto.json()).id}`);
 
-  const kontoEinheiten = page.getByRole("group", { name: "Kontogebühren und Zinsen dieses Kontos buchen auf", exact: true })
+  await page.getByRole("button", { name: "Kontoeinstellungen", exact: true }).click();
+  const einstellungen = page.getByRole("dialog", { name: "Kontoeinstellungen „TEST-Entgeltkonto“" });
+  const kontoEinheiten = einstellungen.getByRole("group", { name: "Kontogebühren und Zinsen dieses Kontos buchen auf", exact: true })
     .getByRole("group", { name, exact: true });
   const ganzesObjekt = kontoEinheiten.getByRole("checkbox", { name: "ganzes Objekt", exact: true });
   await ganzesObjekt.click();
   await expect(ganzesObjekt).toBeChecked();
   await expect(kontoEinheiten.getByRole("checkbox", { name: "Entgeltwohnung A (Wohnung)", exact: true })).toBeChecked();
   await expect(kontoEinheiten.getByRole("checkbox", { name: "Entgeltwohnung B (Wohnung)", exact: true })).toBeChecked();
-  const grundlage = page.getByLabel("Aufteilung bei mehreren Einheiten", { exact: true });
+  const grundlage = einstellungen.getByLabel("Aufteilung bei mehreren Einheiten", { exact: true });
   await grundlage.selectOption("flaeche");
   await expect(grundlage).toHaveValue("flaeche");
   const hinweis = "Einheit Entgeltwohnung B gehört nicht den Kontoinhabern – bitte prüfen.";
-  await expect(page.getByText(hinweis, { exact: true })).toBeVisible();
+  await expect(einstellungen.getByText(hinweis, { exact: true })).toBeVisible();
+  await einstellungen.getByRole("button", { name: "Schließen", exact: true }).click();
+  await expect(einstellungen).toBeHidden();
 
   await page.getByLabel("Kontoauszüge auswählen").setInputFiles(csvDatei("entgelt.csv",
     "Buchungstag;Betrag;Name;Verwendungszweck;Transaktions-ID",
