@@ -238,6 +238,14 @@ class MahnzahlungEingabe(BaseModel):
         return self
 
 
+class AufrechnungAnsicht(BaseModel):
+    id: int
+    forderung_id: int
+    forderung: str
+    betrag: Decimal
+    erklaert_am: date
+
+
 class MahnzahlungAnsicht(MahnzahlungEingabe):
     model_config = ConfigDict(from_attributes=True)
 
@@ -245,7 +253,29 @@ class MahnzahlungAnsicht(MahnzahlungEingabe):
     vorgang_id: int
     gebucht_am: datetime | None = None
     gebucht_rest: Decimal | None = None
+    # Teil des offenen Rests, der den Titel übersteigt; der übrige Rest fand keine offene verknüpfte Forderung.
+    gebucht_ueberzahlung: Decimal | None = None
     buchung_veraltet: bool = False
+    aufrechnungen: list[AufrechnungAnsicht] = []
+
+
+class AufrechnungPosition(BaseModel):
+    forderung_id: int
+    betrag: Annotated[Geldbetrag, Field(gt=0)]
+
+
+class AufrechnungEingabe(BaseModel):
+    """Erklärte Aufrechnung der Überzahlung auf den Titel mit anderen fälligen Forderungen."""
+    erklaert_am: date
+    positionen: Annotated[list[AufrechnungPosition], Field(min_length=1)]
+
+
+class AufrechnungVorschlag(BaseModel):
+    forderung_id: int
+    forderung: str
+    faellig_am: date
+    offen: Decimal
+    vorschlag: Decimal
 
 
 class FehlendeMietzahlung(BaseModel):

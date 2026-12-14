@@ -169,9 +169,10 @@ def test_teilzahlung_behaelt_rest_und_andere_buchung(client, stamm, db_session):
     assert z["rest"] == 38 and z["verfuegbarer_rest"] == 38
 
 
-def test_titelrest_ohne_bisherige_zuordnung_geht_auf_aelteste_offene_miete(client, stamm, db_session):
+def test_titelrest_ohne_verknuepfte_forderung_bleibt_stehen(client, stamm, db_session):
+    """Eine Zahlung auf den Titel tilgt keine anderen Mieten von selbst (keine Aufrechnung ohne Erklärung)."""
     immo, vid = stamm
-    _jan_kaltmiete(client, vid, db_session)
+    fid = _jan_kaltmiete(client, vid, db_session)
     vorgang, stufe = _akte(client, vid, tag=TITELDATUM)
     _posten(client, stufe, "Gerichtskosten", 38, art="kosten", kostenart="gerichtskosten")
     _posten(client, stufe, "Unverknüpfte Hauptforderung", 500)
@@ -179,17 +180,58 @@ def test_titelrest_ohne_bisherige_zuordnung_geht_auf_aelteste_offene_miete(clien
     vorher = _steuerzeilen(client, immo)
     quelle, mahn = _titelzahlung(client, vid, vorgang, betrag=100, titelanteil=50)
     gebucht = _daten(client.post(_buchungspfad(mahn)))
-    assert Decimal(gebucht["gebucht_rest"]) == 0
+    # 12 € tilgen die Hauptforderung des Titels, haben aber keine verknüpfte Mietkonto-Forderung.
+    assert (Decimal(gebucht["gebucht_rest"]), Decimal(gebucht["gebucht_ueberzahlung"])) == (12, 0)
     z = next(z for z in _konto(client, vid)["zahlungen"] if z["id"] == quelle["id"])
-    assert z["rest"] == 50 and z["verfuegbarer_rest"] == 50
-    mahnwesen_zu = [zu for zu in z["zuordnungen"] if zu["methode"] == "mahnwesen" and zu["typ"] != "titelkosten"]
-    assert sum(Decimal(str(zu["betrag"])) for zu in mahnwesen_zu) == 12
+    assert z["rest"] == 62 and z["verfuegbarer_rest"] == 50
+    assert _aufteilung(_konto(client, vid), quelle) == {"titelkosten": (38, "mahnwesen")}
+    januar = next(f for f in _konto(client, vid)["forderungen"] if f["id"] == fid)
+    assert januar["offen"] == 500
     nachher = _steuerzeilen(client, immo)
-    assert float(nachher.get(ohne, 0)) - float(vorher.get(ohne, 0)) == 50
-    # Rückgängig entfernt auch diese Zuordnung.
+    assert float(nachher.get(ohne, 0)) - float(vorher.get(ohne, 0)) == 62
+    # Ohne Überzahlung gibt es nichts aufzurechnen.
+    assert client.get(f"/mahnwesen/zahlungen/{mahn['id']}/aufrechnung-vorschlag",
+                      params={"erklaert_am": "2026-02-01"}).status_code == 422
     assert client.delete(_buchungspfad(mahn)).status_code == 204
     z = next(z for z in _konto(client, vid)["zahlungen"] if z["id"] == quelle["id"])
     assert z["rest"] == 100
+
+
+def test_ueberzahlung_bleibt_guthaben_bis_zur_aufrechnung(client, stamm, db_session):
+    _, vid = stamm
+    fid = _jan_kaltmiete(client, vid, db_session)
+    vorgang, stufe = _akte(client, vid, art="vollstreckungsbescheid", tag=TITELDATUM)
+    _posten(client, stufe, "Testkosten", 100, art="kosten", kostenart="gerichtskosten")
+    quelle, mahn = _titelzahlung(client, vid, vorgang, betrag=150, titelanteil=150)
+    gebucht = _daten(client.post(_buchungspfad(mahn)))
+    assert (Decimal(gebucht["gebucht_rest"]), Decimal(gebucht["gebucht_ueberzahlung"])) == (50, 50)
+    assert next(f for f in _konto(client, vid)["forderungen"] if f["id"] == fid)["offen"] == 500
+
+    pfad = f"/mahnwesen/zahlungen/{mahn['id']}"
+    vorschlag = _daten(client.get(pfad + "/aufrechnung-vorschlag", params={"erklaert_am": "2026-02-01"}))
+    assert sum(Decimal(v["vorschlag"]) for v in vorschlag) == 50
+    assert [v["faellig_am"] for v in vorschlag] == sorted(v["faellig_am"] for v in vorschlag)
+    assert client.post(pfad + "/aufrechnungen", json={
+        "erklaert_am": "2026-01-10", "positionen": [{"forderung_id": fid, "betrag": 50}],
+    }).status_code == 422  # vor der Zahlung
+    assert client.post(pfad + "/aufrechnungen", json={
+        "erklaert_am": "2026-02-01", "positionen": [{"forderung_id": fid, "betrag": 51}],
+    }).status_code == 422  # mehr als die Überzahlung
+    daten = _daten(client.post(pfad + "/aufrechnungen", json={
+        "erklaert_am": "2026-02-01", "positionen": [{"forderung_id": fid, "betrag": 50}],
+    }), 201)
+    assert Decimal(daten["gebucht_rest"]) == 0
+    assert [(a["forderung_id"], Decimal(a["betrag"]), a["erklaert_am"]) for a in daten["aufrechnungen"]] == [
+        (fid, 50, "2026-02-01")]
+    assert _aufteilung(_konto(client, vid), quelle) == {"titelkosten": (100, "mahnwesen"), "kaltmiete": (50, "aufrechnung")}
+    zuordnung = next(zu for zu in next(z for z in _konto(client, vid)["zahlungen"] if z["id"] == quelle["id"])["zuordnungen"]
+                     if zu["methode"] == "aufrechnung")
+    assert client.delete(f"/miete/zuordnungen/{zuordnung['id']}").status_code == 409
+    # Neu buchen behält die erklärte Aufrechnung.
+    assert Decimal(_daten(client.post(_buchungspfad(mahn)))["gebucht_rest"]) == 0
+    assert client.delete(f"/mahnwesen/aufrechnungen/{daten['aufrechnungen'][0]['id']}").status_code == 204
+    assert Decimal(_daten(client.get(pfad))["gebucht_rest"]) == 50
+    assert _aufteilung(_konto(client, vid), quelle) == {"titelkosten": (100, "mahnwesen")}
 
 
 def test_nicht_gedeckte_titelbuchung_nennt_zahlung_und_bindung(client, stamm, db_session):

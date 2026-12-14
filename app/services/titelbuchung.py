@@ -2,6 +2,7 @@
 import json
 from collections import defaultdict
 from dataclasses import dataclass
+from datetime import date
 from decimal import Decimal
 from hashlib import sha256
 
@@ -10,11 +11,12 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models import Forderung, Zahlung, ZahlungZuordnung
-from app.models_mahnwesen import Mahnvorgang, Mahnzahlung, jetzt
+from app.models_mahnwesen import Mahnvorgang, Mahnzahlung, MahnzahlungAufrechnung, jetzt
 from app.services import mahnakte, mahnwesen, mietkonto
 from app.services.audit import protokollieren
 
 NULL = mietkonto.NULL
+AUFRECHNUNG = "aufrechnung"
 
 
 @dataclass(frozen=True)
@@ -23,6 +25,9 @@ class Anrechnung:
     kosten: Decimal
     hauptforderungen: tuple[tuple[Decimal, tuple[int, ...]], ...]
     vollstreckungskosten: tuple[mahnwesen.Posten, ...] = ()
+    # Teil der Zahlung, der den Titel übersteigt; er tilgt nichts im Mietkonto (nicht im Fingerabdruck,
+    # weil er sich nur mit den übrigen Anteilen ändert).
+    ueberzahlung: Decimal = NULL
 
     def fingerabdruck(self) -> str:
         daten = [self.zinsen, self.kosten, self.hauptforderungen]
@@ -62,7 +67,7 @@ def anrechnung(db: Session, vorgang: Mahnvorgang, z: Mahnzahlung) -> Anrechnung:
         (p for p in mahnakte.vollstreckungsposten(vorgang) if p.entstanden_am and p.entstanden_am <= z.datum),
         key=lambda p: p.id,
     ))
-    return Anrechnung(zinsen, kosten, tuple(hauptforderungen), vollstreckungskosten)
+    return Anrechnung(zinsen, kosten, tuple(hauptforderungen), vollstreckungskosten, e.ueberzahlung)
 
 
 def buchung_veraltet(db: Session, vorgang: Mahnvorgang, z: Mahnzahlung) -> bool:
@@ -102,7 +107,7 @@ def _alte_anteile_ersetzen(db: Session, zahlung: Zahlung, betrag: Decimal, ziel_
     """Löst bisherige Zuordnungen bis zum Betrag und gibt sie zurück, damit ein nicht verbuchter Rest
     wieder auf sie zurückgehen kann."""
     ersetzt: list[tuple[Forderung, Decimal, str]] = []
-    kandidaten = sorted((zu for zu in zahlung.zuordnungen if zu.methode not in {"mahnwesen", "betriebskosten"}
+    kandidaten = sorted((zu for zu in zahlung.zuordnungen if zu.methode not in {"mahnwesen", "betriebskosten", AUFRECHNUNG}
                          and zu.forderung.mietvertrag_id == vertrag_id),
                         key=lambda zu: (zu.forderung_id not in ziel_ids, zu.id))
     for zu in kandidaten:
@@ -147,28 +152,20 @@ def _zuruecklegen(db: Session, zahlung: Zahlung, ersetzt: list[tuple[Forderung, 
     return rest
 
 
-def _aelteste_offene(db: Session, vorgang: Mahnvorgang, zahlung: Zahlung, z: Mahnzahlung, rest: Decimal) -> Decimal:
-    """Was weder verknüpft noch zurückgelegt werden konnte, tilgt die ältesten fälligen Mietforderungen des Vertrags."""
-    if rest <= 0:
-        return rest
-    kandidaten = sorted((f for f in vorgang.mietvertrag.forderungen
-                         if f.typ not in mietkonto.TITELFORDERUNGEN and f.typ != mietkonto.NK_NACHFORDERUNG
-                         and f.faellig_am <= zahlung.datum),
-                        key=lambda f: (f.faellig_am, f.monat, f.id))
-    positionen = []
-    for f in kandidaten:
-        teil = min(rest, max(mietkonto.offen_fuer_zahlung(f, zahlung.datum), NULL))
-        if teil > 0:
-            positionen.append((f.id, teil))
-            rest -= teil
+def _aufrechnen(db: Session, zahlung: Zahlung, z: Mahnzahlung, rest: Decimal) -> Decimal:
+    """Bucht erklärte Aufrechnungen aus dem verbliebenen Rest. Ohne Erklärung bleibt der Rest Guthaben:
+    Eine Zahlung auf den Titel tilgt keine anderen Forderungen von selbst."""
+    for a in z.aufrechnungen:
         if rest <= 0:
             break
-    if positionen:
-        neu = mietkonto.zuordnen(db, zahlung, positionen, "mahnwesen", mahnzahlung_id=z.id)
-        db.flush()
-        for zu in neu:
-            protokollieren(db, zu, "angelegt", "Hauptforderungsanteil ohne verknüpfte offene Forderung der ältesten "
-                                               "offenen Mietforderung zugeordnet.")
+        teil = min(rest, a.betrag, max(mietkonto.offen_fuer_zahlung(a.forderung, zahlung.datum), NULL))
+        if teil <= 0:
+            continue
+        for zu in mietkonto.zuordnen(db, zahlung, [(a.forderung_id, teil)], AUFRECHNUNG, mahnzahlung_id=z.id):
+            db.flush()
+            protokollieren(db, zu, "angelegt", f"Aufrechnung vom {a.erklaert_am:%d.%m.%Y} mit der Überzahlung "
+                                               "auf den Titel gebucht.")
+        rest -= teil
     return rest
 
 
@@ -257,8 +254,9 @@ def buchen(db: Session, vorgang: Mahnvorgang, z: Mahnzahlung) -> None:
     for zu in neu:
         protokollieren(db, zu, "angelegt", "Anrechnung der Mahnzahlung im Mietkonto gebucht.")
     rest = _zuruecklegen(db, zahlung, ersetzt, buchbar - anrechenbar)
-    rest = _aelteste_offene(db, vorgang, zahlung, z, rest)
-    daten = dict(gebucht_fingerabdruck=plan.fingerabdruck(), gebucht_am=jetzt(), gebucht_rest=rest + zurueckgezahlt)
+    rest = _aufrechnen(db, zahlung, z, rest)
+    daten = dict(gebucht_fingerabdruck=plan.fingerabdruck(), gebucht_am=jetzt(), gebucht_rest=rest + zurueckgezahlt,
+                 gebucht_ueberzahlung=min(plan.ueberzahlung, rest + zurueckgezahlt))
     protokollieren(db, z, "gebucht", "Berichtigte Anrechnung im Mietkonto gebucht.", daten)
     for name, wert in daten.items():
         setattr(z, name, wert)
@@ -270,6 +268,93 @@ def rueckgaengig(db: Session, z: Mahnzahlung) -> None:
     mietkonto.zahlung_sperren(db, z.zahlung)
     mietkonto.forderungen_sperren(db, (zu.forderung_id for zu in z.zahlung.zuordnungen if zu.mahnzahlung_id == z.id))
     _abbauen(db, z, "Titelbuchung im Mietkonto rückgängig gemacht.")
-    daten = dict(gebucht_fingerabdruck=None, gebucht_am=None, gebucht_rest=None)
+    daten = dict(gebucht_fingerabdruck=None, gebucht_am=None, gebucht_rest=None, gebucht_ueberzahlung=None)
     protokollieren(db, z, "buchung_rueckgaengig", "Titelbuchung im Mietkonto rückgängig gemacht.", daten)
-    z.gebucht_fingerabdruck = z.gebucht_am = z.gebucht_rest = None
+    z.gebucht_fingerabdruck = z.gebucht_am = z.gebucht_rest = z.gebucht_ueberzahlung = None
+
+
+def _forderung_text(f: Forderung) -> str:
+    from app.services.kontoauszug import forderung_text
+
+    return forderung_text(f)
+
+
+def _buchung_aktuell(db: Session, vorgang: Mahnvorgang, z: Mahnzahlung) -> None:
+    if z.zahlung is None or z.gebucht_am is None:
+        raise HTTPException(409, "Aufrechnen lässt sich nur eine im Mietkonto gebuchte Titelzahlung.")
+    if buchung_veraltet(db, vorgang, z):
+        raise HTTPException(409, "Die Buchung ist veraltet. Bitte zuerst neu buchen.")
+
+
+def _aufrechenbar(vorgang: Mahnvorgang, erklaert_am) -> list[Forderung]:
+    """Fällige eigene Forderungen des Vertrags außerhalb des Titels; NK-Nachforderungen gleicht die Abrechnung aus."""
+    return sorted((f for f in vorgang.mietvertrag.forderungen
+                   if f.typ not in mietkonto.TITELFORDERUNGEN and f.typ != mietkonto.NK_NACHFORDERUNG
+                   and f.faellig_am <= erklaert_am),
+                  key=lambda f: (f.faellig_am, f.monat, f.id))
+
+
+def _aufrechenbarer_rest(db: Session, vorgang: Mahnvorgang, z: Mahnzahlung) -> Decimal:
+    """Nur die Überzahlung auf den Titel; ein Hauptforderungsanteil ohne offene Forderung gehört zum Titel."""
+    _buchung_aktuell(db, vorgang, z)
+    rest = min(mietkonto.offener_titelrest(z), z.gebucht_ueberzahlung or NULL)
+    if rest <= 0:
+        raise HTTPException(422, "Diese Zahlung hat keine Überzahlung auf den Titel. Eine ältere Buchung bitte "
+                                 "einmal neu buchen.")
+    return rest
+
+
+def aufrechnung_vorschlag(db: Session, vorgang: Mahnvorgang, z: Mahnzahlung, erklaert_am) -> list[dict]:
+    """Offene fällige Forderungen, älteste zuerst (§ 396 Abs. 1 S. 2 mit § 366 Abs. 2 BGB), bis zur Überzahlung."""
+    rest = _aufrechenbarer_rest(db, vorgang, z)
+    zeilen = []
+    for f in _aufrechenbar(vorgang, erklaert_am):
+        offen = max(mietkonto.offen_fuer_zahlung(f, z.zahlung.datum), NULL)
+        if offen <= 0:
+            continue
+        vorschlag = min(offen, max(rest, NULL))
+        rest -= vorschlag
+        zeilen.append(dict(forderung_id=f.id, forderung=_forderung_text(f), faellig_am=f.faellig_am,
+                           offen=offen, vorschlag=vorschlag))
+    return zeilen
+
+
+def aufrechnen(db: Session, vorgang: Mahnvorgang, z: Mahnzahlung, erklaert_am, positionen) -> None:
+    """Erklärte Aufrechnung speichern und die Titelbuchung damit neu aufbauen."""
+    grenze = _aufrechenbarer_rest(db, vorgang, z)
+    if erklaert_am < z.datum or erklaert_am > date.today():
+        raise HTTPException(422, "Die Aufrechnung kann frühestens am Zahlungstag und höchstens heute erklärt werden.")
+    betraege: dict[int, Decimal] = defaultdict(lambda: NULL)
+    for p in positionen:
+        betraege[p.forderung_id] += p.betrag
+    if sum(betraege.values(), NULL) > grenze:
+        raise HTTPException(422, "Aufgerechnet werden kann höchstens die verbliebene Überzahlung auf den Titel "
+                                 f"({mietkonto.fmt_euro(grenze)}).")
+    erlaubt = {f.id: f for f in _aufrechenbar(vorgang, erklaert_am)}
+    for fid, betrag in betraege.items():
+        f = erlaubt.get(fid)
+        if f is None:
+            raise HTTPException(422, "Aufrechnen lässt sich nur mit fälligen Forderungen dieses Mietvertrags "
+                                     "außerhalb des Titels.")
+        if betrag > mietkonto.offen_fuer_zahlung(f, z.zahlung.datum):
+            raise HTTPException(422, f"{_forderung_text(f)}: Es ist weniger offen als aufgerechnet werden soll.")
+        a = MahnzahlungAufrechnung(mahnzahlung=z, forderung_id=fid, betrag=betrag, erklaert_am=erklaert_am)
+        db.add(a)
+        db.flush()
+        protokollieren(db, a, "angelegt", "Aufrechnung mit der Überzahlung auf den Titel erklärt.")
+    db.refresh(z, ["aufrechnungen"])
+    buchen(db, vorgang, z)
+
+
+def aufrechnung_entfernen(db: Session, vorgang: Mahnvorgang, a: MahnzahlungAufrechnung) -> None:
+    z = a.mahnzahlung
+    protokollieren(db, a, "geloescht", "Erklärte Aufrechnung entfernt.")
+    z.aufrechnungen.remove(a)
+    db.flush()
+    if z.gebucht_am is not None:
+        buchen(db, vorgang, z)
+
+
+def aufrechnungen_lesen(z: Mahnzahlung) -> list[dict]:
+    return [dict(id=a.id, forderung_id=a.forderung_id, forderung=_forderung_text(a.forderung), betrag=a.betrag,
+                 erklaert_am=a.erklaert_am) for a in z.aufrechnungen]

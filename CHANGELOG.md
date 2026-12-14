@@ -31,6 +31,7 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Behoben
 
+- Mahnwesen: Die Buchung einer Titelzahlung verteilt einen Überschuss nicht mehr automatisch auf die ältesten offenen Mieten. Er bleibt als „Überzahlung auf den Titel“ Guthaben und lässt sich zurückzahlen oder ausdrücklich aufrechnen (neue Aktion mit Erklärungsdatum). Der Rückzahlungsdialog schlägt höchstens das freie Guthaben vor.
 - Mahnwesen: Eine Tilgungsbestimmung auf einen Posten einer anderen Stufe gilt für den entsprechenden Posten des maßgeblichen Titels (Herkunft aus der Folgestufe, gleiche Mietkonto-Forderungen oder eindeutige Bezeichnung), statt gesetzlich angerechnet zu werden.
 - Mahnwesen: „Mietkonto zum Bescheid“ hängt nicht mehr davon ab, ob eine Zahlung schon über den Vorgang gebucht ist. Es zählen alle Zahlungen vor dem Tag des Bescheids, außer den als vom Titel nicht berücksichtigt erfassten; darauf weist die Aufstellung hin.
 - Erwerb anlegen: Ungültige Angaben bei Fläche oder Zimmern einer neuen Einheit werden gemeldet statt stillschweigend verworfen.

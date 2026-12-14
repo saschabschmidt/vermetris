@@ -172,9 +172,33 @@ class Mahnzahlung(Base):
     gebucht_fingerabdruck = Column(String(64))
     gebucht_am = Column(DateTime)
     gebucht_rest = Column(Geld())
+    # Teil des Rests, der den Titel übersteigt (14.12.2026); der übrige Rest ist Hauptforderungsanteil ohne
+    # offene verknüpfte Mietkonto-Forderung.
+    gebucht_ueberzahlung = Column(Geld())
 
     zahlung = relationship("Zahlung", back_populates="mahnzahlungen")
     vorgang = relationship("Mahnvorgang", back_populates="zahlungen")
+    aufrechnungen = relationship("MahnzahlungAufrechnung", back_populates="mahnzahlung",
+                                 cascade="all, delete-orphan", order_by="MahnzahlungAufrechnung.id")
+
+
+class MahnzahlungAufrechnung(Base):
+    """Erklärte Aufrechnung einer Überzahlung auf den Titel mit einer anderen fälligen Forderung (§§ 387 ff. BGB).
+
+    Die Titelbuchung ordnet den Betrag nach dem Titel zu; ohne Aufrechnung bleibt eine Überzahlung Guthaben.
+    """
+    __tablename__ = "mahnzahlung_aufrechnungen"
+    __table_args__ = (CheckConstraint("betrag > 0", name="ck_mahnzahlung_aufrechnung_betrag"),)
+
+    id = Column(Integer, primary_key=True)
+    mahnzahlung_id = Column(Integer, ForeignKey("mahnzahlungen.id", ondelete="CASCADE"), nullable=False, index=True)
+    forderung_id = Column(Integer, ForeignKey("forderungen.id", ondelete="CASCADE"), nullable=False, index=True)
+    betrag = Column(Geld(), nullable=False)
+    erklaert_am = Column(Date, nullable=False)
+    erstellt_am = Column(DateTime, nullable=False, default=jetzt)
+
+    mahnzahlung = relationship("Mahnzahlung", back_populates="aufrechnungen")
+    forderung = relationship("Forderung")
 
 
 class Vollstreckungsmassnahme(Base):
