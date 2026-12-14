@@ -27,7 +27,7 @@ from app.services import kaution
 
 BASIS_REVISION = "am1a20261206"
 # Revisionen nach der Basis, älteste zuerst
-FOLGE_REVISIONEN = ["zb1a20261209", "mw1a20261212", "mw2a20261212", "mw2b20261212", "mw3a20261213", "mw3b20261213", "mw3c20261213", "nh1a20261211", "mw4a20261213", "mw4b20261213", "mw5a20261214"]
+FOLGE_REVISIONEN = ["zb1a20261209", "mw1a20261212", "mw2a20261212", "mw2b20261212", "mw3a20261213", "mw3b20261213", "mw3c20261213", "nh1a20261211", "mw4a20261213", "mw4b20261213", "mw5a20261214", "mw6a20261214"]
 HEAD_REVISION = FOLGE_REVISIONEN[-1]
 
 
@@ -388,3 +388,17 @@ def test_kostenerstattung_hin_und_zurueck_mit_pruefung(basis_datei, basis_engine
         namen = {c["name"] for c in inspect(basis_engine).get_check_constraints("vollstreckungskosten")}
         assert {"ck_vollstreckungskosten_erstattung", "ck_vollstreckungskosten_berichtigung"} <= namen
         assert conn.exec_driver_sql("PRAGMA foreign_key_check").all() == []
+
+
+def test_mahnposten_vorgaenger_hin_und_zurueck(basis_datei, basis_engine):
+    pruefungen = {"ck_mahnposten_berichtigung", "ck_mahnposten_erstattung"}
+    assert pruefungen <= {c["name"] for c in inspect(basis_engine).get_check_constraints("mahnposten")}
+    fks = {fk["name"]: fk for fk in inspect(basis_engine).get_foreign_keys("mahnposten")}
+    assert fks["fk_mahnposten_vorgaenger"]["referred_table"] == "mahnposten"
+    assert fks["fk_mahnposten_vorgaenger"]["options"].get("ondelete") == "SET NULL"
+    cfg = _alembic_config(basis_datei)
+    command.downgrade(cfg, "mw5a20261214")
+    assert "vorgaenger_id" not in {s["name"] for s in inspect(basis_engine).get_columns("mahnposten")}
+    assert pruefungen <= {c["name"] for c in inspect(basis_engine).get_check_constraints("mahnposten")}
+    command.upgrade(cfg, "head")
+    assert "vorgaenger_id" in {s["name"] for s in inspect(basis_engine).get_columns("mahnposten")}

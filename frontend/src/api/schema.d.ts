@@ -12992,6 +12992,8 @@ export interface components {
             rang?: number | null;
             /** Stufe Id */
             stufe_id: number;
+            /** Vorgaenger Id */
+            vorgaenger_id?: number | null;
             /**
              * Zins Art
              * @default keine

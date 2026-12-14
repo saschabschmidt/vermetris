@@ -1,7 +1,7 @@
 """Datenbankabfragen und Verknüpfungen zu erfassten Mahnvorgängen."""
 from calendar import monthrange
 from collections import defaultdict
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from datetime import date, timedelta
 from decimal import Decimal
 
@@ -90,9 +90,61 @@ def _rechnung_stufe(stufe: Mahnstufe, vorgang: Mahnvorgang) -> mahnwesen.Stufe:
        nachtraegliche_kosten=[replace(p, vorab_getilgt=getilgt[p.id]) for p in kosten])
 
 
+def _vorgaenger(posten: Mahnposten, alle: dict[int, Mahnposten]) -> list[int]:
+    kette, gesehen = [], set()
+    while posten is not None and posten.id not in gesehen:
+        gesehen.add(posten.id)
+        kette.append(posten.id)
+        posten = alle.get(posten.vorgaenger_id)
+    return kette
+
+
+def entsprechender_posten(vorgang: Mahnvorgang, stufe: Mahnstufe, posten_id: int) -> Mahnposten | None:
+    """Posten dieser Stufe, der einem Posten einer anderen Stufe entspricht.
+
+    Reihenfolge: Herkunft aus einer Folgestufe (in beide Richtungen), dieselben verknüpften
+    Mietkonto-Forderungen, dieselbe Bezeichnung. Gilt nur, wenn genau ein Posten passt.
+    """
+    alle = {p.id: p for s in vorgang.stufen for p in s.posten}
+    quelle = alle.get(posten_id)
+    if quelle is None or quelle.stufe_id == stufe.id:
+        return None
+    kandidaten = [p for p in stufe.posten if p.art == quelle.art]
+    herkunft = set(_vorgaenger(quelle, alle))
+    regeln = (
+        lambda p: posten_id in _vorgaenger(p, alle) or p.id in herkunft,
+        lambda p: bool(quelle.forderungen) and {f.forderung_id for f in p.forderungen}
+        == {f.forderung_id for f in quelle.forderungen},
+        lambda p: p.bezeichnung.strip().casefold() == quelle.bezeichnung.strip().casefold(),
+    )
+    for regel in regeln:
+        treffer = [p for p in kandidaten if regel(p)]
+        if len(treffer) == 1:
+            return treffer[0]
+        if treffer:
+            return None
+    return None
+
+
+def _zahlungen_fuer_stufe(vorgang: Mahnvorgang, stufe: Mahnstufe) -> tuple[list[mahnwesen.Zahlung], list[str]]:
+    """Mahnzahlungen; eine Tilgungsbestimmung auf eine andere Stufe gilt für den entsprechenden Posten."""
+    eigene = {p.id for p in stufe.posten}
+    zahlungen, hinweise = [], []
+    for z in vorgang.zahlungen:
+        posten_id = z.posten_id
+        if z.anrechnung == "posten" and posten_id is not None and posten_id not in eigene:
+            ziel = entsprechender_posten(vorgang, stufe, posten_id)
+            if ziel is not None:
+                posten_id = ziel.id
+                hinweise.append(f"Zahlung vom {z.datum:%d.%m.%Y}: Die Tilgungsbestimmung gilt für den "
+                                f"entsprechenden Posten „{ziel.bezeichnung}“ dieser Stufe.")
+        zahlungen.append(mahnwesen.Zahlung(z.id, z.datum, z.betrag, z.anrechnung, posten_id,
+                                           z.im_titel_beruecksichtigt))
+    return zahlungen, hinweise
+
+
 def aufstellung_stufe(db: Session, vorgang: Mahnvorgang, stufe: Mahnstufe, stichtag: date) -> mahnwesen.Aufstellung:
-    zahlungen = [mahnwesen.Zahlung(z.id, z.datum, z.betrag, z.anrechnung, z.posten_id, z.im_titel_beruecksichtigt)
-                 for z in vorgang.zahlungen]
+    zahlungen, uebertragen = _zahlungen_fuer_stufe(vorgang, stufe)
     saetze = {e.gueltig_ab: basiszins.Satz(e.satz, e.quelle) for e in basiszins.liste(db)}
     try:
         eingabe = _rechnung_stufe(stufe, vorgang)
@@ -100,8 +152,9 @@ def aufstellung_stufe(db: Session, vorgang: Mahnvorgang, stufe: Mahnstufe, stich
             select(Mietrueckzahlung).where(Mietrueckzahlung.mahnvorgang_id == vorgang.id,
                                         Mietrueckzahlung.datum <= stichtag)
         )]
-        return mahnwesen.forderungsaufstellung(eingabe, zahlungen, stichtag, vorgang.zinsmethode, saetze,
-                                              rueckzahlungen=rueckzahlungen)
+        a = mahnwesen.forderungsaufstellung(eingabe, zahlungen, stichtag, vorgang.zinsmethode, saetze,
+                                           rueckzahlungen=rueckzahlungen)
+        return replace(a, hinweise=uebertragen + a.hinweise)
     except (mahnwesen.MahnwesenFehler, basiszins.BasiszinsFehler) as exc:
         raise HTTPException(422, str(exc)) from exc
 
@@ -113,8 +166,44 @@ def _massgeblich(vorgang: Mahnvorgang) -> Mahnstufe:
         raise HTTPException(422, str(exc)) from exc
 
 
-def mietkonto_abgleich(db: Session, stufe: Mahnstufe) -> dict[int, tuple[Decimal, Decimal]]:
-    """Stichtagsstand ohne Titelbuchungen und aktueller Mietkontostand je Hauptforderung."""
+@dataclass(frozen=True)
+class _Uebersehen:
+    datum: date
+    betrag: Decimal  # Summe der als nicht berücksichtigt erfassten Mahnzahlungen
+    anteil: Decimal  # Anteil an der Mietkonto-Zahlung (0 bis 1)
+
+
+def _uebersehene_zahlungen(vorgang: Mahnvorgang, stufe: Mahnstufe) -> dict[int, _Uebersehen]:
+    """Mietkonto-Zahlungen, die im Vorgang ganz oder teilweise als vom Titel nicht berücksichtigt erfasst sind.
+
+    Die berichtigte Rechnung zieht diesen Teil selbst ab; im Stand „zum Bescheid“ würde er sonst doppelt mindern.
+    Ist eine Zahlung auf mehrere Mahnzahlungen aufgeteilt, gilt nur der nicht berücksichtigte Anteil.
+    Bei einer noch nicht abgeglichenen Folgestufe stecken solche Zahlungen schon in den Beträgen.
+    """
+    if stufe.aus_vorstufe:
+        return {}
+    summen: dict[int, Decimal] = defaultdict(lambda: mahnwesen.NULL)
+    quellen = {}
+    for z in vorgang.zahlungen:
+        if z.zahlung_id is not None and z.datum < stufe.datum and not z.im_titel_beruecksichtigt:
+            summen[z.zahlung_id] += z.betrag
+            quellen[z.zahlung_id] = z
+    return {
+        zid: _Uebersehen(quellen[zid].datum, betrag,
+                         min(betrag / quellen[zid].zahlung.betrag, Decimal(1)) if quellen[zid].zahlung.betrag > 0
+                         else Decimal(1))
+        for zid, betrag in summen.items()
+    }
+
+
+def mietkonto_abgleich(db: Session, vorgang: Mahnvorgang, stufe: Mahnstufe) -> dict[int, tuple[Decimal, Decimal]]:
+    """Mietkontostand vor dem Tag des Bescheids und heute je verknüpfter Hauptforderung.
+
+    Vor dem Bescheid zählen alle Zahlungen, gleich ob über den Vorgang gebucht oder nicht, außer den
+    als vom Titel nicht berücksichtigt erfassten. Zahlungen am Tag des Bescheids zählen wie in der
+    Rechnung als danach.
+    """
+    ohne = {zid: u.anteil for zid, u in _uebersehene_zahlungen(vorgang, stufe).items()}
     forderungen = db.execute(
         select(MahnpostenForderung.posten_id, Forderung)
         .join(Forderung, Forderung.id == MahnpostenForderung.forderung_id)
@@ -125,10 +214,10 @@ def mietkonto_abgleich(db: Session, stufe: Mahnstufe) -> dict[int, tuple[Decimal
     tag = stufe.datum
     heute = date.today()
     for posten_id, f in forderungen:
-        bezahlt = sum((z.betrag for z in f.zuordnungen if z.methode != "mahnwesen" and z.zahlung.datum <= tag),
+        bezahlt = sum((mietkonto.ohne_anteil(z, ohne) for z in f.zuordnungen if z.zahlung.datum < tag),
                       mahnwesen.NULL)
         damals = f.betrag - mietkonto.summe_erlassen(f, tag) - mietkonto.summe_abgeloest(
-            f, tag, ohne_methode="mahnwesen",
+            f, tag, ausnehmen=ohne,
         ) - bezahlt
         summe_damals, summe_heute = ausgabe.get(posten_id, (mahnwesen.NULL, mahnwesen.NULL))
         ausgabe[posten_id] = (summe_damals + damals, summe_heute + mietkonto.offen(f, heute))
@@ -137,7 +226,7 @@ def mietkonto_abgleich(db: Session, stufe: Mahnstufe) -> dict[int, tuple[Decimal
 
 def berechtigt_aus_mietkonto(db: Session, vorgang: Mahnvorgang, posten: Mahnposten) -> dict:
     stufe = _massgeblich(vorgang)
-    werte = mietkonto_abgleich(db, stufe).get(posten.id)
+    werte = mietkonto_abgleich(db, vorgang, stufe).get(posten.id)
     if werte is None:
         raise HTTPException(422, "Nur verknüpfte Hauptforderungen der maßgeblichen Stufe können abgeglichen werden.")
     betrag, _ = werte
@@ -224,7 +313,12 @@ def _gerichtskosten_hinweis(vorgang: Mahnvorgang, stufe: Mahnstufe) -> list[str]
 def aufstellung(db: Session, vorgang: Mahnvorgang, stichtag: date | None) -> mahnwesen.Aufstellung:
     stufe = _massgeblich(vorgang)
     rechnung = aufstellung_stufe(db, vorgang, stufe, stichtag or date.today())
-    abgleich = mietkonto_abgleich(db, stufe)
+    abgleich = mietkonto_abgleich(db, vorgang, stufe)
+    hinweise = [
+        f"„Mietkonto zum Bescheid“ enthält {mietkonto.fmt_euro(u.betrag)} der Zahlung vom {u.datum:%d.%m.%Y} nicht. "
+        "Dieser Teil ist als vom Titel nicht berücksichtigt erfasst und wird in der berichtigten Rechnung angerechnet."
+        for u in sorted(_uebersehene_zahlungen(vorgang, stufe).values(), key=lambda u: u.datum)
+    ] if abgleich else []
     posten = []
     for p in rechnung.posten:
         if p.art != "hauptforderung":
@@ -235,7 +329,8 @@ def aufstellung(db: Session, vorgang: Mahnvorgang, stichtag: date | None) -> mah
             damals, heute = abgleich[p.posten_id]
             posten.append(replace(p, mietkonto_abgeglichen=True, mietkonto_zum_bescheid=damals,
                                   mietkonto_heute=heute, mietkonto_differenz=p.eroeffnung_laut_titel - damals))
-    return replace(rechnung, posten=posten, hinweise=rechnung.hinweise + _gerichtskosten_hinweis(vorgang, stufe))
+    return replace(rechnung, posten=posten,
+                   hinweise=rechnung.hinweise + hinweise + _gerichtskosten_hinweis(vorgang, stufe))
 
 
 def _naechster_werktag(tag: date, land: str | None) -> date:
@@ -334,7 +429,7 @@ def folgeposten(
             vorschlag.append((dict(
                 art=p.art, bezeichnung=p.bezeichnung, betrag=p.stand_berichtigt, rang=quelle.rang,
                 kostenart=quelle.kostenart, zins_art=quelle.zins_art, zins_wert=quelle.zins_wert,
-                zinsen_ab=quelle.zinsen_ab, ausgabe_id=quelle.ausgabe_id,
+                zinsen_ab=quelle.zinsen_ab, ausgabe_id=quelle.ausgabe_id, vorgaenger_id=quelle.id,
             ), [f.forderung_id for f in quelle.forderungen]))
     if zinsen:
         vorschlag.append((dict(art="zinsen", bezeichnung="Zinsen bis zur Folgestufe", betrag=zinsen), []))
