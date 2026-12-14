@@ -30,6 +30,9 @@ os.environ["VERMETRIS_PLANER"] = "aus"
 # auch wenn lokal z. B. in Europe/Berlin getestet wird.
 os.environ["VERMETRIS_TZ"] = "UTC"
 os.environ["TZ"] = "UTC"
+# PDF-Tests suchen Text im Inhaltsstrom; mit eingebetteten TrueType-Schriften ist er dort nicht lesbar.
+# tests/test_pdf_schrift.py prüft die Unicode-Schrift gesondert.
+os.environ["VERMETRIS_PDF_UNICODE"] = "aus"
 if hasattr(time, "tzset"):
     time.tzset()
 
