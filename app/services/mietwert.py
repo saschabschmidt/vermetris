@@ -13,6 +13,7 @@ from decimal import Decimal
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
+from app import zeitbasis
 from app.geld import auf_cent
 from app.models import Darlehen, Einheit, Mietvertrag, mietvertrag_einheiten
 from app.models_extensions import EinheitBankangaben, MietwertObjekt, MietwertOrt
@@ -209,7 +210,7 @@ def schaetzung_einheit(db: Session, einheit: Einheit, tag: date) -> dict:
 
 
 def restschuld_am(db: Session, immobilie_id: int, tag: date) -> Decimal | None:
-    if tag == date.today():
+    if tag == zeitbasis.heute():
         return beleihung(db, immobilie_id, tag).restschuld_anzeige
 
     summe = NULL

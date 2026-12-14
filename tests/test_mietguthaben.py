@@ -6,7 +6,6 @@ wählt und nach einer Vorschau bestätigt (§ 366 Abs. 2 BGB: fällige vor nicht
 Das ersetzt die frühere automatische Restverteilung.
 """
 import json
-from datetime import date
 
 import pytest
 

@@ -5,7 +5,6 @@ Ohne das Sicherungspasswort lässt sich keine Sicherung wiederherstellen – auc
 from __future__ import annotations
 
 import io
-from datetime import datetime
 from xml.sax.saxutils import escape
 
 from reportlab.lib.pagesizes import A4
@@ -13,6 +12,7 @@ from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import mm
 from reportlab.platypus import Paragraph, Preformatted, SimpleDocTemplate, Spacer
 
+from app import zeitbasis
 from app.models_extensions import SicherungZiel
 from app.services.sicherung import ziel_anzeige
 
@@ -26,7 +26,7 @@ def notfallblatt(passwort: str, ziele: list[SicherungZiel]) -> bytes:
     code = ParagraphStyle("code", parent=st["Code"], fontSize=8.5, leading=11)
     s: list = [
         Paragraph("Vermetris – Notfallblatt Datensicherung", st["Title"]),
-        Paragraph(f"Erstellt am {datetime.now():%d.%m.%Y %H:%M}. Ausdrucken und sicher aufbewahren, getrennt vom Rechner mit Vermetris "
+        Paragraph(f"Erstellt am {zeitbasis.ortszeit():%d.%m.%Y %H:%M}. Ausdrucken und sicher aufbewahren, getrennt vom Rechner mit Vermetris "
                   "und nicht zusammen mit den Sicherungsdatenträgern.", st["Normal"]),
         Spacer(1, 6 * mm),
         Paragraph("Sicherungspasswort (restic)", st["Heading2"]),

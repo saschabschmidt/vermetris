@@ -7,8 +7,8 @@ from threading import Barrier
 from uuid import uuid4
 
 import pytest
+from app import zeitbasis
 from app import security
-from app.api import bewirtschaftung
 from app.models_auth import Rolle
 from app.models_extensions import Bankkonto
 from app.services import benutzer, cashflow
@@ -30,7 +30,7 @@ def stamm(client, monkeypatch):
         def today(cls):
             return OKTOBER
 
-    monkeypatch.setattr(bewirtschaftung, "date", Stichtag)
+    monkeypatch.setattr(zeitbasis, "heute", Stichtag.today)
     i = post(client, "/immobilien/", {"name": "TEST-Haus", "adresse": "TEST-Straße"})["id"]
     w, p = [post(client, "/einheiten/", {"immobilie_id": i, "typ": t, "bezeichnung": f"TEST-{t}"})["id"]
             for t in ("Wohnung", "Stellplatz")]
@@ -105,7 +105,7 @@ def test_terminplan_und_wiederholte_erfassung(client, stamm, monkeypatch):
         v = post(client, "/vorlagen", vorlage(stamm, letzter_termin=letzte))
         p = plan(client, f"/kostenserien/einzel/{v['id']}")
         assert [d for d, t in p.items() if not t["faellig"]] == naechste
-    monkeypatch.setattr(bewirtschaftung, "date", type("November", (date,), {"today": classmethod(lambda cls: date(2026, 11, 1))}))
+    monkeypatch.setattr(zeitbasis, "heute", lambda: date(2026, 11, 1))
     p = plan(client, serie)
     assert [(d, t["status"]) for d, t in p.items()][-2:] == [
         ("2026-11-01", "nicht_erfasst"), ("2026-12-01", "geplant"),

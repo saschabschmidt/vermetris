@@ -6,6 +6,7 @@ from uuid import uuid4
 
 import pytest
 
+from app import zeitbasis
 from app import security
 from app.models import (
     Ausgabe, AusgabePosition, Darlehen, Einheit, Erwerb, ErwerbNebenkosten, Forderung, Immobilie,
@@ -538,7 +539,6 @@ def test_zinsperioden_bestaetigen_ohne_vergangene_konditionen_zu_ueberschreiben(
     assert client.get(f"/objektaenderungen/{aenderung['id']}").json()["status"] == "veraltet"
     assert client.get(zins).json()[2]["zinssatz"] == 3.25
 
-    from app.services import objektaenderungen
 
     r = vorschlagen([laufend_neu | {"ende": tag(0).isoformat()}, spaet | {"beginn": tag(1).isoformat()}])
     assert r.status_code == 201, r.text
@@ -553,7 +553,7 @@ def test_zinsperioden_bestaetigen_ohne_vergangene_konditionen_zu_ueberschreiben(
     assert _bestaetigen(client, aenderung, a).json()["status"] == "offen"
     als("B")
     with monkeypatch.context() as m:
-        m.setattr(objektaenderungen, "date", ZweiTageSpaeter)
+        m.setattr(zeitbasis, "heute", ZweiTageSpaeter.today)
         assert _bestaetigen(client, aenderung, b).status_code == 409
     als("Admin")
     assert client.get(f"/objektaenderungen/{aenderung['id']}").json()["status"] == "veraltet"

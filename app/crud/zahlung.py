@@ -1,10 +1,8 @@
-from datetime import date
 from sqlalchemy.orm import Session
 from app.crud._common import commit_or_rollback
 from typing import List, Optional
-from sqlalchemy import func
 
-from app.models import Zahlung as ZahlungModel, Mietvertrag as MietvertragModel, Mieter as MieterModel, Einheit as EinheitModel
+from app.models import Zahlung as ZahlungModel
 from app.schemas import ZahlungCreate, ZahlungUpdate
 
 

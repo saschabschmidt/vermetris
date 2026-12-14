@@ -8,6 +8,7 @@ from decimal import Decimal
 
 from sqlalchemy.orm import Session, selectinload
 
+from app import zeitbasis
 from app.geld import auf_cent
 from app.models import Ausgabe, Darlehen, Einheit, Erwerb, Forderung, Immobilie, Mietvertrag, Zahlung, ZahlungZuordnung
 from app.models_extensions import DarlehensZahlung, Sondertilgung
@@ -357,7 +358,7 @@ def _dscr(db, darlehen, indizes, heute, immobilie_id):
 
 
 def berechnen(db: Session, immobilie_id: int | None = None, *, heute: date | None = None):
-    heute = heute or date.today()
+    heute = heute or zeitbasis.heute()
     iq = db.query(Immobilie)
     dq = db.query(Darlehen)
     if immobilie_id is not None:

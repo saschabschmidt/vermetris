@@ -6,7 +6,7 @@ from fractions import Fraction
 
 from sqlalchemy.orm import Session
 
-from app.models import Einheit, Immobilie, Zahlung
+from app.models import Einheit, Immobilie
 from app.models_extensions import EigentumsAnteil
 from app.models_q5 import (
     SteuerBeteiligung,

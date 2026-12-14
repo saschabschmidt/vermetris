@@ -14,6 +14,7 @@ from reportlab.platypus import Image, KeepTogether, SimpleDocTemplate, Paragraph
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app import zeitbasis
 from app.models import Immobilie
 from app.services.objektaenderungen import abloesedatum_im_vorschlag, auszahlungen_im_vorschlag, erwerbswechsel_ziel, offene_aenderungen
 from app.reports import stil as berichtsstil
@@ -34,7 +35,7 @@ def _current_beteiligungen(db: Session, immobilie_id: int) -> List[Tuple[str, st
     """Heutige Eigentümer aus den Anteilen je Einheit."""
     from app.services.eigentum import aktuelle_eigentuemer
 
-    return aktuelle_eigentuemer(db, immobilie_id, date.today())
+    return aktuelle_eigentuemer(db, immobilie_id, zeitbasis.heute())
 
 
 def beleihung_zeilen(db: Session, immobilie_id: int, stichtag: Optional[date] = None) -> list[dict]:
@@ -138,7 +139,7 @@ def generate_bank_report(db: Session, immobilie_id: int) -> bytes:
     story = []
 
     title = f"Objektbericht – {immo.name}"
-    subtitle = f"Erstellt am {date.today().strftime('%d.%m.%Y')}"
+    subtitle = f"Erstellt am {zeitbasis.heute().strftime('%d.%m.%Y')}"
     story.append(Paragraph(escape(title), styles["Title"]))
     story.append(Paragraph(subtitle, styles["Normal"]))
     if aenderung_offen:
@@ -246,8 +247,8 @@ def generate_bank_report(db: Session, immobilie_id: int) -> bytes:
     from app.reports.report_portfolio import BREITE_HOCH_MM, darlehen_tabelle
     from app.services.kennzahlen import objekt_kennzahlen
 
-    jahr = date.today().year - 1
-    k = objekt_kennzahlen(db, immo, jahr, date.today())
+    jahr = zeitbasis.heute().year - 1
+    k = objekt_kennzahlen(db, immo, jahr, zeitbasis.heute())
     story.append(Paragraph(f"Mieterträge und Cashflow {jahr}", styles["Heading2"]))
     data_ertrag = [
         ["Soll-Kaltmiete", _fmt_eur(k["soll_kaltmiete"])],
@@ -270,7 +271,7 @@ def generate_bank_report(db: Session, immobilie_id: int) -> bytes:
 
     # Darlehen mit Zinsbindung (5.5)
     story.append(Paragraph("Darlehen", styles["Heading2"]))
-    dt = darlehen_tabelle(db, [immo.id], date.today(), mit_objekt=False, verfuegbar_mm=BREITE_HOCH_MM)
+    dt = darlehen_tabelle(db, [immo.id], zeitbasis.heute(), mit_objekt=False, verfuegbar_mm=BREITE_HOCH_MM)
     story.append(dt if dt is not None else Paragraph("Keine Darlehen erfasst.", styles["Italic"]))
     verlauf = diagramme.daten_restschuld(db, [immo.id])
     bild = diagramme.restschuld_verlauf(verlauf, ltv_basis_wert, BREITE_HOCH_MM)

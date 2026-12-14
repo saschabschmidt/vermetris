@@ -26,6 +26,7 @@ from typing import Optional
 
 from sqlalchemy.orm import Session
 
+from app import zeitbasis
 from app.geld import auf_cent
 from app.models import Darlehen, Einheit
 from app.models_extensions import Bewertung, KennzahlEinstellung
@@ -132,7 +133,7 @@ def neuestes_gutachten_einheit(db: Session, einheit_id: int, stichtag: date) -> 
 
 
 def beleihung(db: Session, immobilie_id: int, stichtag: Optional[date] = None, kaeufe: Optional[dict] = None) -> Beleihung:
-    stichtag = stichtag or date.today()
+    stichtag = stichtag or zeitbasis.heute()
     kaeufe = kauf_je_objekt(db) if kaeufe is None else kaeufe
     b = Beleihung(immobilie_id=immobilie_id, stichtag=stichtag)
     for d in db.query(Darlehen).filter(Darlehen.immobilie_id == immobilie_id):
@@ -255,7 +256,7 @@ class EinheitBeleihung:
 
 
 def beleihung_je_einheit(db: Session, stichtag: Optional[date] = None) -> list[EinheitBeleihung]:
-    stichtag = stichtag or date.today()
+    stichtag = stichtag or zeitbasis.heute()
     einheiten = db.query(Einheit).order_by(Einheit.immobilie_id, Einheit.id).all()
     je_objekt: dict[int, list[Einheit]] = {}
     for e in einheiten:

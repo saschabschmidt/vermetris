@@ -1,7 +1,7 @@
 """Tatsächlich gezahlte Darlehensraten (Ist), Aufteilung und Vergleich mit dem Plan."""
 from __future__ import annotations
 
-from datetime import date, datetime, timezone
+from datetime import date
 from decimal import Decimal
 from typing import Annotated, List, Optional
 
@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field, PositiveInt, StringConstraints
 from sqlalchemy.orm import Session
 
+from app import zeitbasis
 from app.api.auth import admin_aenderung
 from app.db import get_db
 from app.geld import auf_cent
@@ -75,7 +76,7 @@ class EigeneDarlehenszahlung(BaseModel):
 
 @router.get("/eigene-darlehenszahlungen", dependencies=[eigentuemer_lesen], response_model=list[EigeneDarlehenszahlung])
 def eigene_darlehenszahlungen(request: Request, von: date, bis: date, db: Session = Depends(get_db)):
-    if von > bis or bis > date.today():
+    if von > bis or bis > zeitbasis.heute():
         raise HTTPException(422, "Der Zeitraum muss geordnet sein und spätestens heute enden.")
     return list(sichtbare_zahlungen(db, eigentuemer_benutzer_id(request), von, bis))
 
@@ -84,7 +85,7 @@ def eigene_darlehenszahlungen(request: Request, von: date, bis: date, db: Sessio
 def freigeben(zahlung_id: int, payload: DarlehenszahlungsfreigabeIn, request: Request, db: Session = Depends(get_db)):
     admin_id = admin_aenderung(db, request)
     _zahlung(db, zahlung_id)
-    q = eindeutig_gebuchte_zahlungen(date.today()).where(DarlehensZahlung.id == zahlung_id)
+    q = eindeutig_gebuchte_zahlungen(zeitbasis.heute()).where(DarlehensZahlung.id == zahlung_id)
     zeile = db.execute(q).unique().one_or_none()
     if zeile is None or sorted(payload.einheit_ids) != zeile[1].einheit_ids:
         raise HTTPException(422, "Die Freigabe braucht eine gebuchte Zahlung und genau ihre eindeutig zugeordneten Einheiten.")
@@ -98,7 +99,7 @@ def freigeben(zahlung_id: int, payload: DarlehenszahlungsfreigabeIn, request: Re
         db.commit()
         return
     freigabe.bindung, freigabe.grundlage = bindung, payload.grundlage
-    freigabe.erteilt_von, freigabe.erstellt_am = admin_id, datetime.now(timezone.utc).replace(tzinfo=None)
+    freigabe.erteilt_von, freigabe.erstellt_am = admin_id, zeitbasis.jetzt()
     freigabe.widerrufen_am = None
     sicherheit_protokollieren(db, "darlehenszahlung_freigegeben", ziel=zahlung_id, akteur=admin_id)
     db.commit()
@@ -111,7 +112,7 @@ def freigabe_widerrufen(zahlung_id: int, request: Request, db: Session = Depends
     if freigabe is None:
         raise HTTPException(404, "Freigabe nicht gefunden.")
     if freigabe.widerrufen_am is None:
-        freigabe.widerrufen_am = datetime.now(timezone.utc).replace(tzinfo=None)
+        freigabe.widerrufen_am = zeitbasis.jetzt()
         sicherheit_protokollieren(db, "darlehenszahlung_freigabe_widerrufen", ziel=zahlung_id, akteur=admin_id)
     db.commit()
 
@@ -124,7 +125,7 @@ def liste(darlehen_id: int, jahr: Optional[int] = None, db: Session = Depends(ge
         q = q.filter(DarlehensZahlung.datum >= date(jahr, 1, 1), DarlehensZahlung.datum <= date(jahr, 12, 31))
     from app.services import darlehensplan
 
-    plan = darlehensplan.berechnen(d, bis=date(jahr or date.today().year, 12, 31))
+    plan = darlehensplan.berechnen(d, bis=date(jahr or zeitbasis.heute().year, 12, 31))
     return [di.zahlung_lesen(z, di.plan_monat(d, di.monat_der(z), plan, tag=di.stichtag(z))) for z in q.order_by(DarlehensZahlung.datum.desc(), DarlehensZahlung.id.desc())]
 
 
@@ -136,7 +137,7 @@ def anlegen(darlehen_id: int, payload: DarlehensZahlungIn, db: Session = Depends
     zinsen, tilgung = _aufteilung_pruefen(betrag, payload.zinsen, payload.tilgung)
     z = DarlehensZahlung(darlehen_id=d.id, datum=payload.datum, ratenmonat=_monat_serster(payload.ratenmonat), betrag=betrag, zinsen=zinsen, tilgung=tilgung,
                          aufteilung="manuell" if zinsen is not None else None, quelle="manuell",
-                         notiz=(payload.notiz or "").strip() or None, erstellt_am=datetime.now())
+                         notiz=(payload.notiz or "").strip() or None, erstellt_am=zeitbasis.jetzt())
     db.add(z)
     db.commit()
     db.refresh(z)
@@ -219,4 +220,4 @@ def loeschen(zahlung_id: int, db: Session = Depends(get_db)):
 @router.get("/darlehen/{darlehen_id}/ist-plan", dependencies=[nur_admin], response_model=DarlehensIstPlan)
 def ist_plan(darlehen_id: int, jahr: Optional[int] = None, db: Session = Depends(get_db)):
     """Gezahlte Raten je Monat gegen den Plan, mit Hinweisen auf fehlende Monate und Abweichungen."""
-    return di.ist_plan(db, _darlehen(db, darlehen_id), jahr or date.today().year)
+    return di.ist_plan(db, _darlehen(db, darlehen_id), jahr or zeitbasis.heute().year)

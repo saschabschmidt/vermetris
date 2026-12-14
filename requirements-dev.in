@@ -7,3 +7,5 @@ pytest>=9.0.3
 pytest-xdist  # parallele Testausführung (python -m pytest -n auto); MIT
 httpx  # für fastapi.testclient
 pip-licenses  # Lizenzübersicht der Python-Abhängigkeiten als CI-Artefakt; BSD-3-Clause
+ruff  # Python-Lint in der CI (Regeln in pyproject.toml); MIT
+mypy  # Typprüfung in der CI, vorerst nur Bericht; MIT

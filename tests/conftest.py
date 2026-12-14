@@ -4,6 +4,7 @@ from __future__ import annotations
 import os
 import shutil
 import tempfile
+import time
 from pathlib import Path
 
 # Tests dürfen nie eine Entwicklungs- oder Produktivdatenbank berühren.
@@ -25,6 +26,12 @@ _TEST_DOK_DIR.mkdir()
 os.environ["VERMETRIS_DOCUMENTS_DIR"] = str(_TEST_DOK_DIR)
 # Kein Planer der Datensicherung im Hintergrund während der Tests.
 os.environ["VERMETRIS_PLANER"] = "aus"
+# Zeitzone der Tests: zeitbasis.heute() und date.today() in Tests liefern denselben Kalendertag,
+# auch wenn lokal z. B. in Europe/Berlin getestet wird.
+os.environ["VERMETRIS_TZ"] = "UTC"
+os.environ["TZ"] = "UTC"
+if hasattr(time, "tzset"):
+    time.tzset()
 
 import pytest  # noqa: E402
 from alembic import command  # noqa: E402

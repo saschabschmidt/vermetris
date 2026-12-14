@@ -20,6 +20,7 @@ from decimal import Decimal
 
 from sqlalchemy.orm import Session, selectinload
 
+from app import zeitbasis
 from app.geld import auf_cent
 from app.models import Forderung, Mietvertrag, Zahlung, ZahlungZuordnung
 from app.models_betriebskosten import BetriebskostenAbrechnung
@@ -198,7 +199,7 @@ def _zeilen(db: Session, vertrag: Mietvertrag, bis: date) -> list[Zeile]:
 
 
 def erstellen(db: Session, vertrag: Mietvertrag, von: date | None = None, bis: date | None = None) -> dict:
-    bis = bis or date.today()
+    bis = bis or zeitbasis.heute()
     zeilen = sorted(_zeilen(db, vertrag, bis), key=lambda z: (z.datum, _REIHENFOLGE[z.art]))
     saldo = NULL
     vorher = NULL
@@ -225,7 +226,7 @@ def erstellen(db: Session, vertrag: Mietvertrag, von: date | None = None, bis: d
         hinweise.append(f"Im Zeitraum durch Betriebskostenabrechnungen abgelöst: {mietkonto.fmt_euro(abgeloest)}, "
                         f"erlassen: {mietkonto.fmt_euro(erlassen)}. Abgelöste Vorauszahlungen sind nur noch über den "
                         "Saldo der Abrechnung geschuldet.")
-    if bis >= date.today():
+    if bis >= zeitbasis.heute():
         konto = mietkonto_saldo(db, vertrag, bis)
         if konto != saldo:
             hinweise.append(

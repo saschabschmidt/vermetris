@@ -8,7 +8,7 @@ from __future__ import annotations
 import shutil
 import threading
 import time
-from datetime import datetime, timedelta
+from datetime import timedelta
 from typing import List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -16,6 +16,7 @@ from fastapi.responses import Response
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from app import zeitbasis
 from app.api.auth import aktuelle_sitzung
 from app import security
 from app.config import get_data_dir, get_sqlite_path
@@ -48,7 +49,7 @@ def kennzahlen_speichern(payload: KennzahlEinstellungenIn, db: Session = Depends
         e = KennzahlEinstellung(id=1)
         db.add(e)
     e.ltv_wertbasis = payload.ltv_wertbasis
-    e.geaendert_am = datetime.now()
+    e.geaendert_am = zeitbasis.jetzt()
     db.commit()
     db.refresh(e)
     return e
@@ -103,7 +104,7 @@ def status(db: Session = Depends(get_db)):
     pr = (db.query(SicherungLauf).filter(SicherungLauf.art == "pruefung", SicherungLauf.status == "ok")
           .order_by(SicherungLauf.gestartet_am.desc()).first())
     hinweise: list[str] = []
-    jetzt = datetime.now()
+    jetzt = zeitbasis.jetzt()
     if not geheim.eingerichtet():
         hinweise.append(f"{geheim.SCHLUESSEL_ENV} ist nicht gesetzt. Ohne diesen Schlüssel kann Vermetris keine Zugangsdaten speichern.")
     if pw and e.notfallblatt_am is None:
@@ -133,7 +134,7 @@ def einstellung_speichern(payload: SicherungEinstellungIn, db: Session = Depends
     e = s.einstellung(db)
     for k, v in payload.model_dump().items():
         setattr(e, k, v)
-    e.geaendert_am = datetime.now()
+    e.geaendert_am = zeitbasis.jetzt()
     db.commit()
     return status(db)
 
@@ -166,7 +167,7 @@ def notfallblatt_abrufen(payload: PasswortBestaetigung, request: Request, db: Se
     if not pw:
         raise HTTPException(status_code=409, detail="Die Datensicherung ist noch nicht eingerichtet.")
     pdf = notfallblatt(pw, db.query(SicherungZiel).order_by(SicherungZiel.id).all())
-    s.einstellung(db).notfallblatt_am = datetime.now()
+    s.einstellung(db).notfallblatt_am = zeitbasis.jetzt()
     db.commit()
     return Response(content=pdf, media_type="application/pdf",
                     headers={"Content-Disposition": 'attachment; filename="vermetris-notfallblatt.pdf"', "Cache-Control": "no-store"})
@@ -203,7 +204,7 @@ def ziel_anlegen(payload: SicherungZielIn, db: Session = Depends(get_db)):
         _ziel_pruefen(payload)
     except s.SicherungsFehler as exc:
         raise _fehler(exc) from exc
-    z = SicherungZiel(angelegt_am=datetime.now(), aktiv=True)
+    z = SicherungZiel(angelegt_am=zeitbasis.jetzt(), aktiv=True)
     _ziel_setzen(z, payload)
     db.add(z)
     db.flush()
@@ -274,16 +275,16 @@ def ziel_loeschen(ziel_id: int, db: Session = Depends(get_db)):
 def ziel_verbinden(ziel_id: int, db: Session = Depends(get_db)):
     _geheim_oder_409()
     z = _ziel_oder_404(db, ziel_id)
-    lauf = SicherungLauf(art="verbindung", ausloeser="hand", ziel_id=z.id, ziel_name=z.name, gestartet_am=datetime.now(), status="laeuft")
+    lauf = SicherungLauf(art="verbindung", ausloeser="hand", ziel_id=z.id, ziel_name=z.name, gestartet_am=zeitbasis.jetzt(), status="laeuft")
     db.add(lauf)
     db.commit()
     try:
         meldung = s.verbinden(db, z)
     except (s.SicherungsFehler, geheim.GeheimFehler) as exc:
-        lauf.status, lauf.meldung, lauf.beendet_am = "fehler", str(exc)[:4000], datetime.now()
+        lauf.status, lauf.meldung, lauf.beendet_am = "fehler", str(exc)[:4000], zeitbasis.jetzt()
         db.commit()
         return {"ok": False, "meldung": str(exc)}
-    lauf.status, lauf.meldung, lauf.beendet_am = "ok", meldung, datetime.now()
+    lauf.status, lauf.meldung, lauf.beendet_am = "ok", meldung, zeitbasis.jetzt()
     db.commit()
     return {"ok": True, "meldung": meldung}
 

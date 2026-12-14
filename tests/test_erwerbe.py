@@ -1,7 +1,5 @@
 """Erwerbe (3.7) und mehrere Einheiten je Vertrag (3.4)."""
-from datetime import date
 
-import pytest
 
 
 def _objekt(client, name):

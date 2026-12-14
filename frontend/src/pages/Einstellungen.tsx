@@ -1,7 +1,7 @@
 // Einstellungen (23.11.2026): Datensicherung, Darstellung, System. Bisherige Bedienorte bleiben erhalten.
 import { Fragment, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { Auswahl, Button, Dialog, Eingabe, FehlerAnzeige, Feld, Hinweis, Laden, Panel, SeitenKopf, Tabelle, formatDatum, useDarstellung } from "../design";
+import { Auswahl, Button, Dialog, Eingabe, FehlerAnzeige, Feld, Hinweis, Laden, Panel, SeitenKopf, Tabelle, formatZeitpunkt, useDarstellung } from "../design";
 import type { Spalte } from "../design";
 import {
   useEinrichten,
@@ -26,7 +26,7 @@ import { BasiszinssatzBereich } from "../components/Basiszinssatz";
 const REITER: [string, string][] = [["sicherung", "Datensicherung"], ["kennzahlen", "Kennzahlen"], ["index", "Verbraucherpreisindex"], ["basiszins", "Basiszinssatz"], ["darstellung", "Darstellung"], ["system", "System"], ["benutzer", "Benutzer"]];
 const WOCHENTAGE = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"];
 
-const zeit = (iso: string | null | undefined) => (iso ? `${formatDatum(iso.slice(0, 10))} ${iso.slice(11, 16)}` : "–");
+const zeit = (iso: string | null | undefined) => (iso ? formatZeitpunkt(iso) : "–");
 function groesse(b: number | null | undefined) {
   if (b == null) return "–";
   const e = ["B", "KB", "MB", "GB", "TB"];

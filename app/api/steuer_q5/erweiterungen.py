@@ -14,9 +14,8 @@ from app.models_extensions import EigentumsAnteil
 from app.models_q5 import (
     SteuerKorrekturbezug, SteuerBeteiligung, SteuerKreisEinheit,
     SteuerAfATranche, SteuerErhaltungsverteilung, SteuerSonderposten,
-    SteuerSonderzuordnung, SteuerVerfahren,
+    SteuerSonderzuordnung,
 )
-from app.services import q5
 from app.services.q5 import afa as _svc_afa
 from app.services.q5 import daten as _svc_daten
 from app.services.q5 import fingerprint as _svc_fingerprint

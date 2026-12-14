@@ -1,8 +1,7 @@
-from datetime import date
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-from app.models import Base, Immobilie
+from app.models import Base
 from app.crud.eigentum import (
     get_eigentuemer, get_eigentuemer_by_id,
     create_eigentuemer, update_eigentuemer, remove_eigentuemer,

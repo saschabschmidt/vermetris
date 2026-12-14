@@ -7,7 +7,6 @@ from app.db import get_db
 from app.services import dokumente as dokumente_service, objektaenderungen
 from app.schemas import Immobilie as ImmobilieSchema, ImmobilieCreate, ImmobilieUpdate
 from app.crud import immobilie as crud
-from app.models import Immobilie as ImmobilieModel
 
 from app.zugriff import bestand_lesen, nur_admin
 from app.zugriff_bestand import aktuelle_objekte, objektfelder
