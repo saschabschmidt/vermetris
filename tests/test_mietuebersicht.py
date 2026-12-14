@@ -70,6 +70,9 @@ def test_leere_datenbank(client):
         "rueckzahlungen": 0.0,
         "offen": 0.0,
         "rueckstand": 0.0,
+        "rueckstand_nachzahlungen": 0.0,
+        "rueckstand_titel": 0.0,
+        "rueckstand_gesamt": 0.0,
         "guthaben": 0.0,
         "anzahl_vertraege": 0,
         "anzahl_je_status": {},
@@ -243,6 +246,34 @@ def test_rueckstand_vormonate_trotz_bezahltem_monat(client, db_session, objekt):
     assert z["rueckstand_seit"] == "2025-01-01"
     assert any(h.startswith("Rückstand aus früheren Monaten: 8.320,00") for h in z["hinweise"])
     assert daten["summen"]["rueckstand"] == 13 * 640.0
+
+
+def test_gesamtrueckstand_mit_nachzahlung_und_titelkosten(client, db_session, objekt):
+    """14.12.2026: Offene, fällige Nachzahlungen und Titelkosten zählen zum Rückstand, auch wenn die Miete bezahlt ist."""
+    from datetime import timedelta
+
+    from app.models import Forderung
+    from app.services import mietkonto
+
+    v = _vertrag(db_session, objekt, start=date(2026, 2, 1), kond=[KOND_640 | {"gueltig_ab": date(2026, 2, 1)}])
+    _monat_bezahlen(client, v, _zeile(_uebersicht(client), v), "2026-02-02")
+    tag = date.today()
+
+    def forderung(typ, betrag, faellig):
+        db_session.add(Forderung(mietvertrag_id=v.id, monat=faellig.replace(day=1), typ=typ, betrag=betrag, faellig_am=faellig,
+                                 von=faellig, bis=faellig, tage=1, tage_im_monat=1))
+
+    forderung(mietkonto.NK_NACHFORDERUNG, 120, tag - timedelta(days=10))
+    forderung(mietkonto.NK_NACHFORDERUNG, 80, tag + timedelta(days=20))  # noch nicht fällig
+    forderung(mietkonto.TITELKOSTEN, 35.5, tag - timedelta(days=3))
+    db_session.commit()
+
+    daten = _uebersicht(client)
+    z = _zeile(daten, v)
+    assert z["rueckstand"] == 0.0 and z["rueckstand_nachzahlungen"] == 120.0 and z["rueckstand_titel"] == 35.5
+    assert z["rueckstand_gesamt"] == 155.5
+    assert any(h.startswith("Offene Nachzahlung aus Betriebskostenabrechnungen: 120,00") for h in z["hinweise"])
+    assert daten["summen"]["rueckstand_gesamt"] == 155.5 and daten["summen"]["rueckstand"] == 0.0
 
 
 def test_kein_rueckstand_im_ersten_monat(client, db_session, objekt):
