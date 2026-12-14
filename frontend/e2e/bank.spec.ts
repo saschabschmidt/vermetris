@@ -151,7 +151,11 @@ test("XML und CSV gemeinsam prüfen und mit dateiweisen Entscheidungen importier
   await expect(datei(camt052)).toContainText("1 Umsatz importiert, 1 fehlerhafte Zeile ausgelassen.");
   await expect(datei("tag-a.csv")).toContainText("2 Umsätze importiert.");
   await expect(tagB).toContainText("1 Umsatz importiert, 1 Dublette übersprungen.");
-  await expect(page.getByRole("row").filter({ hasText: "TEST-Gegenpartei C" })).toContainText("nicht zugeordnet");
+  // Nach dem Import öffnet sich die Sammelprüfung; danach gezielt in der Umsatzliste prüfen. Seitenweit fand
+  // der Locator je nach Zeitpunkt auch die noch sichtbare Vorschauzeile der Datei (strict mode, zwei Treffer).
+  await sammelpruefungSchliessen(page);
+  const umsatzliste = page.locator("section").filter({ has: page.getByRole("heading", { name: "Umsätze", exact: true }) });
+  await expect(umsatzliste.getByRole("row").filter({ hasText: "TEST-Gegenpartei C" })).toContainText("nicht zugeordnet");
   const umsaetze = await (await request.get(`/api/bankumsaetze?bankkonto_id=${konto.id}`)).json();
   expect(umsaetze).toHaveLength(6);
   expect(umsaetze).toEqual(expect.arrayContaining([
