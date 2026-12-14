@@ -10,6 +10,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 from typing import List, Optional
 
+from app import zeitbasis
 from app.api.auth import admin_aenderung
 from app.db import get_db
 from app.geld import auf_cent
@@ -62,7 +63,7 @@ def _mit_plan(d) -> dict:
     from app.services import darlehensplan
 
     daten = DarlehenBasis.model_validate(d).model_dump()
-    heute = date.today()
+    heute = zeitbasis.heute()
     plan = darlehensplan.berechnen(d, bis=heute)
     rest = darlehensplan.stichtagssaldo(d, heute, plan)
     from sqlalchemy.orm import object_session
@@ -102,7 +103,7 @@ class Darlehensbasisdaten(BaseModel):
 
 @router.get("/eigene-darlehen", dependencies=[eigentuemer_lesen], response_model=list[Darlehensbasisdaten])
 def eigene_darlehen(request: Request, immobilie_id: int | None = None, db: Session = Depends(get_db)):
-    q = laufende_darlehen(aktuell_eigene_einheiten(request), date.today())
+    q = laufende_darlehen(aktuell_eigene_einheiten(request), zeitbasis.heute())
     if immobilie_id is not None:
         q = q.where(Darlehen.immobilie_id == immobilie_id)
     return db.execute(q.order_by(Darlehen.immobilie_id, Darlehen.id)).mappings().all()
@@ -110,7 +111,7 @@ def eigene_darlehen(request: Request, immobilie_id: int | None = None, db: Sessi
 
 @router.get("/eigene-darlehen/{darlehen_id}", dependencies=[eigentuemer_lesen], response_model=Darlehensbasisdaten)
 def eigenes_darlehen(darlehen_id: int, request: Request, db: Session = Depends(get_db)):
-    q = laufende_darlehen(aktuell_eigene_einheiten(request), date.today()).where(Darlehen.id == darlehen_id)
+    q = laufende_darlehen(aktuell_eigene_einheiten(request), zeitbasis.heute()).where(Darlehen.id == darlehen_id)
     zeile = db.execute(q).mappings().one_or_none()
     if zeile is None:
         raise HTTPException(404, "Darlehen nicht gefunden.")
@@ -202,7 +203,7 @@ def _alleineigentum_erwerb(db: Session, erwerb: Erwerb, immobilie_id: int) -> bo
     # Wie bei der bisherigen Ersterfassung darf ein neues Darlehen unmittelbar
     # angelegt werden, wenn das erworbene Objekt nur einer Person gehört.
     ids = {e.id for e in erwerb.einheiten if e.immobilie_id == immobilie_id}
-    anteile = [a for a in erwerbsstand.eigentum_am_stichtag(db, erwerb, max(date.today(), erwerb.datum))
+    anteile = [a for a in erwerbsstand.eigentum_am_stichtag(db, erwerb, max(zeitbasis.heute(), erwerb.datum))
                if a.einheit_id in ids]
     return (
         {a.einheit_id for a in anteile} == ids and len({a.eigentuemer_id for a in anteile}) == 1
@@ -284,7 +285,7 @@ def zinsbescheinigung_pdf(darlehen_id: int, jahr: int, darlehensnehmer: Optional
     """PDF der Zinsbescheinigung; `darlehensnehmer` überschreibt den Eigentümer aus der Zuordnung."""
     d = _darlehen_oder_404(db, darlehen_id)
     daten = zinsbescheinigung_service.auswertung(db, d, jahr, darlehensnehmer)
-    pdf_bytes = report_zinsbescheinigung.pdf(daten, date.today())
+    pdf_bytes = report_zinsbescheinigung.pdf(daten, zeitbasis.heute())
     return StreamingResponse(
         iter([pdf_bytes]),
         media_type="application/pdf",
@@ -303,7 +304,7 @@ def zinsbescheinigung_ablegen(darlehen_id: int, jahr: int, request: Request,
     admin_id = admin_aenderung(db, request)
     d = _darlehen_oder_404(db, darlehen_id)
     daten = zinsbescheinigung_service.auswertung(db, d, jahr, darlehensnehmer)
-    heute = date.today()
+    heute = zeitbasis.heute()
     pdf_bytes = report_zinsbescheinigung.pdf(daten, heute)
     with dokumente_service.datei_ablegen(
         db, BytesIO(pdf_bytes), f"Zinsbescheinigung {jahr}.pdf", "darlehen", d.id, "zinsbescheinigung",
@@ -321,7 +322,7 @@ def zinsbescheinigung_ablegen(darlehen_id: int, jahr: int, request: Request,
 # -------------------------
 
 def _zinsperioden_direkt_pruefen(db: Session, darlehen_id: int, *enden: date) -> None:
-    if max(enden) < date.today():
+    if max(enden) < zeitbasis.heute():
         return
     darlehen = crud.get_darlehen(db, darlehen_id)
     if darlehen is not None and objektaenderungen.darlehen_bestaetigung_noetig(db, darlehen):
@@ -536,7 +537,7 @@ def list_auszahlungen(darlehen_id: int, request: Request, db: Session = Depends(
         raise HTTPException(404, "Darlehen nicht gefunden.")
     auszahlungen = bestaetigte_auszahlungen(db, darlehen, fenster)
     if not auszahlungen and db.execute(
-        laufende_darlehen(aktuell_eigene_einheiten(request), date.today()).where(Darlehen.id == darlehen_id),
+        laufende_darlehen(aktuell_eigene_einheiten(request), zeitbasis.heute()).where(Darlehen.id == darlehen_id),
     ).first() is None:
         raise HTTPException(404, "Darlehen nicht gefunden.")
     return auszahlungen

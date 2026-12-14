@@ -18,6 +18,7 @@ from typing import Literal, Optional
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
+from app import zeitbasis
 from app.services.ausgabe_zahlungen import IST_GRUNDSTEUERRATE, mit_bankanteilen
 from app.models import Ausgabe, AusgabePosition, Darlehen, Einheit, Forderung, Forderungserlass, Mietvertrag, Zahlung, ZahlungZuordnung
 from app.models_betriebskosten import BetriebskostenAbloesung, BetriebskostenAbrechnung, BetriebskostenAusgleich
@@ -66,15 +67,15 @@ def miete_monate(db: Session, bis: date, anzahl: int = 12, immobilie_id: Optiona
         erfuellt[monat] = Decimal(betrag or 0)
     for monat, betrag in (_forderungen(db, immobilie_id).filter(Forderung.monat >= von, Forderung.monat <= ende, Forderung.typ != NACHFORDERUNG)
                           .join(Forderungserlass, Forderungserlass.forderung_id == Forderung.id)
-                          .filter(Forderungserlass.wirksam_am <= date.today())
+                          .filter(Forderungserlass.wirksam_am <= zeitbasis.heute())
                           .with_entities(Forderung.monat, func.sum(Forderungserlass.betrag)).group_by(Forderung.monat)):
         erlassen[monat] = Decimal(betrag or 0)
 
     abloesungen = (_forderungen(db, immobilie_id).filter(Forderung.monat.between(von, ende))
                    .join(BetriebskostenAbloesung, BetriebskostenAbloesung.forderung_id == Forderung.id)
-                   .filter(BetriebskostenAbloesung.wirksam_am <= date.today(),
+                   .filter(BetriebskostenAbloesung.wirksam_am <= zeitbasis.heute(),
                            or_(BetriebskostenAbloesung.aufgehoben_am.is_(None),
-                               BetriebskostenAbloesung.aufgehoben_am > date.today()))
+                               BetriebskostenAbloesung.aufgehoben_am > zeitbasis.heute()))
                    .with_entities(Forderung.monat, func.sum(BetriebskostenAbloesung.betrag)).group_by(Forderung.monat))
     for monat, betrag in abloesungen:
         erlassen[monat] += Decimal(betrag or 0)

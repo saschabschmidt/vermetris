@@ -2,10 +2,10 @@
 from __future__ import annotations
 
 import io
-from datetime import date
 from decimal import Decimal
 from xml.sax.saxutils import escape
 
+from app import zeitbasis
 from app.services.csv_export import csv_text
 from app.services.mietaufstellung import Ergebnis
 from app.reports import stil as berichtsstil
@@ -183,6 +183,6 @@ def pdf_bytes(e: Ergebnis) -> bytes:
     teile += [Paragraph(escape(z), klein) for z in summenzeilen(e)]
     if e.hinweise:
         teile += [Spacer(1, 2 * mm), Paragraph(escape("Hinweise: " + " ".join(e.hinweise)), klein)]
-    teile += [Spacer(1, 3 * mm), Paragraph(escape(f"Erstellt am {date.today():%d.%m.%Y} mit Vermetris."), klein)]
+    teile += [Spacer(1, 3 * mm), Paragraph(escape(f"Erstellt am {zeitbasis.heute():%d.%m.%Y} mit Vermetris."), klein)]
     doc.build(teile)
     return puffer.getvalue()

@@ -11,7 +11,7 @@ Regeln:
 """
 from __future__ import annotations
 
-from datetime import date, datetime
+from datetime import date
 from decimal import Decimal
 from fractions import Fraction
 from typing import Optional
@@ -21,6 +21,7 @@ from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app import zeitbasis
 from app.geld import auf_cent
 from app.models import Ausgabe, AusgabeGruppe, Darlehen, Einheit, Kautionsbewegung, Mietrueckzahlung, Mietvertrag, RuecklageBewegung, Zahlung
 from app.models_extensions import Bankkonto, BankUmsatz, BankZuordnung
@@ -277,7 +278,7 @@ def zuordnen(db: Session, u: BankUmsatz, anteile: list) -> list[BankZuordnung]:
     if rest <= 0:
         raise HTTPException(status_code=409, detail="Dieser Umsatz ist bereits vollständig zugeordnet.")
     neu: list[BankZuordnung] = []
-    jetzt = datetime.now()
+    jetzt = zeitbasis.jetzt()
     for i, a in enumerate(anteile):
         if a.ausgabe_gruppe_id is not None and a.ziel != "ausgabe":
             raise HTTPException(422, "Die Ausgabengruppe gehört zu einer Ausgabe.")
@@ -644,7 +645,7 @@ def _storno(db: Session, z: BankZuordnung, grund: str, intern: bool) -> None:
                            {"bezahlt_am": None})
             p.bezahlt_am = None
             z.erwerb_bezahlt_gesetzt = False
-    z.status, z.storniert_am, z.storno_grund = "storniert", datetime.now(), grund
+    z.status, z.storniert_am, z.storno_grund = "storniert", zeitbasis.jetzt(), grund
     db.flush()
     if serienausgabe is not None:
         serienzahlung_setzen(db, serienausgabe)

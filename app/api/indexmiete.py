@@ -6,13 +6,14 @@ Der Verbraucherpreisindex wird von Hand oder per API (z. B. n8n mit eigenem, eng
 from __future__ import annotations
 
 import re
-from datetime import date, datetime
+from datetime import date
 from decimal import Decimal
 from typing import Annotated, List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy.orm import Session
 
+from app import zeitbasis
 from app.db import get_db
 from app.geld import auf_cent
 from app.models import Einheit, Mietvertrag
@@ -45,15 +46,15 @@ def _quelle(request: Request) -> str:
 
 def _speichern(db: Session, monat: date, wert: float, basisjahr: int, quelle: str) -> Verbraucherpreisindex:
     monat = monat.replace(day=1)
-    if monat > date.today().replace(day=1):
+    if monat > zeitbasis.heute().replace(day=1):
         raise HTTPException(status_code=422, detail="Für einen künftigen Monat gibt es noch keinen Indexwert.")
     x = db.query(Verbraucherpreisindex).filter(Verbraucherpreisindex.monat == monat, Verbraucherpreisindex.basisjahr == basisjahr).first()
     wert_d = Decimal(str(wert)).quantize(Decimal("0.01"))
     if x is None:
-        x = Verbraucherpreisindex(monat=monat, basisjahr=basisjahr, wert=wert_d, quelle=quelle, erfasst_am=datetime.now())
+        x = Verbraucherpreisindex(monat=monat, basisjahr=basisjahr, wert=wert_d, quelle=quelle, erfasst_am=zeitbasis.jetzt())
         db.add(x)
     elif Decimal(x.wert) != wert_d:
-        x.wert, x.quelle, x.erfasst_am = wert_d, quelle, datetime.now()  # z. B. Korrektur eines vorläufigen Werts
+        x.wert, x.quelle, x.erfasst_am = wert_d, quelle, zeitbasis.jetzt()  # z. B. Korrektur eines vorläufigen Werts
     return x
 
 
@@ -140,7 +141,7 @@ def index_anpassen(vertrag_id: int, payload: IndexanpassungIn, db: Session = Dep
             erwartet_miete_alt=payload.erwartet_miete_alt, erwartet_index_alt_monat=payload.erwartet_index_alt_monat,
         )
         db.expire(v, ["konditionen"])
-        mietkonto.sollstellung(db, v, mietkonto.monatserster(date.today()))
+        mietkonto.sollstellung(db, v, mietkonto.monatserster(zeitbasis.heute()))
         db.commit()
     except Exception:
         db.rollback()
@@ -178,7 +179,7 @@ def index_historisch_speichern(vertrag_id: int, payload: IndexanpassungHistorisc
 @router.get("/miete/indexanpassungen/faellig", dependencies=[nur_admin], response_model=List[IndexFaellig])
 def faellig(db: Session = Depends(get_db)):
     """Indexmieten, bei denen eine Anpassung jetzt möglich ist oder in den nächsten zwei Monaten möglich wird."""
-    heute = date.today()
+    heute = zeitbasis.heute()
     ergebnis = []
     for v in db.query(Mietvertrag).filter(Mietvertrag.mietart == "index").all():
         # Ende des Vertrags: Vertragsende oder Kündigungstermin, je nachdem, was früher liegt
@@ -227,7 +228,7 @@ def staffeln_anlegen(vertrag_id: int, payload: StaffelnIn, db: Session = Depends
                 vorgaengerin.gueltig_bis = date.fromordinal(ab.toordinal() - 1)
             db.add(Mietkondition(**werte))
             db.flush()
-        mietkonto.sollstellung(db, v, mietkonto.monatserster(date.today()))
+        mietkonto.sollstellung(db, v, mietkonto.monatserster(zeitbasis.heute()))
         db.commit()
     except Exception:
         db.rollback()

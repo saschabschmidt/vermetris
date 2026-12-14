@@ -11,11 +11,12 @@ import io
 import re
 import tempfile
 import zipfile
-from datetime import date, datetime
+from datetime import date
 from decimal import Decimal
 
 from sqlalchemy.orm import Session
 
+from app import zeitbasis
 from app.services.csv_export import csv_text
 
 BEREICHE = ("Einnahmen", "Werbungskosten", "Nicht abgezogen")
@@ -90,7 +91,7 @@ def _liesmich(a: dict, posten: list[dict], fehlend_ohne: list[dict], fehlend_dat
     teile = [
         f"Übergabepaket Vermietung und Verpachtung {a['jahr']}",
         f"{a['name']}",
-        f"Erstellt am {datetime.now():%d.%m.%Y um %H:%M} mit Vermetris.",
+        f"Erstellt am {zeitbasis.ortszeit():%d.%m.%Y um %H:%M} mit Vermetris.",
         "",
         "Inhalt",
         "- aufstellung.pdf / aufstellung.csv: Aufstellung der Einnahmen und Werbungskosten (Anlage V) mit AfA.",

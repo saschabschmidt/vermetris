@@ -27,13 +27,14 @@ from __future__ import annotations
 import calendar
 import re
 from dataclasses import dataclass
-from datetime import date, datetime, timedelta
+from datetime import date, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Iterable, Mapping, Optional
 
 from fastapi import HTTPException
 from sqlalchemy.orm import Session, joinedload, selectinload
 
+from app import zeitbasis
 from app.db import sqlite_schreibsperre
 from app.geld import auf_cent
 from app.models import Einheit, Forderung, Forderungserlass, Mietvertrag, Zahlung, ZahlungZuordnung
@@ -183,7 +184,7 @@ def abgeloest_wirksam(abloesung, stichtag: date | None = None, *,
     Datum ≤ wirksam_am ist eine echte Vorauszahlung – egal wann sie in Vermetris erfasst
     wurde. Spätere Zuordnungen zählen nicht in die Ablösung hinein."""
     f = abloesung.forderung
-    stichtag = stichtag or date.today()
+    stichtag = stichtag or zeitbasis.heute()
     frueh = sum((ohne_anteil(z, ausnehmen) for z in f.zuordnungen if z.zahlung.datum <= abloesung.wirksam_am), NULL)
     basis = auf_cent(f.betrag) - summe_erlassen(f, stichtag) - frueh
     return max(NULL, min(auf_cent(abloesung.betrag), basis))
@@ -191,7 +192,7 @@ def abgeloest_wirksam(abloesung, stichtag: date | None = None, *,
 
 def summe_abgeloest(forderung: Forderung, stichtag: date | None = None, *,
                     ausnehmen: Mapping[int, Decimal] | None = None) -> Decimal:
-    stichtag = stichtag or date.today()
+    stichtag = stichtag or zeitbasis.heute()
     return sum((
         abgeloest_wirksam(a, stichtag, ausnehmen=ausnehmen) for a in forderung.betriebskosten_abloesungen
         if a.wirksam_am <= stichtag and (a.aufgehoben_am is None or a.aufgehoben_am > stichtag)
@@ -208,7 +209,7 @@ def offen_fuer_zahlung(forderung: Forderung, zahlungs_datum: date | None, sticht
     Eine Zahlung bis zum Wirksamwerden einer aktiven Ablösung (Zahlungsdatum ≤ wirksam_am)
     kann deren wirksamen Betrag zusätzlich aufnehmen; die Ablösung weicht dann in gleicher
     Höhe aus. Spätere Zahlungen treffen wie bisher auf „abgelöst“."""
-    stichtag = stichtag or date.today()
+    stichtag = stichtag or zeitbasis.heute()
     wert = offen(forderung, stichtag)
     if zahlungs_datum is not None:
         for a in forderung.betriebskosten_abloesungen:
@@ -222,7 +223,7 @@ def abloesung_fuer_zahlung(forderung: Forderung, stichtag: date | None = None) -
     """Wirksam abgelöster Betrag, den eine Zahlung bis zum Wirksamwerden der Ablösung noch
     aufnehmen kann, und der späteste Zahlungstag dafür (09.12.2026, für den Betragsvorschlag
     der Mietübersicht). Gleiche Regel wie `offen_fuer_zahlung`."""
-    stichtag = stichtag or date.today()
+    stichtag = stichtag or zeitbasis.heute()
     aktive = [a for a in forderung.betriebskosten_abloesungen
               if a.wirksam_am <= stichtag and (a.aufgehoben_am is None or a.aufgehoben_am > stichtag)]
     if not aktive:
@@ -304,7 +305,7 @@ def sollstellung(db: Session, vertrag: Mietvertrag, bis_monat: date, *, ab_monat
     vorhanden = {(f.monat, f.typ, f.kondition_id): f for f in vertrag.forderungen
                  if f.typ not in (NK_NACHFORDERUNG, *TITELFORDERUNGEN) and (ab_monat is None or f.monat >= monatserster(ab_monat))}
     gesehen: set = set()
-    jetzt = datetime.now()
+    jetzt = zeitbasis.jetzt()
     while monat <= letzter:
         positionen, _ = soll_berechnen(vertrag, monat)
         erwartet = {(p.monat, p.typ, p.kondition_id) for p in positionen}
@@ -529,7 +530,7 @@ def verrechnung_faelliger(vertrag: Mietvertrag, rest: Decimal, tag: date, zielmo
     """Verrechnungsvorschlag für einen Überschuss nach § 366 Abs. 2 BGB: fällige vor nicht
     fälligen Forderungen anderer Monate, jeweils älteste zuerst. Mit `nur_faellige` (Vorschau und
     Buchung, 06.12.2026) nur bereits fällige Forderungen – ein Rest bleibt Guthaben."""
-    stichtag = stichtag or date.today()
+    stichtag = stichtag or zeitbasis.heute()
     kandidaten = [f for f in vertrag.forderungen
                   if f.typ not in (NK_NACHFORDERUNG, *TITELFORDERUNGEN) and f.monat != zielmonat and offen_fuer_zahlung(f, tag, stichtag) > 0
                   and (not nur_faellige or f.faellig_am <= tag)]
@@ -645,7 +646,7 @@ def zuordnen(db: Session, zahlung: Zahlung, positionen: Iterable[tuple[int, Deci
     forderungen = forderungen_sperren(db, (fid for fid, _ in positionen))
     rest = verfuegbarer_rest(zahlung, ausgenommen=mahnzahlung_id)
     neu: list[ZahlungZuordnung] = []
-    jetzt = datetime.now()
+    jetzt = zeitbasis.jetzt()
     for forderung_id, betrag in positionen:
         betrag = auf_cent(betrag)
         f = forderungen.get(forderung_id)
@@ -783,13 +784,13 @@ def erlass_erfassen(db: Session, forderung_id: int, betrag: Decimal, wirksam_am:
         raise HTTPException(422, "Bitte die Nachforderung über eine berichtigte Abrechnungsfassung ändern.")
     verfuegbar = offen(forderung)
     betrag = auf_cent(betrag)
-    wirksam_am = wirksam_am or date.today()
-    if wirksam_am > date.today():
+    wirksam_am = wirksam_am or zeitbasis.heute()
+    if wirksam_am > zeitbasis.heute():
         raise HTTPException(status_code=422, detail="Der Erlass kann frühestens am angegebenen Tag erfasst werden.")
     if not 0 < betrag <= verfuegbar:
         raise HTTPException(status_code=422, detail=f"Der Erlass muss positiv sein. Offen sind {fmt_euro(verfuegbar)}.")
     erlass = Forderungserlass(forderung=forderung, betrag=betrag, wirksam_am=wirksam_am,
-                             grund=(grund or "").strip() or None, erstellt_am=datetime.now())
+                             grund=(grund or "").strip() or None, erstellt_am=zeitbasis.jetzt())
     db.add(erlass)
     return erlass
 
@@ -870,7 +871,7 @@ def kontostart_setzen(db: Session, vertrag: Mietvertrag, konto_ab: Optional[date
         werte = dict(monat=monatserster(stichtag), betrag=rueckstand, faellig_am=stichtag, von=stichtag, bis=stichtag,
                      tage=1, tage_im_monat=1, einheit_id=vertrag.einheit_id)
         if forderung is None:
-            forderung = Forderung(mietvertrag_id=vertrag.id, typ=ANFANGSSALDO, kondition_id=None, erstellt_am=datetime.now(), **werte)
+            forderung = Forderung(mietvertrag_id=vertrag.id, typ=ANFANGSSALDO, kondition_id=None, erstellt_am=zeitbasis.jetzt(), **werte)
             db.add(forderung)
             vertrag.forderungen.append(forderung)
         else:

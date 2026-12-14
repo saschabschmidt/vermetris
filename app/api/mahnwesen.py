@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
+from app import zeitbasis
 from app.db import get_db, sqlite_schreibsperre
 from app.models import Forderung, Mietrueckzahlung, Mietrueckzahlungsanteil, Mietvertrag, Zahlung
 from app.models_extensions import Dokument
@@ -680,7 +681,7 @@ def mieterabrechnung_pdf(vorgang_id: int, eingabe: MieterabrechnungEingabe, db: 
     vorgang = _mahnvorgang(db, vorgang_id)
     daten = mieterabrechnung.berechnen(db, vorgang, eingabe.stichtag)
     inhalt = mieterbrief.pdf_bytes(daten, absender=eingabe.absender, anschrift=eingabe.empfaengeranschrift,
-                                   datum=date.today(), schlusstext=eingabe.schlusstext)
+                                   datum=zeitbasis.heute(), schlusstext=eingabe.schlusstext)
     dateiname = f"Abrechnung_Titel_{vorgang_id}_{eingabe.stichtag.isoformat()}.pdf"
     return Response(inhalt, media_type="application/pdf",
                     headers={"Content-Disposition": f'attachment; filename="{dateiname}"',

@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
+from app import zeitbasis
 from app.api.auth import admin_aenderung
 from app.crud._common import commit_or_rollback
 from app.db import get_db
@@ -57,7 +58,7 @@ def _lesen(erwerb: Erwerb, db: Session, punkte: list[ErwerbOffenerPunkt] | None 
         "kaufpreis_bank_zuordnungen": bz.bank_zuordnungen_kaufpreis(db, erwerb.id) if db else [],
         "hinweise": erwerb_hinweise(erwerb),
         "offene_punkte": erwerbsstand.offene_punkte(db, [erwerb])[erwerb.id] if punkte is None else punkte,
-        "haltefrist": Haltefrist(**dataclasses.asdict(haltefrist.haltefrist_fuer_erwerb(erwerb, date.today()))),
+        "haltefrist": Haltefrist(**dataclasses.asdict(haltefrist.haltefrist_fuer_erwerb(erwerb, zeitbasis.heute()))),
     }
 
 

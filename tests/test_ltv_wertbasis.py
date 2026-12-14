@@ -2,11 +2,9 @@
 API-Felder und Fußnote im Bankbericht. Nur der LTV ändert sich; Rendite und
 Kaufpreisfaktor (app/services/kennzahlen.py) bleiben in beiden Varianten unverändert.
 """
-import io
 import re
 import zlib
 from datetime import date, timedelta
-from decimal import Decimal
 
 
 def _objekt(client, name="TEST-Haus"):

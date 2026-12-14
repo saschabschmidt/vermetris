@@ -115,6 +115,19 @@ def test_zeitplan(db_session, daten):
     assert s.pruefung_faellig(db_session, datetime(2026, 11, 25)) is True
 
 
+def test_zeitplan_in_ortszeit(monkeypatch):
+    """Die eingestellte Uhrzeit meint die Ortszeit des Betriebs; Zeitpunkte sind naive UTC-Werte."""
+    from types import SimpleNamespace
+
+    from app import zeitbasis
+
+    monkeypatch.setenv(zeitbasis.ZEITZONE_ENV, "Europe/Berlin")
+    e = SimpleNamespace(rhythmus="taeglich", uhrzeit="03:15", wochentag=0)
+    assert s.letzter_termin(e, datetime(2026, 11, 23, 2, 14)) == datetime(2026, 11, 22, 2, 15)  # Winterzeit, UTC+1
+    assert s.letzter_termin(e, datetime(2026, 7, 1, 1, 16)) == datetime(2026, 7, 1, 1, 15)  # Sommerzeit, UTC+2
+    assert s.naechster_termin(e, datetime(2026, 3, 28, 2, 16)) == datetime(2026, 3, 29, 1, 15)  # über die Umstellung
+
+
 def test_api_ohne_schluessel(client, monkeypatch):
     monkeypatch.delenv(geheim.SCHLUESSEL_ENV, raising=False)
     st = client.get("/einstellungen/sicherung").json()

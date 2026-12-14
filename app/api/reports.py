@@ -5,6 +5,7 @@ from fastapi.responses import StreamingResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app import zeitbasis
 from app.crud.immobilie import get_immobilie
 from app.db import get_db
 from app.models_auth import ObjektAenderung
@@ -37,7 +38,7 @@ def report_bank(immobilie_id: int, request: Request, db: Session = Depends(get_d
             ObjektAenderung.immobilie_id == immobilie_id, ObjektAenderung.status == "offen",
         )
         unbestaetigt = db.scalar(select(offene_aenderungen.exists()))
-        stichtag = date.today()
+        stichtag = zeitbasis.heute()
         von, bis = date(stichtag.year - 1, 1, 1), date(stichtag.year - 1, 12, 31)
         miete = mietkonto_kennzahlen(db, benutzer_id, von, bis, immobilie_id=immobilie_id)
         ausgaben = ausgaben_kennzahlen(db, benutzer_id, von, bis, immobilie_id=immobilie_id)

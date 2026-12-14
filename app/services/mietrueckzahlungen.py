@@ -7,6 +7,7 @@ from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app import zeitbasis
 from app.db import sqlite_schreibsperre
 from app.models import Mietrueckzahlung, Mietrueckzahlungsanteil, Mietvertrag, Zahlung
 from app.models_mahnwesen import Mahnvorgang, jetzt
@@ -27,7 +28,7 @@ def rueckzahlbar(vertrag: Mietvertrag, datum: date) -> Decimal:
 
 def erfassen(db: Session, vertrag_id: int, datum: date, betrag: Decimal, grund: str,
              mahnvorgang_id: int | None = None, *, bank_zuordnung_id: int | None = None) -> Mietrueckzahlung:
-    if betrag <= 0 or datum > date.today() or not grund.strip():
+    if betrag <= 0 or datum > zeitbasis.heute() or not grund.strip():
         raise HTTPException(422, "Bitte einen positiven Betrag, einen Grund und ein tatsächliches Zahlungsdatum angeben.")
     sqlite_schreibsperre(db)
     if mahnvorgang_id is not None:

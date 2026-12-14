@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
+from app import zeitbasis
 from app.db import get_db
 from app.reports.banktabellen import csv_bytes, xlsx_bytes
 from app.services.banktabellen import Ergebnis, berechnen
@@ -76,8 +77,8 @@ class Bankvorschau(BaseModel):
 
 def _ergebnis(db: Session, stichtag: date | None, einheit_ids: list[int] | None, haeuser: list[int] | None,
               iban_voll: bool) -> Ergebnis:
-    tag = stichtag or date.today()
-    if tag > date.today():
+    tag = stichtag or zeitbasis.heute()
+    if tag > zeitbasis.heute():
         raise HTTPException(422, "Der Berichtsstichtag darf höchstens bis heute reichen.")
     return berechnen(db, tag, einheit_ids, haeuser, iban_voll)
 
@@ -170,8 +171,8 @@ class Mietaufstellung(BaseModel):
 def _mietaufstellung(db: Session, stichtag: date | None, einheit_ids: list[int] | None, mieter_namen: bool):
     from app.services import mietaufstellung
 
-    tag = stichtag or date.today()
-    if tag > date.today():
+    tag = stichtag or zeitbasis.heute()
+    if tag > zeitbasis.heute():
         raise HTTPException(422, "Der Berichtsstichtag darf höchstens bis heute reichen.")
     return mietaufstellung.berechnen(db, tag, einheit_ids, mieter_namen)
 

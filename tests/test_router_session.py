@@ -3,7 +3,6 @@
 Vorher hatten fünf Router eine eigene get_db; der Test-Override griff nur für
 /miete, alle anderen Endpunkte hätten im Test die echte Datenbank genutzt.
 """
-from datetime import date
 
 from app.models import Darlehen, Einheit, Immobilie
 from app.models_extensions import Eigentuemer

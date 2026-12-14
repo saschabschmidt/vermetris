@@ -16,6 +16,7 @@ from typing import Optional
 
 from sqlalchemy.orm import Session
 
+from app import zeitbasis
 from app.geld import auf_cent
 from app.models import Ausgabe, Darlehen
 from app.models_extensions import DarlehensZahlung
@@ -67,7 +68,7 @@ def zahlung_lesen(dz: DarlehensZahlung, plan: Optional[dict]) -> dict:
 
 
 def ist_plan(db: Session, d: Darlehen, jahr: int, heute: Optional[date] = None) -> dict:
-    heute = heute or date.today()
+    heute = heute or zeitbasis.heute()
     plan = darlehensplan.berechnen(d, bis=date(jahr, 12, 31))
     zahlungen = db.query(DarlehensZahlung).filter(DarlehensZahlung.darlehen_id == d.id).order_by(DarlehensZahlung.datum, DarlehensZahlung.id).all()
     je_monat: dict[int, list[DarlehensZahlung]] = defaultdict(list)

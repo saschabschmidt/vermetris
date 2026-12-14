@@ -19,8 +19,10 @@ services:
       VERMETRIS_DATABASE_URL: sqlite:////app/data/vermetris.db
       VERMETRIS_DOCUMENTS_DIR: /app/data/dokumente
       PYTHONDONTWRITEBYTECODE: "1"
-      # „Heute“ (Fälligkeit, Stichtage) im Ortsdatum statt UTC; sonst gilt nachts bis 1/2 Uhr noch der Vortag.
+      # Zeitzone des Betriebs für „heute“, die Uhrzeit der Datensicherung und Zeitangaben in Berichten (app/zeitbasis.py).
+      # Gespeicherte Zeitpunkte sind UTC; TZ betrifft nur Protokollzeilen und Hilfsprogramme.
       TZ: ${VERMETRIS_TZ:-Europe/Berlin}
+      VERMETRIS_TZ: ${VERMETRIS_TZ:-Europe/Berlin}
       # Fail-closed: der Backend-Start lehnt leere/ungültige Werte ab.
       VERMETRIS_AUTH_MODE: required
       # Nur weil nginx X-Real-IP ueberschreibt und die API nicht exponiert wird.

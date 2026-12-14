@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
+from app import zeitbasis
 from app.db import get_db
 from app.geld import auf_cent
 from app.models import Ausgabe, Einheit, Immobilie, Ruecklage, RuecklageBewegung
@@ -77,7 +78,7 @@ class EigeneRuecklagenbewegung(BaseModel):
 def eigene_bewegungen(
     request: Request, von: date, bis: date, immobilie_id: int | None = None, einheit_id: int | None = None, db: Session = Depends(get_db),
 ):
-    if von > bis or bis > date.today():
+    if von > bis or bis > zeitbasis.heute():
         raise HTTPException(422, "Der Zeitraum muss geordnet sein und spätestens heute enden.")
     benutzer_id = eigentuemer_benutzer_id(request)
     q = sichtbare_ruecklagenbewegungen(db, benutzer_id, aktuelle_objekte(request), aktuelle_eigene_einheiten_ids(benutzer_id), von, bis)
@@ -95,7 +96,7 @@ def liste(immobilie_id: Optional[int] = None, einheit_id: Optional[int] = None, 
         q = q.filter(Ruecklage.immobilie_id == immobilie_id)
     if einheit_id is not None:
         q = q.filter(Ruecklage.einheit_id == einheit_id)
-    return [lesen(db, r, stichtag or date.today()) for r in q]
+    return [lesen(db, r, stichtag or zeitbasis.heute()) for r in q]
 
 
 @router.post("/ruecklagen", dependencies=[nur_admin], response_model=RuecklageRead, status_code=201)
@@ -105,7 +106,7 @@ def anlegen(payload: RuecklageIn, db: Session = Depends(get_db)):
     db.add(r)
     db.commit()
     db.refresh(r)
-    return lesen(db, r, date.today())
+    return lesen(db, r, zeitbasis.heute())
 
 
 @router.put("/ruecklagen/{ruecklage_id}", dependencies=[nur_admin], response_model=RuecklageRead)
@@ -127,7 +128,7 @@ def aendern(ruecklage_id: int, payload: RuecklageIn, db: Session = Depends(get_d
         setattr(r, k, v)
     db.commit()
     db.refresh(r)
-    return lesen(db, r, date.today())
+    return lesen(db, r, zeitbasis.heute())
 
 
 @router.delete("/ruecklagen/{ruecklage_id}", dependencies=[nur_admin], status_code=204)
@@ -179,5 +180,5 @@ def bewegung_loeschen(bewegung_id: int, db: Session = Depends(get_db)):
 
 @router.get("/bewirtschaftung/uebersicht", dependencies=[nur_admin], response_model=Bewirtschaftung, tags=["bewirtschaftung"])
 def uebersicht_lesen(jahr: Optional[int] = None, immobilie_id: Optional[int] = None, db: Session = Depends(get_db)):
-    heute = date.today()
+    heute = zeitbasis.heute()
     return uebersicht.portfolio(db, jahr or heute.year, heute, immobilie_id)
