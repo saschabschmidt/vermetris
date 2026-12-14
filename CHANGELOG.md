@@ -5,6 +5,10 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ## [Unveröffentlicht]
 
+### Behoben
+
+- Indexmiete: „Anpassung möglich“ zeigt keine Verträge mehr, die zum Kündigungstermin bereits enden oder bei denen die Anpassung erst nach dem Kündigungstermin wirksam würde. Bisher zählte nur ein gesetztes Vertragsende.
+
 ## [0.3.0] – 2026-12-14
 
 Mahnwesen und Mietkonto.
