@@ -4,8 +4,9 @@ FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0
 WORKDIR /app
 # Datensicherung (B-1, 23.11.2026): restic (BSD-2) und rclone (MIT, für WebDAV/Nextcloud) aus Debian.
 # tzdata (gemeinfrei) für die Zeitzone des Betriebs (VERMETRIS_TZ, Standard Europe/Berlin).
+# fonts-liberation2 (SIL OFL 1.1): Unicode-Schrift für die PDF-Berichte (app/reports/stil.py).
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends restic rclone ca-certificates tzdata \
+    && apt-get install -y --no-install-recommends restic rclone ca-certificates tzdata fonts-liberation2 \
     && rm -rf /var/lib/apt/lists/*
 COPY requirements.txt .
 RUN pip install --no-cache-dir --require-hashes -r requirements.txt
