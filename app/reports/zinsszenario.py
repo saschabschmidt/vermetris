@@ -6,6 +6,7 @@ from datetime import date
 from decimal import Decimal
 from xml.sax.saxutils import escape
 
+from app import zeitbasis
 from app.services.zinsszenario import Ergebnis
 from app.reports import stil as berichtsstil
 
@@ -109,6 +110,6 @@ def pdf_bytes(e: Ergebnis) -> bytes:
     t.setStyle(tabellenstil)
     teile += [t, Spacer(1, 2 * mm), p("DSCR: Zahlungsfluss / Nettokaltmiete.")]
     teile += [Spacer(1, 3 * mm)] + [p(h) for h in e.hinweise]
-    teile += [Spacer(1, 3 * mm), p(f"Erstellt am {date.today():%d.%m.%Y} mit Vermetris.")]
+    teile += [Spacer(1, 3 * mm), p(f"Erstellt am {zeitbasis.heute():%d.%m.%Y} mit Vermetris.")]
     doc.build(teile)
     return puffer.getvalue()

@@ -11,7 +11,7 @@ import io
 import json
 import re
 from decimal import Decimal
-from datetime import date, datetime
+from datetime import date
 from typing import List, Optional
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, Response, UploadFile
@@ -19,6 +19,7 @@ from pydantic import ValidationError
 from sqlalchemy import case, func, or_
 from sqlalchemy.orm import Session, selectinload
 
+from app import zeitbasis
 from app.db import get_db, sqlite_schreibsperre
 from app.geld import auf_cent
 from app.models import AusgabeGruppe, Einheit, KostenVorlage, Mietvertrag, Zahlung
@@ -66,7 +67,7 @@ def _konto_lesen(db: Session, k: Bankkonto) -> dict:
             "inhaber_ids": [e.id for e in k.inhaber], "inhaber": [e.name for e in k.inhaber],
             "einheit_ids": [e.id for e in k.einheiten], "entgelt_grundlage": k.entgelt_grundlage,
             "einheiten": [{"id": e.id, "name": e.bezeichnung or e.typ, "objektname": e.immobilie.name} for e in k.einheiten],
-            "entgelt_hinweise": bz.entgelt_hinweise(db, k, k.einheiten, date.today()),
+            "entgelt_hinweise": bz.entgelt_hinweise(db, k, k.einheiten, zeitbasis.heute()),
             "abgeglichen_bis": k.abgeglichen_bis, "umsaetze": anzahl or 0, "offen": int(offen or 0), "letzter_buchungstag": letzter}
 
 
@@ -260,7 +261,7 @@ async def importieren(bankkonto_id: int = Form(...), datei: UploadFile = File(..
         raise HTTPException(status_code=409, detail=_abgleich_hinweis(konto, uebernehmen)[0])
     if any(z.bank_id and z.quellzeile in trotzdem for z in g.zeilen):
         raise HTTPException(status_code=422, detail="Umsätze mit bereits vorhandener Transaktions-ID können nicht erneut übernommen werden.")
-    lauf = BankImportLauf(bankkonto_id=konto.id, zeitpunkt=datetime.now(), dateiname=(datei.filename or "")[:255] or None,
+    lauf = BankImportLauf(bankkonto_id=konto.id, zeitpunkt=zeitbasis.jetzt(), dateiname=(datei.filename or "")[:255] or None,
                           sha256=hashlib.sha256(roh).hexdigest(), groesse=len(roh), profil_json=json.dumps(g.profil.model_dump(), ensure_ascii=False),
                           zeilen=len(g.zeilen), importiert=len(uebernehmen),
                           dubletten=sum(1 for z in g.zeilen if z.status == "dublette") - sum(1 for z in uebernehmen if z.status == "dublette"),
@@ -398,7 +399,7 @@ def export(bankkonto_id: int, request: Request, von: Optional[date] = None,
         name = re.sub(r"[^A-Za-z0-9_-]+", "_", konto.name)[:40] or "konto"
     else:
         aktuell_sichtbar = db.query(Bankkonto.id).filter(
-            Bankkonto.id == bankkonto_id, bankkonto_sichtbar(benutzer_id, Bankkonto.id, date.today()),
+            Bankkonto.id == bankkonto_id, bankkonto_sichtbar(benutzer_id, Bankkonto.id, zeitbasis.heute()),
         ).first()
         if aktuell_sichtbar is None and q.with_entities(BankUmsatz.id).first() is None:
             raise HTTPException(404, "Bankkonto nicht gefunden")

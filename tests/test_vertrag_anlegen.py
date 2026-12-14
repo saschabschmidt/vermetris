@@ -1,5 +1,4 @@
 """Mietvertrag mit erster Kondition anlegen (Plan-Schritt 2.4)."""
-from datetime import date
 
 import pytest
 

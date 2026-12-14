@@ -7,6 +7,7 @@ from fastapi import HTTPException
 from sqlalchemy import and_, or_, select
 from sqlalchemy.orm import Session
 
+from app import zeitbasis
 from app import security
 from app.models import AusgabeGruppe, Mietvertrag, mietvertrag_einheiten
 from app.models_auth import DokumentFreigabe, DokumentFreigabeEinheit
@@ -41,7 +42,7 @@ def sichtbare_dokumente(db: Session, benutzer_id: int | None):
     objekt_umfasst = (
         select(1).where(
             objektfenster.c.immobilie_id == freigabe.objekt_id,
-            objektfenster.c.von <= freigabe.von, objektfenster.c.bis == date.today(),
+            objektfenster.c.von <= freigabe.von, objektfenster.c.bis == zeitbasis.heute(),
         ).correlate(freigabe).exists()
     )
     passender_bezug = or_(
@@ -83,7 +84,7 @@ def freigeben(
     db: Session, dok: Dokument, *, von: date, bis: date, grundlage: str,
     weitere_einheiten: set[int], objektweiter_inhalt_geprueft: bool, akteur: int,
 ) -> DokumentFreigabe:
-    if dok.dokument_datum is None or not von <= dok.dokument_datum <= bis <= date.today():
+    if dok.dokument_datum is None or not von <= dok.dokument_datum <= bis <= zeitbasis.heute():
         raise HTTPException(422, "Dokumentdatum und belegter Inhaltszeitraum müssen übereinstimmen.")
     if dok.kategorie not in dokumente.KATEGORIEN:
         raise HTTPException(422, "Das Dokument benötigt eine zulässige Kategorie.")

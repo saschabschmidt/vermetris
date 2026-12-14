@@ -6,6 +6,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session, selectinload
 
+from app import zeitbasis
 from app.api.ausgaben import _positionen
 from app.api.grundsteuer import router as grundsteuer_router
 from app.db import get_db, sqlite_schreibsperre
@@ -118,7 +119,7 @@ def vorlage_loeschen(vorlage_id: int, db: Session = Depends(get_db)):
 def vorlagen_termine(bis: Optional[date] = None, von: Optional[date] = None, immobilie_id: Optional[int] = None, db: Session = Depends(get_db)):
     """Erwartete Termine bis zum Stichtag, ohne explizites Ende auch der nächste Termin."""
     mit_naechstem = bis is None
-    bis = bis or date.today()
+    bis = bis or zeitbasis.heute()
     q = db.query(KostenVorlage).options(selectinload(KostenVorlage.positionen)).filter(KostenVorlage.gruppe_id.is_(None))
     if immobilie_id is not None:
         q = q.filter(KostenVorlage.immobilie_id == immobilie_id)
@@ -136,13 +137,13 @@ def vorlagen_termine(bis: Optional[date] = None, von: Optional[date] = None, imm
 @router.get("/kostenserien/{art}/{serie_id}", dependencies=[nur_admin], response_model=SerienPlan)
 def serienplan(art: kostenserien.SerienArt, serie_id: int, db: Session = Depends(get_db)):
     v, g = kostenserien.laden(db, art, serie_id)
-    return kostenserien.vorschau(db, v, g, date.today())
+    return kostenserien.vorschau(db, v, g, zeitbasis.heute())
 
 
 @router.post("/kostenserien/{art}/{serie_id}", dependencies=[nur_admin], response_model=SerienPlan)
 def serie_erfassen(art: kostenserien.SerienArt, serie_id: int, payload: SerienErfassenIn, db: Session = Depends(get_db)):
     v, g = kostenserien.laden(db, art, serie_id, sperren=True)
-    heute = date.today()
+    heute = zeitbasis.heute()
     kostenserien.bankstand_sperren(db, v, g, payload.zahlungen)
     vorschau = kostenserien.vorschau(db, v, g, heute, alle_termine=v.turnus == "individuell")
     daten = {e["termin"]: e for e in vorschau["termine"]}
@@ -207,9 +208,9 @@ def massnahme_aendern(massnahme_id: int, payload: MassnahmeUpdate, db: Session =
         setattr(m, k, w)
     _objekt_einheit_pruefen(db, m.immobilie_id, m.einheit_id)
     if daten.get("status") == "erledigt" and m.erledigt_am is None:
-        m.erledigt_am = date.today()
+        m.erledigt_am = zeitbasis.heute()
     if daten.get("status") == "beauftragt" and m.beauftragt_am is None:
-        m.beauftragt_am = date.today()
+        m.beauftragt_am = zeitbasis.heute()
     db.commit()
     db.refresh(m)
     return _massnahme_lesen(db, m)

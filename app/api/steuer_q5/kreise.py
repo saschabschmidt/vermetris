@@ -1,5 +1,5 @@
 """Zurechnungskreise, Jahresregeln und geprüfte Aufstellung."""
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, timedelta
 from fractions import Fraction
 from typing import Literal
 
@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import Field
 from sqlalchemy.orm import Session
 
+from app import zeitbasis
 from app.db import get_db
 from app.models import Einheit, Erwerb, Immobilie
 from app.models_extensions import Dokument, Eigentuemer
@@ -328,7 +329,7 @@ def _bestaetigen(db: Session, k, jahr: int, version: str):
     if alt:
         db.delete(alt)
         db.flush()
-    jetzt = datetime.now(timezone.utc).replace(tzinfo=None)
+    jetzt = zeitbasis.jetzt()
     db.add(SteuerJahresbestaetigung(kreis_id=k.id, jahr=jahr, version=version, bestaetigt_am=jetzt))
     db.flush()
     _svc_korrekturen.abschluss_speichern(db, q5.auswertung(db, k, jahr), jetzt)

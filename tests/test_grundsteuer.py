@@ -4,7 +4,7 @@ from uuid import uuid4
 
 import pytest
 
-from app.api import grundsteuer
+from app import zeitbasis
 from test_kostenserien import plan, post, stamm  # noqa: F401
 
 PFAD = "/grundsteuerbescheide"
@@ -17,7 +17,7 @@ def stichtag(monkeypatch):
         def today(cls):
             return date(2026, 10, 15)
 
-    monkeypatch.setattr(grundsteuer, "date", Stichtag)
+    monkeypatch.setattr(zeitbasis, "heute", Stichtag.today)
 
 
 def bescheiddaten(stamm, raten=None, **kw):

@@ -18,7 +18,7 @@ import re
 import zipfile
 from dataclasses import dataclass, field
 from datetime import date, datetime
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from typing import Optional
 from xml.etree import ElementTree as ET
 from xml.parsers import expat

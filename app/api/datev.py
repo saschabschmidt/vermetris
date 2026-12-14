@@ -1,10 +1,10 @@
 """Vorschau und Download eines DATEV-Buchungsstapels für Admins."""
-from datetime import datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy.orm import Session
 
+from app import zeitbasis
 from app.db import get_db
 from app.reports.datev import BETRAG_GRENZE, DatevFormatFehler, buchungsstapel, dateiname
 from app.schemas_datev import DatevAuswahl, DatevExport, DatevVorschau
@@ -45,7 +45,7 @@ def herunterladen(payload: DatevExport, db: Session = Depends(get_db)):
 
     beispiel = payload.bankkonto_id is None
     try:
-        inhalt = buchungsstapel(stapel, payload.profil, datetime.now(), beispiel=beispiel)
+        inhalt = buchungsstapel(stapel, payload.profil, zeitbasis.ortszeit(), beispiel=beispiel)
     except DatevFormatFehler as exc:
         raise HTTPException(422, str(exc)) from exc
     return Response(

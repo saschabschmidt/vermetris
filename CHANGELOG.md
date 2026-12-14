@@ -9,6 +9,14 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 - Steuer: Das Übergabepaket enthält zusätzlich die Bescheinigungen des Jahres (Grundsteuerbescheide, Zinsbescheinigungen, Hausgeld- und Betriebskostenabrechnungen am Objekt oder an Einheiten) und einen Auszug der Bankumsätze, die einem Posten des Pakets zugeordnet sind. Mieternamen bleiben auch im Auszug außen vor.
 
+### Geändert
+
+- Einheitliche Zeitbasis: „Heute“ (Fälligkeit, Stichtage) gilt in der Zeitzone des Betriebs (`VERMETRIS_TZ`, Standard Europe/Berlin), unabhängig von der Zeitzone des Rechners. Zeitpunkte werden durchgängig in UTC gespeichert und in Ortszeit angezeigt. Die Uhrzeit der Datensicherung und der Abruftag des Verbraucherpreisindex gelten in Ortszeit, Zeitangaben in Berichten ebenso.
+
+### Hinweis zum Update
+
+- Einige Zeitpunkte wurden bisher in Ortszeit gespeichert, etwa Beginn und Ende von Sicherungsläufen, Importläufe und Erstellungszeitpunkte. Bei Einträgen von vor dem Update kann die angezeigte Uhrzeit deshalb um ein bis zwei Stunden abweichen. Aus demselben Grund können die erste geplante Datensicherung, Prüfung oder der erste VPI-Abruf nach dem Update einmalig ein bis zwei Stunden früher oder später als fällig gelten. Daten und Beträge sind nicht betroffen.
+
 ## [0.3.0] – 2026-12-14
 
 Mahnwesen und Mietkonto.

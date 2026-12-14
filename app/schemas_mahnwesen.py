@@ -286,14 +286,6 @@ class FehlendeMietzahlung(BaseModel):
     betrag: Decimal
 
 
-class FehlendeMietzahlung(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-
-    id: int
-    datum: date
-    betrag: Decimal
-
-
 Vollstreckungsart = Literal["gerichtsvollzieher", "vermoegensauskunft", "pfaendung_forderung", "sonstige"]
 Vollstreckungsstatus = Literal["beantragt", "laeuft", "erfolgreich", "teilweise", "fruchtlos", "zurueckgenommen"]
 

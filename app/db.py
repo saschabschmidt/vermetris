@@ -8,7 +8,7 @@ from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.config import MIGRATIONS_DIR, ensure_sqlite_directory, get_database_url, is_sqlite
-from app.models import Base
+from app.models import Base  # noqa: F401  (wird von Tests und Skripten über app.db importiert)
 # registriert alle Erweiterungsmodelle auf Base.metadata
 import app.models_auth  # noqa: F401
 import app.models_extensions  # noqa: F401

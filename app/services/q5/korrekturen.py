@@ -5,7 +5,6 @@ import json
 from collections import defaultdict
 from fractions import Fraction
 
-from app.models import Zahlung
 from app.models_q5 import (
     SteuerBeteiligung,
     SteuerErhaltungsverteilung,

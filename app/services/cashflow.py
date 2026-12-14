@@ -9,8 +9,9 @@ from typing import Optional
 
 from sqlalchemy.orm import Session
 
+from app import zeitbasis
 from app.geld import auf_cent
-from app.models import Ausgabe, AusgabePosition, Darlehen, Einheit, Immobilie, KostenVorlage, Mietvertrag, mietvertrag_einheiten
+from app.models import Ausgabe, Darlehen, Einheit, Immobilie, KostenVorlage, Mietvertrag, mietvertrag_einheiten
 from app.models_extensions import DarlehensZahlung
 from app.services import analytics, ausgabe_zahlungen, darlehensplan as dp, mietkonto
 from app.services.kostentermine import termine
@@ -212,7 +213,7 @@ def berechnen(db: Session, von: date, ebene: str = "portfolio", immobilie_id: Op
               einheit_id: Optional[int] = None, prognose_jahre: int = 0, inflation: Decimal = NULL,
               kostensteigerung: Decimal = NULL, anschlusszins: Optional[Decimal] = None,
               planersatz: bool = False, *, heute: Optional[date] = None) -> dict:
-    heute = heute or date.today()
+    heute = heute or zeitbasis.heute()
     aktuell = _monat(heute)
     analytics.anzahl_monate(von, aktuell)
     if not 0 <= prognose_jahre <= 30:

@@ -8,13 +8,14 @@ Das gilt auch dann, wenn die Einheit nie gekauft wird (Normalfall).
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import date, datetime, timedelta
+from datetime import date, timedelta
 from decimal import Decimal
 from typing import Iterable, Optional
 
 from fastapi import HTTPException
 from sqlalchemy.orm import Session, selectinload
 
+from app import zeitbasis
 from app.geld import auf_cent
 from app.models import Anmietung, AnmietungEinheit, Einheit
 
@@ -104,7 +105,7 @@ def speichern(db: Session, a: Anmietung, daten: dict, einheiten: list[tuple[int,
         if getattr(a, feld) is not None:
             setattr(a, feld, auf_cent(getattr(a, feld)))
     if a.erstellt_am is None:
-        a.erstellt_am = datetime.now()
+        a.erstellt_am = zeitbasis.jetzt()
     pruefen(db, a, einheiten)
     bisher = {ae.einheit_id: ae for ae in a.einheiten}
     neu = []

@@ -1,7 +1,6 @@
 """Steuerliche Aufstellung je Objekt oder Aktenzeichen und Jahr: JSON, CSV und PDF."""
 import csv
 import io
-from datetime import date
 from decimal import Decimal
 from typing import Literal, Optional
 
@@ -9,6 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import Response, StreamingResponse
 from sqlalchemy.orm import Session
 
+from app import zeitbasis
 from app.db import get_db
 from app.models import Immobilie
 from app.reports.report_steuer import pdf
@@ -27,7 +27,7 @@ Schluessel = Literal["flaeche", "kaufpreis"]
 
 def _laden(db: Session, immobilie_id: Optional[int], jahr: Optional[int], eigentuemer_id: Optional[int] = None,
            aktenzeichen: Optional[str] = None, schluessel: str = "flaeche", posten: Optional[list] = None) -> dict:
-    jahr = jahr or date.today().year - 1
+    jahr = jahr or zeitbasis.heute().year - 1
     if immobilie_id is None:
         if aktenzeichen is None:
             raise HTTPException(status_code=422, detail="Bitte ein Objekt oder Aktenzeichen wählen.")
@@ -100,7 +100,7 @@ def lesen(immobilie_id: Optional[int] = None, jahr: Optional[int] = None, eigent
 def untervermietung_lesen(jahr: Optional[int] = None, db: Session = Depends(get_db)):
     """Aufstellung Untervermietung angemieteter Einheiten (Anlage V-Sonstige) je Hauptmietvertrag (Punkt 11)."""
     from app.services import untervermietung
-    return untervermietung.aufstellung(db, jahr or date.today().year - 1)
+    return untervermietung.aufstellung(db, jahr or zeitbasis.heute().year - 1)
 
 
 def _zahl(d) -> str:

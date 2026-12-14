@@ -9,6 +9,7 @@ from pydantic import ValidationError
 from sqlalchemy import Integer, JSON, and_, cast, func, or_, select, type_coerce
 from sqlalchemy.orm import Session
 
+from app import zeitbasis
 from app import security, zugriff_dokumente
 from app.crud.finanzierung import (
     darlehen_anlegen, einheiten_setzen, pruefe_centbetrag, pruefe_sondertilgungen_ab, validiere_auszahlungsstand,
@@ -109,7 +110,7 @@ def _enthaltene_personen(anteile: dict[int, list[int]]) -> set[int]:
 
 
 def bestaetigende_personen(db: Session, darlehen: Darlehen, *, erstzuordnung: bool) -> set[int]:
-    anteile = beteiligung(db, darlehen.immobilie_id, date.today())
+    anteile = beteiligung(db, darlehen.immobilie_id, zeitbasis.heute())
     if erstzuordnung:
         anteile = _erstzuordnung_beteiligung(darlehen, anteile)
     return _enthaltene_personen(anteile) if anteile and all(anteile.values()) else set()
@@ -284,7 +285,7 @@ def _beleg_lesbar(db: Session, benutzer_id: int, dokument_id: int | None) -> boo
 
 def originalbelege(darlehen: Darlehen):
     return select(Dokument).where(
-        Dokument.geloescht_am.is_(None), Dokument.dokument_datum <= date.today(),
+        Dokument.geloescht_am.is_(None), Dokument.dokument_datum <= zeitbasis.heute(),
         Dokument.mime_typ.in_(DATEITYPEN),
         Dokument.kategorie.in_(("darlehensvertrag", "korrespondenz", "protokoll", "abrechnung", "sonstiges")),
         or_(and_(Dokument.objekt_typ == "immobilie", Dokument.objekt_id == darlehen.immobilie_id),
@@ -316,7 +317,7 @@ def originalbeleg_lesen(db: Session, aenderung: ObjektAenderung, freigabe: Dokum
     ))
     if darlehen is None:
         return None
-    anteile = beteiligung(db, darlehen.immobilie_id, date.today())
+    anteile = beteiligung(db, darlehen.immobilie_id, zeitbasis.heute())
     if erstzuordnung:
         anteile = _erstzuordnung_beteiligung(darlehen, anteile)
     if _text(anteile) != aenderung.beteiligung or _text(_basis(darlehen, mit_auszahlungen=True)) != aenderung.bisher:
@@ -550,7 +551,7 @@ def anlegen(
     originalbeleg_grundlage: str | None = None, originalbeleg_personen: set[int] | None = None,
     ersetzt: ObjektAenderung | None = None,
 ) -> ObjektAenderung:
-    heute = date.today()
+    heute = zeitbasis.heute()
     anteile = beteiligung(db, objekt.id, heute)
     ziel = darlehen if darlehen is not None else objekt
     ziel_typ = "darlehen" if darlehen is not None else "stammdaten"
@@ -700,7 +701,7 @@ def bestaetigungen(db: Session, aenderung: ObjektAenderung) -> list[ObjektAender
 def bestaetigen(
     db: Session, aenderung: ObjektAenderung, objekt: Immobilie, *, version: str, person: int, akteur: int,
 ) -> None:
-    heute = date.today()
+    heute = zeitbasis.heute()
     zeilen = bestaetigungen(db, aenderung)
     eigene = next((z for z in zeilen if z.eigentuemer_id == person), None)
     if eigene is None or person not in set(db.scalars(personenauswahl(akteur, heute))):

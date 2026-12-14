@@ -5,7 +5,6 @@ Hier wird nur die produktive Implementierung auf diese festen Zahlen geprüft.
 """
 from datetime import date
 from decimal import Decimal
-from types import SimpleNamespace
 
 from app.models import Erwerb, ErwerbNebenkosten, Einheit, Immobilie, Mietvertrag
 from app.models_extensions import Mietkondition
