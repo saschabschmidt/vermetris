@@ -10,6 +10,10 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 - Einheitliche Zeitbasis: „Heute“ (Fälligkeit, Stichtage) gilt in der Zeitzone des Betriebs (`VERMETRIS_TZ`, Standard Europe/Berlin), unabhängig von der Zeitzone des Rechners. Zeitpunkte werden durchgängig in UTC gespeichert und in Ortszeit angezeigt. Die Uhrzeit der Datensicherung und der Abruftag des Verbraucherpreisindex gelten in Ortszeit, Zeitangaben in Berichten ebenso.
 - Mietübersicht, Einheiten und Übersicht: „Rückstand“ zeigt den gesamten fälligen, offenen Betrag. Dazu zählen neben der Miete aus Vormonaten auch Nachzahlungen aus Betriebskostenabrechnungen sowie Zinsen und Kosten aus Titeln. Die Aufteilung steht im Tooltip und in den Hinweisen. Bisher stand dort 0, wenn nur eine Nachzahlung offen war.
 
+### Behoben
+
+- Indexmiete: „Anpassung möglich“ zeigt keine Verträge mehr, die zum Kündigungstermin bereits enden oder bei denen die Anpassung erst nach dem Kündigungstermin wirksam würde. Bisher zählte nur ein gesetztes Vertragsende.
+
 ### Hinweis zum Update
 
 - Einige Zeitpunkte wurden bisher in Ortszeit gespeichert, etwa Beginn und Ende von Sicherungsläufen, Importläufe und Erstellungszeitpunkte. Bei Einträgen von vor dem Update kann die angezeigte Uhrzeit deshalb um ein bis zwei Stunden abweichen. Aus demselben Grund können die erste geplante Datensicherung, Prüfung oder der erste VPI-Abruf nach dem Update einmalig ein bis zwei Stunden früher oder später als fällig gelten. Daten und Beträge sind nicht betroffen.

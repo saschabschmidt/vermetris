@@ -182,16 +182,21 @@ def faellig(db: Session = Depends(get_db)):
     heute = zeitbasis.heute()
     ergebnis = []
     for v in db.query(Mietvertrag).filter(Mietvertrag.mietart == "index").all():
-        if v.enddatum is not None and v.enddatum < heute:
+        # Ende des Vertrags: Vertragsende oder Kündigungstermin, je nachdem, was früher liegt
+        ende = min((d for d in (v.enddatum, v.kuendigung_zum) if d is not None), default=None)
+        if ende is not None and ende < heute:
             continue
         vs = im.vorschlag(db, v, heute)
         bald = vs.get("fruehester_zugang") is not None and vs["fruehester_zugang"] <= im.plus_monate(heute, 2) and (vs.get("differenz") or 0) > 0
         if (vs["moeglich"] and (vs.get("differenz") or 0) > 0) or bald:
+            wirksam = vs["wirksam_ab"] if vs["moeglich"] else vs.get("fruehestens_wirksam") or vs["wirksam_ab"]
+            if ende is not None and wirksam is not None and wirksam > ende:
+                continue  # die Anpassung würde erst nach dem Ende des Vertrags wirksam
             e = db.get(Einheit, v.einheit_id)
             ergebnis.append({"mietvertrag_id": v.id, "mieter": vertragsparteien.namen_vertrag(v, heute),  # alle Parteien heute
                              "einheit": (e.bezeichnung or e.typ) if e else "", "moeglich": vs["moeglich"],
                              "miete_alt": vs.get("miete_alt"), "miete_neu": vs.get("miete_neu"), "differenz": vs.get("differenz"),
-                             "wirksam_ab": vs["wirksam_ab"] if vs["moeglich"] else vs.get("fruehestens_wirksam") or vs["wirksam_ab"],
+                             "wirksam_ab": wirksam,
                              "fruehester_zugang": vs.get("fruehester_zugang")})
     return ergebnis
 
