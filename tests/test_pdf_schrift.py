@@ -1,57 +1,55 @@
 """PDF-Berichte mit Unicode-Schrift: Zeichen außerhalb von Windows-1252 erscheinen nicht als Kästchen (14.12.2026).
 
-Die übrigen Tests laufen mit den eingebauten Schriften (conftest: VERMETRIS_PDF_UNICODE=aus), weil sie Text im
-Inhaltsstrom der PDFs suchen. Hier wird die Unicode-Schrift ausdrücklich registriert und danach wieder entfernt.
+Die übrigen Tests laufen mit Helvetica (conftest: VERMETRIS_PDF_UNICODE=aus), weil sie Text im Inhaltsstrom der
+PDFs suchen. Hier wird die Schriftfamilie ausdrücklich registriert und benutzt. Dass sie im Docker-Image die
+Grundschrift ist, prüft der CI-Job docker-smoke.
 """
 import io
 
 import pytest
-from reportlab.lib.styles import getSampleStyleSheet
+from reportlab.lib.styles import ParagraphStyle
 from reportlab.pdfbase import pdfmetrics
-from reportlab.platypus import Paragraph, SimpleDocTemplate, Table
+from reportlab.pdfbase.ttfonts import TTFont
+from reportlab.platypus import Paragraph, SimpleDocTemplate, Table, TableStyle
 
+from app import pdfschrift
 from app.reports import stil
 
 TEXT = "TEST-Łukasz Şahin: 5 − 3 ≤ Σ → „Anführung“ €"
-NAMEN = [f + e for f in ("Helvetica", "Courier") for e in ("", "-Bold", "-Oblique", "-BoldOblique")]
 
 
 @pytest.fixture
-def unicode_schrift():
-    vorher = {n: pdfmetrics._fonts.get(n) for n in NAMEN}
-    if not stil.unicode_schrift_registrieren():
+def familie():
+    if not pdfschrift.registrieren():
         pytest.skip("Liberation-Schriften auf diesem Rechner nicht installiert")
-    yield
-    for n, schrift in vorher.items():  # andere Tests im selben Prozess erwarten die eingebauten Schriften
-        if schrift is None:
-            pdfmetrics._fonts.pop(n, None)
-        else:
-            pdfmetrics._fonts[n] = schrift
+    return pdfschrift.FAMILIE
 
 
-def test_schriften_sind_truetype_mit_allen_zeichen(unicode_schrift):
-    for name in NAMEN:
+def test_schriften_sind_truetype_mit_allen_zeichen(familie):
+    for name in (familie, f"{familie}-Bold", f"{familie}-Italic", f"{familie}-BoldItalic"):
         schrift = pdfmetrics.getFont(name)
-        assert hasattr(schrift, "face"), name  # TrueType statt eingebauter Type-1-Schrift
+        assert isinstance(schrift, TTFont), name
         cmap = schrift.face.charToGlyph
         fehlend = [z for z in TEXT if z != " " and ord(z) not in cmap]
         assert not fehlend, (name, fehlend)
 
 
-def test_bericht_bettet_schrift_ein(unicode_schrift):
+def test_bericht_bettet_schrift_ein(familie):
     puffer = io.BytesIO()
-    st = getSampleStyleSheet()
-    SimpleDocTemplate(puffer).build([Paragraph(TEXT, st["BodyText"]), Paragraph(f"<b>{TEXT}</b>", st["BodyText"]), Table([[TEXT]])])
+    stil_ = ParagraphStyle("t", fontName=familie)
+    tabelle = Table([[TEXT]])
+    tabelle.setStyle(TableStyle([("FONTNAME", (0, 0), (-1, -1), familie)]))
+    SimpleDocTemplate(puffer).build([Paragraph(TEXT, stil_), Paragraph(f"<b>{TEXT}</b> <i>kursiv</i>", stil_), tabelle])
     pdf = puffer.getvalue()
     assert b"/FontFile2" in pdf  # eingebettete TrueType-Schrift
-    assert b"/BaseFont /Helvetica" not in pdf  # keine eingebaute Helvetica mehr
+    assert b"LiberationSans-Bold" in pdf and b"LiberationSans-Italic" in pdf  # <b>/<i> über die Familie
 
 
-def test_laufweite_wie_helvetica(unicode_schrift):
+def test_laufweite_wie_helvetica(familie):
     """Liberation Sans hat die Laufweiten von Helvetica/Arial; Tabellenbreiten verschieben sich nicht."""
-    breite = pdfmetrics.stringWidth("Restschuld 123.456,78 EUR", "Helvetica", 10)
-    assert 120 < breite < 135  # Helvetica (Type 1): 126,2 pt
+    text = "Restschuld 123.456,78 EUR"
+    assert abs(pdfmetrics.stringWidth(text, familie, 10) - pdfmetrics.stringWidth(text, "Helvetica", 10)) < 0.5
 
 
-def test_abschaltbar_fuer_tests():
-    assert stil.UNICODE is False  # conftest setzt VERMETRIS_PDF_UNICODE=aus
+def test_in_tests_abgeschaltet():
+    assert stil.UNICODE is False and stil.SCHRIFT == "Helvetica"  # conftest setzt VERMETRIS_PDF_UNICODE=aus

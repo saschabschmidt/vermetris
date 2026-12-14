@@ -205,7 +205,21 @@ jobs:
           jq -e 'all(.[]; .name | ascii_downcase | test("^(pytest|pytest-xdist|httpx|psycopg2(-binary)?)$") | not)' "$RUNNER_TEMP/backend-pakete.json"
           docker image inspect --format 'Backend-Image (Bytes) {{.Size}}' vermetris:ci
           # PDF-Berichte: Unicode-Schrift im Image vorhanden (app/reports/stil.py)
-          docker run --rm vermetris:ci python -c "from app.reports import stil; assert stil.UNICODE, 'Liberation-Schriften fehlen'"
+          docker run --rm vermetris:ci python -c "$(cat <<'PY'
+          import io
+          import app
+          from app.reports import stil
+          from reportlab.lib.styles import getSampleStyleSheet
+          from reportlab.platypus import Paragraph, SimpleDocTemplate, Table
+          assert stil.UNICODE, "Liberation-Schriften fehlen im Image"
+          st = getSampleStyleSheet()
+          puffer = io.BytesIO()
+          SimpleDocTemplate(puffer).build([Paragraph("Ł − → <b>fett</b>", st["Title"]), Paragraph("Ş ≤ Σ", st["BodyText"]), Table([["Ł"]])])
+          pdf = puffer.getvalue()
+          assert b"/FontFile2" in pdf and b"/BaseFont /Helvetica" not in pdf, "Berichte nutzen noch Helvetica"
+          print("PDF-Schrift: Liberation Sans eingebettet")
+          PY
+          )"
 
       - name: Container mit aktivem Login und leerem Datenvolume starten
         run: |
