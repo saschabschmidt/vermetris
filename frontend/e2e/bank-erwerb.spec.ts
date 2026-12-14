@@ -27,6 +27,7 @@ test("Erwerbsnebenkosten über Bankumsätze buchen und in der Steuer ausweisen",
   // Bankkonto und zwei TEST-Umsätze importieren
   await page.goto("/");
   await page.getByRole("link", { name: "Bankumsätze", exact: true }).first().click();
+  await page.getByRole("button", { name: "Neues Konto", exact: true }).click();
   const form = page.getByRole("form", { name: "Bankkonto anlegen" });
   await form.getByLabel("Name", { exact: true }).fill("E2E Geschäftskonto");
   await form.getByRole("button", { name: "Konto anlegen" }).click();
