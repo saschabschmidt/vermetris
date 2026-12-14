@@ -5,26 +5,30 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ## [Unveröffentlicht]
 
+## [0.3.0] – 2026-12-14
+
+Mahnwesen und Mietkonto.
+
 ### Neu
 
-- Mahnwesen: Abrechnung für den Mieter als PDF-Schreiben mit Forderung laut Titel und verlangtem Betrag, Vollstreckungskosten mit Entstehungstag und Erstattungen, Zahlungen mit Verrechnung (§ 367 BGB) und Ergebnis einschließlich Rückzahlungen und Aufrechnungen.
-- Mahnwesen: Erstattungen zu Kosten erfassen, z. B. den Überschuss eines Gerichtsvollzieher-Vorschusses. Die Kosten zählen ab Entstehung nur in Höhe des nicht erstatteten Teils. Die Erstattung lässt sich als Gutschrift erfassen und einem Zahlungseingang zuordnen.
-- Bankabgleich: Zahlungseingänge lassen sich Gutschriften (Ausgaben mit negativem Betrag) zuordnen und werden dafür vorgeschlagen. DATEV bucht sie in der Kategorie der Gutschrift.
-- Mietkonto: Überzahlungen aus nicht zugeordnetem Mietguthaben an Mieter zurückzahlen. Rückzahlungen sind im Bankabgleich und am Mahnvorgang erfassbar und erscheinen im Kontoauszug und in den Auswertungen.
-- Mahnwesen: Ausgaben in Folgestufen übernehmen oder vorhandene Ausgaben verknüpfen. Beim Anlegen einer Ausgabe kann ein passender Bankumsatz direkt zugeordnet werden.
-- Mahnwesen: Kosten und sonstige Posten berichtigen und die Mahngebühr aus dem berichtigten Streitwert übernehmen.
-- Einheiten: Feld „Nummer im Haus“ (Hausverwaltung, Klingel, Briefkasten). Die Betriebskostenabrechnung zeigt diese Nummer statt der eigenen Bezeichnung.
-- Einheiten: Zimmeranzahl auch mit Nachkommastelle, z. B. 2,5.
-- Mahnwesen: Vollstreckungsmaßnahmen und ihre Kosten erfassen. Die Forderungsaufstellung und Titelbuchung berücksichtigen die Kosten ab ihrer Entstehung. Bei mehr als drei Monaten ohne Rückmeldung erscheint ein Hinweis am Vorgang.
-- Betriebskosten: Gebuchte Titeltilgungen erscheinen je Mahnvorgang in der Abrechnung und zählen zum angezeigten Ausgleich.
-- Mahnwesen: Selbst bezahlte Gerichtskosten, Anwaltskosten und Auslagen am Kostenposten als Ausgabe erfassen und im Bankabgleich zuordnen.
-- Mahnwesen: Verknüpfte Zahlungen ausdrücklich auf den Titel buchen und bei geänderter Anrechnung neu buchen oder rückgängig machen. Titelzinsen und Verfahrenskosten erscheinen getrennt von der Miete.
-- Mahnwesen: Hauptforderungen mit dem Mietkonto abgleichen, fehlende Zahlungen übernehmen, Gerichtskosten nach GKG prüfen, Fristen sehen und Folgestufen mit berichtigten Beträgen vorbereiten.
-- Mahnwesen am Mietvertrag: vorhandene Mahnungen, Mahn- und Vollstreckungsbescheide mit Posten und Zahlungen erfassen; Forderungsaufstellung zum Stichtag laut Titel und berichtigt, mit Zinsen, Kosten, Anrechnung nach § 367 BGB und Teilverzicht; Export als PDF und CSV. Basiszinssätze lassen sich in den Einstellungen abrufen und pflegen. Mietkonto und Kontoauszug verlinken titulierte Forderungen mit dem Vorgang.
+- **Mahnwesen am Mietvertrag:**
+  - Vorhandene Mahnungen, Mahn- und Vollstreckungsbescheide mit Posten und Zahlungen erfassen. Die Forderungsaufstellung zum Stichtag zeigt den Stand laut Titel und berichtigt, mit Zinsen, Kosten, Anrechnung nach § 367 BGB und Teilverzicht; Export als PDF und CSV. Basiszinssätze lassen sich in den Einstellungen abrufen und pflegen.
+  - Hauptforderungen mit dem Mietkonto abgleichen, fehlende Zahlungen übernehmen, Gerichtskosten nach GKG prüfen, Fristen sehen und Folgestufen mit berichtigten Beträgen vorbereiten.
+  - Kosten und sonstige Posten berichtigen und die Mahngebühr aus dem berichtigten Streitwert übernehmen.
+  - Eine Tilgungsbestimmung des Mieters gilt auch nach einem neuen Titel für den entsprechenden Posten.
+  - Zahlungen ausdrücklich auf den Titel im Mietkonto buchen; Titelzinsen und Verfahrenskosten erscheinen getrennt von der Miete. Eine Zahlung auf den Titel tilgt nur Forderungen des Titels: Ein Überschuss bleibt als „Überzahlung auf den Titel“ Guthaben und lässt sich zurückzahlen oder mit Erklärungsdatum aufrechnen.
+  - Vollstreckungsmaßnahmen und ihre Kosten erfassen; sie zählen ab ihrer Entstehung. Erstattungen, z. B. der Überschuss eines Gerichtsvollzieher-Vorschusses, mindern die Kosten von Anfang an.
+  - Selbst bezahlte Gerichtskosten, Anwaltskosten und Auslagen als Ausgabe (Kategorie „Gerichts- und Vollstreckungskosten“) erfassen, auch über alle Stufen und mit passendem Bankumsatz; Erstattungen als Gutschrift.
+  - Abrechnung für den Mieter als PDF-Schreiben: Forderung laut Titel und verlangter Betrag, Vollstreckungskosten mit Entstehungstag und Erstattungen, Zahlungen mit Verrechnung und Ergebnis.
+  - Mietkonto, Kontoauszug und Betriebskostenabrechnung verweisen auf den Vorgang, wenn Forderungen tituliert oder über den Titel getilgt sind.
 - Mietkonto: Kontoauszug mit allen Forderungen und Zahlungen in zeitlicher Reihenfolge, Soll, Haben und laufendem Saldo; Zeitraum wählbar, Export als PDF und CSV.
-- Objekt- und Portfoliobericht mit Diagrammen: Ertrag und Kapitaldienst je Jahr mit DSCR sowie Verlauf der Restschuld mit Zinsbindungsenden und Wertbasis
+- Mietkonto: Überzahlungen an Mieter zurückzahlen. Rückzahlungen sind im Bankabgleich und am Mahnvorgang erfassbar und erscheinen im Kontoauszug und in den Auswertungen.
+- Bankabgleich: Zahlungseingänge lassen sich Gutschriften (Ausgaben mit negativem Betrag) zuordnen und werden dafür vorgeschlagen. DATEV bucht sie in der Kategorie der Gutschrift.
+- Objekt- und Portfoliobericht mit Diagrammen: Ertrag und Kapitaldienst je Jahr mit DSCR sowie Verlauf der Restschuld mit Zinsbindungsenden und Wertbasis.
 - Darlehen: Einstellung „Zinsen abgerechnet: zum Monatsende“ für Banken, die die Zinsen am Monatsletzten dem Darlehen belasten und mit der nächsten Rate verrechnen. Neue Darlehen stehen darauf.
 - Darlehen: Ratentag „Monatsletzter“ für Raten am Monatsende sowie Zinsmethode act/act (taggenau, 365/366 Tage).
+- Einheiten: Feld „Nummer im Haus“ (Hausverwaltung, Klingel, Briefkasten). Die Betriebskostenabrechnung zeigt diese Nummer statt der eigenen Bezeichnung.
+- Einheiten: Zimmeranzahl auch mit Nachkommastelle, z. B. 2,5.
 
 ### Geändert
 
@@ -32,20 +36,16 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Behoben
 
-- Mahnwesen: Die Buchung einer Titelzahlung verteilt einen Überschuss nicht mehr automatisch auf die ältesten offenen Mieten. Er bleibt als „Überzahlung auf den Titel“ Guthaben und lässt sich zurückzahlen oder ausdrücklich aufrechnen (neue Aktion mit Erklärungsdatum). Der Rückzahlungsdialog schlägt höchstens das freie Guthaben vor.
-- Mahnwesen: Eine Tilgungsbestimmung auf einen Posten einer anderen Stufe gilt für den entsprechenden Posten des maßgeblichen Titels (Herkunft aus der Folgestufe, gleiche Mietkonto-Forderungen oder eindeutige Bezeichnung), statt gesetzlich angerechnet zu werden.
-- Mahnwesen: „Mietkonto zum Bescheid“ hängt nicht mehr davon ab, ob eine Zahlung schon über den Vorgang gebucht ist. Es zählen alle Zahlungen vor dem Tag des Bescheids, außer den als vom Titel nicht berücksichtigt erfassten; darauf weist die Aufstellung hin.
-- Erwerb anlegen: Ungültige Angaben bei Fläche oder Zimmern einer neuen Einheit werden gemeldet statt stillschweigend verworfen.
-- Auswahlfelder zeigen den Tastaturfokus wieder sichtbar an; in Safari fehlte der farbige Rahmen.
-- Mahnwesen: Vorschläge für Folgestufen übernehmen die bereits angerechneten Vollstreckungskostenanteile. Dadurch bleiben die offenen Beträge von Kosten und Hauptforderungen erhalten.
-- Mahnwesen: Eine Titelbuchung löst nur noch so viel von bisherigen Zuordnungen, wie sie braucht. Kann ein Hauptforderungsanteil keiner verknüpften Forderung zugeordnet werden, geht er auf die vorher gelöste Zuordnung zurück, sonst auf die ältesten fälligen Mietforderungen. Bisher blieben dabei Monate offen, obwohl die Zahlung als zugeordnet galt.
-- Betriebskosten: Ein Ausgleich, dessen Zahlung mit einer Mahnzahlung verknüpft ist, lässt sich nicht mehr mit der Meldung „verletzt die Datenintegrität“ abbrechen, sondern nennt den Mahnvorgang und den Lösungsweg.
-- Mahnwesen: Lässt sich eine Titelzahlung nicht im Mietkonto buchen, nennt die Meldung jetzt die Zahlung, den freien Betrag und die Zuordnungen, die eine Titelbuchung nicht ersetzen darf (aus Betriebskostenabrechnungen, anderen Titelbuchungen oder anderen Mietverträgen).
-- Mahnwesen: Bei einer Zahlung vor dem Titel fragt der Dialog jetzt verständlich, ob der Bescheid sie bereits abgezogen hat; bei neuen Zahlungen ist das nicht mehr vorausgewählt. Solche Zahlungen tilgen gesetzlich nur Kosten, die an ihrem Tag schon entstanden waren (Mahnkosten ab der ersten Stufe, Verfahrenskosten ab dem ersten Mahnbescheid). Eine Stufe, die noch als Vorschlag markiert ist, meldet Zahlungen, die sie deshalb nicht anrechnet.
-- Kontoauszug (PDF): Die Kopfzeile der Tabelle erscheint nicht mehr zusätzlich unten auf einer Seite; Zeilen werden nicht mehr über den Seitenumbruch geteilt.
 - Mietkonto: Wird der Beginn einer Kondition nachträglich verschoben, entsteht für einen bereits bezahlten Monat keine zweite, offene Forderung mehr; die bezahlte wird der passenden Kondition zugeordnet. Abweichende Beträge lassen sich mit „An Kondition angleichen“ übernehmen und sind im Kontoauszug markiert.
 - Mieten: Beim manuellen Nachbuchen in der Mietübersicht wird die NK-Vorauszahlung wieder dem Monat zugeordnet, wenn die Zahlung vor dem Zugang einer Betriebskostenabrechnung lag. Bisher passte nur die Kaltmiete.
 - Betriebskosten: Bei erfassten Abrechnungen erscheint „Saldo veraltet“ nur noch, wenn die Fassung weniger Vorauszahlungen anrechnet, als im Mietkonto gebucht sind. Die Korrektur geht über „Korrigieren“ direkt am Hinweis.
+- Erwerb anlegen: Ungültige Angaben bei Fläche oder Zimmern einer neuen Einheit werden gemeldet statt stillschweigend verworfen.
+- Auswahlfelder zeigen den Tastaturfokus wieder sichtbar an; in Safari fehlte der farbige Rahmen.
+
+### Hinweis zum Update
+
+- Vor dem Update wie immer sichern; die Datenbank erhält mehrere Migrationen für das Mahnwesen.
+- Wer das Mahnwesen schon mit einem Zwischenstand genutzt hat: im Mahnvorgang einmal „Buchung rückgängig machen“ und „Alle buchen“, damit gebuchte Titelzahlungen der endgültigen Regel folgen.
 
 ## [0.2.0] – 2026-12-08
 
