@@ -27,6 +27,7 @@ type Zeile = {
   offen: number | null;
   rueckstand: number;  // Gesamtrückstand: Miete aus Vormonaten, Nachzahlungen, Titelkosten
   rueckstandTeile: string;
+  guthaben: number;  // offenes Mietguthaben (nicht verrechnete Überzahlungen), 14.12.2026
   restschuld: number | null;
   ltv: number | null;
   ltvQuelle: string | null;
@@ -76,6 +77,7 @@ export function EinheitenTabelle({ kompakt = false }: { kompakt?: boolean }) {
         offen: haupt && u ? u.offen ?? null : null,
         rueckstand: haupt && u ? u.rueckstand_gesamt : 0,
         rueckstandTeile: haupt && u ? rueckstandTeile(u) : "",
+        guthaben: haupt && u ? u.guthaben : 0,
         restschuld: f ? f.restschuld ?? null : null,
         ltv: f ? f.ltv ?? null : null,
         ltvQuelle: f?.ltv_quelle ?? null,
@@ -124,12 +126,15 @@ export function EinheitenTabelle({ kompakt = false }: { kompakt?: boolean }) {
     { kopf: "Soll Monat", breite: "minmax(92px, 1fr)", rechts: true, zelle: (z) => (z.soll === null ? <span className="text-faint">–</span> : <Betrag wert={z.soll} />) },
     { kopf: "Offen", breite: "minmax(92px, 1fr)", rechts: true, zelle: (z) => (z.offen === null ? <span className="text-faint">–</span> : <Betrag wert={z.offen} className={z.offen > 0 ? "font-medium text-warn" : "text-faint"} />) },
     {
-      kopf: "Rückstand",
-      breite: "minmax(92px, 1fr)",
+      kopf: "Rückstand / Guthaben",
+      breite: "minmax(110px, 1fr)",
       rechts: true,
       zelle: (z) => (
-        <span title={z.rueckstandTeile || undefined}>
-          <Betrag wert={z.rueckstand} className={z.rueckstand > 0 ? "font-medium text-danger" : "text-faint"} />
+        <span className="flex flex-col items-end">
+          <span title={z.rueckstandTeile || undefined}>
+            <Betrag wert={z.rueckstand} className={z.rueckstand > 0 ? "font-medium text-danger" : "text-faint"} />
+          </span>
+          {z.guthaben > 0 ? <span className="text-[11.5px] text-info" title="Offenes Mietguthaben (nicht verrechnete Überzahlungen)">Guthaben <Betrag wert={z.guthaben} /></span> : null}
         </span>
       ),
     },
@@ -167,6 +172,7 @@ export function EinheitenTabelle({ kompakt = false }: { kompakt?: boolean }) {
         <span className="flex flex-col items-end">
           {z.offen === null ? <span className="text-faint">–</span> : <Betrag wert={z.offen} className={z.offen > 0 ? "font-medium text-warn" : "text-faint"} />}
           {z.rueckstand > 0 ? <span className="text-[11.5px] text-danger" title={z.rueckstandTeile || undefined}>Rückstand <Betrag wert={z.rueckstand} /></span> : null}
+          {z.guthaben > 0 ? <span className="text-[11.5px] text-info" title="Offenes Mietguthaben (nicht verrechnete Überzahlungen)">Guthaben <Betrag wert={z.guthaben} /></span> : null}
         </span>
       ),
     },
