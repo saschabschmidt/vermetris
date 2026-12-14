@@ -164,7 +164,8 @@ def _hochladen(client, objekt_typ, objekt_id, kategorie, datum, beschreibung=Non
     daten = {"objekt_typ": objekt_typ, "objekt_id": str(objekt_id), "kategorie": kategorie, "dokument_datum": datum}
     if beschreibung:
         daten["beschreibung"] = beschreibung
-    r = client.post("/dokumente", data=daten, files={"datei": (name, BELEG, "application/pdf")})
+    inhalt = BELEG.replace(b"%%EOF", f"% TEST-{objekt_typ}-{kategorie}-{datum}\n%%EOF".encode())  # je Upload eigene Datei
+    r = client.post("/dokumente", data=daten, files={"datei": (name, inhalt, "application/pdf")})
     assert r.status_code == 201, r.text
     return r.json()["id"]
 
@@ -222,7 +223,7 @@ def test_bescheinigungen_und_kontoauszug(client, db_session):
     bescheinigungen = sorted(n for n in namen if n.startswith("bescheinigungen/"))
     assert bescheinigungen == ["bescheinigungen/S01_Zinsbescheinigung_2026-02-10.pdf",
                                "bescheinigungen/S02_Abrechnung_2026-12-01.pdf"], z.read("liesmich.txt").decode("utf-8")
-    assert z.read(bescheinigungen[0]) == BELEG
+    assert z.read(bescheinigungen[0]).startswith(b"%PDF") and b"TEST-darlehen-zinsbescheinigung-2026-02-10" in z.read(bescheinigungen[0])
 
     auszug = _csv(z.read("kontoauszug-auszug.csv"))
     assert auszug[0][:5] == ["Buchungstag", "Valuta", "Konto", "Betrag des Umsatzes (EUR)", "davon im Paket (EUR)"]
