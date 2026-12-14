@@ -349,3 +349,29 @@ def test_uebersicht_abfragen_unabhaengig_von_vertragszahl(client, db_session, ob
     viele, zeilen_viele = zaehlen()
     assert (zeilen_wenige, zeilen_viele) == (2, 6)
     assert viele <= wenige + 2, (wenige, viele)
+
+
+def test_beendete_salden(client, db_session, objekt):
+    """14.12.2026: Beendete Verträge mit offenem Rückstand oder Guthaben; laufende und ausgeglichene nicht."""
+    offen = _vertrag(db_session, objekt, name="TEST-Alt", ende=date(2025, 2, 28), kond=[KOND_640])
+    ueberzahlt = _vertrag(db_session, objekt, name="TEST-Ueber", ende=date(2025, 1, 31), kond=[KOND_640])
+    laufend = _vertrag(db_session, objekt, name="TEST-Laufend", kond=[KOND_640])
+    ohne = _vertrag(db_session, objekt, name="TEST-Ohne", ende=date(2025, 1, 31))
+    januar = _zeile(_uebersicht(client, 2025, 1), ueberzahlt)
+    r = client.post("/miete/zahlungen", json={
+        "mietvertrag_id": ueberzahlt.id, "datum": "2025-01-03", "betrag": 700, "art": "miete",
+        "zuordnungen": [{"forderung_id": p["forderung_id"], "betrag": p["offen"]} for p in januar["soll_positionen"]],
+    })
+    assert r.status_code == 201, r.text
+    _uebersicht(client)  # Sollstellungen bis 02/2026
+
+    r = client.get("/miete/beendete-salden")
+    assert r.status_code == 200, r.text
+    salden = {s["mietvertrag_id"]: s for s in r.json()}
+    assert set(salden) == {offen.id, ueberzahlt.id}, salden
+    assert laufend.id not in salden and ohne.id not in salden
+    a, b = salden[offen.id], salden[ueberzahlt.id]
+    assert a["rueckstand"] == 1280.0 and a["guthaben"] == 0.0 and a["vertragsende"] == "2025-02-28"
+    assert a["einheit_ids"] == [offen.einheit_id] and "TEST-Alt" in a["mieter"]
+    assert b["rueckstand"] == 0.0 and b["guthaben"] == 60.0
+    assert [s["mietvertrag_id"] for s in r.json()] == [offen.id, ueberzahlt.id]  # jüngstes Vertragsende zuerst

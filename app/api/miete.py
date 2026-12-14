@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy.orm import Session
+from decimal import Decimal
 from typing import List
 
 from app import zeitbasis
@@ -27,7 +28,7 @@ from app.services import mietuebersicht as uebersicht_service
 from app.services import indexmiete, mahnakte, mietkonto, vertraege_pruefung, vertragsparteien
 from app.geld import auf_cent
 
-from app.schemas import ForderungserlassIn, ForderungserlassRead, MietkonditionCreate, MietkonditionRead, MietkonditionUpdate, Mietuebersicht, Mietkonto, Kontoauszug, ZuordnungIn, ZuordnungVorschlag, Kautionskonto, KautionsbewegungIn, KautionsbewegungRead, KautionsanteilIn, KautionsanteilUpdate, KautionsanteilRead, KautionsanteileRead, VerrechnungsVorschlag
+from app.schemas import BeendeterSaldo, ForderungserlassIn, ForderungserlassRead, MietkonditionCreate, MietkonditionRead, MietkonditionUpdate, Mietuebersicht, Mietkonto, Kontoauszug, ZuordnungIn, ZuordnungVorschlag, Kautionskonto, KautionsbewegungIn, KautionsbewegungRead, KautionsanteilIn, KautionsanteilUpdate, KautionsanteilRead, KautionsanteileRead, VerrechnungsVorschlag
 from app.services import kaution as kaution_service
 from app.models import Kautionsbewegung as KautionsbewegungModel
 from app.services import konditionen as konditionen_service
@@ -551,6 +552,29 @@ def _einheit_text(e) -> str:
     if e.flaeche:
         teile.append(f"{e.flaeche:g} m²".replace(".", ","))
     return " · ".join(teile)
+
+
+@router.get("/beendete-salden", dependencies=[nur_admin], response_model=list[BeendeterSaldo])
+def beendete_salden(db: Session = Depends(get_db)):
+    """Beendete Verträge (Vertragsende vor heute) mit offenem Rückstand oder Guthaben (14.12.2026).
+
+    Übersicht und Einheitenliste zeigen sonst nur laufende Verträge; ein Rest nach dem Auszug wäre unsichtbar.
+    """
+    from sqlalchemy.orm import selectinload
+
+    heute = zeitbasis.heute()
+    ergebnis = []
+    for v in (db.query(MietvertragModel)
+              .options(selectinload(MietvertragModel.forderungen), selectinload(MietvertragModel.zahlungen), selectinload(MietvertragModel.weitere_einheiten))
+              .filter(MietvertragModel.enddatum.isnot(None), MietvertragModel.enddatum < heute)
+              .order_by(MietvertragModel.enddatum.desc(), MietvertragModel.id)):
+        rueckstand = sum((max(Decimal(0), mietkonto.offen(f, heute)) for f in v.forderungen if f.faellig_am <= heute), Decimal(0))
+        guthaben = mietkonto.guthaben(v)
+        if rueckstand > 0 or guthaben > 0:
+            ergebnis.append({"mietvertrag_id": v.id, "einheit_ids": [v.einheit_id, *(e.id for e in v.weitere_einheiten)],
+                             "mieter": vertragsparteien.namen_vertrag(v, v.enddatum), "vertragsende": v.enddatum,
+                             "rueckstand": float(rueckstand), "guthaben": float(guthaben)})
+    return ergebnis
 
 
 @router.get("/uebersicht", dependencies=[nur_admin], response_model=Mietuebersicht)

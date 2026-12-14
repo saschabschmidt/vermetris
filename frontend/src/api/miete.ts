@@ -9,7 +9,19 @@ export type ZahlungsArt = Schemas["ZahlungCreate"]["art"];
 export const schluessel = {
   uebersicht: (jahr: number, monat: number) => ["mietuebersicht", jahr, monat] as const,
   alleUebersichten: ["mietuebersicht"] as const,
+  beendeteSalden: ["mietuebersicht", "beendete-salden"] as const,  // mit den Übersichten neu laden
 };
+
+export type BeendeterSaldo = Schemas["BeendeterSaldo"];
+
+/** Beendete Verträge mit offenem Rückstand oder Guthaben (14.12.2026); nur laden, wenn die Anzeige eingeschaltet ist. */
+export function useBeendeteSalden(aktiv: boolean) {
+  return useQuery({
+    queryKey: schluessel.beendeteSalden,
+    queryFn: () => auspacken(api.GET("/miete/beendete-salden")),
+    enabled: aktiv,
+  });
+}
 
 export function useMietuebersicht(jahr: number, monat: number) {
   return useQuery({
