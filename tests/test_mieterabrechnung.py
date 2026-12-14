@@ -46,7 +46,7 @@ def test_schlusstext_bei_offener_forderung():
         ueberzahlung=Decimal("0"), zurueckgezahlt=Decimal("0"),
     )
     assert mieterabrechnung.schlusstext(d) == ("Zum 31.07.2026 sind aus dem Titel noch 123,45 € offen. "
-                                               "Bitte überweisen Sie diesen Betrag.")
+                                               "Bitte überweisen Sie den offenen Betrag.")
 
 
 def _abrechnung(**werte):
