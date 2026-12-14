@@ -313,7 +313,8 @@ def test_mahnwesen_downgrade_entfernt_nur_neue_tabellen(basis_datei, basis_engin
     cfg = _alembic_config(basis_datei)
     tabellen = {"basiszinssaetze", "mahnvorgaenge", "mahnstufen", "mahnposten", "mahnposten_forderungen",
                 "mahnzahlungen", "vollstreckungsmassnahmen", "vollstreckungskosten",
-                "mahnstufen_vollstreckungstilgungen", "mietrueckzahlungen", "mietrueckzahlungsanteile"}
+                "mahnstufen_vollstreckungstilgungen", "mietrueckzahlungen", "mietrueckzahlungsanteile",
+                "mahnzahlung_aufrechnungen"}
     mit_mahnwesen = set(inspect(basis_engine).get_table_names())
     assert tabellen <= mit_mahnwesen
     command.downgrade(cfg, "zb1a20261209")
