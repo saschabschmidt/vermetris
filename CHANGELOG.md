@@ -12,6 +12,7 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 ### Geändert
 
 - Einheitliche Zeitbasis: „Heute“ (Fälligkeit, Stichtage) gilt in der Zeitzone des Betriebs (`VERMETRIS_TZ`, Standard Europe/Berlin), unabhängig von der Zeitzone des Rechners. Zeitpunkte werden durchgängig in UTC gespeichert und in Ortszeit angezeigt. Die Uhrzeit der Datensicherung und der Abruftag des Verbraucherpreisindex gelten in Ortszeit, Zeitangaben in Berichten ebenso.
+- Mietübersicht, Einheiten und Übersicht: „Rückstand“ zeigt den gesamten fälligen, offenen Betrag. Dazu zählen neben der Miete aus Vormonaten auch Nachzahlungen aus Betriebskostenabrechnungen sowie Zinsen und Kosten aus Titeln. Die Aufteilung steht im Tooltip und in den Hinweisen. Bisher stand dort 0, wenn nur eine Nachzahlung offen war.
 
 ### Behoben
 

@@ -597,6 +597,9 @@ def mietuebersicht(
             "rueckstand": float(z.rueckstand),
             "rueckstand_monate": z.rueckstand_monate,
             "rueckstand_seit": z.rueckstand_seit,
+            "rueckstand_nachzahlungen": float(z.rueckstand_nachzahlungen),
+            "rueckstand_titel": float(z.rueckstand_titel),
+            "rueckstand_gesamt": float(z.rueckstand_gesamt),
             "faellig_am": z.faellig_am,
             "sonstige_eingang": float(z.sonstiges),
             "status": z.status,
@@ -614,7 +617,8 @@ def mietuebersicht(
         "monat": monat,
         "zeilen": ergebnis,
         "summen": {**s, "soll": float(s["soll"]), "ist": float(s["ist"]), "offen": float(s["offen"]), "rueckstand": float(s["rueckstand"]),
-                   "guthaben": float(s["guthaben"])},
+                   "rueckstand_nachzahlungen": float(s["rueckstand_nachzahlungen"]), "rueckstand_titel": float(s["rueckstand_titel"]),
+                   "rueckstand_gesamt": float(s["rueckstand_gesamt"]), "guthaben": float(s["guthaben"])},
     }
 
 
