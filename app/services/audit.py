@@ -6,10 +6,11 @@ darf durch Löschen spurlos verschwinden.
 import json
 from decimal import Decimal
 from contextvars import ContextVar
-from datetime import date, datetime, timezone
+from datetime import date, datetime
 
 from sqlalchemy.orm import Session
 
+from app import zeitbasis
 from app.models_extensions import AuditEreignis
 
 
@@ -22,7 +23,7 @@ def sicherheit_protokollieren(
 ) -> None:
     db.add(AuditEreignis(
         quelle=quelle, quelle_id=ziel or 0, aktion=aktion,
-        zeitpunkt=datetime.now(timezone.utc).replace(tzinfo=None),
+        zeitpunkt=zeitbasis.jetzt(),
         vorher_json="{}",
         begruendung=aktion if details is None else f"{aktion} – {details}",
         akteur_benutzer_id=akteur,
@@ -85,7 +86,7 @@ def protokollieren(db: Session, obj, aktion: str, grund: str,
     e = AuditEreignis(
         quelle=obj.__tablename__,
         quelle_id=obj.posten_id if obj.__tablename__ == "mahnposten_forderungen" else obj.id,
-        aktion=aktion, zeitpunkt=datetime.now(timezone.utc).replace(tzinfo=None),
+        aktion=aktion, zeitpunkt=zeitbasis.jetzt(),
         vorher_json=json.dumps(_snapshot(obj), ensure_ascii=False, sort_keys=True),
         nachher_json=json.dumps(nachher, ensure_ascii=False, sort_keys=True, default=str)
                     if nachher is not None else None,

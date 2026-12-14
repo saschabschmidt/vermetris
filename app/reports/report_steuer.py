@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import io
-from datetime import date
 from decimal import Decimal
 from xml.sax.saxutils import escape
 
@@ -11,6 +10,7 @@ from reportlab.lib.styles import getSampleStyleSheet
 from reportlab.lib.units import mm
 from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
+from app import zeitbasis
 from app.services.mietkonto import fmt_euro
 from app.reports import stil as berichtsstil
 
@@ -29,7 +29,7 @@ def pdf(a: dict) -> bytes:
     teile = [
         Paragraph(escape(f"Einkünfte aus Vermietung und Verpachtung {a['jahr']}"), st["Title"]),
         Paragraph(escape(untertitel), st["BodyText"]),
-        Paragraph(escape(f"Aufstellung zur Anlage V, erstellt am {date.today():%d.%m.%Y}. Hilfsmittel, keine Steuerberatung."), klein),
+        Paragraph(escape(f"Aufstellung zur Anlage V, erstellt am {zeitbasis.heute():%d.%m.%Y}. Hilfsmittel, keine Steuerberatung."), klein),
         Spacer(1, 6 * mm),
     ]
     zeilen: list[list[str]] = [["Einnahmen", ""]]

@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
+from app import zeitbasis
 from app.db import get_db
 from app.models import Einheit, Immobilie
 from app.models_extensions import Bewertung
@@ -52,7 +53,7 @@ def eigene_bewertungen(
     request: Request, von: date, bis: date, immobilie_id: int | None = None, einheit_id: int | None = None,
     db: Session = Depends(get_db),
 ):
-    if von > bis or bis > date.today():
+    if von > bis or bis > zeitbasis.heute():
         raise HTTPException(422, "Der Zeitraum muss geordnet sein und spätestens heute enden.")
     q = sichtbare_bewertungen(db, eigentuemer_benutzer_id(request), aktuelle_objekte(request), von, bis)
     if immobilie_id is not None:

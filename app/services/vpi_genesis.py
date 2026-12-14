@@ -26,6 +26,7 @@ from typing import Optional
 
 from sqlalchemy.orm import Session
 
+from app import zeitbasis
 from app.models_extensions import Verbraucherpreisindex, VpiAbruf
 from app.services import geheim
 
@@ -261,7 +262,7 @@ def laden(tok: str, startjahr: int) -> tuple[Auswertung, list[int]]:
     """Abruf ab `startjahr`. Meldet GENESIS „kein Datenquader“ (Code 7000, 23.11.2026 auf dem Pi beobachtet – auch für
     nur das laufende Jahr), werden der Reihe nach weitere Formen der Anfrage versucht: letzte n Jahre (timeslices),
     ohne Zeiteinschränkung (danach gefiltert), zuletzt Jahr für Jahr. Liefert die Auswertung und die Jahre ohne Daten."""
-    heute = date.today().year
+    heute = zeitbasis.heute().year
     ende = _uhr() + GESAMTZEIT
 
     def rest() -> Optional[int]:
@@ -327,8 +328,8 @@ def abrufen(db: Session, uebernehmen: bool, ausloeser: str = "hand", startjahr: 
     tok = einmal_token or token()
     if not tok:
         raise GenesisFehler("Kein GENESIS-Token hinterlegt.")
-    startjahr = startjahr or (STARTJAHR_HAND if ausloeser == "hand" else date.today().year - 3)
-    if startjahr > date.today().year:
+    startjahr = startjahr or (STARTJAHR_HAND if ausloeser == "hand" else zeitbasis.heute().year - 3)
+    if startjahr > zeitbasis.heute().year:
         raise GenesisFehler("Das Startjahr liegt in der Zukunft.")
     try:
         a, fehlend = laden(tok, startjahr)
@@ -340,11 +341,11 @@ def abrufen(db: Session, uebernehmen: bool, ausloeser: str = "hand", startjahr: 
                                         + "; diese Jahre fehlen noch. Bitte den Abruf später wiederholen.")
     except GenesisFehler as exc:
         meldung = str(exc).replace(tok, "***")
-        db.add(VpiAbruf(zeitpunkt=datetime.now(), ausloeser=ausloeser, status="fehler", meldung=meldung))
+        db.add(VpiAbruf(zeitpunkt=zeitbasis.jetzt(), ausloeser=ausloeser, status="fehler", meldung=meldung))
         db.commit()
         raise GenesisFehler(meldung) from exc
     if uebernehmen:
-        jetzt = datetime.now()
+        jetzt = zeitbasis.jetzt()
         for w in ergebnis["neu"]:
             db.add(Verbraucherpreisindex(monat=w["monat"], basisjahr=a.basisjahr, wert=Decimal(str(w["wert"])), quelle="genesis", erfasst_am=jetzt))
         db.add(VpiAbruf(zeitpunkt=jetzt, ausloeser=ausloeser, status="ok", basisjahr=a.basisjahr, neue=len(ergebnis["neu"]),
@@ -357,17 +358,18 @@ def abrufen(db: Session, uebernehmen: bool, ausloeser: str = "hand", startjahr: 
 
 def abruf_faellig(db: Session, jetzt: datetime) -> bool:
     """Ab dem 16.: einmal am Tag, bis der Vormonat vorliegt."""
-    if jetzt.day < ABRUF_TAG or not token():
+    lokal = zeitbasis.ortszeit(jetzt)
+    if lokal.day < ABRUF_TAG or not token():
         return False
-    vormonat = (jetzt.date().replace(day=1) - timedelta(days=1)).replace(day=1)
+    vormonat = (lokal.date().replace(day=1) - timedelta(days=1)).replace(day=1)
     if db.query(Verbraucherpreisindex).filter(Verbraucherpreisindex.monat >= vormonat).first() is not None:
         return False
-    heute = datetime.combine(jetzt.date(), datetime.min.time())
+    heute = zeitbasis.nach_utc(datetime.combine(lokal.date(), datetime.min.time()))
     return db.query(VpiAbruf).filter(VpiAbruf.ausloeser == "plan", VpiAbruf.zeitpunkt >= heute).first() is None
 
 
 def planer_schritt(db: Session, jetzt: Optional[datetime] = None) -> bool:
-    jetzt = jetzt or datetime.now()
+    jetzt = jetzt or zeitbasis.jetzt()
     try:
         if not abruf_faellig(db, jetzt):
             return False

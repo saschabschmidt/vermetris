@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from calendar import monthrange
 from dataclasses import dataclass
-from datetime import date, datetime, timedelta
+from datetime import date, timedelta
 from decimal import Decimal
 
 from fastapi import HTTPException
@@ -12,6 +12,7 @@ from pydantic_core import to_jsonable_python
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
+from app import zeitbasis
 from app.db import sqlite_schreibsperre
 from app.geld import auf_cent
 from app.models import Forderung, Mietvertrag, Zahlung
@@ -169,7 +170,7 @@ def _belegfreigabe_neu_pruefen(db: Session, ident: int) -> None:
 
 
 def _abrechnungszeitraum_pruefen(vertrag: Mietvertrag, von: date, bis: date) -> None:
-    if not von <= bis <= date.today() or (bis - von).days >= 366:
+    if not von <= bis <= zeitbasis.heute() or (bis - von).days >= 366:
         _fehler("Der Abrechnungszeitraum muss abgeschlossen sein und darf höchstens ein Jahr umfassen.")
     if vertrag.startdatum > bis or (vertrag.enddatum and vertrag.enddatum < von):
         _fehler("Mietvertrag und Abrechnungszeitraum müssen sich überschneiden.")
@@ -192,7 +193,7 @@ def vorauszahlungen_vorschlagen(vertrag: Mietvertrag, von: date, bis: date, umfa
 
     _abrechnungszeitraum_pruefen(vertrag, von, bis)
     anfang, ende = _nutzungszeitraum(vertrag, von, bis, nutzung_von, nutzung_bis)
-    if abrechnungsdatum is not None and not bis <= abrechnungsdatum <= date.today():
+    if abrechnungsdatum is not None and not bis <= abrechnungsdatum <= zeitbasis.heute():
         _fehler("Das Ausstellungsdatum muss zwischen Periodenende und heute liegen.")
     if umfang != "gesamt":
         return None, "Das Mietkonto führt Vorauszahlungen gemeinsam. Bei getrennter Abrechnung bitte den Betrag laut Abrechnung eintragen."
@@ -228,7 +229,7 @@ def _fassung_erstellen(db: Session, a: Abrechnung, daten: dict) -> Fassung:
         _belegfreigabe_neu_pruefen(db, ident)
     terminfolge = [daten.get(feld) for feld in ("abrechnungsdatum", "versandt_am", "zugegangen_am", "faellig_am")]
     bekannte = [d for d in terminfolge if d is not None]
-    if bekannte != sorted(bekannte) or any(d and d > date.today() for d in terminfolge[:3]):
+    if bekannte != sorted(bekannte) or any(d and d > zeitbasis.heute() for d in terminfolge[:3]):
         _fehler("Abrechnung, Versand, Zugang und Fälligkeit müssen zeitlich zusammenpassen.")
     if any(d is not None and d < a.bis for d in bekannte):
         _fehler("Die Abrechnung kann frühestens am Ende des Abrechnungszeitraums erteilt werden.")
@@ -253,7 +254,7 @@ def _fassung_erstellen(db: Session, a: Abrechnung, daten: dict) -> Fassung:
     f = Fassung(
         einheiten_ids=sorted({a.einheit_id, *v.einheit_ids}),
         nummer=len(a.fassungen) + 1, nutzung_von=von, nutzung_bis=bis,
-        erstellt_am=datetime.now(),
+        erstellt_am=zeitbasis.jetzt(),
         quellbelege=[Quellbeleg(dokument_id=ident) for ident in quellbeleg_ids], **daten,
     )
     a.fassungen.append(f)
@@ -361,7 +362,7 @@ def _forderung_aktualisieren(db: Session, a: Abrechnung, belegter_eingang: Decim
         a.forderung = Forderung(
             mietvertrag_id=a.mietvertrag_id, einheit_id=a.einheit_id,
             typ=NACHFORDERUNG, monat=mietkonto.monatserster(a.bis), von=f.nutzung_von, bis=f.nutzung_bis,
-            tage=(f.nutzung_bis - f.nutzung_von).days + 1, tage_im_monat=0, erstellt_am=datetime.now(),
+            tage=(f.nutzung_bis - f.nutzung_von).days + 1, tage_im_monat=0, erstellt_am=zeitbasis.jetzt(),
         )
     a.forderung.betrag = betrag
     a.forderung.faellig_am = f.faellig_am or f.zugegangen_am or f.uebernommen_am.date()
@@ -473,7 +474,7 @@ def uebernehmen(db: Session, a: Abrechnung, fassung_id: int, abloesungen: dict[i
             _fehler("Die Nachforderung ist verspätet. Bitte die geprüfte gesetzliche Ausnahme belegen.")
     if set(neu.einheiten_ids) != set(a.mietvertrag.einheit_ids):
         _fehler("Die Vertragseinheiten haben sich geändert. Bitte eine neue Fassung mit geprüftem Bezug erfassen.", 409)
-    stichtag = neu.zugegangen_am or neu.abrechnungsdatum or date.today()
+    stichtag = neu.zugegangen_am or neu.abrechnungsdatum or zeitbasis.heute()
     eigentumsabschnitte = db.scalars(select(EigentumsAnteil).where(
         EigentumsAnteil.einheit_id.in_(neu.einheiten_ids),
         EigentumsAnteil.gueltig_ab <= stichtag,
@@ -505,7 +506,7 @@ def uebernehmen(db: Session, a: Abrechnung, fassung_id: int, abloesungen: dict[i
         _fehler("Bei erzeugten Abrechnungen müssen die berücksichtigten offenen Vorauszahlungen vollständig abgelöst werden.")
     if ((a.umfang != "gesamt" and kandidaten) or any(abloesungen.get(fid, NULL) != betrag for fid, betrag in kandidaten.items())) and not neu.pruefvermerk:
         _fehler("Bitte offene Vorauszahlungen ablösen oder die abweichende Behandlung begründen.")
-    wirksam = neu.zugegangen_am or date.today()
+    wirksam = neu.zugegangen_am or zeitbasis.heute()
     if bisher is not None:
         for abloesung in bisher.abloesungen:
             abloesung.aufgehoben_am = max(wirksam, abloesung.wirksam_am)
@@ -520,7 +521,7 @@ def uebernehmen(db: Session, a: Abrechnung, fassung_id: int, abloesungen: dict[i
          "von": x.gueltig_ab.isoformat(), "bis": x.gueltig_bis.isoformat() if x.gueltig_bis else None}
         for x in eigentumsabschnitte
     ]
-    neu.uebernommen_am = datetime.now()
+    neu.uebernommen_am = zeitbasis.jetzt()
     _forderung_aktualisieren(db, a)
     protokollieren(db, neu, "uebernommen", "Betriebskostenabrechnung im Mietkonto übernommen.")
     db.flush()
@@ -540,7 +541,7 @@ def vorschuss_bestaetigen(db: Session, a: Abrechnung, fassung_id: int) -> int:
     _beleg(db, v.id, f.anschreiben_id)
     k = konditionen.vorauszahlung_fortschreiben(db, v, f.vorschuss_ab, f.vorschuss_neu, f.anschreiben_id, f.vorschuss_grund)
     f.kondition_id = k.id
-    ende = max([date.today(), f.vorschuss_ab, *(zahlung.monat for zahlung in v.forderungen)])
+    ende = max([zeitbasis.heute(), f.vorschuss_ab, *(zahlung.monat for zahlung in v.forderungen)])
     mietkonto.sollstellung(db, v, ende, ab_monat=f.vorschuss_ab)
     protokollieren(db, k, "angelegt", "Vorauszahlung aufgrund einer Betriebskostenabrechnung angepasst.")
     return k.id
@@ -559,7 +560,7 @@ def ausgleichen(db: Session, a: Abrechnung, *, art: str, datum: date, betrag: De
                 aufrechnungslage_am: date | None = None, bank: bool = False,
                 ruecklastschrift_von: int | None = None) -> Ausgleich:
     betrag = auf_cent(betrag)
-    if datum > date.today() or betrag <= 0:
+    if datum > zeitbasis.heute() or betrag <= 0:
         _fehler("Ein Ausgleich benötigt einen positiven Betrag und ein tatsächliches Zahlungs- oder Wirksamkeitsdatum.")
     saldo = offen(a)
     if art == "ruecklastschrift":
@@ -580,7 +581,7 @@ def ausgleichen(db: Session, a: Abrechnung, *, art: str, datum: date, betrag: De
         _fehler("Gegenforderung und Aufrechnungslage gehören zu einer Aufrechnung.")
     ausgleich = Ausgleich(
         abrechnung=a, art=art, datum=datum, betrag=betrag, beleg_id=beleg_id, notiz=notiz,
-        zahlung_erstellt=zahlung_id is None, aus_bank_gebucht=bank, erstellt_am=datetime.now(),
+        zahlung_erstellt=zahlung_id is None, aus_bank_gebucht=bank, erstellt_am=zeitbasis.jetzt(),
     )
     db.add(ausgleich)
     if art == "nachzahlung":
@@ -665,7 +666,7 @@ def stornieren(db: Session, ausgleich: Ausgleich, grund: str, *, bank: bool = Fa
                     "dort zuerst eine Titelbuchung rückgängig machen und bei der Mahnzahlung die Zahlungsquelle "
                     "auf „Freie Eingabe“ stellen.", 409)
     protokollieren(db, ausgleich, "storniert", grund)
-    ausgleich.storniert_am = datetime.now()
+    ausgleich.storniert_am = zeitbasis.jetzt()
     ausgleich.storno_grund = grund
     if ausgleich.zuordnung is not None:
         zuordnung = ausgleich.zuordnung

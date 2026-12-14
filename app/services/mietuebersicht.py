@@ -18,6 +18,7 @@ from typing import Optional
 
 from sqlalchemy.orm import Session, joinedload, selectinload
 
+from app import zeitbasis
 from app.geld import auf_cent
 from app.models import Einheit, Forderung, Mietvertrag, MietvertragPartei, Zahlung, ZahlungZuordnung
 from app.services import betriebskosten, mietkonto
@@ -69,7 +70,7 @@ def monatsgrenzen(jahr: int, monat: int) -> tuple[date, date]:
 
 def berechne(db: Session, jahr: int, monat: int, immobilie_id: int | None = None, heute: Optional[date] = None) -> list[Zeile]:
     start, ende = monatsgrenzen(jahr, monat)
-    heute = heute or date.today()
+    heute = heute or zeitbasis.heute()
 
     q = (
         db.query(Mietvertrag)

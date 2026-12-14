@@ -18,6 +18,7 @@ from decimal import Decimal
 
 from sqlalchemy.orm import Session
 
+from app import zeitbasis
 from app.geld import auf_cent
 from app.models import Darlehen, Immobilie
 from app.services import darlehensplan as dp
@@ -161,7 +162,7 @@ def _kapitaldienst(db: Session, name: str, immobilie_id: int | None, zeilen: lis
 
 def berechnen(db: Session, *, immobilie_id: int | None = None, zinssaetze: list[Decimal] | None = None,
               tilgung: Decimal | None = None, heute: date | None = None) -> Ergebnis:
-    heute = heute or date.today()
+    heute = heute or zeitbasis.heute()
     zinssaetze = sorted(set(zinssaetze or STANDARD_ZINSSAETZE))
     tilgung = STANDARD_TILGUNG if tilgung is None else tilgung
     ergebnis = Ergebnis(stichtag=heute, zinssaetze=zinssaetze, tilgung=tilgung, basisjahr=heute.year - 1)

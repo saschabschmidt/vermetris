@@ -349,7 +349,6 @@ def test_portfolio_viele_darlehen_kein_layoutfehler(monkeypatch, anzahl):
 def test_api_portfolio_bank_viele_darlehen_kein_500(client, db_session, anzahl):
     """Nachprüfungsauftrag: GET /reports/portfolio/bank liefert auch mit bis zu 30 Darlehen
     (langem Kreditgeber-Namenszusatz) an einer Einheit HTTP 200 mit PDF, nicht HTTP 500."""
-    from app.models import Einheit, Immobilie
 
     o = client.post("/immobilien/", json={"name": "TEST-Haus", "adresse": "TEST-Weg 12, TEST-Ort"})
     assert o.status_code == 201, o.text

@@ -13,6 +13,7 @@ from decimal import ROUND_DOWN, Decimal
 
 from fastapi import HTTPException
 
+from app import zeitbasis
 from app.geld import auf_cent
 from app.models import Kautionsanteil, Mietvertrag
 from app.services.mietkonto import NULL, faelligkeit, fmt_euro, monatserster, naechster_monat
@@ -59,7 +60,7 @@ def ratenplan(vertrag: Mietvertrag) -> list[tuple[date, Decimal]]:
 
 
 def kautionskonto(vertrag: Mietvertrag, heute: date | None = None) -> dict:
-    heute = heute or date.today()
+    heute = heute or zeitbasis.heute()
     soll = auf_cent(vertrag.kaution) or NULL
     einzahlungen = sorted((z for z in vertrag.zahlungen if (z.art or "miete") == "kaution"), key=lambda z: (z.datum, z.id))
     eingezahlt = sum((auf_cent(z.betrag) for z in einzahlungen), NULL)

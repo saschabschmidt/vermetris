@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
+from app import zeitbasis
 from app.api.ausgaben import _loeschen
 from app.db import get_db, sqlite_schreibsperre
 from app.models import Ausgabe, AusgabeGruppe
@@ -191,7 +192,7 @@ def ausgabengruppen(db: Session = Depends(get_db)):
 @router.post("/ausgabengruppen", response_model=AusgabengruppeRead, status_code=201)
 def ausgabengruppe_anlegen(payload: AusgabengruppeIn, db: Session = Depends(get_db)):
     sqlite_schreibsperre(db)
-    g = AusgabeGruppe(ist_vorlage=False, erstellt_am=datetime.now())
+    g = AusgabeGruppe(ist_vorlage=False, erstellt_am=zeitbasis.jetzt())
     gruppen.setzen(db, g, payload)
     db.commit()
     return _lesen(g)
@@ -239,7 +240,7 @@ def vorlagengruppe_anlegen(payload: VorlagengruppeIn, anlage_id: UUID | None = N
             daten = _lesen(bestand, vorlage=True)
             db.commit()
             return daten
-    g = AusgabeGruppe(ist_vorlage=True, erstellt_am=datetime.now(), anlage_id=str(anlage_id) if anlage_id else None)
+    g = AusgabeGruppe(ist_vorlage=True, erstellt_am=zeitbasis.jetzt(), anlage_id=str(anlage_id) if anlage_id else None)
     _vorlagengruppe_setzen(db, g, payload)
     db.commit()
     return _lesen(g, vorlage=True)

@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 from typing import List, Optional
 
+from app import zeitbasis
 from app.db import get_db
 from app.api.auth import admin_aenderung
 from app.schemas import (
@@ -149,11 +150,10 @@ def anteil_loeschen(anteil_id: int, request: Request, db: Session = Depends(get_
 @router.get("/eigentuemer-auswertung", dependencies=[nur_admin], response_model=EigentuemerAuswertung, tags=["eigentum"])
 def eigentuemer_auswertung(jahr: Optional[int] = None, db: Session = Depends(get_db)):
     """Einnahmen, Ausgaben, Cashflow und steuerliches Ergebnis je Eigentümer, anteilig und taggenau."""
-    from datetime import date
 
     from app.services.eigentum import auswertung
 
-    heute = date.today()
+    heute = zeitbasis.heute()
     return auswertung(db, jahr or heute.year, heute)
 
 
@@ -161,8 +161,7 @@ def eigentuemer_auswertung(jahr: Optional[int] = None, db: Session = Depends(get
 def eigentuemer_abrechnung(jahr: Optional[int] = None, db: Session = Depends(get_db)):
     """Wirtschaftliche Abrechnung je Eigentümer nach Leistungszeitraum: Mieten nach Leistungsmonat,
     Kosten mit Einheitsbezug an die Eigentümer der Einheit, sonst nach MEA. Rein lesend."""
-    from datetime import date
 
     from app.services.abrechnung import abrechnung
 
-    return abrechnung(db, jahr or date.today().year)
+    return abrechnung(db, jahr or zeitbasis.heute().year)

@@ -9,6 +9,7 @@ from fastapi import HTTPException
 from sqlalchemy import exists, func, or_, select
 from sqlalchemy.orm import Session
 
+from app import zeitbasis
 from app.geld import CENT
 from app.models import Forderung, Mietrueckzahlung, Zahlung, ZahlungZuordnung
 from app.models_mahnwesen import Mahnposten, MahnpostenForderung, Mahnstufe, Mahnvorgang, Mahnzahlung
@@ -212,7 +213,7 @@ def mietkonto_abgleich(db: Session, vorgang: Mahnvorgang, stufe: Mahnstufe) -> d
     )
     ausgabe = {}
     tag = stufe.datum
-    heute = date.today()
+    heute = zeitbasis.heute()
     for posten_id, f in forderungen:
         bezahlt = sum((mietkonto.ohne_anteil(z, ohne) for z in f.zuordnungen if z.zahlung.datum < tag),
                       mahnwesen.NULL)
@@ -312,7 +313,7 @@ def _gerichtskosten_hinweis(vorgang: Mahnvorgang, stufe: Mahnstufe) -> list[str]
 
 def aufstellung(db: Session, vorgang: Mahnvorgang, stichtag: date | None) -> mahnwesen.Aufstellung:
     stufe = _massgeblich(vorgang)
-    rechnung = aufstellung_stufe(db, vorgang, stufe, stichtag or date.today())
+    rechnung = aufstellung_stufe(db, vorgang, stufe, stichtag or zeitbasis.heute())
     abgleich = mietkonto_abgleich(db, vorgang, stufe)
     hinweise = [
         f"„Mietkonto zum Bescheid“ enthält {mietkonto.fmt_euro(u.betrag)} der Zahlung vom {u.datum:%d.%m.%Y} nicht. "
@@ -370,7 +371,7 @@ def fristen(vorgang: Mahnvorgang, heute: date | None = None) -> Mahnfristen | No
             verschoben = _naechster_werktag(ende, land)
             if verschoben != ende:
                 daten.wirkungsverlust_verschoben = verschoben
-            heute = heute or date.today()
+            heute = heute or zeitbasis.heute()
             if heute > ende:
                 daten.warnstufe = "abgelaufen"
             elif heute >= ende - timedelta(days=28):
@@ -381,7 +382,7 @@ def fristen(vorgang: Mahnvorgang, heute: date | None = None) -> Mahnfristen | No
 
 
 def vollstreckung_hinweise(vorgang: Mahnvorgang, heute: date | None = None) -> list[str]:
-    heute = heute or date.today()
+    heute = heute or zeitbasis.heute()
     hinweise = []
     for massnahme in vorgang.vollstreckungsmassnahmen:
         tag = massnahme.beantragt_am

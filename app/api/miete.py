@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy.orm import Session
 from typing import List
 
-from app.db import SessionLocal
+from app import zeitbasis
 from app.schemas import (
     Mieter as MieterSchema, MieterCreate, MieterUpdate,
     Mietvertrag as MietvertragSchema, MietvertragCreate, MietvertragUpdate, Vertragsueberschneidung,
@@ -11,7 +11,7 @@ from app.schemas import (
 )
 from app.crud import mieter as crud_mieter
 from app.crud import mietvertrag as crud_mietvertrag
-from app.models import Einheit as EinheitModel, Forderung as ForderungModel, Kautionsanteil as KautionsanteilModel, Mieter as MieterModel, Mietvertrag as MietvertragModel, MietvertragPartei as MietvertragParteiModel, Zahlung as ZahlungModel, ZahlungZuordnung as ZuordnungModel
+from app.models import Einheit as EinheitModel, Kautionsanteil as KautionsanteilModel, Mieter as MieterModel, Mietvertrag as MietvertragModel, MietvertragPartei as MietvertragParteiModel, Zahlung as ZahlungModel, ZahlungZuordnung as ZuordnungModel
 
 
 from datetime import date
@@ -174,7 +174,7 @@ def create_mietvertrag(payload: MietvertragCreate, db: Session = Depends(get_db)
     if payload.konto_ab is not None:
         mietkonto.kontostart_setzen(db, vertrag, payload.konto_ab, payload.anfangssaldo, payload.anfangssaldo_kommentar)
     # Die initiale Sollstellung gehört zum POST, nicht zu einem späteren GET.
-    mietkonto.sollstellung(db, vertrag, mietkonto.monatserster(date.today()))
+    mietkonto.sollstellung(db, vertrag, mietkonto.monatserster(zeitbasis.heute()))
     db.commit()
     return vertrag
 
@@ -240,7 +240,7 @@ def update_mietvertrag(vertrag_id: int, payload: MietvertragUpdate, db: Session 
                 konto.get("anfangssaldo", obj.anfangssaldo),
                 konto.get("anfangssaldo_kommentar", obj.anfangssaldo_kommentar),
             )
-        mietkonto.sollstellung(db, obj, mietkonto.monatserster(date.today()))
+        mietkonto.sollstellung(db, obj, mietkonto.monatserster(zeitbasis.heute()))
     except Exception:
         db.rollback()
         raise
@@ -634,7 +634,7 @@ def create_mietkondition(
 ):
     ergebnis = konditionen_service.anlegen(db, data.model_dump(), vorherige_beenden=vorherige_beenden)
     vertrag = konditionen_service.vertrag_oder_404(db, data.mietvertrag_id)
-    mietkonto.sollstellung(db, vertrag, mietkonto.monatserster(date.today()))
+    mietkonto.sollstellung(db, vertrag, mietkonto.monatserster(zeitbasis.heute()))
     db.commit()
     return ergebnis
 
@@ -650,7 +650,7 @@ def update_kondition(kondition_id: int, payload: MietkonditionUpdate, db: Sessio
     kondition = konditionen_service.kondition_oder_404(db, kondition_id)
     ergebnis = konditionen_service.aendern(db, kondition, payload.model_dump(exclude_unset=True))
     vertrag = konditionen_service.vertrag_oder_404(db, ergebnis.mietvertrag_id)
-    mietkonto.sollstellung(db, vertrag, mietkonto.monatserster(date.today()))
+    mietkonto.sollstellung(db, vertrag, mietkonto.monatserster(zeitbasis.heute()))
     db.commit()
     return ergebnis
 
@@ -673,7 +673,7 @@ def sollstellungen_aktualisieren(bis_monat: date, db: Session = Depends(get_db))
 def vertrag_soll_aktualisieren(vertrag_id: int, bis_monat: date | None = None,
                                db: Session = Depends(get_db)):
     vertrag = konditionen_service.vertrag_oder_404(db, vertrag_id)
-    bis = mietkonto.monatserster(bis_monat or date.today())
+    bis = mietkonto.monatserster(bis_monat or zeitbasis.heute())
     hinweise = mietkonto.sollstellung(db, vertrag, bis)
     db.commit()
     return {"mietvertrag_id": vertrag_id, "bis_monat": bis, "hinweise": hinweise}
@@ -716,7 +716,7 @@ def rueckzahlung_stornieren(rueckzahlung_id: int, payload: StornoAnfrage, db: Se
 def mietkonto_lesen(vertrag_id: int, db: Session = Depends(get_db)):
     """Forderungen bis zum laufenden Monat, Zahlungen mit Zuordnungen, Saldo."""
     vertrag = konditionen_service.vertrag_oder_404(db, vertrag_id)
-    heute = date.today()
+    heute = zeitbasis.heute()
     # Auch frühere Monate ohne Mutation prüfen, damit rückwirkende
     # Konditionsänderungen an bereits bezahlten Forderungen sichtbar bleiben.
     monate = sorted({f.monat for f in vertrag.forderungen} | {mietkonto.monatserster(heute)})
@@ -868,7 +868,7 @@ def zahlung_soll_aktualisieren(zahlung_id: int, db: Session = Depends(get_db)):
     zahlung = db.get(ZahlungModel, zahlung_id)
     if zahlung is None:
         raise HTTPException(404, detail="Zahlung nicht gefunden.")
-    bis = max(mietkonto.monatserster(zahlung.datum), mietkonto.monatserster(date.today()))
+    bis = max(mietkonto.monatserster(zahlung.datum), mietkonto.monatserster(zeitbasis.heute()))
     hinweise = mietkonto.sollstellung(db, zahlung.mietvertrag, bis)
     db.commit()
     return {"zahlung_id": zahlung_id, "bis_monat": bis, "hinweise": hinweise}

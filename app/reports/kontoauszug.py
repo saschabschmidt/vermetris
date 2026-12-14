@@ -3,9 +3,9 @@ from __future__ import annotations
 
 import csv
 import io
-from datetime import date
 from xml.sax.saxutils import escape
 
+from app import zeitbasis
 from app.reports import stil as berichtsstil
 from app.services.csv_export import csv_text
 
@@ -90,6 +90,6 @@ def pdf_bytes(a: dict) -> bytes:
     teile += [Paragraph(escape(zeitraum(a) + ". Saldo positiv: Forderung gegen den Mieter; negativ: Guthaben des Mieters."),
                         klein), Spacer(1, 4 * mm), t, Spacer(1, 4 * mm)]
     teile += [Paragraph(escape(h), klein) for h in a["hinweise"]]
-    teile += [Spacer(1, 3 * mm), Paragraph(escape(f"Erstellt am {date.today():%d.%m.%Y} mit Vermetris."), klein)]
+    teile += [Spacer(1, 3 * mm), Paragraph(escape(f"Erstellt am {zeitbasis.heute():%d.%m.%Y} mit Vermetris."), klein)]
     doc.build(teile)
     return puffer.getvalue()

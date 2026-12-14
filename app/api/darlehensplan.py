@@ -13,6 +13,7 @@ from typing import List, Optional
 from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
 from sqlalchemy.orm import Session
 
+from app import zeitbasis
 from app.api.auth import admin_aenderung
 from app.db import get_db
 from app.geld import auf_cent
@@ -40,7 +41,7 @@ def _abweichungen(liste) -> list[dict]:
 def plan_lesen(darlehen_id: int, db: Session = Depends(get_db)):
     d = _darlehen(db, darlehen_id)
     plan = dp.berechnen(d)
-    heute = date.today()
+    heute = zeitbasis.heute()
     verglichen, abw, unklar = dp.abgleich(d, plan)
     # Zinssumme über Rate/Bank/Sondertilgung – aufgelaufene Zinsen einer Sondertilgung zählen mit
     raten = [z for z in plan.zeilen if z.art in ("rate", "bank", "sondertilgung")]

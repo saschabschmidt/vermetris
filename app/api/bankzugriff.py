@@ -9,6 +9,7 @@ from pydantic import BaseModel, ConfigDict, StringConstraints
 from sqlalchemy import case, func, or_, select
 from sqlalchemy.orm import Session
 
+from app import zeitbasis
 from app import security
 from app.api.auth import admin_aenderung
 from app.db import get_db
@@ -93,7 +94,7 @@ def eigene_bankkonten(request: Request, db: Session = Depends(get_db)):
     if benutzer_id is None:
         q = q.add_columns(Bankkonto.name)
     else:
-        heute = bankkonto_sichtbar(benutzer_id, Bankkonto.id, date.today())
+        heute = bankkonto_sichtbar(benutzer_id, Bankkonto.id, zeitbasis.heute())
         q = q.where(or_(heute, summen.c.bankkonto_id.is_not(None))).add_columns(
             case((heute, Bankkonto.name), else_=None).label("name"),
         )

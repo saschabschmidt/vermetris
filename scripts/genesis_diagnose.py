@@ -12,8 +12,8 @@ import os
 import urllib.error
 import urllib.parse
 import urllib.request
-from datetime import date
 
+from app import zeitbasis
 from app.services import vpi_genesis as g
 
 BASIS = "https://genesis.destatis.de/genesisWS/rest/2020/"
@@ -35,7 +35,7 @@ def main() -> None:
     tok = os.environ.get("GENESIS_TOKEN") or g.token()
     if not tok:
         raise SystemExit("Kein Token: in Vermetris speichern oder GENESIS_TOKEN setzen.")
-    jahr = str(date.today().year - 1)
+    jahr = str(zeitbasis.heute().year - 1)
     tests = [
         ("Anmeldung prüfen (helloworld/logincheck)", "helloworld/logincheck", {"language": "de"}),
         ("Tabelle suchen (catalogue/tables 61111-0002)", "catalogue/tables", {"selection": g.TABELLE, "area": "all", "language": "de"}),

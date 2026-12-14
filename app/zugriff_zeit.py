@@ -6,13 +6,14 @@ from fastapi import HTTPException, Request
 from sqlalchemy import Date, case, func, literal, or_, select
 from sqlalchemy.orm import Session
 
+from app import zeitbasis
 from app.models import Einheit
 from app.models_auth import BenutzerEigentuemer
 from app.models_extensions import EigentumsAnteil
 
 
 def zeitraum_pruefen(von: date, bis: date) -> None:
-    if von > bis or bis > date.today():
+    if von > bis or bis > zeitbasis.heute():
         raise HTTPException(422, "Der Zeitraum muss geordnet sein und spätestens heute enden.")
 
 
@@ -80,13 +81,13 @@ def _zeitfenster_vereinigen(db: Session, tabelle, schluessel: tuple[str, ...]):
 
 
 def eigene_einheitsfenster(db: Session, benutzer_id: int, *, je_eigentuemer: bool = False):
-    roh = _eigene_rohfenster(benutzer_id, date.today())
+    roh = _eigene_rohfenster(benutzer_id, zeitbasis.heute())
     schluessel = ("einheit_id", "eigentuemer_id") if je_eigentuemer else ("einheit_id",)
     return _zeitfenster_vereinigen(db, roh, schluessel)
 
 
 def eigene_objektfenster(db: Session, benutzer_id: int):
-    roh = _eigene_rohfenster(benutzer_id, date.today())
+    roh = _eigene_rohfenster(benutzer_id, zeitbasis.heute())
     objekte = select(Einheit.immobilie_id, roh.c.von, roh.c.bis).join(roh, roh.c.einheit_id == Einheit.id).cte()
     return _zeitfenster_vereinigen(db, objekte, ("immobilie_id",))
 

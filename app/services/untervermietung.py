@@ -21,7 +21,6 @@ from sqlalchemy.orm import Session
 from app.geld import auf_cent
 from app.models import Anmietung, Ausgabe, EigeneKategorie, Einheit, Mietvertrag
 from app.services import anmietung as A
-from app.services import kategorien as K
 from app.services import steuer
 from app.services.ausgabe_zahlungen import grundsteuerabfluesse
 from app.services.mietkonto import NULL, fmt_euro
