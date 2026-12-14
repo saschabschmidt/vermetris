@@ -12,6 +12,7 @@ export type BankAuswahl = {
   einheit_ids: number[] | null;
   haeuser: number[];
   iban_voll: boolean;
+  je_erwerb: boolean;  // Tabelle 1 je Erwerb (14.12.2026)
 };
 
 function abfrage(a: BankAuswahl) {
@@ -20,6 +21,7 @@ function abfrage(a: BankAuswahl) {
     einheit_ids: a.einheit_ids ?? undefined,
     haeuser: a.haeuser.length ? a.haeuser : undefined,
     iban_voll: a.iban_voll,
+    je_erwerb: a.je_erwerb || undefined,
   };
 }
 

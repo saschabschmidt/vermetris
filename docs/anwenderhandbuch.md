@@ -415,11 +415,17 @@ TEST-GbR: 10.000 € Einnahmen und 2.000 € gemeinsame Werbungskosten. Eine vor
 
 Als Admin unter **Finanzierung → Banktabellen** einen Berichtsstichtag wählen. Die Seite zeigt drei Tabellen je Einheit: Finanzierung und Marktwert, Eigentum und Mietkonditionen sowie Adressen und Mieter. Das Kürzel ist die Bezeichnung der Einheit. Fehlt sie oder kommt sie doppelt vor, sperrt die Seite den Download, bis die Bezeichnung korrigiert ist.
 
-Einheiten lassen sich abwählen. Ein ganz erworbenes Haus kann für Tabelle 1 als eine Position zusammengefasst werden. Ein mitvermieteter Stellplatz erscheint bei seiner Wohnung. Der Marktwert folgt dem Bewertungsansatz der Einheit, sonst des Objekts, sonst des Bewertungsorts. Leerstand fließt mit der geschätzten Marktmiete ein und ist gekennzeichnet. Gemeinsame Darlehen werden nach dem Aufteilungsvorschlag verteilt und als anteilig markiert. Die IBAN des Empfangskontos aus dem Mietvertrag erscheint gekürzt, vollständig nur auf ausdrückliche Wahl.
+Einheiten lassen sich abwählen. Ein ganz erworbenes Haus kann für Tabelle 1 als eine Position zusammengefasst werden. Mit **Tabelle 1 je Erwerb** fasst Tabelle 1 stattdessen die Einheiten jedes Erwerbs zu einer Position zusammen, so wie Banken Finanzierung und Beleihung meist betrachten; Einheiten ohne Erwerb bleiben einzeln. Tabellen 2 und 3 bleiben je Einheit, sind dann nach Erwerb geordnet und haben eine Spalte **Erwerb**. Ein mitvermieteter Stellplatz erscheint bei seiner Wohnung. Der Marktwert folgt dem Bewertungsansatz der Einheit, sonst des Objekts, sonst des Bewertungsorts. Leerstand fließt mit der geschätzten Marktmiete ein und ist gekennzeichnet. Gemeinsame Darlehen werden nach dem Aufteilungsvorschlag verteilt und als anteilig markiert. Die IBAN des Empfangskontos aus dem Mietvertrag erscheint gekürzt, vollständig nur auf ausdrückliche Wahl.
 
 Fehlt ein Wert, bleibt das Feld leer statt 0, und ein Hinweis nennt den Grund. Eine Restschuld, die nur ohne Standdatum gepflegt ist, gilt für einen früheren Stichtag als unbekannt; Restschuld und Verschuldungsgrad bleiben dann leer.
 
-Der Download liefert alle drei Tabellen als Excel-Datei oder jede einzeln als CSV. Der Portfoliobericht (PDF) enthält die Tabellen für alle Einheiten mit gekürzter IBAN. Die Schätzung ist eine interne Orientierung, keine Wertermittlung.
+Der Download liefert alle drei Tabellen als Excel-Datei oder jede einzeln als CSV. Der Portfoliobericht (PDF) enthält die Tabellen für alle Einheiten mit gekürzter IBAN, Tabelle 1 je Erwerb.
+
+Der **Portfoliobericht** ist so aufgebaut:
+- **Kennzahlen** des Portfolios: Anschaffungskosten, Wertbasis (LTV), Restschuld, LTV, Soll-Kaltmiete und Cashflow des Jahres, DSCR und Nettorendite.
+- **Erwerbe:** je Erwerb die Einheiten, Anschaffungskosten (Kaufpreis und Nebenkosten; bei Erbschaft oder Schenkung die AfA-Basis des Vorgängers), Wertbasis, Restschuld, LTV, Kapitaldienst und Jahresnettokaltmiete. Einheiten ohne Erwerb stehen einzeln mit „ohne Erwerb“.
+- **Einheiten:** je Einheit Objekt, Erwerb, Fläche, Status (vermietet seit, gekündigt zum, Leerstand), Kaltmiete, Miete je m² und Rückstand zum Stichtag.
+- **Entwicklung** (Diagramme), **Darlehen** nach Erwerb geordnet und die **Banktabellen**. Die Schätzung ist eine interne Orientierung, keine Wertermittlung.
 
 ### Mietaufstellung
 

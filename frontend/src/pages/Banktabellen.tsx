@@ -20,7 +20,7 @@ function finanzierungsspalten(v: Bankvorschau): Spalte<FinanzierungZeile>[] {
   const faktor = v.faktor_einheitlich ? ` (Faktor ${Number(v.faktor_einheitlich).toLocaleString("de-DE")})` : "";
   const datum = new Date(`${v.stichtag}T00:00:00`).toLocaleDateString("de-DE");
   return [
-    { kopf: "Kürzel", breite: "minmax(110px, 1fr)", zelle: (z) => kuerzel(z.kuerzel) },
+    { kopf: v.je_erwerb ? "Erwerb / Kürzel" : "Kürzel", breite: "minmax(110px, 1fr)", zelle: (z) => kuerzel(z.kuerzel) },
     { kopf: `Geschätzter Marktwert [EUR]${faktor}`, breite: "150px", rechts: true, zelle: (z) => <Betrag wert={zahl(z.marktwert)} /> },
     { kopf: "Wohnfläche [m²]", breite: "100px", rechts: true, zelle: (z) => (z.wohnflaeche == null ? "–" : flaeche.format(Number(z.wohnflaeche))) },
     { kopf: "Darlehen gesamt [EUR]", breite: "130px", rechts: true, zelle: (z) => <Betrag wert={zahl(z.darlehen_gesamt)} /> },
@@ -35,6 +35,12 @@ function finanzierungsspalten(v: Bankvorschau): Spalte<FinanzierungZeile>[] {
     { kopf: "Jahresnettokaltmiete [EUR]", breite: "140px", rechts: true, zelle: (z) => <Betrag wert={zahl(z.jahresnettokaltmiete)} /> },
     { kopf: "Besonderheit", breite: "minmax(180px, 2fr)", zelle: (z) => text(z.besonderheit) },
   ];
+}
+
+// Je Erwerb (14.12.2026): Tabellen 2 und 3 bleiben je Einheit und nennen den Erwerb.
+function mitErwerb<T extends { erwerb?: string | null }>(spalten: Spalte<T>[], jeErwerb: boolean): Spalte<T>[] {
+  if (!jeErwerb) return spalten;
+  return [spalten[0], { kopf: "Erwerb", breite: "minmax(130px, 1fr)", zelle: (z) => text(z.erwerb) }, ...spalten.slice(1)];
 }
 
 const eigentumsspalten: Spalte<EigentumZeile>[] = [
@@ -93,7 +99,7 @@ function adressspalten(stichtag: string, vertraege: Mietvertrag[] | undefined, m
 }
 
 export default function Banktabellen() {
-  const [auswahl, setAuswahl] = useState<BankAuswahl>({ stichtag: heute(), einheit_ids: null, haeuser: [], iban_voll: false });
+  const [auswahl, setAuswahl] = useState<BankAuswahl>({ stichtag: heute(), einheit_ids: null, haeuser: [], iban_voll: false, je_erwerb: false });
   const vertraege = useVertraege();
   const mieter = useMieter();
   const [download, setDownload] = useState<string | null>(null);
@@ -151,11 +157,16 @@ export default function Banktabellen() {
             <input type="checkbox" checked={auswahl.iban_voll} onChange={(e) => setAuswahl({ ...auswahl, iban_voll: e.target.checked })} />
             IBAN vollständig ausgeben
           </label>
+          <label className="flex items-center gap-2 pb-2">
+            <input type="checkbox" checked={auswahl.je_erwerb} onChange={(e) => setAuswahl({ ...auswahl, je_erwerb: e.target.checked })} />
+            Tabelle 1 je Erwerb
+          </label>
         </div>
+        {auswahl.je_erwerb ? <span className="text-[12.5px] text-muted">Tabelle 1 fasst die Einheiten eines Erwerbs zusammen; Einheiten ohne Erwerb bleiben einzeln. Tabellen 2 und 3 bleiben je Einheit und nennen den Erwerb.</span> : null}
         {objekte.map(([objektId, g]) => <fieldset key={objektId} className="m-0 flex flex-col gap-1.5 rounded-lg border border-line p-3">
           <legend className="px-1 font-medium">{g.name}</legend>
           <label className="flex items-center gap-2 text-muted">
-            <input type="checkbox" checked={auswahl.haeuser.includes(objektId)} onChange={() => hausUmschalten(objektId)} />
+            <input type="checkbox" checked={auswahl.haeuser.includes(objektId)} disabled={auswahl.je_erwerb} onChange={() => hausUmschalten(objektId)} />
             In Tabelle 1 als ein Haus zusammenfassen
           </label>
           <div className="flex flex-wrap gap-x-4 gap-y-1">
@@ -190,10 +201,10 @@ export default function Banktabellen() {
         <LtvLegende />
       </Panel>
       <Panel titel="2. Eigentum und Mietkonditionen">
-        <Tabelle spalten={eigentumsspalten} zeilen={v.eigentum} schluessel={(z) => z.einheit_id} mindestbreite={1100} leer="Keine Einheit ausgewählt." />
+        <Tabelle spalten={mitErwerb(eigentumsspalten, Boolean(v.je_erwerb))} zeilen={v.eigentum} schluessel={(z) => z.einheit_id} mindestbreite={1100} leer="Keine Einheit ausgewählt." />
       </Panel>
       <Panel titel="3. Adressen und Mieter">
-        <Tabelle spalten={adressspalten(auswahl.stichtag, vertraege.data, mieter.data)} zeilen={v.adressen} schluessel={(z) => z.einheit_id} mindestbreite={600} leer="Keine Einheit ausgewählt." />
+        <Tabelle spalten={mitErwerb(adressspalten(auswahl.stichtag, vertraege.data, mieter.data), Boolean(v.je_erwerb))} zeilen={v.adressen} schluessel={(z) => z.einheit_id} mindestbreite={600} leer="Keine Einheit ausgewählt." />
       </Panel>
       <Panel titel="Mietaufstellung">
         <div className="flex flex-wrap items-center gap-2 px-4 pb-4 text-sm">
