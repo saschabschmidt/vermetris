@@ -158,3 +158,101 @@ def test_erwerbsnebenkosten_mit_beleg(client):
     notar = next(x for x in posten if x[2] == "Finanzierungs- und sofort abziehbare Kosten aus dem Erwerb")
     assert notar[5] == "800,00" and notar[0] == "B0001" and notar[11].startswith("belege/B0001_2025-01-20_")
     assert z.read(notar[11]) == BELEG
+
+
+def _hochladen(client, objekt_typ, objekt_id, kategorie, datum, beschreibung=None, name="TEST-Schreiben.pdf"):
+    daten = {"objekt_typ": objekt_typ, "objekt_id": str(objekt_id), "kategorie": kategorie, "dokument_datum": datum}
+    if beschreibung:
+        daten["beschreibung"] = beschreibung
+    r = client.post("/dokumente", data=daten, files={"datei": (name, BELEG, "application/pdf")})
+    assert r.status_code == 201, r.text
+    return r.json()["id"]
+
+
+def test_bescheinigungen_und_kontoauszug(client, db_session):
+    from datetime import date, datetime
+
+    from app.models_extensions import Bankkonto, BankImportLauf, BankUmsatz, BankZuordnung
+
+    o, e, v = _stamm(client)
+    zid = client.post("/miete/zahlungen", json={"mietvertrag_id": v, "datum": "2025-01-05", "betrag": 950, "art": "miete"}).json()["id"]
+    aid = client.post("/ausgaben", json={"datum": "2025-05-20", "bezahlt_am": "2025-05-28", "immobilie_id": o, "einheit_id": e,
+                                         "lieferant": "TEST-Dachdecker", "positionen": [{"kategorie": "instandhaltung", "betrag": 412.5}]})
+    assert aid.status_code == 201, aid.text
+    d = client.post("/finanzierung/darlehen", json={"immobilie_id": o, "kreditgeber": "TEST-Bank", "ursprungsbetrag": 100000})
+    assert d.status_code in (200, 201), d.text
+    darlehen = d.json()["id"]
+
+    # Bescheinigungen: nach Datum (Folgejahr) oder Jahreszahl in der Beschreibung; andere Jahre und Mieterschreiben nicht
+    _hochladen(client, "darlehen", darlehen, "zinsbescheinigung", "2026-02-10")
+    _hochladen(client, "darlehen", darlehen, "zinsbescheinigung", "2025-02-10", "Zinsbescheinigung 2024")
+    _hochladen(client, "immobilie", o, "abrechnung", "2026-12-01", "Hausgeldabrechnung 2025")
+    _hochladen(client, "einheit", e, "betriebskosten", "2025-03-01")
+    _hochladen(client, "mietvertrag", v, "betriebskosten", "2026-03-01", "Abrechnung 2025 an TEST-Becker")
+
+    # Bankumsätze: Miete und Ausgabe zugeordnet, ein dritter Umsatz ohne Bezug zum Paket
+    k = Bankkonto(name="TEST-Giro", iban="DE02120300000000202051", art="objekt", aktiv=True)
+    db_session.add(k)
+    db_session.commit()
+    lauf = BankImportLauf(bankkonto_id=k.id, zeitpunkt=datetime(2026, 1, 2), sha256="x" * 64, groesse=1, profil_json="{}",
+                          zeilen=3, importiert=3, dubletten=0, fehler=0, status="importiert")
+    db_session.add(lauf)
+    db_session.commit()
+
+    def umsatz(nr, tag, betrag, gegenpartei, zweck):
+        u = BankUmsatz(bankkonto_id=k.id, importlauf_id=lauf.id, quellzeile=nr, buchungstag=tag, betrag=Decimal(betrag),
+                       waehrung="EUR", gegenpartei=gegenpartei, verwendungszweck=zweck, fingerprint=f"TEST-fp-{nr}", status="zugeordnet")
+        db_session.add(u)
+        db_session.commit()
+        return u
+
+    miete = umsatz(1, date(2025, 1, 5), "950", "TEST-Becker", "Miete Januar TEST-Becker")
+    dach = umsatz(2, date(2025, 5, 28), "-412.50", "TEST-Dachdecker", "TEST-Rechnung 7")
+    umsatz(3, date(2025, 6, 1), "-50", "TEST-Privat", "nicht im Paket")
+    db_session.add_all([
+        BankZuordnung(bankumsatz_id=miete.id, ziel="mietzahlung", betrag=Decimal("950"), zahlung_id=zid, mietvertrag_id=v,
+                      status="bestaetigt", erstellt_am=datetime(2026, 1, 2)),
+        BankZuordnung(bankumsatz_id=dach.id, ziel="ausgabe", betrag=Decimal("412.50"), ausgabe_id=aid.json()["id"],
+                      status="bestaetigt", erstellt_am=datetime(2026, 1, 2)),
+    ])
+    db_session.commit()
+
+    z = _paket(client, immobilie_id=o)
+    namen = set(z.namelist())
+    bescheinigungen = sorted(n for n in namen if n.startswith("bescheinigungen/"))
+    assert bescheinigungen == ["bescheinigungen/S01_Zinsbescheinigung_2026-02-10.pdf",
+                               "bescheinigungen/S02_Abrechnung_2026-12-01.pdf"], z.read("liesmich.txt").decode("utf-8")
+    assert z.read(bescheinigungen[0]) == BELEG
+
+    auszug = _csv(z.read("kontoauszug-auszug.csv"))
+    assert auszug[0][:5] == ["Buchungstag", "Valuta", "Konto", "Betrag des Umsatzes (EUR)", "davon im Paket (EUR)"]
+    assert len(auszug) == 3
+    mietzeile, dachzeile = auszug[1], auszug[2]
+    assert mietzeile[0] == "05.01.2025" and mietzeile[4] == "950,00"
+    assert mietzeile[5] == f"Mietpartei (Vertrag Nr. {v})" and mietzeile[6] == ""
+    assert dachzeile[3] == "-412,50" and dachzeile[4] == "-412,50" and dachzeile[5] == "TEST-Dachdecker"
+    assert dachzeile[6] == "TEST-Rechnung 7" and "DE02 •••• 2051" in dachzeile[2]
+
+    liesmich = z.read("liesmich.txt").decode("utf-8")
+    assert "bescheinigungen/: 2 Bescheinigungen" in liesmich and "kontoauszug-auszug.csv: 2 Bankumsätze" in liesmich
+
+    for name in namen - {"aufstellung.pdf"}:
+        if not name.startswith(("belege/", "bescheinigungen/")):
+            text = z.read(name).decode("utf-8-sig")
+            assert "TEST-Becker" not in text and "TEST-Privat" not in text and "DE02120300000000202051" not in text
+
+
+def test_bezugsjahr_von_schreiben():
+    from datetime import date
+
+    from app.reports.steuerpaket_anlagen import bezugsjahr_passt
+
+    assert bezugsjahr_passt("Zinsbescheinigung 2025", date(2027, 1, 1), 2025) == "Jahr in der Beschreibung"
+    assert bezugsjahr_passt("Hausgeld 2024 und 2025", None, 2025) == "Jahr in der Beschreibung"
+    assert bezugsjahr_passt("Abrechnung 2024", date(2026, 1, 10), 2025) is None
+    assert bezugsjahr_passt(None, date(2025, 12, 1), 2025) == "Datum des Schreibens"
+    assert bezugsjahr_passt("", date(2026, 11, 30), 2025) == "Datum des Schreibens"
+    assert bezugsjahr_passt(None, date(2025, 11, 30), 2025) is None
+    assert bezugsjahr_passt(None, date(2026, 12, 1), 2025) is None
+    assert bezugsjahr_passt("Rechnung Nr. 120251", date(2026, 3, 1), 2025) == "Datum des Schreibens"
+    assert bezugsjahr_passt(None, None, 2025) is None

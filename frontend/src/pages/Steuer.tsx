@@ -66,7 +66,7 @@ export default function Steuer() {
           <span className="flex gap-2">
             <a href={steuerExportUrl(objektId, jahr, "csv", eigentuemerId, auswahl)} className={link}>CSV</a>
             <a href={steuerExportUrl(objektId, jahr, "pdf", eigentuemerId, auswahl)} target="_blank" rel="noreferrer" className={link}>PDF</a>
-            {!eigentuemerId && <a href={steuerPaketUrl(objektId, jahr, auswahl)} className={link} title="Aufstellung, Einzelposten mit Belegnummern, AfA-Verzeichnis und Belege als ZIP">Übergabepaket</a>}
+            {!eigentuemerId && <a href={steuerPaketUrl(objektId, jahr, auswahl)} className={link} title="Aufstellung, Einzelposten mit Belegnummern, AfA-Verzeichnis, Belege, Bescheinigungen und zugeordnete Bankumsätze als ZIP">Übergabepaket</a>}
           </span>
         ) : null}
       />

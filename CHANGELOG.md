@@ -7,6 +7,7 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- Steuer: Das Übergabepaket enthält zusätzlich die Bescheinigungen des Jahres (Grundsteuerbescheide, Zinsbescheinigungen, Hausgeld- und Betriebskostenabrechnungen am Objekt oder an Einheiten) und einen Auszug der Bankumsätze, die einem Posten des Pakets zugeordnet sind. Mieternamen bleiben auch im Auszug außen vor.
 - Mahnwesen: Abrechnung für den Mieter als PDF-Schreiben mit Forderung laut Titel und verlangtem Betrag, Vollstreckungskosten mit Entstehungstag und Erstattungen, Zahlungen mit Verrechnung (§ 367 BGB) und Ergebnis einschließlich Rückzahlungen und Aufrechnungen.
 - Mahnwesen: Erstattungen zu Kosten erfassen, z. B. den Überschuss eines Gerichtsvollzieher-Vorschusses. Die Kosten zählen ab Entstehung nur in Höhe des nicht erstatteten Teils. Die Erstattung lässt sich als Gutschrift erfassen und einem Zahlungseingang zuordnen.
 - Bankabgleich: Zahlungseingänge lassen sich Gutschriften (Ausgaben mit negativem Betrag) zuordnen und werden dafür vorgeschlagen. DATEV bucht sie in der Kategorie der Gutschrift.
