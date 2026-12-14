@@ -3847,6 +3847,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/mahnwesen/vorgaenge/{vorgang_id}/mieterabrechnung.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mieterabrechnung Pdf */
+        post: operations["mieterabrechnung_pdf_mahnwesen_vorgaenge__vorgang_id__mieterabrechnung_pdf_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mahnwesen/vorgaenge/{vorgang_id}/mieterabrechnung/vorbelegung": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mieterabrechnung Vorbelegung */
+        get: operations["mieterabrechnung_vorbelegung_mahnwesen_vorgaenge__vorgang_id__mieterabrechnung_vorbelegung_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/mahnwesen/vorgaenge/{vorgang_id}/mietzahlungen/{zahlung_id}/uebernehmen": {
         parameters: {
             query?: never;
@@ -13720,6 +13754,35 @@ export interface components {
             nachname?: string | null;
             /** Vorname */
             vorname?: string | null;
+        };
+        /**
+         * MieterabrechnungEingabe
+         * @description Schreiben an den Mieter mit der Abrechnung des Titels (Texte vom Nutzer geprüft).
+         */
+        MieterabrechnungEingabe: {
+            /** Absender */
+            absender: string;
+            /** Empfaengeranschrift */
+            empfaengeranschrift: string;
+            /**
+             * Schlusstext
+             * @default
+             */
+            schlusstext: string;
+            /**
+             * Stichtag
+             * Format: date
+             */
+            stichtag: string;
+        };
+        /** MieterabrechnungVorbelegung */
+        MieterabrechnungVorbelegung: {
+            /** Absender */
+            absender: string;
+            /** Empfaengeranschrift */
+            empfaengeranschrift: string;
+            /** Schlusstext */
+            schlusstext: string;
         };
         /** Mietkennzahlen */
         Mietkennzahlen: {
@@ -26673,6 +26736,74 @@ export interface operations {
                 };
                 content: {
                     "application/pdf": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mieterabrechnung_pdf_mahnwesen_vorgaenge__vorgang_id__mieterabrechnung_pdf_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vorgang_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MieterabrechnungEingabe"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mieterabrechnung_vorbelegung_mahnwesen_vorgaenge__vorgang_id__mieterabrechnung_vorbelegung_get: {
+        parameters: {
+            query: {
+                stichtag: string;
+            };
+            header?: never;
+            path: {
+                vorgang_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MieterabrechnungVorbelegung"];
                 };
             };
             /** @description Validation Error */
