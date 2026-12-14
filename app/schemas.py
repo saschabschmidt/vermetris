@@ -858,6 +858,10 @@ class UebersichtZeile(BaseModel):
     rueckstand: float = 0.0
     rueckstand_monate: int = 0
     rueckstand_seit: Optional[date] = None
+    # Fällige, offene Nachforderungen aus Betriebskostenabrechnungen und Titelzinsen/-kosten; Summe mit rueckstand
+    rueckstand_nachzahlungen: float = 0.0
+    rueckstand_titel: float = 0.0
+    rueckstand_gesamt: float = 0.0
     faellig_am: Optional[date] = None
     status: UebersichtStatus
     hinweise: list[str]
@@ -869,6 +873,9 @@ class UebersichtSummen(BaseModel):
     ist: float
     offen: float
     rueckstand: float = 0.0
+    rueckstand_nachzahlungen: float = 0.0
+    rueckstand_titel: float = 0.0
+    rueckstand_gesamt: float = 0.0
     zufluss: float = 0.0
     rueckzahlungen: float = 0.0
     guthaben: float = 0.0  # offenes Mietguthaben (nicht verrechnete Überzahlungen), Summe über alle Verträge (06.12.2026)

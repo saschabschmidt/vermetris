@@ -34,6 +34,7 @@ import { parteienTextVertrag, useMieter, useVertraege } from "../api/stammdaten"
 import { betragAlsText, betragPflicht, datumPflicht, heute, parseBetrag } from "../lib/zahlen";
 import { ZuordnungsDialog } from "../components/Zuordnung";
 import type { ZuzuordnendeZahlung } from "../components/Zuordnung";
+import { rueckstandTeile } from "../lib/rueckstand";
 
 const MONATE = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
 const ARTEN: { wert: ZahlungsArt; text: string }[] = [
@@ -66,9 +67,9 @@ function datumImMonat(jahr: number, monat: number): string {
   return h.startsWith(prefix) ? h : `${prefix}-01`;
 }
 
-/** Status des Monats; ein Rückstand aus Vormonaten färbt einen bezahlten Monat nicht grün. */
+/** Status des Monats; ein Rückstand (Vormonate, Nachzahlungen, Titelkosten) färbt einen bezahlten Monat nicht grün. */
 function StatusMitRueckstand({ zeile }: { zeile: UebersichtZeile }) {
-  if (zeile.rueckstand <= 0) return <StatusAnzeige status={zeile.status as Status} />;
+  if (zeile.rueckstand_gesamt <= 0) return <StatusAnzeige status={zeile.status as Status} />;
   return (
     <span className="flex flex-col">
       {zeile.status === "bezahlt" ? (
@@ -78,7 +79,11 @@ function StatusMitRueckstand({ zeile }: { zeile: UebersichtZeile }) {
       ) : (
         <StatusAnzeige status={zeile.status as Status} />
       )}
-      <span className="text-[12px] text-danger">Rückstand seit {zeile.rueckstand_seit ? `${zeile.rueckstand_seit.slice(5, 7)}/${zeile.rueckstand_seit.slice(0, 4)}` : "–"}</span>
+      {zeile.rueckstand > 0 ? (
+        <span className="text-[12px] text-danger">Rückstand seit {zeile.rueckstand_seit ? `${zeile.rueckstand_seit.slice(5, 7)}/${zeile.rueckstand_seit.slice(0, 4)}` : "–"}</span>
+      ) : null}
+      {zeile.rueckstand_nachzahlungen > 0 ? <span className="text-[12px] text-danger">Nachzahlung offen</span> : null}
+      {zeile.rueckstand_titel > 0 ? <span className="text-[12px] text-danger">Titelkosten offen</span> : null}
     </span>
   );
 }
@@ -109,7 +114,7 @@ export default function Mietuebersicht() {
   };
   const zeilen = useMemo(() => abfrage.data?.zeilen ?? [], [abfrage.data]);
   const sichtbar = useMemo(() => {
-    if (filter === "offen") return zeilen.filter((z) => (z.offen ?? 0) > 0 || z.rueckstand > 0);
+    if (filter === "offen") return zeilen.filter((z) => (z.offen ?? 0) > 0 || z.rueckstand_gesamt > 0);
     if (filter === "hinweise") return zeilen.filter((z) => z.hinweise.length > 0);
     return zeilen;
   }, [zeilen, filter]);
@@ -147,7 +152,16 @@ export default function Mietuebersicht() {
     { kopf: "Soll", breite: "minmax(92px, 1fr)", rechts: true, zelle: (z) => <Betrag wert={z.soll} /> },
     { kopf: "Eingegangen", breite: "minmax(100px, 1fr)", rechts: true, zelle: (z) => <Betrag wert={z.ist} /> },
     { kopf: "Offen", breite: "minmax(92px, 1fr)", rechts: true, zelle: (z) => <Betrag wert={z.offen} className={offenKlasse(z.offen)} /> },
-    { kopf: "Rückstand", breite: "minmax(100px, 1fr)", rechts: true, zelle: (z) => <Betrag wert={z.rueckstand} className={z.rueckstand > 0 ? "font-medium text-danger" : "text-faint"} /> },
+    {
+      kopf: "Rückstand",
+      breite: "minmax(100px, 1fr)",
+      rechts: true,
+      zelle: (z) => (
+        <span title={rueckstandTeile(z) || undefined}>
+          <Betrag wert={z.rueckstand_gesamt} className={z.rueckstand_gesamt > 0 ? "font-medium text-danger" : "text-faint"} />
+        </span>
+      ),
+    },
     { kopf: "Guthaben", breite: "minmax(92px, 1fr)", rechts: true, zelle: (z) => <Betrag wert={z.guthaben} className={z.guthaben > 0 ? "text-info" : "text-faint"} /> },
     { kopf: "Status", breite: "minmax(170px, 1.4fr)", zelle: (z) => <StatusMitRueckstand zeile={z} /> },
   ];
@@ -195,9 +209,10 @@ export default function Mietuebersicht() {
               hinweis={`${formatEUR(s?.rueckzahlungen)} zurückgezahlt`} />}
             <Kennzahl label="Offen" wert={formatEUR(s?.offen)} hinweis={`${zeilen.filter((z) => (z.offen ?? 0) > 0).length} Verträge, davon ${s?.anzahl_je_status.ueberfaellig ?? 0} überfällig`} />
             <Kennzahl
-              label="Rückstand Vormonate"
-              wert={formatEUR(s?.rueckstand)}
-              hinweis={`${zeilen.filter((z) => z.rueckstand > 0).length} Verträge, fällig und noch offen`}
+              label="Rückstand"
+              wert={formatEUR(s?.rueckstand_gesamt)}
+              hinweis={`${zeilen.filter((z) => z.rueckstand_gesamt > 0).length} Verträge, fällig und noch offen${
+                s && s.rueckstand_gesamt > s.rueckstand ? `; davon Miete aus Vormonaten ${formatEUR(s.rueckstand)}` : ""}`}
             />
             <Kennzahl
               label="Offenes Mietguthaben"

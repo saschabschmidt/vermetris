@@ -5,6 +5,10 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ## [Unveröffentlicht]
 
+### Geändert
+
+- Mietübersicht, Einheiten und Übersicht: „Rückstand“ zeigt den gesamten fälligen, offenen Betrag. Dazu zählen neben der Miete aus Vormonaten auch Nachzahlungen aus Betriebskostenabrechnungen sowie Zinsen und Kosten aus Titeln. Die Aufteilung steht im Tooltip und in den Hinweisen. Bisher stand dort 0, wenn nur eine Nachzahlung offen war.
+
 ## [0.3.0] – 2026-12-14
 
 Mahnwesen und Mietkonto.
