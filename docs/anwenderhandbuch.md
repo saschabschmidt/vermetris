@@ -107,6 +107,17 @@ Wenn du ein NK-Guthaben und zusätzlich eine Überzahlung zurückzahlst, erfasse
 - **Buchung korrigieren.** Ein nicht zuordenbarer Titelanteil bleibt als Rest der Zahlung sichtbar. Wähle **Neu buchen**, wenn sich die Anrechnung geändert hat. Über **Buchung rückgängig machen** entfernst du die Titelzuordnungen und die zugehörigen Zins- und Kostenforderungen. Beträge aus zuvor ersetzten Zuordnungen bleiben danach frei. Den Mahnvorgang erreichst du auch über den Verweis an der Zahlung im Mietkonto.
 - **Überzahlung auf den Titel.** Eine Zahlung auf den Titel tilgt nur Forderungen des Titels. Was darüber hinausgeht, verteilt Vermetris nicht auf andere Mieten, sondern lässt es als Guthaben der Zahlung stehen: „Überzahlung auf den Titel“. Du kannst sie zurückzahlen oder mit anderen fälligen Forderungen aufrechnen. **Aufrechnen** schlägt die ältesten fälligen Forderungen außerhalb des Titels vor; die Aufrechnung musst du dem Mieter gegenüber erklären (§§ 387, 388 BGB). Vermetris bucht sie mit dem Erklärungsdatum und behält sie beim Neubuchen. Ein Rest mit dem Hinweis „tilgen den Titel, aber keine offene verknüpfte Mietkonto-Forderung“ gehört dagegen zum Titel: Prüfe dann die mit den Hauptforderungen verknüpften Monate. Der Rückzahlungsdialog bietet höchstens das freie Guthaben im Mietkonto an.
 
+#### Abrechnung für den Mieter
+
+Unter **Forderungsaufstellung → Abrechnung für den Mieter** erstellt Vermetris ein Schreiben an den Mieter als PDF, etwa wenn du die Vollstreckung wegen einer Überzahlung beendest und die Erstattung erklären willst. Es enthält:
+
+- die Forderung laut Titel und was davon verlangt wird (berichtigte Rechnung),
+- die Kosten der Zwangsvollstreckung mit Entstehungstag, erstatteten Vorschüssen und dem verlangten Betrag,
+- alle Zahlungen mit ihrer Verrechnung auf Kosten, Zinsen und Hauptforderung sowie Rückzahlungen,
+- das Ergebnis mit offenem Betrag oder Guthaben, bereits zurückgezahlten und aufgerechneten Beträgen.
+
+Absender und Anschrift schlägt Vermetris wie bei der Betriebskostenabrechnung vor, den Abschlusstext aus dem Ergebnis. Prüfe und ändere beides vor dem Erstellen. Vermetris speichert das Schreiben nicht; lege das PDF bei Bedarf als Dokument am Vertrag ab.
+
 #### Eigene Kosten als Ausgabe
 
 Wähle am Kostenposten **Als Ausgabe erfassen**, wenn du Gerichtskosten, Anwaltskosten oder Auslagen selbst bezahlt hast. Die Ausgabe wird an der Haupteinheit des Mietvertrags in der Kategorie **Gerichts- und Vollstreckungskosten** erfasst. Unter **Passender Bankumsatz** kannst du einen Ausgang auswählen. Vermetris übernimmt seinen Buchungstag und ordnet den Ausgabenbetrag direkt zu. Ohne Bankumsatz gibst du das Zahlungsdatum an und kannst die Ausgabe später im Bankabgleich zuordnen.

@@ -5,6 +5,7 @@ import type { Variante } from "../api/mahnwesen";
 import { Betrag, Button, Datum, Eingabe, FehlerAnzeige, Feld, Hinweis, Kennzahl, Laden, Panel, Tabelle } from "../design";
 import type { Spalte } from "../design";
 import { heute } from "../lib/zahlen";
+import { MieterabrechnungDialog } from "./Mieterabrechnung";
 import { RueckzahlungDialog } from "./Mietrueckzahlung";
 import { MAHNSTUFEN } from "../lib/mahnwesen";
 
@@ -54,6 +55,7 @@ export function Forderungsaufstellung({ vorgangId, vertragId, hatStufen }: {
   vorgangId: number; vertragId: number; hatStufen: boolean;
 }) {
   const [rueckzahlung, setRueckzahlung] = useState(false);
+  const [mieterbrief, setMieterbrief] = useState(false);
   const [stichtag, setStichtag] = useState(heute);
   const [variante, setVariante] = useState<Variante>("berichtigt");
   const berechnung = useForderungsaufstellung(vorgangId, stichtag, hatStufen);
@@ -79,7 +81,9 @@ export function Forderungsaufstellung({ vorgangId, vertragId, hatStufen }: {
   return <Panel titel="Forderungsaufstellung" aktionen={a && <div className="flex gap-4 text-sm">
     <a className="text-accent-text underline" href={exportPfad("pdf")}>PDF</a>
     <a className="text-accent-text underline" href={exportPfad("csv")}>CSV</a>
+    <button type="button" className="text-accent-text underline" onClick={() => setMieterbrief(true)}>Abrechnung für den Mieter</button>
   </div>}>
+    {mieterbrief && <MieterabrechnungDialog vorgangId={vorgangId} stichtag={stichtag} schliessen={() => setMieterbrief(false)} />}
     <div className="grid gap-4 px-4 pb-4">
       <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
         <Feld label="Stichtag"><Eingabe type="date" value={stichtag} onChange={(e) => setStichtag(e.target.value)} /></Feld>

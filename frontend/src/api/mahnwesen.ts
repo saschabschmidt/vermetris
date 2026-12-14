@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api, auspacken } from "./client";
+import { ApiFehler, api, auspacken, csrfLesen, fehlertext, sitzungsFetch } from "./client";
 import type { Schemas } from "./client";
 
 export type Vorgang = Schemas["MahnvorgangAnsicht"];
@@ -230,4 +230,45 @@ export function aufrechnungErklaeren(mahnzahlung_id: number, body: Schemas["Aufr
 
 export function aufrechnungEntfernen(aufrechnung_id: number) {
   return auspacken(api.DELETE("/mahnwesen/aufrechnungen/{aufrechnung_id}", { params: { path: { aufrechnung_id } } }));
+}
+
+export function useMieterabrechnungVorbelegung(vorgang_id: number, stichtag: string, aktiv: boolean) {
+  return useQuery({
+    queryKey: ["mieterabrechnung-vorbelegung", vorgang_id, stichtag],
+    enabled: aktiv && Boolean(stichtag),
+    queryFn: () => auspacken(api.GET("/mahnwesen/vorgaenge/{vorgang_id}/mieterabrechnung/vorbelegung", {
+      params: { path: { vorgang_id }, query: { stichtag } },
+    })),
+  });
+}
+
+/** Abrechnung für den Mieter als PDF herunterladen (POST mit den geprüften Texten, daher nicht über einen Link). */
+export function useMieterabrechnungPdf(vorgang_id: number) {
+  return useMutation({
+    mutationFn: async (body: Schemas["MieterabrechnungEingabe"]) => {
+      let antwort: Response;
+      try {
+        antwort = await sitzungsFetch(`/api/mahnwesen/vorgaenge/${vorgang_id}/mieterabrechnung.pdf`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "X-Vermetris-CSRF": csrfLesen() },
+          body: JSON.stringify(body),
+          credentials: "same-origin",
+        });
+      } catch {
+        throw new ApiFehler(0, fehlertext(0, undefined));
+      }
+      if (!antwort.ok) {
+        const fehler: unknown = await antwort.json().catch(() => undefined);
+        throw new ApiFehler(antwort.status, fehlertext(antwort.status, fehler));
+      }
+      const url = URL.createObjectURL(await antwort.blob());
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `Abrechnung_Titel_${vorgang_id}_${body.stichtag}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+    },
+  });
 }
