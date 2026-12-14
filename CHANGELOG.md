@@ -11,7 +11,7 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Hinweis zum Update
 
-- Einige Zeitpunkte wurden bisher in Ortszeit gespeichert, etwa Beginn und Ende von Sicherungsläufen, Importläufe und Erstellungszeitpunkte. Bei Einträgen von vor dem Update kann die angezeigte Uhrzeit deshalb um ein bis zwei Stunden abweichen. Daten und Beträge sind nicht betroffen.
+- Einige Zeitpunkte wurden bisher in Ortszeit gespeichert, etwa Beginn und Ende von Sicherungsläufen, Importläufe und Erstellungszeitpunkte. Bei Einträgen von vor dem Update kann die angezeigte Uhrzeit deshalb um ein bis zwei Stunden abweichen. Aus demselben Grund können die erste geplante Datensicherung, Prüfung oder der erste VPI-Abruf nach dem Update einmalig ein bis zwei Stunden früher oder später als fällig gelten. Daten und Beträge sind nicht betroffen.
 
 ## [0.3.0] – 2026-12-14
 
