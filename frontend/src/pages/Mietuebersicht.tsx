@@ -483,6 +483,13 @@ function VertragDetail({ zeile, jahr, monat, mieterText, schliessen }: { zeile: 
               Forderungen angerechnet (§ 366 Abs. 2 BGB, hier vereinfacht: älteste zuerst). Dafür „Nach Vorschlag“ wählen.
             </Hinweis>
           ) : null}
+          {zeile.rueckstand_nachzahlungen > 0 || zeile.rueckstand_titel > 0 ? (
+            <Hinweis art="warnung" titel="Weitere Forderungen sind offen">
+              {[zeile.rueckstand_nachzahlungen > 0 ? `Nachzahlung aus Betriebskostenabrechnung ${formatEUR(zeile.rueckstand_nachzahlungen)}` : null,
+                zeile.rueckstand_titel > 0 ? `Zinsen und Kosten aus Titeln ${formatEUR(zeile.rueckstand_titel)}` : null].filter(Boolean).join(", ")}.
+              {" "}Eine Mietzahlung wird darauf nicht automatisch angerechnet; Nachzahlungen an der Abrechnung über „Ausgleich erfassen“ zuordnen.
+            </Hinweis>
+          ) : null}
           {buchen.isError ? <Hinweis art="fehler" titel="Buchen nicht möglich">{buchen.error.message}</Hinweis> : null}
           {gebucht ? <Hinweis art="erfolg">{gebucht}</Hinweis> : null}
           <Button type="submit" variante="primaer" disabled={formState.isSubmitting}>
