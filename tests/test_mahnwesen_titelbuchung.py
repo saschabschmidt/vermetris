@@ -345,3 +345,44 @@ def test_eigene_gerichtskosten_ausgabe_und_erstattung(client, stamm, db_session)
     ausgabe_id = _daten(client.post(pfad, json=bezahlt), 201)["ausgabe_id"]
     assert client.delete(f"/ausgaben/{ausgabe_id}").status_code == 204
     assert _daten(client.get(postenpfad))["ausgabe_id"] is None
+
+
+def test_rest_geht_auf_die_eigene_bisherige_zuordnung_zurueck(client, stamm, db_session):
+    _, vid = stamm
+    fid = _jan_kaltmiete(client, vid, db_session)
+    vorgang, stufe = _akte(client, vid, art="vollstreckungsbescheid", tag=TITELDATUM)
+    _posten(client, stufe, "Testkosten", 100, art="kosten", kostenart="gerichtskosten")
+    quelle, mahn = _titelzahlung(client, vid, vorgang, betrag=150, titelanteil=150, zuordnungen=[(fid, 150)])
+    gebucht = _daten(client.post(_buchungspfad(mahn)))
+    # Der Titel braucht 100 €; die übrigen 50 € bleiben bei der Kaltmiete, der der Nutzer die Zahlung zugeordnet hatte.
+    assert (Decimal(gebucht["gebucht_rest"]), Decimal(gebucht["gebucht_ueberzahlung"])) == (0, 0)
+    aufteilung = _aufteilung(_konto(client, vid), quelle)
+    assert aufteilung["titelkosten"] == (100, "mahnwesen") and aufteilung["kaltmiete"][0] == 50
+    assert client.get(f"/mahnwesen/zahlungen/{mahn['id']}/aufrechnung-vorschlag",
+                      params={"erklaert_am": "2026-02-01"}).status_code == 422
+
+
+def test_aufrechnung_weitere_grenzen(client, stamm, db_session):
+    _, vid = stamm
+    fid = _jan_kaltmiete(client, vid, db_session)
+    februar = next(f["id"] for f in _konto(client, vid)["forderungen"]
+                   if f["monat"] == "2026-02-01" and f["typ"] == "kaltmiete")
+    vorgang, stufe = _akte(client, vid, art="vollstreckungsbescheid", tag=TITELDATUM)
+    _posten(client, stufe, "Testkosten", 100, art="kosten", kostenart="gerichtskosten")
+    _, mahn = _titelzahlung(client, vid, vorgang, betrag=300, titelanteil=300)
+    gebucht = _daten(client.post(_buchungspfad(mahn)))
+    assert Decimal(gebucht["gebucht_ueberzahlung"]) == 200
+    pfad = f"/mahnwesen/zahlungen/{mahn['id']}/aufrechnungen"
+
+    def erklaeren(tag, *positionen):
+        return client.post(pfad, json={"erklaert_am": tag, "positionen": [
+            {"forderung_id": f, "betrag": b} for f, b in positionen]}).status_code
+
+    assert erklaeren(date.fromordinal(date.today().toordinal() + 1).isoformat(), (fid, 50)) == 422  # Zukunft
+    assert erklaeren(TAG, (februar, 50)) == 422  # am Erklärungstag noch nicht fällig
+    assert erklaeren("2026-02-01", (999999, 50)) == 422  # keine Forderung dieses Vertrags
+    assert erklaeren("2026-02-01", (fid, 120), (fid, 90)) == 422  # zusammen mehr als die Überzahlung
+    assert erklaeren("2026-02-01", (fid, 120), (fid, 80)) == 201
+    gebucht = _daten(client.get(f"/mahnwesen/zahlungen/{mahn['id']}"))
+    assert Decimal(gebucht["gebucht_rest"]) == 0
+    assert [Decimal(a["betrag"]) for a in gebucht["aufrechnungen"]] == [200]
