@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field, StringConstraints
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app import zeitbasis
 from app.api.auth import admin_aenderung
 from app.db import get_db
 from app.models import Einheit, Immobilie
@@ -81,8 +82,8 @@ class EinheitVorschau(BaseModel):
 
 
 def _stichtag(stichtag: date | None) -> date:
-    tag = stichtag or date.today()
-    if tag > date.today():
+    tag = stichtag or zeitbasis.heute()
+    if tag > zeitbasis.heute():
         raise HTTPException(422, "Der Bewertungsstichtag darf höchstens bis heute reichen.")
     return tag
 

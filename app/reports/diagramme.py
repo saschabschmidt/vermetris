@@ -17,6 +17,7 @@ from reportlab.graphics.shapes import Circle, Drawing, Line, Rect, String
 from reportlab.lib import colors
 from reportlab.lib.units import mm
 
+from app import zeitbasis
 from app.reports.stil import BLAU, GRAU, ORANGE, RASTER, SCHRIFT, TEXT, WEISS
 
 if TYPE_CHECKING:
@@ -51,7 +52,7 @@ def _legende(d: Drawing, x: float, y: float, eintraege: list[tuple[str, colors.C
 
     breiten = [20 + stringWidth(t, SCHRIFT, 7.5) for t, _, _ in eintraege]
     untereinander = sum(breiten) > d.width
-    start_x, hoehe = x, 11
+    hoehe = 11
     for (text, farbe, art), w in zip(eintraege, breiten):
         if art == "balken":
             d.add(Rect(x, y - 1, 7, 7, fillColor=farbe, strokeColor=None))
@@ -82,7 +83,7 @@ def daten_ertrag(db: Session, immobilie=None, bis_jahr: int | None = None, stich
     Mit `immobilie` für ein Objekt, sonst für das Portfolio. `vorhanden` nimmt schon berechnete Kennzahlen
     je Jahr auf (spart einen Durchlauf). Leere Jahre am Anfang und Ende entfallen.
     """
-    stichtag = stichtag or date.today()
+    stichtag = stichtag or zeitbasis.heute()
     bis_jahr = bis_jahr or stichtag.year - 1
     vorhanden = vorhanden or {}
     jahre = []
@@ -162,7 +163,7 @@ def daten_restschuld(db: Session, immobilie_ids: list[int] | None, heute: date |
     from app.models import Darlehen
     from app.services import darlehensplan as dp
 
-    heute = heute or date.today()
+    heute = heute or zeitbasis.heute()
     q = db.query(Darlehen)
     if immobilie_ids is not None:
         q = q.filter(Darlehen.immobilie_id.in_(immobilie_ids))

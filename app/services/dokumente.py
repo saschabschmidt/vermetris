@@ -25,13 +25,14 @@ import shutil
 import unicodedata
 import uuid
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date
 from pathlib import Path
 from typing import BinaryIO, Optional
 
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
+from app import zeitbasis
 from app.config import MAX_DOCUMENT_BYTES, documents_dir_is_custom, get_documents_dir
 from app.models import Darlehen, Einheit, Erwerb, Immobilie, Massnahme, Mietvertrag
 from app.models_extensions import Dokument
@@ -256,7 +257,7 @@ def datei_ablegen(
 
         endung = DATEITYPEN[mime][1]
         stamm = _slug(os.path.splitext(originalname)[0] or "dokument")
-        tag = (dokument_datum or date.today()).isoformat()
+        tag = (dokument_datum or zeitbasis.heute()).isoformat()
         ordner = ablage / OBJEKT_TYPEN[objekt_typ] / ordnername
         ordner.mkdir(parents=True, exist_ok=True)
         ziel = _freier_pfad(ordner, f"{tag}_{kategorie}_{stamm}{endung}")
@@ -272,7 +273,7 @@ def datei_ablegen(
         dateiname=originalname or ziel.name,
         pfad=ziel.relative_to(ablage).as_posix(),
         sha256=pruefsumme,
-        hochgeladen_am=date.today(),
+        hochgeladen_am=zeitbasis.heute(),
         beschreibung=beschreibung,
         groesse=groesse,
         mime_typ=mime,
@@ -333,7 +334,7 @@ def _verschieben(dok: Dokument, nach_papierkorb: bool) -> None:
 def in_papierkorb(db: Session, dok: Dokument) -> None:
     """Löschen verschiebt die Datei in den Papierkorb; nichts geht verloren."""
     _verschieben(dok, nach_papierkorb=True)
-    dok.geloescht_am = datetime.now()
+    dok.geloescht_am = zeitbasis.jetzt()
     titelbild_loesen(db, dok.id)
     db.commit()
 

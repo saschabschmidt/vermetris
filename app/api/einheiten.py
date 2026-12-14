@@ -7,7 +7,7 @@ from app.db import get_db
 from app.services import dokumente as dokumente_service
 from app.schemas import Einheit as EinheitSchema, EinheitCreate, EinheitUpdate
 from app.crud import einheit as crud
-from app.models import Einheit as EinheitModel, Ruecklage, RuecklageBewegung
+from app.models import Ruecklage, RuecklageBewegung
 
 from app.zugriff import bestand_lesen, nur_admin
 from app.zugriff_bestand import aktuelle_objekte, einheitsfelder

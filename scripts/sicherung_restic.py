@@ -31,9 +31,9 @@ import argparse
 import getpass
 import os
 import tempfile
-from datetime import datetime
 from pathlib import Path
 
+from app import zeitbasis
 from app.models_extensions import SicherungZiel
 from app.services import sicherung as s
 
@@ -47,19 +47,19 @@ def _pw(env: str, frage: str) -> str:
 
 def _ziel(args: argparse.Namespace) -> SicherungZiel:
     if args.repo:
-        return SicherungZiel(id=0, name="Kommandozeile", art="repo", pfad=args.repo, angelegt_am=datetime.now())
+        return SicherungZiel(id=0, name="Kommandozeile", art="repo", pfad=args.repo, angelegt_am=zeitbasis.jetzt())
     if args.webdav_url or args.webdav_ordner:
         if not (args.webdav_url and args.webdav_ordner):
             raise s.SicherungsFehler("Bitte --webdav-url und --webdav-ordner zusammen angeben.")
         return SicherungZiel(id=0, name="Kommandozeile", art="webdav", pfad=args.webdav_ordner, url=args.webdav_url,
-                             benutzer=args.webdav_benutzer, anbieter=args.anbieter, http_erlaubt=False, angelegt_am=datetime.now())
+                             benutzer=args.webdav_benutzer, anbieter=args.anbieter, http_erlaubt=False, angelegt_am=zeitbasis.jetzt())
     if args.smb_server or args.smb_freigabe or args.smb_ordner:
         if not (args.smb_server and args.smb_freigabe and args.smb_benutzer and args.smb_ordner):
             raise s.SicherungsFehler("Bitte --smb-server, --smb-freigabe, --smb-ordner und --smb-benutzer zusammen angeben "
                                    "(Unterordner wie in Einstellungen → Datensicherung angezeigt, ohne das angehängte /vermetris).")
         return SicherungZiel(id=0, name="Kommandozeile", art="smb", pfad=args.smb_ordner, url=args.smb_server,
                              benutzer=args.smb_benutzer, port=args.smb_port, freigabe=args.smb_freigabe,
-                             smb_domaene=args.smb_domaene, http_erlaubt=False, angelegt_am=datetime.now())
+                             smb_domaene=args.smb_domaene, http_erlaubt=False, angelegt_am=zeitbasis.jetzt())
     raise s.SicherungsFehler("Bitte --repo oder --webdav-url mit --webdav-ordner oder --smb-server mit --smb-freigabe angeben.")
 
 
@@ -68,7 +68,7 @@ def selbsttest() -> None:
         tmp = Path(t)
         pw = s.passwort_erzeugen()
         (tmp / "ziel").mkdir()
-        ziel = SicherungZiel(id=0, name="Selbsttest", art="repo", pfad=str(tmp / "ziel" / "vermetris"), angelegt_am=datetime.now())
+        ziel = SicherungZiel(id=0, name="Selbsttest", art="repo", pfad=str(tmp / "ziel" / "vermetris"), angelegt_am=zeitbasis.jetzt())
         s._restic(ziel, pw, ["init"])
         stand = tmp / "stand"
         manifest = s.momentaufnahme(stand)

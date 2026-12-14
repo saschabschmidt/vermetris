@@ -38,6 +38,7 @@ from urllib.parse import urlsplit
 
 from sqlalchemy.orm import Session
 
+from app import zeitbasis
 from app.config import get_data_dir, get_documents_dir, get_sqlite_path
 from app.models_extensions import SicherungEinstellung, SicherungLauf, SicherungZiel
 from app.services import geheim, sicherungs_auth
@@ -214,7 +215,7 @@ def einrichten(db: Session, vorhandenes: Optional[str] = None) -> bool:
         geheim.setzen(vorhandenes.strip(), "sicherung", "passwort")
     else:
         geheim.setzen(passwort_erzeugen(), "sicherung", "passwort")
-    einstellung(db).eingerichtet_am = datetime.now()
+    einstellung(db).eingerichtet_am = zeitbasis.jetzt()
     return True
 
 
@@ -433,7 +434,7 @@ def verbinden(db: Session, ziel: SicherungZiel) -> str:
             meldung = "Sicherung am Ziel angelegt."
         else:
             raise
-    ziel.verbunden_am = datetime.now()
+    ziel.verbunden_am = zeitbasis.jetzt()
     return meldung
 
 
@@ -507,7 +508,7 @@ def momentaufnahme(ziel: Path) -> dict[str, Any]:
         if p.is_file():
             h, n = _hash(p)
             eintraege[p.relative_to(ziel).as_posix()] = {"sha256": h, "size": n}
-    manifest = {"format": FORMAT, "erstellt_am": datetime.now().isoformat(timespec="seconds"), "alembic_revision": revision,
+    manifest = {"format": FORMAT, "erstellt_am": zeitbasis.jetzt().isoformat(timespec="seconds"), "alembic_revision": revision,
                 "eintraege": eintraege}
     (ziel / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, sort_keys=True, indent=1), encoding="utf-8")
     return manifest
@@ -568,14 +569,14 @@ def stand_pruefen(ordner: Path, *, totp_ablage: Path | None = None) -> dict[str,
 
 def _lauf_beginnen(db: Session, art: str, ausloeser: str, ziel: Optional[SicherungZiel]) -> SicherungLauf:
     lauf = SicherungLauf(art=art, ausloeser=ausloeser, ziel_id=ziel.id if ziel else None, ziel_name=ziel.name if ziel else None,
-                         gestartet_am=datetime.now(), status="laeuft")
+                         gestartet_am=zeitbasis.jetzt(), status="laeuft")
     db.add(lauf)
     db.commit()
     return lauf
 
 
 def _lauf_beenden(db: Session, lauf: SicherungLauf, status: str, meldung: str, **werte: Any) -> None:
-    lauf.status, lauf.meldung, lauf.beendet_am = status, meldung[:4000], datetime.now()
+    lauf.status, lauf.meldung, lauf.beendet_am = status, meldung[:4000], zeitbasis.jetzt()
     for k, v in werte.items():
         setattr(lauf, k, v)
     db.commit()
@@ -677,7 +678,7 @@ def pruefen(db: Session, ausloeser: str = "hand") -> Ergebnis:
 def abgebrochene_markieren(db: Session) -> None:
     """Nach einem Neustart: Läufe mit Status „laeuft“ können nicht mehr laufen."""
     for lauf in db.query(SicherungLauf).filter(SicherungLauf.status == "laeuft").all():
-        lauf.status, lauf.beendet_am = "abgebrochen", datetime.now()
+        lauf.status, lauf.beendet_am = "abgebrochen", zeitbasis.jetzt()
         lauf.meldung = (lauf.meldung or "") + " Abgebrochen (Neustart von Vermetris)."
     db.commit()
     shutil.rmtree(arbeitsordner() / "stand", ignore_errors=True)
@@ -686,20 +687,26 @@ def abgebrochene_markieren(db: Session) -> None:
 
 # --- Zeitplan ---
 
-def letzter_termin(e: SicherungEinstellung, jetzt: datetime) -> datetime:
+def _letzter_termin_lokal(e: SicherungEinstellung, lokal: datetime) -> datetime:
     h, m = (int(x) for x in e.uhrzeit.split(":"))
-    termin = jetzt.replace(hour=h, minute=m, second=0, microsecond=0)
+    termin = lokal.replace(hour=h, minute=m, second=0, microsecond=0)
     if e.rhythmus == "woechentlich":
-        termin -= timedelta(days=(jetzt.weekday() - e.wochentag) % 7)
-        if termin > jetzt:
+        termin -= timedelta(days=(lokal.weekday() - e.wochentag) % 7)
+        if termin > lokal:
             termin -= timedelta(days=7)
-    elif termin > jetzt:
+    elif termin > lokal:
         termin -= timedelta(days=1)
     return termin
 
 
+def letzter_termin(e: SicherungEinstellung, jetzt: datetime) -> datetime:
+    """Letzter planmäßiger Termin als naiver UTC-Zeitpunkt; Uhrzeit und Wochentag gelten in der Ortszeit des Betriebs."""
+    return zeitbasis.nach_utc(_letzter_termin_lokal(e, zeitbasis.ortszeit(jetzt)))
+
+
 def naechster_termin(e: SicherungEinstellung, jetzt: datetime) -> datetime:
-    return letzter_termin(e, jetzt) + timedelta(days=7 if e.rhythmus == "woechentlich" else 1)
+    lokal = _letzter_termin_lokal(e, zeitbasis.ortszeit(jetzt))
+    return zeitbasis.nach_utc(lokal + timedelta(days=7 if e.rhythmus == "woechentlich" else 1))
 
 
 def sicherung_faellig(db: Session, jetzt: datetime) -> bool:
@@ -725,7 +732,7 @@ def pruefung_faellig(db: Session, jetzt: datetime) -> bool:
 
 def planer_schritt(db: Session, jetzt: Optional[datetime] = None) -> Optional[str]:
     """Wird vom Planer jede Minute aufgerufen; startet fällige Läufe synchron."""
-    jetzt = jetzt or datetime.now()
+    jetzt = jetzt or zeitbasis.jetzt()
     if laeuft() or not geheim.eingerichtet():
         return None
     try:

@@ -16,6 +16,7 @@ from fastapi import Request
 from sqlalchemy import case, select, update
 from sqlalchemy.orm import Session
 
+from app import zeitbasis
 from app import betrieb
 from app.config import sitzung_leerlauf_minuten
 from app.models_auth import Benutzer, BenutzerRolle
@@ -32,7 +33,7 @@ SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
 
 
 def utc_now() -> datetime:
-    return datetime.now(timezone.utc).replace(tzinfo=None)
+    return zeitbasis.jetzt()
 
 
 def cookie_secure() -> bool:

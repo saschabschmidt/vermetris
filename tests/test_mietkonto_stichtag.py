@@ -1,5 +1,4 @@
 """Mietkonto geführt ab (Stichtag), Anfangssaldo und Nachtragen der Historie."""
-from datetime import date
 
 import pytest
 

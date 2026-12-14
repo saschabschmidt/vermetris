@@ -173,7 +173,6 @@ def validiere_sondertilgungen(db: Session, darlehen: Darlehen) -> None:
     Darlehensbeginn ist laufzeit_beginn, sonst die früheste Valuta (wie effektiver_beginn im Plan).
     Der Plan überginge eine frühere Sondertilgung sonst still (Fachentscheidung).
     """
-    from fastapi import HTTPException
 
     db.flush()
     beginn = darlehen.laufzeit_beginn or min((a.datum for a in list_auszahlungen(db, darlehen.id)), default=None)

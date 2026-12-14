@@ -8,6 +8,7 @@ from typing import Literal, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
+from app import zeitbasis
 from app.db import get_db
 from app.models import Einheit, Mietvertrag
 from app.schemas import Cashflow, EinnahmenAusgaben, ForderungsAlter, MieteMonate, Mietentwicklung, FinanzierungsAnalyse
@@ -23,13 +24,13 @@ router = APIRouter(prefix="/analytics", tags=["analysen"])
 def miete_monate(bis: Optional[date] = Query(None, description="Letzter angezeigter Monat."), monate: int = Query(12, ge=1, le=60), immobilie_id: Optional[int] = None,
                  db: Session = Depends(get_db)):
     """Soll, Erfüllung und aktuell offene Beträge je Leistungsmonat, Zufluss je Eingangsmonat."""
-    return analytics.miete_monate(db, (bis or date.today()).replace(day=1), monate, immobilie_id)
+    return analytics.miete_monate(db, (bis or zeitbasis.heute()).replace(day=1), monate, immobilie_id)
 
 
 @router.get("/forderungen-alter", dependencies=[nur_admin], response_model=ForderungsAlter)
 def forderungen_alter(stichtag: Optional[date] = None, immobilie_id: Optional[int] = None, db: Session = Depends(get_db)):
     """Offene fällige Forderungen nach Alter; dazu die Verträge mit den höchsten offenen Beträgen."""
-    tag = stichtag or date.today()
+    tag = stichtag or zeitbasis.heute()
     erg = analytics.forderungen_alter(db, tag, immobilie_id)
     for v in erg["vertraege"][:20]:
         vertrag = db.get(Mietvertrag, v["mietvertrag_id"])

@@ -5,7 +5,7 @@ from threading import Barrier
 
 from sqlalchemy.orm import sessionmaker
 
-from app.api import bewirtschaftung, grundsteuer
+from app import zeitbasis
 from app.db import get_db
 from app.main import app
 from app.services import cashflow
@@ -22,8 +22,7 @@ def _stichtag(monkeypatch, datum):
         def today(cls):
             return datum
 
-    monkeypatch.setattr(grundsteuer, "date", Stichtag)
-    monkeypatch.setattr(bewirtschaftung, "date", Stichtag)
+    monkeypatch.setattr(zeitbasis, "heute", Stichtag.today)
 
 
 def _rate(client, id_, termin):

@@ -6,6 +6,7 @@ from datetime import date
 from sqlalchemy import and_, or_, select
 from sqlalchemy.orm import Session, joinedload
 
+from app import zeitbasis
 from app.models import Darlehen, darlehen_einheiten
 from app.models_auth import DarlehenszahlungFreigabe
 from app.models_extensions import BankUmsatz, BankZuordnung, DarlehensZahlung
@@ -41,7 +42,7 @@ def eindeutig_gebuchte_zahlungen(heute: date):
 def sichtbare_zahlungen(db: Session, benutzer_id: int | None, von: date, bis: date):
     z, f = DarlehensZahlung, DarlehenszahlungFreigabe
     q = (
-        eindeutig_gebuchte_zahlungen(date.today()).add_columns(f.bindung)
+        eindeutig_gebuchte_zahlungen(zeitbasis.heute()).add_columns(f.bindung)
         .join(f, f.zahlung_id == z.id).where(f.widerrufen_am.is_(None), z.datum.between(von, bis))
         .order_by(z.datum.desc(), z.id.desc())
     )

@@ -5,7 +5,7 @@ import json
 from datetime import date, timedelta
 from fractions import Fraction
 
-from app.models import Ausgabe, Einheit
+from app.models import Einheit
 from app.models_q5 import (
     SteuerErhaltungsereignis,
     SteuerErhaltungsverteilung,

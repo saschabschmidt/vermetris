@@ -1,9 +1,9 @@
-from datetime import date
 from decimal import Decimal
 
 from sqlalchemy import CheckConstraint, Column, Integer, String, Float, Boolean, Date, DateTime, ForeignKey, Index, JSON, Numeric, Table, Text, UniqueConstraint, false
 from sqlalchemy.orm import relationship, declarative_base
 
+from app import zeitbasis
 from app.geld import Geld
 
 Base = declarative_base()
@@ -255,7 +255,7 @@ class Mietvertrag(Base):
 
     def _partei_aktuell(self):
         """Erste heute beteiligte Partei (eintritt <= heute <= austritt, leer = offen), sonst erste in der Reihenfolge."""
-        heute = date.today()
+        heute = zeitbasis.heute()
         for p in self.parteien:
             if (p.eintritt is None or p.eintritt <= heute) and (p.austritt is None or heute <= p.austritt):
                 return p

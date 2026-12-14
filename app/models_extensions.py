@@ -1,9 +1,9 @@
-from datetime import datetime, timezone
 from unicodedata import normalize
 
 from sqlalchemy import Boolean, Column, Integer, String, Float, Date, DateTime, ForeignKey, Table, Text, UniqueConstraint
 from sqlalchemy.orm import relationship, backref, validates
 from sqlalchemy import Numeric, false
+from app import zeitbasis
 from app.models import Base
 from app.geld import Geld
 
@@ -236,7 +236,7 @@ class DarlehenRatenaenderung(Base):
     rate = Column(Geld())  # Pflicht bei art=rate; optional bei Aussetzungen = Rate danach
     notiz = Column(Text)
     dokument_id = Column(Integer, ForeignKey("dokumente.id", ondelete="SET NULL"), index=True)  # z. B. Vereinbarung
-    erstellt_am = Column(DateTime, nullable=False, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None))
+    erstellt_am = Column(DateTime, nullable=False, default=lambda: zeitbasis.jetzt())
 
     darlehen = relationship("Darlehen", backref=backref("ratenaenderungen", cascade="all, delete-orphan", passive_deletes=True))
     dokument = relationship("Dokument")

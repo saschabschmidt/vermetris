@@ -2,7 +2,6 @@
 import json
 from collections import defaultdict
 from dataclasses import dataclass
-from datetime import date
 from decimal import Decimal
 from hashlib import sha256
 
@@ -10,6 +9,7 @@ from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app import zeitbasis
 from app.models import Forderung, Zahlung, ZahlungZuordnung
 from app.models_mahnwesen import Mahnvorgang, Mahnzahlung, MahnzahlungAufrechnung, jetzt
 from app.services import mahnakte, mahnwesen, mietkonto
@@ -322,7 +322,7 @@ def aufrechnung_vorschlag(db: Session, vorgang: Mahnvorgang, z: Mahnzahlung, erk
 def aufrechnen(db: Session, vorgang: Mahnvorgang, z: Mahnzahlung, erklaert_am, positionen) -> None:
     """Erklärte Aufrechnung speichern und die Titelbuchung damit neu aufbauen."""
     grenze = _aufrechenbarer_rest(db, vorgang, z)
-    if erklaert_am < z.datum or erklaert_am > date.today():
+    if erklaert_am < z.datum or erklaert_am > zeitbasis.heute():
         raise HTTPException(422, "Die Aufrechnung kann frühestens am Zahlungstag und höchstens heute erklärt werden.")
     betraege: dict[int, Decimal] = defaultdict(lambda: NULL)
     for p in positionen:

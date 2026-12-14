@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import date, datetime
+from datetime import date
 from decimal import Decimal
 from fractions import Fraction
 from typing import TYPE_CHECKING
@@ -11,6 +11,7 @@ from fastapi import HTTPException
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app import zeitbasis
 from app.db import sqlite_schreibsperre
 from app.models import Ausgabe, AusgabeGruppe, AusgabePosition, Einheit, KostenVorlage, KostenVorlagePosition
 from app.models_auth import DokumentFreigabe
@@ -138,7 +139,7 @@ def setzen(
     g.bezeichnung, g.grundlage, g.begruendung = bezeichnung, payload.grundlage, begruendung
     g.dokument_id, g.gesamtbetrag = payload.dokument_id, payload.gesamtbetrag
     g.quoten = gespeicherte_quoten
-    g.aktualisiert_am = datetime.now()
+    g.aktualisiert_am = zeitbasis.jetzt()
     beziehung = g.vorlagen if vorlage else g.ausgaben
     bestand = {t.einheit_id: t for t in beziehung}
     if not vorlage:
@@ -187,7 +188,7 @@ def vorlagenteil_loeschen(db: Session, v: KostenVorlage) -> None:
 
 
 def termin_erfassen(db: Session, vg: AusgabeGruppe, termin: date, **zeitraum) -> AusgabeGruppe:
-    jetzt = datetime.now()
+    jetzt = zeitbasis.jetzt()
     g = AusgabeGruppe(
         **{feld: getattr(vg, feld) for feld in ("bezeichnung", "gesamtbetrag", "quoten", "grundlage", "begruendung", "dokument_id")},
         ist_vorlage=False, erstellt_am=jetzt, aktualisiert_am=jetzt, vorlage_gruppe_id=vg.id, vorlage_termin=termin,

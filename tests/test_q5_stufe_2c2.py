@@ -6,7 +6,7 @@ import pytest
 
 from app.models import Forderung,Zahlung,ZahlungZuordnung
 from app.services.q5.zurechnung import pool_verteilen, pool_ergebnis
-from test_q5_stufe_2a import _anlegen,_ausgabe,_auswertung,_bestaetigen,_kreis,_kreis_payload,_jahr,_miete,_stamm,P,JAHR
+from test_q5_stufe_2a import _anlegen,_ausgabe,_auswertung,_bestaetigen,_kreis,_kreis_payload,_jahr,_miete,_stamm,P
 from test_q5_stufe_2b import _beleg,_bestaetigen_jahr,_jahresregeln,_mehrjahreskreis,_post,_tranche,_verteilung
 
 

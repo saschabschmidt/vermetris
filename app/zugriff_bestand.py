@@ -1,10 +1,10 @@
 """DB-Filter und Feldfreigaben für den aktuellen Objektbestand."""
 
-from datetime import date
 
 from fastapi import Request
 from sqlalchemy import Select, or_, select
 
+from app import zeitbasis
 from app.models import Einheit, Immobilie
 from app.models_auth import BenutzerEigentuemer
 from app.models_extensions import EigentumsAnteil
@@ -23,7 +23,7 @@ def aktuelle_eigene_einheiten_ids(benutzer_id: int | None) -> Select[tuple[int]]
     if benutzer_id is None:
         return None
 
-    heute = date.today()
+    heute = zeitbasis.heute()
     zuordnung = BenutzerEigentuemer
     anteil = EigentumsAnteil
     return (

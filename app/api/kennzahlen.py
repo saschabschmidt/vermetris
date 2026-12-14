@@ -11,6 +11,7 @@ from pydantic import BaseModel
 from sqlalchemy import distinct, func, select
 from sqlalchemy.orm import Session
 
+from app import zeitbasis
 from app.db import get_db
 from app.schemas import Kennzahlen
 from app.services import kennzahlen
@@ -134,7 +135,7 @@ def eigene_ausgaben_csv(request: Request, von: date, bis: date, db: Session = De
 
 @router.get("/kennzahlen", dependencies=[nur_admin], response_model=Kennzahlen)
 def lesen(jahr: Optional[int] = None, basis: Literal["anschaffung", "wert"] = "anschaffung", db: Session = Depends(get_db)):
-    heute = date.today()
+    heute = zeitbasis.heute()
     return kennzahlen.portfolio(db, jahr or heute.year - 1, heute, basis)
 
 
@@ -142,6 +143,6 @@ def lesen(jahr: Optional[int] = None, basis: Literal["anschaffung", "wert"] = "a
 def portfolio_bericht(jahr: Optional[int] = None, db: Session = Depends(get_db)):
     from app.reports.report_portfolio import portfolio_pdf
 
-    heute = date.today()
+    heute = zeitbasis.heute()
     return Response(portfolio_pdf(db, jahr or heute.year - 1, heute), media_type="application/pdf",
                     headers={"Content-Disposition": f'inline; filename="vermetris_portfolio_{jahr or heute.year - 1}.pdf"'})

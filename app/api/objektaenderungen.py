@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, StringConstraints, ValidationError
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session, selectinload
 
+from app import zeitbasis
 from app import security
 from app.api.auth import aktuelle_sitzung
 from app.crud.immobilie import get_immobilie
@@ -207,7 +208,7 @@ def _ausgabe(
             ids = set(bisher["bearbeitbare_zinsperioden"])
             bisher["zinsperioden"] = [periode for periode in bisher["zinsperioden"] if periode["id"] in ids]
         if benutzer_id is not None:
-            heute = date.today().isoformat()
+            heute = zeitbasis.heute().isoformat()
             for stand in (bisher, vorschlag):
                 if "zinsperioden" in stand:
                     stand["zinsperioden"] = [periode for periode in stand["zinsperioden"] if periode["ende"] >= heute]
@@ -234,7 +235,7 @@ def _ausgabe(
                 and aenderung.status == "offen" and beleg.dokument_id is not None and not beleg.nur_aenderung):
             antwort.wiedervorlage_personen = _personen(db, [z.eigentuemer_id for z in bestaetigungen])
     elif aenderung.status == "offen":
-        personen = set(db.scalars(service.personenauswahl(benutzer_id, date.today())))
+        personen = set(db.scalars(service.personenauswahl(benutzer_id, zeitbasis.heute())))
         antwort.eigene_offene_bestaetigungen = [
             z.eigentuemer_id for z in bestaetigungen
             if z.bestaetigt_am is None and z.eigentuemer_id in personen
@@ -263,7 +264,7 @@ def liste(
         b = ObjektAenderungBestaetigung
         q = q.filter(select(b.aenderung_id).where(
             b.aenderung_id == ObjektAenderung.id, b.bestaetigt_am.is_(None),
-            b.eigentuemer_id.in_(service.personenauswahl(benutzer_id, date.today())),
+            b.eigentuemer_id.in_(service.personenauswahl(benutzer_id, zeitbasis.heute())),
         ).exists())
     return [_ausgabe(db, a, benutzer_id) for a in q.order_by(ObjektAenderung.id.desc()).offset(skip).limit(limit)]
 
@@ -311,7 +312,7 @@ def vorschlagsoptionen(immobilie_id: int, request: Request, db: Session = Depend
     objekt = get_immobilie(db, immobilie_id, sichtbare_objekte=aktuelle_objekte(request))
     if objekt is None:
         raise HTTPException(404, "Immobilie nicht gefunden.")
-    heute = date.today()
+    heute = zeitbasis.heute()
     benutzer_id = eigentuemer_benutzer_id(request)
     anteile = service.beteiligung(db, immobilie_id, heute)
     optionen = Vorschlagsoptionen(
@@ -502,7 +503,7 @@ def bestaetigen(aenderung_id: int, payload: ObjektBestaetigungIn, request: Reque
 def widerrufen(aenderung_id: int, request: Request, db: Session = Depends(get_db)):
     konto, ist_admin = _aktion_starten(db, request)
     aenderung = sichtbare_objektaenderungen(db, request, beleg_pruefen=False).filter(ObjektAenderung.id == aenderung_id).one_or_none()
-    personen = set() if ist_admin else set(db.scalars(service.personenauswahl(konto, date.today())))
+    personen = set() if ist_admin else set(db.scalars(service.personenauswahl(konto, zeitbasis.heute())))
     if aenderung is None or not _widerruf_berechtigt(aenderung, None if ist_admin else konto, personen):
         raise HTTPException(403, "Für diesen Widerruf fehlt die Berechtigung.")
     if aenderung.status == "widerrufen":
