@@ -90,7 +90,11 @@ STIL = TableStyle([
 
 def darlehen_tabelle(db: Session, immobilie_ids: list[int], stichtag: date, mit_objekt: bool = True,
                      verfuegbar_mm: float = BREITE_QUER_MM, je_erwerb: bool = False) -> Table | None:
-    """Darlehen der Objekte; je_erwerb: erste Spalte „Erwerb“ statt „Objekt“, nach Erwerb geordnet."""
+    """Darlehen der Objekte; je_erwerb: erste Spalte „Erwerb“ statt „Objekt“, nach Erwerb geordnet.
+
+    Der Erwerb ergibt sich wie in Banktabelle 1 aus den Einheiten, die das Darlehen deckt (darlehen_einheiten),
+    nicht aus dem Feld erwerb_id; so stimmen Darlehensliste und Erwerbstabelle zeilenweise überein.
+    """
     kopf = ((["Erwerb"] if je_erwerb else ["Objekt"]) if mit_objekt else []) + ["Kreditgeber", "Ursprung", "Restschuld", "Zinssatz", "Rate", "Zinsbindung bis", "Rest Zinsbindungsende"]
     # Spaltenbreiten so wählen, dass Kopf-Wörter und Beträge/Daten nicht mitten im Wort umbrechen;
     # der Rest des Satzspiegels geht an die umbrechende Textspalte (Objekt/Kreditgeber).
@@ -102,13 +106,23 @@ def darlehen_tabelle(db: Session, immobilie_ids: list[int], stichtag: date, mit_
     col_widths = ([objekt_mm * mm] if mit_objekt else []) + [text_mm * mm] + [w * mm for w in feste_mm]
     zeilen = [[_zelle(k, fett=True) for k in kopf]]
     darlehen = db.query(Darlehen).filter(Darlehen.immobilie_id.in_(immobilie_ids)).order_by(Darlehen.immobilie_id, Darlehen.id).all()
+    bezeichnung: dict[int, str] = {}
     if je_erwerb:
         from app.services.banktabellen import erwerb_namen
+        from app.services.finanzierung import darlehen_einheiten
 
-        erwerbe = {i: db.get(Erwerb, i) for i in {d.erwerb_id for d in darlehen if d.erwerb_id is not None}}
-        namen = erwerb_namen([e for e in erwerbe.values() if e is not None])
-        darlehen.sort(key=lambda d: (erwerbe.get(d.erwerb_id) is None, erwerbe[d.erwerb_id].datum if erwerbe.get(d.erwerb_id) else date.min,
-                                     d.erwerb_id or 0, d.immobilie_id, d.id))
+        gedeckt = {d.id: darlehen_einheiten(db, d) for d in darlehen}
+        erwerbe = {e.erwerb.id: e.erwerb for es in gedeckt.values() for e in es if e.erwerb is not None}
+        namen = erwerb_namen(list(erwerbe.values()))
+        erstes: dict[int, date] = {}
+        for d in darlehen:
+            ids = sorted({e.erwerb_id for e in gedeckt[d.id] if e.erwerb_id is not None}, key=lambda i: (erwerbe[i].datum, i))
+            teile = [namen[i] for i in ids]
+            if any(e.erwerb_id is None for e in gedeckt[d.id]) or not gedeckt[d.id]:
+                teile.append(f"{d.immobilie.name} (ohne Erwerb)")
+            bezeichnung[d.id] = "; ".join(teile)
+            erstes[d.id] = erwerbe[ids[0]].datum if ids else date.max
+        darlehen.sort(key=lambda d: (erstes[d.id], bezeichnung[d.id], d.immobilie_id, d.id))
     for d in darlehen:
         plan = darlehensplan.berechnen(d)
         rate_am_stichtag = (darlehensplan.berechnen(d, bis=stichtag).rate
@@ -121,8 +135,7 @@ def darlehen_tabelle(db: Session, immobilie_ids: list[int], stichtag: date, mit_
                    if bindung and (plan.quelle != "keiner" or (d.abgeloest_am is not None and bindung >= d.abgeloest_am))
                    else None)
         satz = next((z.zinssatz for z in reversed(plan.zeilen) if z.datum <= stichtag and z.zinssatz is not None), d.zinssatz)
-        erste = ((namen[d.erwerb_id] if d.erwerb_id in namen else f"{d.immobilie.name} (ohne Erwerb)") if je_erwerb
-                 else d.immobilie.name)
+        erste = bezeichnung[d.id] if je_erwerb else d.immobilie.name
         zeile = ([_zelle(erste)] if mit_objekt else []) + [
             _zelle(d.kreditgeber + (f"\nAbgelöst am {_d(d.abgeloest_am)}" if abgeloest else "")),
             _e(ursprung), _e(rest), f"{satz:.2f} %".replace(".", ",") if satz is not None else "—",
@@ -150,20 +163,13 @@ def _kennzahlen(werte: list[tuple[str, str]]) -> Table:
     return t
 
 
-def anschaffungskosten_erwerb(e: Erwerb) -> tuple[Decimal | None, bool]:
-    """Kaufpreis und Nebenkosten; bei Erbschaft oder Schenkung die AfA-Basis des Vorgängers (zweiter Wert True)."""
-    if (e.art or "kauf") in ("erbschaft", "schenkung") and not e.kaufpreis:
-        return (auf_cent(e.vorgaenger_afa_basis) if e.vorgaenger_afa_basis is not None else None), True
-    return auf_cent(e.kaufpreis) + auf_cent(e.nebenkosten or 0), False
-
-
 def _erwerbe_tabelle(db: Session, bank, klein) -> list:
     """Wert und Finanzierung je Erwerb aus Banktabelle 1 (je Erwerb), dazu die Anschaffungskosten."""
-    kopf = ["Erwerb", "Einheiten", "Anschaffungskosten", "Wertbasis (LTV)", "Restschuld", "LTV",
+    kopf = ["Erwerb", "Objekt", "Einheiten", "Anschaffungskosten", "Wertbasis (LTV)", "Restschuld", "LTV",
             "Kapitaldienst p. a.", "Jahresnettokaltmiete"]
     geld = _geld_mm()
-    feste = [_spaltenbreite_mm(k, m) for k, m in zip(kopf[2:], [geld, geld, geld, 24.0, geld, geld])]
-    text = (BREITE_QUER_MM - sum(feste)) / 2
+    feste = [_spaltenbreite_mm(k, m) for k, m in zip(kopf[3:], [geld, geld, geld, 24.0, geld, geld])]
+    text = (BREITE_QUER_MM - sum(feste)) / 3
     zeilen = [[_zelle(k, fett=True) for k in kopf]]
     summen = {"ak": Decimal(0), "wert": Decimal(0), "rest": Decimal(0), "rate": Decimal(0), "miete": Decimal(0)}
     vollstaendig = {k: True for k in summen}
@@ -172,8 +178,9 @@ def _erwerbe_tabelle(db: Session, bank, klein) -> list:
         erwerb = db.get(Erwerb, z["erwerb_id"]) if z.get("erwerb_id") else None
         einheiten = [db.get(Einheit, i) for i in z["einheit_ids"]]
         if erwerb is not None:
-            ak, vorgaenger = anschaffungskosten_erwerb(erwerb)
-            name = f"{z['kuerzel']}\n{erwerb.datum:%d.%m.%Y}" + (" ¹" if vorgaenger else "")
+            ak, vorgaenger = kennzahlen.anschaffungskosten_erwerb(erwerb)
+            datum = f"{erwerb.datum:%d.%m.%Y}"
+            name = (z["kuerzel"] if datum in (z["kuerzel"] or "") else f"{z['kuerzel']}\n{datum}") + (" ¹" if vorgaenger else "")
             if vorgaenger and "¹" not in "".join(fussnoten):
                 fussnoten.append("¹ Erbschaft oder Schenkung: Anschaffungskosten des Vorgängers (AfA-Basis).")
         else:
@@ -187,18 +194,21 @@ def _erwerbe_tabelle(db: Session, bank, klein) -> list:
                 vollstaendig[schluessel] = False
             else:
                 summen[schluessel] += Decimal(betrag)
-        zeilen.append([_zelle(name), _zelle(", ".join(e.bezeichnung or e.typ for e in einheiten if e is not None)),
+        objekte = list(dict.fromkeys(e.immobilie for e in einheiten if e is not None))
+        objekt = "\n".join(f"{o.name}, {o.adresse}" if o.adresse else o.name for o in objekte)
+        zeilen.append([_zelle(name), _zelle(objekt), _zelle(", ".join(e.bezeichnung or e.typ for e in einheiten if e is not None)),
                        _e(ak), _e(wert), _e(z["restschuld"]), _p_ltv(z["ltv"], z["ltv_quelle"]), _e(rate),
                        _e(miete) + (" *" if z.get("miete_geschaetzt") else "")])
     if len(zeilen) == 1:
         return [Paragraph("Keine Einheiten erfasst.", klein)]
     ltv = (summen["rest"] / summen["wert"]) if vollstaendig["rest"] and vollstaendig["wert"] and summen["wert"] > 0 else None
-    zeilen.append(["Summe", "", *(_e(summen[k] if vollstaendig[k] else None) for k in ("ak", "wert", "rest")),
+    zeilen.append(["Summe", "", "", *(_e(summen[k] if vollstaendig[k] else None) for k in ("ak", "wert", "rest")),
                    _p_ltv(ltv, None), *(_e(summen[k] if vollstaendig[k] else None) for k in ("rate", "miete"))])
-    t = Table(zeilen, colWidths=[text * mm, text * mm] + [w * mm for w in feste], repeatRows=1, splitInRow=1)
+    t = Table(zeilen, colWidths=[text * mm] * 3 + [w * mm for w in feste], repeatRows=1, splitInRow=1)
     t.setStyle(STIL)
     t.setStyle(TableStyle([("FONTNAME", (0, -1), (-1, -1), berichtsstil.SCHRIFT_FETT)]))
     teile: list = [t]
+    fussnoten.append("Grundlage der Wertbasis je Erwerb (Verkehrswert, Gutachten, Kaufpreis …): siehe Banktabelle 1 am Ende des Berichts.")
     if any(z.get("miete_geschaetzt") for z in bank.finanzierung):
         fussnoten.append("* Miete teils geschätzt (Leerstand).")
     teile += [Paragraph(escape(f), klein) for f in fussnoten]

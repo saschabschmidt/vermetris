@@ -306,6 +306,11 @@ def berechnen(db: Session, tag: date, auswahl: list[int] | None = None, haeuser:
         besonderheiten = [e.besonderheit for e in p.einheiten if e.besonderheit]
         if p.erwerb is not None:
             besonderheiten.insert(0, "Einheiten: " + ", ".join(_name(e) for e in p.einheiten))
+            # Mitvermietet mit einer Einheit eines anderen Erwerbs: Miete steht dort (14.12.2026, Review)
+            haupt = {e["id"]: e["mitvermietet_bei"] for e in ergebnis.einheiten if e["mitvermietet_bei"]}
+            namen_alle = {e["id"]: e["kuerzel"] for e in ergebnis.einheiten}
+            ausserhalb = [(e, haupt[e.id]) for e in p.einheiten if e.id in haupt and haupt[e.id] not in ids]
+            besonderheiten += [f"{_name(e)} mitvermietet mit {namen_alle.get(h) or h}; Miete dort enthalten" for e, h in ausserhalb]
         ergebnis.finanzierung.append(dict(
             kuerzel=(p.kuerzel or "").strip() or None,
             erwerb_id=p.erwerb.id if p.erwerb is not None else None,

@@ -36,6 +36,14 @@ from app.services.steuer import objekt_anteil
 NULL = Decimal("0.00")
 
 
+def anschaffungskosten_erwerb(e) -> tuple[Optional[Decimal], bool]:
+    """Anschaffungskosten eines Erwerbs: Kaufpreis und Nebenkosten; bei Erbschaft oder Schenkung ohne Kaufpreis die
+    AfA-Basis des Vorgängers (14.12.2026, wie im Portfoliobericht). Zweiter Wert: True, wenn die Vorgänger-Basis gilt."""
+    if (e.art or "kauf") in ("erbschaft", "schenkung") and not e.kaufpreis:
+        return (auf_cent(e.vorgaenger_afa_basis) if e.vorgaenger_afa_basis is not None else None), True
+    return auf_cent(e.kaufpreis) + auf_cent(e.nebenkosten or 0), False
+
+
 def anschaffungskosten(db: Session, immobilie: Immobilie, stichtag: Optional[date] = None) -> tuple[Optional[Decimal], list[str]]:
     hinweise: list[str] = []
     # Erwerbe nach dem Stichtag zählen nicht (Punkt 11, 07.12.2026: historische Kennzahlen ohne späteren Kaufpreis)
@@ -48,10 +56,15 @@ def anschaffungskosten(db: Session, immobilie: Immobilie, stichtag: Optional[dat
         anteil = objekt_anteil(e, immobilie.id)
         if anteil is None:
             return None, ["Ein Erwerb umfasst mehrere Objekte, die Kaufpreisanteile fehlen; die Anschaffungskosten lassen sich nicht aufteilen."]
-        summe += (auf_cent(e.kaufpreis) + auf_cent(e.nebenkosten or 0)) * anteil
-        if e.nebenkosten is None:
+        betrag, vorgaenger = anschaffungskosten_erwerb(e)
+        summe += (betrag or 0) * anteil
+        if e.nebenkosten is None and not vorgaenger:
             hinweise.append("Bei mindestens einem Erwerb fehlen die Nebenkosten; sie zählen mit 0 €.")
-        if (e.art or "kauf") in ("erbschaft", "schenkung"):
+        if vorgaenger:
+            hinweise.append("Unentgeltlicher Erwerb: Anschaffungskosten des Vorgängers (AfA-Basis)"
+                            + ("" if betrag is not None else ", nicht erfasst; sie zählen mit 0 €")
+                            + ". Renditen darauf sind nur eingeschränkt aussagekräftig.")
+        elif (e.art or "kauf") in ("erbschaft", "schenkung"):
             hinweise.append("Unentgeltlicher Erwerb: Renditen auf die Anschaffungskosten sind hier wenig aussagekräftig.")
     return auf_cent(summe), list(dict.fromkeys(hinweise))
 

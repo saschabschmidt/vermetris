@@ -201,9 +201,23 @@ def test_tabelle_1_je_erwerb_und_portfoliobericht(client, monkeypatch):
     monkeypatch.setattr(rl_config, "pageCompression", 0)
     pdf = client.get("/reports/portfolio/bank")
     assert pdf.status_code == 200 and pdf.content.startswith(b"%PDF")
-    for text in (b"Kennzahlen", b"Erwerbe", b"Einheiten", b"TEST-Paketkauf", b"ohne Erwerb", b"220.000,00"):
+    for text in (b"Kennzahlen", b"Erwerbe", b"Einheiten", b"TEST-Paketkauf", b"ohne Erwerb", b"220.000,00", b"TEST-Erwerbshaus"):
         assert text in pdf.content, text
     assert b"(Objekte)" not in pdf.content
+
+
+def test_anschaffungskosten_erwerb_unentgeltlich():
+    """Erbschaft/Schenkung ohne Kaufpreis: AfA-Basis des Vorgängers (Portfoliobericht und Kennzahlen gleich)."""
+    from types import SimpleNamespace
+
+    from app.services.kennzahlen import anschaffungskosten_erwerb
+
+    kauf = SimpleNamespace(art="kauf", kaufpreis=Decimal("200000"), nebenkosten=Decimal("20000"), vorgaenger_afa_basis=None)
+    erbe = SimpleNamespace(art="erbschaft", kaufpreis=Decimal("0"), nebenkosten=None, vorgaenger_afa_basis=Decimal("150000"))
+    ohne = SimpleNamespace(art="schenkung", kaufpreis=Decimal("0"), nebenkosten=None, vorgaenger_afa_basis=None)
+    assert anschaffungskosten_erwerb(kauf) == (Decimal("220000.00"), False)
+    assert anschaffungskosten_erwerb(erbe) == (Decimal("150000.00"), True)
+    assert anschaffungskosten_erwerb(ohne) == (None, True)
 
 
 def test_banktabellen_nur_fuer_admin(client):
