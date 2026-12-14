@@ -5581,7 +5581,8 @@ export interface paths {
         };
         /**
          * Uebergabepaket
-         * @description Übergabepaket für die Steuerberatung: Aufstellung, Einzelposten mit Belegnummern, AfA-Verzeichnis und Belege.
+         * @description Übergabepaket für die Steuerberatung: Aufstellung, Einzelposten mit Belegnummern, AfA-Verzeichnis, Belege,
+         *     Bescheinigungen des Jahres und Auszug der zugeordneten Bankumsätze.
          */
         get: operations["uebergabepaket_steuer_paket_zip_get"];
         put?: never;
