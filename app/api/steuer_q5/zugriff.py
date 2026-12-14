@@ -9,6 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app import zeitbasis
 from app import security, zugriff_q5
 from app.api.auth import admin_aenderung
 from app.api.steuer import _zahl
@@ -63,7 +64,7 @@ class FreigabeIn(BaseModel):
     felder: list[FeldAuswahl] = Field(min_length=1, max_length=100)
     zweck: Begruendung
     grundlage: Begruendung
-    gueltig_ab: date = Field(default_factory=date.today)
+    gueltig_ab: date = Field(default_factory=zeitbasis.heute)
     gueltig_bis: date | None = None
 
 

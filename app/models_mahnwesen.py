@@ -1,9 +1,10 @@
 """Erfasste Mahnvorgänge und die Quellen ihrer Forderungsaufstellung."""
-from datetime import datetime, timezone
+from datetime import datetime
 
 from sqlalchemy import Boolean, CheckConstraint, Column, Date, DateTime, ForeignKey, Integer, Numeric, String, Text, UniqueConstraint, extract, false, true
 from sqlalchemy.orm import relationship
 
+from app import zeitbasis
 from app.geld import Geld
 from app.models import Base
 
@@ -17,7 +18,7 @@ ERSTATTUNG_PRUEFUNG = (
 
 
 def jetzt() -> datetime:
-    return datetime.now(timezone.utc).replace(tzinfo=None)
+    return zeitbasis.jetzt()
 
 
 class Basiszinssatz(Base):

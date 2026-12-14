@@ -9,3 +9,28 @@ requires-python = ">=3.12"
 # Projektordner in den Suchpfad, damit auch das nackte `pytest` das Paket `app` findet.
 pythonpath = ["."]
 testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 160
+extend-exclude = ["frontend", "docs"]
+
+[tool.ruff.lint]
+# Bewusst schmal: Syntaxfehler, Pyflakes (unbenutzte oder undefinierte Namen, doppelte Definitionen)
+# und die einheitliche Zeitbasis. Stilregeln folgen nur, wenn sie echte Fehler finden.
+select = ["E9", "F", "TID251"]
+
+[tool.ruff.lint.per-file-ignores]
+# Fixtures werden importiert und als Parameter wiederverwendet; Hilfswerte dokumentieren den Aufbau.
+"tests/*" = ["F811", "F841", "TID251"]
+"app/zeitbasis.py" = ["TID251"]
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"datetime.date.today".msg = "Kalendertag mit app.zeitbasis.heute() bestimmen (Zeitzone des Betriebs)."
+"datetime.datetime.now".msg = "Zeitpunkt mit app.zeitbasis.jetzt() (UTC, zum Speichern) oder ortszeit() (Anzeige) bestimmen."
+"datetime.datetime.utcnow".msg = "app.zeitbasis.jetzt() verwenden."
+"datetime.datetime.today".msg = "app.zeitbasis.jetzt() oder heute() verwenden."
+
+[tool.mypy]
+python_version = "3.12"
+ignore_missing_imports = true

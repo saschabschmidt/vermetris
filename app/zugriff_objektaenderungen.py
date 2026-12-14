@@ -1,11 +1,11 @@
 """Gemeinsame Leseregel für Objektänderungen und ihre Statusanzeige."""
 
-from datetime import date
 
 from fastapi import Request
 from sqlalchemy import and_, or_, select
 from sqlalchemy.orm import Session
 
+from app import zeitbasis
 from app.models import Darlehen
 from app.models_auth import DokumentFreigabe, ObjektAenderung, ObjektAenderungBestaetigung
 from app.models_extensions import Dokument
@@ -35,7 +35,7 @@ def sichtbare_objektaenderungen(db: Session, request: Request, *, beleg_pruefen:
     bestaetigung = ObjektAenderungBestaetigung
     betroffen = select(bestaetigung.aenderung_id).where(
         bestaetigung.aenderung_id == ObjektAenderung.id,
-        bestaetigung.eigentuemer_id.in_(service.personenauswahl(benutzer_id, date.today())),
+        bestaetigung.eigentuemer_id.in_(service.personenauswahl(benutzer_id, zeitbasis.heute())),
     ).exists()
     erstzuordnung_sichtbar = and_(
         erstzuordnung.is_not(None), betroffen,

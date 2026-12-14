@@ -5,6 +5,14 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ## [Unveröffentlicht]
 
+### Geändert
+
+- Einheitliche Zeitbasis: „Heute“ (Fälligkeit, Stichtage) gilt in der Zeitzone des Betriebs (`VERMETRIS_TZ`, Standard Europe/Berlin), unabhängig von der Zeitzone des Rechners. Zeitpunkte werden durchgängig in UTC gespeichert und in Ortszeit angezeigt. Die Uhrzeit der Datensicherung und der Abruftag des Verbraucherpreisindex gelten in Ortszeit, Zeitangaben in Berichten ebenso.
+
+### Hinweis zum Update
+
+- Einige Zeitpunkte wurden bisher in Ortszeit gespeichert, etwa Beginn und Ende von Sicherungsläufen, Importläufe und Erstellungszeitpunkte. Bei Einträgen von vor dem Update kann die angezeigte Uhrzeit deshalb um ein bis zwei Stunden abweichen. Daten und Beträge sind nicht betroffen.
+
 ### Neu
 
 - Mahnwesen: Abrechnung für den Mieter als PDF-Schreiben mit Forderung laut Titel und verlangtem Betrag, Vollstreckungskosten mit Entstehungstag und Erstattungen, Zahlungen mit Verrechnung (§ 367 BGB) und Ergebnis einschließlich Rückzahlungen und Aufrechnungen.

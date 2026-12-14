@@ -7,6 +7,7 @@ from typing import Literal, get_args
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session, defer
 
+from app import zeitbasis
 from app.models_auth import BenutzerEigentuemer, Q5FeldFreigabe
 from app.models_q5 import SteuerBeteiligung, SteuerJahresabschluss, SteuerPostenzurechnung, SteuerZurechnungskreis
 from app.services.q5 import auswertung, jahresgrenzen
@@ -49,7 +50,7 @@ def _kreise_mit_abschluss(benutzer_id: int | None, jahr: int):
             .where(
                 b.kreis_id == k.id, b.gueltig_ab <= bis,
                 or_(b.gueltig_bis.is_(None), b.gueltig_bis >= von, nachlauf),
-                *aktive_zuordnung(benutzer_id, date.today()),
+                *aktive_zuordnung(benutzer_id, zeitbasis.heute()),
             )
         )
         q = q.where(zugeordnet.exists())
@@ -80,7 +81,7 @@ def _eigene_personen(
                zuordnung.daten_ab, zuordnung.daten_bis)
         .join(zuordnung, zuordnung.eigentuemer_id == beteiligung.eigentuemer_id)
         .where(beteiligung.kreis_id == kreis.id, beteiligung.gueltig_ab <= bis,
-               *aktive_zuordnung(benutzer_id, date.today()))
+               *aktive_zuordnung(benutzer_id, zeitbasis.heute()))
     )
     zeitraeume = {}
     abschnitte, beteiligungen = {}, {}
@@ -145,7 +146,7 @@ def _jahreszugriff(
 
 
 def sichtbare_kreisjahre(db: Session, benutzer_id: int | None, jahr: int):
-    if jahr > date.today().year:
+    if jahr > zeitbasis.heute().year:
         return []
     q = _kreise_mit_abschluss(benutzer_id, jahr).order_by(SteuerJahresabschluss.kreis_id)
     return [
@@ -156,7 +157,7 @@ def sichtbare_kreisjahre(db: Session, benutzer_id: int | None, jahr: int):
 
 
 def jahreszugriff(db: Session, benutzer_id: int | None, kreis_id: int, jahr: int) -> Q5Zugriff | None:
-    if jahr > date.today().year:
+    if jahr > zeitbasis.heute().year:
         return None
     a = SteuerJahresabschluss
     zeile = db.execute(_kreise_mit_abschluss(benutzer_id, jahr).where(a.kreis_id == kreis_id)).one_or_none()
@@ -170,7 +171,7 @@ def auszug(db: Session, benutzer_id: int | None, zugriff: Q5Zugriff) -> dict:
         gemeinsam = {feld: a["gemeinsam"][feld] for feld in GEMEINSAME_FELDER}
     else:
         f = Q5FeldFreigabe
-        heute = date.today()
+        heute = zeitbasis.heute()
         freigaben = {(person, feld) for person, feld in db.execute(select(f.eigentuemer_id, f.feld).where(
             f.abschluss_id == zugriff.abschluss.id, f.benutzer_id == benutzer_id,
             f.widerrufen_am.is_(None), f.gueltig_ab <= heute,

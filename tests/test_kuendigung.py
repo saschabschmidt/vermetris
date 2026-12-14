@@ -1,5 +1,4 @@
 """Kündigung eines Mietvertrags: festhalten, Erinnerung in der Mietübersicht, Vertragsende bleibt unberührt."""
-from datetime import date
 
 from app.models import Einheit, Forderung, Immobilie, Mieter
 

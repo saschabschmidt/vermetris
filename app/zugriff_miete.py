@@ -7,6 +7,7 @@ from decimal import Decimal
 from sqlalchemy import case, func, literal, or_, select, union_all
 from sqlalchemy.orm import Session
 
+from app import zeitbasis
 from app.models import Einheit, Forderung, Forderungserlass, Mietvertrag, Zahlung, ZahlungZuordnung
 from app.models_auth import MietNachlaufFreigabe
 from app.models_betriebskosten import BetriebskostenAbloesung, BetriebskostenAbrechnung, BetriebskostenFassung
@@ -20,7 +21,7 @@ def _forderungen(zeitfenster):
     q = select(
         Forderung.id, Forderung.mietvertrag_id, Forderung.einheit_id,
         Forderung.von, Forderung.bis, Forderung.betrag, Forderung.typ, Forderung.faellig_am,
-    ).where(Forderung.einheit_id.is_not(None), Forderung.bis <= date.today())
+    ).where(Forderung.einheit_id.is_not(None), Forderung.bis <= zeitbasis.heute())
     if zeitfenster is not None:
         # Abrechnungen können mehrere Einheiten umfassen und haben einen eigenen, strengeren Geltungsbereich.
         q = q.where(Forderung.typ != NK_NACHFORDERUNG,
@@ -54,7 +55,7 @@ def _mietkonto_quellen(
         .select_from(zuordnung)
         .join(forderungen, forderungen.c.id == zuordnung.forderung_id)
         .join(zahlung, zahlung.id == zuordnung.zahlung_id)
-        .where(zahlung.art == "miete", zahlung.datum <= date.today(), zuordnung.betrag > 0)
+        .where(zahlung.art == "miete", zahlung.datum <= zeitbasis.heute(), zuordnung.betrag > 0)
     )
     if zahlungszeitraum is not None:
         zahlungen = zahlungen.where(zahlung.datum.between(*zahlungszeitraum))
@@ -130,7 +131,7 @@ def mietkonto_auszug(
     db: Session, benutzer_id: int | None, vertrag_id: int, *, zeitraum: tuple[date, date] | None = None,
 ) -> dict | None:
     forderungen, normal, nachlauf = _mietkonto_quellen(db, benutzer_id, vertrag_id)
-    stichtag = zeitraum[1] if zeitraum is not None else date.today()
+    stichtag = zeitraum[1] if zeitraum is not None else zeitbasis.heute()
     q = select(forderungen)
     if zeitraum is not None:
         q = q.where(*_forderungen_im_zeitraum(forderungen, *zeitraum))

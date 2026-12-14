@@ -15,6 +15,7 @@ from decimal import Decimal
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session, selectinload
 
+from app import zeitbasis
 from app.geld import auf_cent
 from app.models import Darlehen, Einheit, Immobilie, Mietvertrag, mietvertrag_einheiten
 from app.models_extensions import EigentumsAnteil, MietvertragEmpfangskonto
@@ -178,7 +179,7 @@ def berechnen(db: Session, tag: date, auswahl: list[int] | None = None, haeuser:
     t1, einzeln, liste = positionen(db, tag, auswahl, haeuser)
     ergebnis = Ergebnis(stichtag=tag, einheiten=liste)
     ergebnis.fehler = list(dict.fromkeys(_kuerzel_pruefen(t1, "Tabelle 1") + _kuerzel_pruefen(einzeln, "Tabellen 2 und 3")))
-    darlehen = _darlehenswerte(db, tag, heute or date.today())
+    darlehen = _darlehenswerte(db, tag, heute or zeitbasis.heute())
     faktoren: set[Decimal] = set()
 
     for p in t1:

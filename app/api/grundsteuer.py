@@ -1,11 +1,11 @@
 """Jahresbescheide mit explizitem Ratenplan."""
 
-from datetime import date
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload
 
+from app import zeitbasis
 from app.db import get_db
 from app.models import Grundsteuerbescheid
 from app.schemas_grundsteuer import (
@@ -34,7 +34,7 @@ def vorschau(payload: GrundsteuerbescheidIn, db: Session = Depends(get_db)):
 @router.post("", response_model=GrundsteuerbescheidDetail, status_code=201)
 def anlegen(payload: GrundsteuerbescheidAnlage, db: Session = Depends(get_db)):
     b = grundsteuer.anlegen(db, payload)
-    ergebnis = grundsteuer.detail(db, b, date.today())
+    ergebnis = grundsteuer.detail(db, b, zeitbasis.heute())
     db.commit()
     return ergebnis
 
@@ -44,4 +44,4 @@ def detail(bescheid_id: int, db: Session = Depends(get_db)):
     b = db.get(Grundsteuerbescheid, bescheid_id)
     if b is None:
         raise HTTPException(404, "Grundsteuerbescheid nicht gefunden.")
-    return grundsteuer.detail(db, b, date.today())
+    return grundsteuer.detail(db, b, zeitbasis.heute())

@@ -15,6 +15,7 @@ from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app import zeitbasis
 from app.geld import auf_cent
 from app.models import AusgabePosition, Grundsteuerbescheid, KostenVorlage, Mietvertrag
 from app.models_extensions import Dokument
@@ -148,7 +149,7 @@ def _telekommunikation_pruefen(p: KostenzeileIn, von: date, bis: date, anteil: D
 def berechnen(db: Session, vertrag: Mietvertrag, daten: BerechnungIn, *, sperren: bool = False) -> BerechnungRead:
     if vertrag.nebenkosten_art not in (None, "vorauszahlung"):
         _fehler("Der Mietvertrag braucht vereinbarte Betriebskostenvorauszahlungen.")
-    if not daten.von <= daten.bis <= date.today() or (daten.bis - daten.von).days >= 366:
+    if not daten.von <= daten.bis <= zeitbasis.heute() or (daten.bis - daten.von).days >= 366:
         _fehler("Der Abrechnungszeitraum muss abgeschlossen sein und darf höchstens ein Jahr umfassen.")
     nutzung_von = max(vertrag.startdatum, daten.von)
     nutzung_bis = min(vertrag.enddatum or daten.bis, daten.bis)
@@ -158,7 +159,7 @@ def berechnen(db: Session, vertrag: Mietvertrag, daten: BerechnungIn, *, sperren
         _fehler("Zusätzliche Vorauszahlungen brauchen einen Beleg und den dokumentierten Abgleich mit dem Mietkonto.")
     vorschuss = (daten.vorschuss_neu, daten.vorschuss_ab, daten.vorschuss_grund)
     if any(wert is not None for wert in vorschuss) and (
-        any(wert is None for wert in vorschuss) or daten.vorschuss_ab <= date.today()
+        any(wert is None for wert in vorschuss) or daten.vorschuss_ab <= zeitbasis.heute()
     ):
         _fehler("Eine neue Vorauszahlung braucht Betrag, einen künftigen Beginn und eine Begründung.")
 
@@ -341,7 +342,7 @@ def erstellen(db: Session, vertrag_id: int, payload: BerechnungSpeichern, *, abr
     if pruefung.pruefsumme != payload.pruefsumme:
         raise HTTPException(409, "Die Berechnungsgrundlagen haben sich geändert. Bitte die Vorschau erneut prüfen.")
     ergebnis = pruefung.ergebnis
-    datum = date.today()
+    datum = zeitbasis.heute()
     nummer = len(abrechnung.fassungen) + 1 if abrechnung is not None else 1
     anschreiben, abrechnungs_pdf = pdfs(vertrag, daten, ergebnis, datum, nummer)
     stand = Berechnungsstand(

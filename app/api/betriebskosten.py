@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app import zeitbasis
 from app.db import get_db
 from app.models import Mietvertrag
 from app.models_betriebskosten import BetriebskostenAbrechnung, BetriebskostenAusgleich
@@ -290,7 +291,7 @@ def entwurf(vertrag_id: int, db: Session = Depends(get_db)):
         except ValueError:  # 29.02.
             von, bis = date(letzte.von.year + 1, 3, 1), date(letzte.bis.year + 1, 2, 28)
     else:
-        jahr = date.today().year - 1
+        jahr = zeitbasis.heute().year - 1
         von, bis = date(jahr, 1, 1), date(jahr, 12, 31)
     nutzung_von, nutzung_bis = max(von, v.startdatum), min(bis, v.enddatum or bis)
     if nutzung_von > nutzung_bis:

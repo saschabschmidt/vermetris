@@ -11,6 +11,7 @@ from fastapi import HTTPException
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
+from app import zeitbasis
 from app.db import sqlite_schreibsperre
 from app.models import AusgabePosition, Einheit, Erwerb, Massnahme
 from app.models_anschaffungspruefung import Anschaffungspruefung as Pruefung, AnschaffungspruefungPosition as Position
@@ -101,7 +102,7 @@ def kaufvertraege(erwerb_ids: set[int], objekt_ids: set[int]):
 
 
 def grundlage_speichern(db: Session, erwerb: Erwerb, einheit: Einheit, pruefung: Pruefung, payload: AnschaffungsgrundlageIn):
-    if payload.stichtag and payload.stichtag > date.today():
+    if payload.stichtag and payload.stichtag > zeitbasis.heute():
         raise HTTPException(422, "Bitte den tatsächlichen, bereits eingetretenen Erwerbsstichtag erfassen.")
     _beleg_pruefen(db, erwerb.id, einheit, payload.beleg_id)
     daten = payload.model_dump()
@@ -122,7 +123,7 @@ def _position_pruefen(db: Session, erwerb: Erwerb, einheit: Einheit, daten: dict
     von, bis = daten["leistung_von"], daten["leistung_bis"]
     if von and bis and von > bis:
         raise HTTPException(422, "Der Leistungsbeginn darf nicht nach dem Leistungsende liegen.")
-    if daten["verausgabt_am"] and daten["verausgabt_am"] > date.today():
+    if daten["verausgabt_am"] and daten["verausgabt_am"] > zeitbasis.heute():
         raise HTTPException(422, "Bitte das tatsächliche Zahlungs- oder Verausgabungsdatum erfassen.")
     if daten["quelle"] == "direkt" and daten["mittelherkunft"] is not None:
         raise HTTPException(422, "Die WEG-Mittelherkunft ist für WEG-Maßnahmen vorgesehen.")
@@ -196,7 +197,7 @@ def _position_bewerten(p: Position, beginn: date | None, ende: date | None, offe
         hinweise.append("Beleg und Fundstelle ergänzen.")
     if von is None or bis is None:
         hinweise.append("Zeitraum der ausgeführten Arbeiten ergänzen.")
-    elif bis > date.today():
+    elif bis > zeitbasis.heute():
         hinweise.append("Bitte den bereits ausgeführten Leistungszeitraum bestätigen.")
     if p.nettoanteil is None or p.erstattung_netto is None:
         hinweise.append("Nettoanteil und Erstattungen bestätigen, auch bei 0 € Erstattung.")
@@ -272,7 +273,7 @@ def lesen(db: Session, erwerb: Erwerb, einheit: Einheit, pruefung: Pruefung | No
         if betrag is not None:
             summe += betrag
             erstattungen += erstattung
-            if p.verausgabt_am and p.verausgabt_am.year < date.today().year:
+            if p.verausgabt_am and p.verausgabt_am.year < zeitbasis.heute().year:
                 jahre.add(p.verausgabt_am.year)
         daten = {feld: getattr(p, feld) for feld in AnschaffungspositionIn.model_fields}
         positionen.append(AnschaffungspositionRead(

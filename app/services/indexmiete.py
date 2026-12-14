@@ -24,7 +24,7 @@ Vermetris rechnet und erinnert; die Erklärung verschickt der Vermieter. Keine R
 """
 from __future__ import annotations
 
-from datetime import date, datetime, timedelta
+from datetime import date, timedelta
 from decimal import ROUND_FLOOR, ROUND_HALF_UP, Decimal
 from typing import Optional
 
@@ -32,6 +32,7 @@ from fastapi import HTTPException
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from app import zeitbasis
 from app.geld import auf_cent
 from app.models import Einheit, Forderung, Mietvertrag
 from app.models_extensions import Indexanpassung, Mietkondition, Verbraucherpreisindex
@@ -233,7 +234,7 @@ def vorschlag(
     rechenwerte: Optional[IndexRechenwerte] = None,
 ) -> dict:
     """Berechnet die mögliche Indexanpassung bei Zugang der Erklärung am Tag `zugang` (Standard: heute)."""
-    zugang = zugang or date.today()
+    zugang = zugang or zeitbasis.heute()
     w = rechenwerte or IndexRechenwerte()
     hinweise: list[str] = []
     wirksam = plus_monate(zugang, 2)
@@ -391,7 +392,7 @@ def anpassen(
                        index_alt_monat=vs["index_alt_monat"], index_alt_wert=Decimal(str(vs["index_alt_wert"])),
                        index_neu_monat=vs["index_neu_monat"], index_neu_wert=Decimal(str(vs["index_neu_wert"])),
                        miete_alt=vs["miete_alt"], miete_neu=vs["miete_neu"], kondition_id=neue.id,
-                       notiz=(notiz or "").strip() or None, erstellt_am=datetime.now())
+                       notiz=(notiz or "").strip() or None, erstellt_am=zeitbasis.jetzt())
     db.add(a)
     db.flush()
     return a
@@ -401,7 +402,7 @@ def historischer_nachtrag(
     db: Session, v: Mietvertrag, daten: IndexanpassungHistorischIn, *, speichern: bool = False,
 ) -> IndexanpassungHistorischVorschau | Indexanpassung:
     ab = daten.wirksam_ab
-    heute = date.today()
+    heute = zeitbasis.heute()
     alter_monat = monatserster(daten.index_alt_monat)
     neuer_monat = monatserster(daten.index_neu_monat)
     if v.mietart != "index":
@@ -493,7 +494,7 @@ def historischer_nachtrag(
         db.flush()
 
     if anpassung is None:
-        anpassung = Indexanpassung(mietvertrag_id=v.id, wirksam_ab=ab, erstellt_am=datetime.now())
+        anpassung = Indexanpassung(mietvertrag_id=v.id, wirksam_ab=ab, erstellt_am=zeitbasis.jetzt())
         db.add(anpassung)
     anpassung.historisch = True
     anpassung.kondition_id = kondition.id if kondition is not None else None

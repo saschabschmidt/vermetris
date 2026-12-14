@@ -25,6 +25,7 @@ _TEST_DOK_DIR.mkdir()
 os.environ["VERMETRIS_DOCUMENTS_DIR"] = str(_TEST_DOK_DIR)
 # Kein Planer der Datensicherung im Hintergrund während der Tests.
 os.environ["VERMETRIS_PLANER"] = "aus"
+os.environ["VERMETRIS_TZ"] = "UTC"  # Kalendertag wie date.today() im UTC-Container der CI
 
 import pytest  # noqa: E402
 from alembic import command  # noqa: E402
