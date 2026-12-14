@@ -487,7 +487,7 @@ function VertragDetail({ zeile, jahr, monat, mieterText, schliessen }: { zeile: 
             <Hinweis art="warnung" titel="Weitere Forderungen sind offen">
               {[zeile.rueckstand_nachzahlungen > 0 ? `Nachzahlung aus Betriebskostenabrechnung ${formatEUR(zeile.rueckstand_nachzahlungen)}` : null,
                 zeile.rueckstand_titel > 0 ? `Zinsen und Kosten aus Titeln ${formatEUR(zeile.rueckstand_titel)}` : null].filter(Boolean).join(", ")}.
-              {" "}Eine Mietzahlung wird darauf nicht automatisch angerechnet; Nachzahlungen an der Abrechnung über „Ausgleich erfassen“ zuordnen.
+              {" "}Zahlungen darauf ordnet man nicht hier zu: Nachzahlungen an der Abrechnung über „Ausgleich erfassen“, Titelkosten über den Mahnvorgang.
             </Hinweis>
           ) : null}
           {buchen.isError ? <Hinweis art="fehler" titel="Buchen nicht möglich">{buchen.error.message}</Hinweis> : null}
