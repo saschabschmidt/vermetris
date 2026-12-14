@@ -75,7 +75,8 @@ export default function Bank() {
 function Konten({ konten, gewaehlt, waehlen }: { konten: Bankkonto[]; gewaehlt: number | null; waehlen: (id: number) => void }) {
   const [einstellungenId, setEinstellungenId] = useState<number | null>(null);
   const [neu, setNeu] = useState(false);
-  const einstellungen = konten.find((k) => k.id === einstellungenId) ?? null;
+  // Der Dialog gehört zum gewählten Konto: Wechselt die Auswahl, schließt er.
+  const einstellungen = einstellungenId !== null && einstellungenId === gewaehlt ? konten.find((k) => k.id === einstellungenId) ?? null : null;
   return (
     <Panel titel="Konten" aktionen={<Button groesse="klein" variante="leise" onClick={() => setNeu(true)}>Neues Konto</Button>}>
       <div className="flex flex-col gap-3 px-4 pb-4">
@@ -89,11 +90,11 @@ function Konten({ konten, gewaehlt, waehlen }: { konten: Bankkonto[]; gewaehlt: 
                   <span className="text-[12.5px] text-muted">{[k.bank, k.iban_maskiert, ARTEN.find(([a]) => a === k.art)?.[1]].filter(Boolean).join(" · ")}</span>
                   {k.inhaber.length ? <span className="text-[12.5px] text-muted">Inhaber: {k.inhaber.join(", ")}</span> : null}
                   <span className="text-[12.5px] text-muted">{k.umsaetze} Umsätze, {k.offen} offen{k.letzter_buchungstag ? <> · bis <Datum iso={k.letzter_buchungstag} /></> : null}</span>
+                  {k.entgelt_hinweise.length ? <span role="status" className="text-[12px] font-medium text-warn">Bitte Kontoeinstellungen prüfen</span> : null}
                 </button>
                 {k.id === gewaehlt ? (
-                  <div className="flex flex-wrap items-center gap-2 px-3 pb-2">
+                  <div className="px-3 pb-2">
                     <Button groesse="klein" variante="leise" onClick={() => setEinstellungenId(k.id)}>Kontoeinstellungen</Button>
-                    {k.entgelt_hinweise.length ? <span className="text-[12px] text-warn">Bitte Einstellungen prüfen</span> : null}
                   </div>
                 ) : null}
               </li>
@@ -153,6 +154,7 @@ function KontoAnlegen({ schliessen, angelegt }: { schliessen: () => void; angele
     <Dialog offen titel="Neues Bankkonto" beiSchliessen={schliessen} schliessenGesperrt={anlegen.isPending}>
       <form className="flex flex-col gap-2" aria-label="Bankkonto anlegen" onSubmit={async (e) => {
         e.preventDefault();
+        if (anlegen.isPending) return;  // schneller Doppelklick vor dem nächsten Rendern
         const k = await anlegen.mutateAsync({ name: w.name.trim(), iban: w.iban.trim() || null, bank: w.bank.trim() || null, art: w.art as "objekt" | "gemischt", inhaber_ids: inhaber }).catch(() => undefined);
         if (k) angelegt(k.id);
       }}>

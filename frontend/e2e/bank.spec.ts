@@ -254,6 +254,9 @@ test("Bankentgelt nach Fläche auf zwei Wohnungen des Kontos buchen", async ({ p
   await expect(einstellungen.getByText(hinweis, { exact: true })).toBeVisible();
   await einstellungen.getByRole("button", { name: "Schließen", exact: true }).click();
   await expect(einstellungen).toBeHidden();
+  // Die Liste markiert das Konto, solange ein Hinweis zu den Einstellungen besteht
+  await expect(page.getByRole("list", { name: "Bankkonten" }).getByRole("listitem").filter({ hasText: "TEST-Entgeltkonto" })
+    .getByText("Bitte Kontoeinstellungen prüfen", { exact: true })).toBeVisible();
 
   await page.getByLabel("Kontoauszüge auswählen").setInputFiles(csvDatei("entgelt.csv",
     "Buchungstag;Betrag;Name;Verwendungszweck;Transaktions-ID",
