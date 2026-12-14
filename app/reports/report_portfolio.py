@@ -105,8 +105,10 @@ def darlehen_tabelle(db: Session, immobilie_ids: list[int], stichtag: date, mit_
     if je_erwerb:
         from app.services.banktabellen import erwerb_namen
 
-        namen = erwerb_namen(list({d.erwerb.id: d.erwerb for d in darlehen if d.erwerb is not None}.values()))
-        darlehen.sort(key=lambda d: (d.erwerb is None, d.erwerb.datum if d.erwerb else date.min, d.erwerb_id or 0, d.immobilie_id, d.id))
+        erwerbe = {i: db.get(Erwerb, i) for i in {d.erwerb_id for d in darlehen if d.erwerb_id is not None}}
+        namen = erwerb_namen([e for e in erwerbe.values() if e is not None])
+        darlehen.sort(key=lambda d: (erwerbe.get(d.erwerb_id) is None, erwerbe[d.erwerb_id].datum if erwerbe.get(d.erwerb_id) else date.min,
+                                     d.erwerb_id or 0, d.immobilie_id, d.id))
     for d in darlehen:
         plan = darlehensplan.berechnen(d)
         rate_am_stichtag = (darlehensplan.berechnen(d, bis=stichtag).rate
@@ -119,7 +121,8 @@ def darlehen_tabelle(db: Session, immobilie_ids: list[int], stichtag: date, mit_
                    if bindung and (plan.quelle != "keiner" or (d.abgeloest_am is not None and bindung >= d.abgeloest_am))
                    else None)
         satz = next((z.zinssatz for z in reversed(plan.zeilen) if z.datum <= stichtag and z.zinssatz is not None), d.zinssatz)
-        erste = (namen[d.erwerb_id] if d.erwerb is not None else f"{d.immobilie.name} (ohne Erwerb)") if je_erwerb else d.immobilie.name
+        erste = ((namen[d.erwerb_id] if d.erwerb_id in namen else f"{d.immobilie.name} (ohne Erwerb)") if je_erwerb
+                 else d.immobilie.name)
         zeile = ([_zelle(erste)] if mit_objekt else []) + [
             _zelle(d.kreditgeber + (f"\nAbgelöst am {_d(d.abgeloest_am)}" if abgeloest else "")),
             _e(ursprung), _e(rest), f"{satz:.2f} %".replace(".", ",") if satz is not None else "—",
