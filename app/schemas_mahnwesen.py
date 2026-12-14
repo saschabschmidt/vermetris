@@ -209,6 +209,7 @@ class ErstattungAnsicht(BaseModel):
 
 class MahnpostenAnsicht(MahnpostenEingabe, ErstattungAnsicht):
     ausgabe_id: int | None = None
+    vorgaenger_id: int | None = None
     ausgabe: MahnausgabeAnsicht | None = None
     id: int
     stufe_id: int

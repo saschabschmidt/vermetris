@@ -31,6 +31,8 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Behoben
 
+- Mahnwesen: Eine Tilgungsbestimmung auf einen Posten einer anderen Stufe gilt für den entsprechenden Posten des maßgeblichen Titels (Herkunft aus der Folgestufe, gleiche Mietkonto-Forderungen oder eindeutige Bezeichnung), statt gesetzlich angerechnet zu werden.
+- Mahnwesen: „Mietkonto zum Bescheid“ hängt nicht mehr davon ab, ob eine Zahlung schon über den Vorgang gebucht ist. Es zählen alle Zahlungen vor dem Tag des Bescheids, außer den als vom Titel nicht berücksichtigt erfassten; darauf weist die Aufstellung hin.
 - Erwerb anlegen: Ungültige Angaben bei Fläche oder Zimmern einer neuen Einheit werden gemeldet statt stillschweigend verworfen.
 - Auswahlfelder zeigen den Tastaturfokus wieder sichtbar an; in Safari fehlte der farbige Rahmen.
 - Mahnwesen: Vorschläge für Folgestufen übernehmen die bereits angerechneten Vollstreckungskostenanteile. Dadurch bleiben die offenen Beträge von Kosten und Hauptforderungen erhalten.

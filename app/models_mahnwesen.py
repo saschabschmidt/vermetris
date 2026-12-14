@@ -127,6 +127,9 @@ class Mahnposten(Base):
     berechtigt_begruendung = Column(Text)
 
     ausgabe_id = Column(Integer, ForeignKey("ausgaben.id", name="fk_mahnposten_ausgabe", ondelete="SET NULL"), index=True)
+    # Posten der Vorstufe, aus dem eine Folgestufe diesen Posten übernommen hat (14.12.2026)
+    vorgaenger_id = Column(Integer, ForeignKey("mahnposten.id", name="fk_mahnposten_vorgaenger", ondelete="SET NULL"),
+                           index=True)
     # Später zurückerhaltener Teil der Kosten, z. B. von der Gerichtskasse (14.12.2026)
     erstattet_betrag = Column(Geld())
     erstattet_am = Column(Date)
