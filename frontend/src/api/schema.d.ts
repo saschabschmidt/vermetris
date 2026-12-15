@@ -4111,6 +4111,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/miete/beendete-salden": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Beendete Salden
+         * @description Beendete Verträge (Vertragsende vor heute) mit offenem Rückstand oder Guthaben (14.12.2026).
+         *
+         *     Übersicht und Einheitenliste zeigen sonst nur laufende Verträge; ein Rest nach dem Auszug wäre unsichtbar.
+         */
+        get: operations["beendete_salden_miete_beendete_salden_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/miete/eigene-mietkonten": {
         parameters: {
             query?: never;
@@ -8465,6 +8487,27 @@ export interface components {
             gueltig_ab: string;
             /** Satz */
             satz: number | string;
+        };
+        /**
+         * BeendeterSaldo
+         * @description Beendeter Vertrag mit offenem Saldo (14.12.2026): für Übersicht und Einheitenliste, abschaltbar.
+         */
+        BeendeterSaldo: {
+            /** Einheit Ids */
+            einheit_ids: number[];
+            /** Guthaben */
+            guthaben: number;
+            /** Mieter */
+            mieter: string;
+            /** Mietvertrag Id */
+            mietvertrag_id: number;
+            /** Rueckstand */
+            rueckstand: number;
+            /**
+             * Vertragsende
+             * Format: date
+             */
+            vertragsende: string;
         };
         /**
          * BelastungIn
@@ -27576,6 +27619,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    beendete_salden_miete_beendete_salden_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BeendeterSaldo"][];
                 };
             };
         };
