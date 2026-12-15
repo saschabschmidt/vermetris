@@ -78,7 +78,7 @@ class WegAbrechnungRead(BaseModel):
     kosten: Decimal
     umlagefaehig: Decimal
     nicht_umlagefaehig: Decimal
-    # Kosten + Zuführung − Vorschüsse; positiv = Nachzahlung an die WEG. Ohne Vorschüsse nicht berechenbar.
+    # Kosten − Entnahme für Erhaltung + Zuführung − Vorschüsse; positiv = Nachzahlung an die WEG. Ohne Vorschüsse nicht berechenbar.
     abrechnungsspitze: Decimal | None
 
 

@@ -22,6 +22,8 @@ const leerePos = (id: number): Pos => ({
 });
 const zahl = (text: string) => text.trim() ? Number(text.trim().replace(/\./g, "").replace(",", ".")) : null;
 const plusJahr = (iso: string) => `${Number(iso.slice(0, 4)) + 1}${iso.slice(4)}`;
+/** Kaufmännisch auf Cent runden wie das Backend (ROUND_HALF_UP, auch bei negativen Beträgen). */
+const aufCent = (x: number) => Math.sign(x) * Math.round(Math.abs(x) * 100) / 100;
 
 /** Anteil der Einheit: eingetragen oder Gesamt × Zähler / Nenner. */
 function anteilVon(p: Pos): number | null {
@@ -30,7 +32,7 @@ function anteilVon(p: Pos): number | null {
   const gesamt = parseBetrag(p.gesamt);
   const z = zahl(p.zaehler);
   const n = zahl(p.nenner);
-  return gesamt !== null && z && n ? Math.round(gesamt * z / n * 100) / 100 : null;
+  return gesamt !== null && z && n ? aufCent(gesamt * z / n) : null;
 }
 
 function spitzeText(wert: number) {
@@ -128,20 +130,24 @@ function WegAbrechnungDialog({ einheitId, immobilieId, abrechnung: a, vorlage, s
     return quelle.positionen.map((p, i) => ({
       schluesselId: i + 1, kategorie: p.kategorie, bezeichnung: p.bezeichnung, belegstelle: p.belegstelle,
       gesamt: a ? euro(p.gesamt) : "", schluessel: p.schluessel ?? "", zaehler: zahlText(p.zaehler), nenner: zahlText(p.nenner),
-      anteil: a && (p.zaehler == null) ? euro(p.anteil) : "", umlagefaehig: p.umlagefaehig,
+      anteil: a && (p.zaehler == null || p.nenner == null
+        || aufCent(Number(p.gesamt) * Number(p.zaehler) / Number(p.nenner)) !== Number(p.anteil)) ? euro(p.anteil) : "",
+      umlagefaehig: p.umlagefaehig,
     }));
   });
   const [naechste, setNaechste] = useState(positionen.length + 1);
   const [fehler, setFehler] = useState("");
   const auswahl = (kategorien.data?.grund ?? []).filter((k) => !WEG_OHNE.has(k.schluessel));
-  const umlegbar = (schluessel: string) => TELEKOMMUNIKATION.has(schluessel) || !!auswahl.find((k) => k.schluessel === schluessel)?.umlagefaehig;
+  // Telekommunikation wird in der Betriebskostenabrechnung mit Angaben zur Anlage umgelegt, nicht über die WEG (Review #49).
+  const umlegbar = (schluessel: string) => !TELEKOMMUNIKATION.has(schluessel) && !!auswahl.find((k) => k.schluessel === schluessel)?.umlagefaehig;
 
   const anteile = positionen.map(anteilVon);
   const kosten = anteile.reduce<number>((s, x) => s + (x ?? 0), 0);
   const umlagefaehig = positionen.reduce<number>((s, p, i) => s + (p.umlagefaehig ? anteile[i] ?? 0 : 0), 0);
   const vorschuesse = kopf.vorschuesse_soll.trim() ? parseBetrag(kopf.vorschuesse_soll) : null;
   const zufuehrung = parseBetrag(kopf.ruecklage_zufuehrung) ?? 0;
-  const spitze = vorschuesse !== null ? Math.round((kosten + zufuehrung - vorschuesse) * 100) / 100 : null;
+  const entnahme = parseBetrag(kopf.ruecklage_entnahme_erhaltung) ?? 0;
+  const spitze = vorschuesse !== null ? aufCent(kosten - entnahme + zufuehrung - vorschuesse) : null;
 
   const aendern = (id: number, teil: Partial<Pos>) => {
     speichern.reset();
@@ -203,7 +209,7 @@ function WegAbrechnungDialog({ einheitId, immobilieId, abrechnung: a, vorlage, s
           <Feld label="Zuführung zur Erhaltungsrücklage (€)" hinweis="Anteil der Einheit">
             <BetragEingabe value={kopf.ruecklage_zufuehrung} onChange={(e) => kopfAendern({ ruecklage_zufuehrung: e.target.value })} />
           </Feld>
-          <Feld label="Entnahme für Erhaltung (€)" hinweis="Anteil der Einheit, optional">
+          <Feld label="Entnahme für Erhaltung (€)" hinweis="Anteil der Einheit; mindert die Abrechnungsspitze">
             <BetragEingabe value={kopf.ruecklage_entnahme_erhaltung} onChange={(e) => kopfAendern({ ruecklage_entnahme_erhaltung: e.target.value })} />
           </Feld>
           <Feld label="Anteil an der Rücklage am Jahresende (€)" hinweis="laut Vermögensbericht, optional">
@@ -220,15 +226,16 @@ function WegAbrechnungDialog({ einheitId, immobilieId, abrechnung: a, vorlage, s
         <section aria-label="Positionen" className="flex flex-col gap-2">
           <h3 className="m-0 text-base font-semibold">Positionen der Einzelabrechnung</h3>
           <p className="m-0 text-[12.5px] text-muted">
-            Gesamtkosten der WEG mit Schlüssel, Zähler (Einheit) und Nenner (gesamt). Der Anteil wird daraus berechnet;
-            ohne Schlüssel, etwa bei Heizkosten laut Messdienst, den Anteil direkt eintragen.
+            Alle Kosten der Einzelabrechnung, auch solche, die aus der Rücklage bezahlt wurden, mit Schlüssel, Zähler (Einheit) und Nenner (gesamt).
+            Der Anteil wird daraus berechnet. Ohne Schlüssel, etwa bei Heizkosten laut Messdienst, den Anteil direkt eintragen;
+            ist eine umlagefähige Position direkt der Einheit zugeordnet, Anteil gleich Gesamtbetrag. Erträge mit Minus.
           </p>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[1100px] border-collapse text-sm">
               <thead><tr className="text-left text-[12.5px] text-muted">
-                <th className={zelle}>Kostenart</th><th className={zelle}>Bezeichnung</th><th className={zelle}>Belegstelle</th>
-                <th className={zelle}>Gesamt (€)</th><th className={zelle}>Schlüssel</th><th className={zelle}>Zähler</th><th className={zelle}>Nenner</th>
-                <th className={zelle}>Anteil (€)</th><th className={zelle}>Umlagefähig</th><th className={zelle}><span className="sr-only">Aktion</span></th>
+                <th scope="col" className={zelle}>Kostenart</th><th scope="col" className={zelle}>Bezeichnung</th><th scope="col" className={zelle}>Belegstelle</th>
+                <th scope="col" className={zelle}>Gesamt (€)</th><th scope="col" className={zelle}>Schlüssel</th><th scope="col" className={zelle}>Zähler</th><th scope="col" className={zelle}>Nenner</th>
+                <th scope="col" className={zelle}>Anteil (€)</th><th scope="col" className={zelle}>Umlagefähig</th><th scope="col" className={zelle}><span className="sr-only">Aktion</span></th>
               </tr></thead>
               <tbody>
                 {positionen.map((p, index) => {
@@ -237,7 +244,7 @@ function WegAbrechnungDialog({ einheitId, immobilieId, abrechnung: a, vorlage, s
                   return (
                     <tr key={p.schluesselId} className="border-t border-line-soft">
                       <td className={zelle}><Auswahl aria-label={`Kostenart Position ${nr}`} required value={p.kategorie}
-                        onChange={(e) => aendern(p.schluesselId, { kategorie: e.target.value, umlagefaehig: umlegbar(e.target.value) && !TELEKOMMUNIKATION.has(e.target.value) })}>
+                        onChange={(e) => aendern(p.schluesselId, { kategorie: e.target.value, umlagefaehig: umlegbar(e.target.value) })}>
                         <option value="">Bitte wählen</option>
                         {auswahl.map((k) => <option key={k.schluessel} value={k.schluessel}>{k.name}</option>)}
                       </Auswahl></td>

@@ -150,14 +150,18 @@ function BerechnungsFormular({ vertrag, einheiten, a, schliessen, entwurf }: {
     const einheitenMitWeg = new Set(passendeWeg.map((w) => w.einheit_id));
     let n = nummer;
     let heizung = false;
+    const ohneBeleg = passendeWeg.some((w) => !w.dokument_id);
     const neu: Zeile[] = passendeWeg.flatMap((w) => w.positionen.filter((p) => {
       if (p.umlagefaehig && p.kategorie === HEIZUNG) heizung = true;
       return p.umlagefaehig && p.kategorie !== HEIZUNG;
     }).map((p) => ({
-      ...neueZeile(n++, w.dokument_id ?? standardbeleg), quelle: "weg" as const, kategorie: p.kategorie, bezeichnung: p.bezeichnung,
-      belegzeile: p.belegstelle, gesamt: inEuro(p.gesamt), umlagefaehig: true, einheit: w.einheit_id,
+      ...neueZeile(n++, w.dokument_id ?? standardbeleg), kategorie: p.kategorie, bezeichnung: p.bezeichnung,
+      belegzeile: p.belegstelle, umlagefaehig: true, einheit: w.einheit_id,
       von: w.von === kopf.von ? "" : w.von, bis: w.bis === kopf.bis ? "" : w.bis,
-      schluessel: p.schluessel ?? "", zaehler: zahlText(p.zaehler), nenner: zahlText(p.nenner),
+      // Ohne Schlüssel direkt der Einheit zugeordnet: als direkte Kosten mit dem Anteil der Einheit (Review #49)
+      ...(p.zaehler == null
+        ? { quelle: "direkt" as const, gesamt: inEuro(p.anteil) }
+        : { quelle: "weg" as const, gesamt: inEuro(p.gesamt), schluessel: p.schluessel ?? "", zaehler: zahlText(p.zaehler), nenner: zahlText(p.nenner) }),
     })));
     const leer = (z: Zeile) => !z.bezeichnung.trim() && !z.gesamt.trim() && !z.belegzeile.trim();
     const ersatz = neueZeile(n++);
@@ -170,7 +174,9 @@ function BerechnungsFormular({ vertrag, einheiten, a, schliessen, entwurf }: {
     });
     setNummer(n);
     setWegMeldung(`${neu.length} umlagefähige ${neu.length === 1 ? "Position" : "Positionen"} aus der WEG-Jahresabrechnung übernommen.`
-      + (heizung ? " Heizkosten bitte wie bisher als Zeile mit Quelle „Messdienst“ und der Heizkostenabrechnung erfassen." : ""));
+      + (heizung ? " Heizkosten bitte wie bisher als Zeile mit Quelle „Messdienst“ und der Heizkostenabrechnung erfassen." : "")
+      + (neu.some((z) => z.kategorie === "sonstige_betriebskosten") ? " Für sonstige Betriebskosten bitte unter „Details“ den Fachvermerk ergänzen." : "")
+      + (ohneBeleg ? " Zur Jahresabrechnung ist kein Beleg hinterlegt; bitte den Beleg der Zeilen prüfen." : ""));
   }
 
   // Mietzeit im Abrechnungszeitraum: kürzt den Mieteranteil tagesgenau (der Zeitraum selbst bleibt das Kostenjahr).
@@ -282,7 +288,10 @@ function BerechnungsFormular({ vertrag, einheiten, a, schliessen, entwurf }: {
           <div className="min-w-[16rem]"><BelegAuswahl label="Beleg für alle Zeilen ohne Beleg" wert={standardbeleg} dokumente={kostenbelege}
             ziel={{ typ: "mietvertrag", id: vertrag.id, kategorie: "betriebskosten" }}
             setzen={(id) => { setStandardbeleg(id); if (id) { bearbeitung(); setZeilen((alt) => alt.map((z) => z.beleg ? z : { ...z, beleg: id })); } }} /></div>
-          {passendeWeg.length ? <Button disabled={gesperrt} onClick={wegUebernehmen}>WEG-Zeilen aus der Jahresabrechnung übernehmen</Button> : null}
+          {passendeWeg.length ? <Button disabled={gesperrt} onClick={wegUebernehmen}>WEG-Zeilen aus der Jahresabrechnung übernehmen</Button>
+            : wegAbrechnungen.data?.length && kopf.von && kopf.bis ? <span className="text-[12.5px] text-muted">
+              Keine WEG-Jahresabrechnung liegt vollständig in diesem Abrechnungszeitraum.
+            </span> : null}
         </div>
         {wegMeldung ? <p className="m-0 text-sm" role="status">{wegMeldung}</p> : null}
         {!vorher && entwurf?.positionen.length ? <Hinweis art="info">
