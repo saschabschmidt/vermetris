@@ -1,0 +1,124 @@
+"""Abrechnungsspitze der WEG-Jahresabrechnung und Ausgleich zum Wirtschaftsplan als Ausgabe (15.12.2026).
+
+Entscheidung J-3: Die Nachzahlung oder Erstattung an die WEG entsteht als Ausgabe mit den drei Hausgeld-
+anteilen. Der umlagefähige Anteil ist der umlagefähige Kostenanteil der Einheit abzüglich der umlagefähigen
+Vorschüsse laut Wirtschaftsplan im Wirtschaftsjahr, die Rücklage die Zuführung abzüglich der Rücklagen-
+vorschüsse; der Rest ist nicht umlagefähig. Fehlt für einen Monat ein Plan, wird alles nicht umlagefähig
+gebucht und ein Hinweis gezeigt.
+"""
+from __future__ import annotations
+
+from datetime import date
+from decimal import Decimal
+
+from fastapi import HTTPException
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.geld import auf_cent
+from app.models import Ausgabe, AusgabePosition, Einheit, KostenVorlage
+from app.models_weg import WegAbrechnung, Wirtschaftsplan
+from app.services import weg_abrechnung
+from app.services.wirtschaftsplan import NICHT_UMLAGEFAEHIG, RUECKLAGE, TEXTE, UMLAGEFAEHIG, monatsanteile
+
+NULL = Decimal("0.00")
+OHNE_PLAN = ("Für das Wirtschaftsjahr ist nicht für jeden Monat ein Wirtschaftsplan erfasst. Die Abrechnungsspitze "
+             "wird deshalb vollständig als nicht umlagefähiges Hausgeld gebucht; bitte bei Bedarf aufteilen.")
+
+
+def _datum(d: date) -> str:
+    return d.strftime("%d.%m.%Y")
+
+
+def _monatsersten(von: date, bis: date) -> list[date]:
+    ergebnis, m = [], date(von.year, von.month, 1)
+    while m <= bis:
+        ergebnis.append(m)
+        m = date(m.year + (m.month == 12), m.month % 12 + 1, 1)
+    return ergebnis
+
+
+def vorschuesse_laut_plan(db: Session, einheit_id: int, von: date, bis: date) -> dict[str, Decimal] | None:
+    """Summe der Monatsanteile laut Wirtschaftsplan im Zeitraum; None, wenn ein Monat ohne Plan ist."""
+    plaene = sorted(db.scalars(select(Wirtschaftsplan).where(Wirtschaftsplan.einheit_id == einheit_id)), key=lambda p: p.gueltig_ab)
+    summe = {UMLAGEFAEHIG: NULL, NICHT_UMLAGEFAEHIG: NULL, RUECKLAGE: NULL}
+    for monat in _monatsersten(von, bis):
+        gueltig = [p for p in plaene if p.gueltig_ab <= monat]
+        if not gueltig:
+            return None
+        p = gueltig[-1]
+        anteile = monatsanteile(p.hausgeld_monat, p.ruecklage_jahr, sum((x.jahresbetrag for x in p.positionen if x.umlagefaehig), NULL))
+        for k in summe:
+            summe[k] += anteile[k]
+    return summe
+
+
+def spitze_aufteilen(db: Session, a: WegAbrechnung) -> tuple[dict[str, Decimal], list[str]] | None:
+    """Aufteilung der Abrechnungsspitze auf die Hausgeldanteile; None ohne eingetragene Vorschüsse."""
+    s = weg_abrechnung.summen(a)
+    if s["abrechnungsspitze"] is None:
+        return None
+    vor = vorschuesse_laut_plan(db, a.einheit_id, a.von, a.bis)
+    if vor is None:
+        return {UMLAGEFAEHIG: NULL, NICHT_UMLAGEFAEHIG: s["abrechnungsspitze"], RUECKLAGE: NULL}, [OHNE_PLAN]
+    u = auf_cent(s["umlagefaehig"] - vor[UMLAGEFAEHIG])
+    r = auf_cent((a.ruecklage_zufuehrung or NULL) - vor[RUECKLAGE])
+    return {UMLAGEFAEHIG: u, NICHT_UMLAGEFAEHIG: auf_cent(s["abrechnungsspitze"] - u - r), RUECKLAGE: r}, []
+
+
+def _lieferant(db: Session, einheit_id: int, vorlage_id: int | None = None) -> str | None:
+    if vorlage_id is not None and (v := db.get(KostenVorlage, vorlage_id)) is not None and v.lieferant:
+        return v.lieferant
+    serien = db.scalars(select(KostenVorlage).where(KostenVorlage.einheit_id == einheit_id).order_by(KostenVorlage.erster_termin.desc()))
+    return next((v.lieferant for v in serien if v.lieferant and v.positionen
+                 and {p.kategorie for p in v.positionen} <= {UMLAGEFAEHIG, NICHT_UMLAGEFAEHIG, RUECKLAGE}), None)
+
+
+def _ausgabe(db: Session, einheit: Einheit, datum: date, anteile: dict[str, Decimal], **felder) -> Ausgabe:
+    positionen = [AusgabePosition(kategorie=k, betrag=b, umlagefaehig=k == UMLAGEFAEHIG, text=TEXTE[k])
+                  for k, b in anteile.items() if b != 0]
+    if not positionen:
+        raise HTTPException(status_code=422, detail="Es gibt keinen Betrag zu buchen.")
+    a = Ausgabe(immobilie_id=einheit.immobilie_id, einheit_id=einheit.id, datum=datum, positionen=positionen, **felder)
+    db.add(a)
+    db.flush()
+    return a
+
+
+def _schon_gebucht(db: Session, ausgabe_id: int | None) -> bool:
+    return ausgabe_id is not None and db.get(Ausgabe, ausgabe_id) is not None
+
+
+def spitze_buchen(db: Session, ja: WegAbrechnung, datum: date) -> Ausgabe:
+    if _schon_gebucht(db, ja.spitze_ausgabe_id):
+        raise HTTPException(status_code=409, detail="Die Abrechnungsspitze ist schon als Ausgabe gebucht.")
+    aufteilung = spitze_aufteilen(db, ja)
+    if aufteilung is None:
+        raise HTTPException(status_code=422, detail="Für die Abrechnungsspitze bitte die Hausgeld-Vorschüsse laut Plan eintragen.")
+    einheit = db.get(Einheit, ja.einheit_id)
+    art = "Nachzahlung" if weg_abrechnung.summen(ja)["abrechnungsspitze"] > 0 else "Erstattung"
+    a = _ausgabe(db, einheit, datum, aufteilung[0], lieferant=_lieferant(db, einheit.id), dokument_id=ja.dokument_id,
+                 leistung_von=ja.von, leistung_bis=ja.bis,
+                 beschreibung=f"{art} laut WEG-Jahresabrechnung {_datum(ja.von)} bis {_datum(ja.bis)}")
+    ja.spitze_ausgabe_id = a.id
+    db.flush()
+    return a
+
+
+def ausgleich_buchen(db: Session, plan: Wirtschaftsplan, datum: date) -> Ausgabe:
+    from app.services import wirtschaftsplan
+
+    if _schon_gebucht(db, plan.ausgleich_ausgabe_id):
+        raise HTTPException(status_code=409, detail="Der Ausgleich ist schon als Ausgabe gebucht.")
+    ausgleich = wirtschaftsplan.lesen(db, plan)["ausgleich"]
+    if ausgleich is None:
+        raise HTTPException(status_code=422, detail="Zu diesem Plan gibt es keinen Ausgleich.")
+    einheit = db.get(Einheit, plan.einheit_id)
+    monate = ausgleich["monate"]
+    a = _ausgabe(db, einheit, datum, {UMLAGEFAEHIG: ausgleich["umlagefaehig"], NICHT_UMLAGEFAEHIG: ausgleich["nicht_umlagefaehig"],
+                                      RUECKLAGE: ausgleich["ruecklage"]},
+                 lieferant=_lieferant(db, einheit.id, plan.kosten_vorlage_id), dokument_id=plan.dokument_id,
+                 beschreibung=f"Ausgleich Wirtschaftsplan ab {_datum(plan.gueltig_ab)} für {monate} {'Monat' if monate == 1 else 'Monate'}")
+    plan.ausgleich_ausgabe_id = a.id
+    db.flush()
+    return a

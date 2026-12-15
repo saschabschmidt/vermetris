@@ -55,6 +55,15 @@ test("WEG-Jahresabrechnung an der Einheit erfassen und in die Betriebskostenabre
   const liste = page.getByRole("list", { name: "WEG-Jahresabrechnungen" });
   await expect(liste).toContainText("01.01.2025 bis 31.12.2025");
   await expect(liste).toContainText(/Kosten der Einheit 502,00/);
+  // Ohne Wirtschaftsplan wird die Erstattung vollständig als nicht umlagefähiges Hausgeld gebucht.
+  await expect(liste).toContainText("nicht für jeden Monat ein Wirtschaftsplan");
+  await liste.getByRole("button", { name: "Als Ausgabe buchen" }).click();
+  const buchen = page.getByRole("dialog", { name: "Abrechnungsspitze als Ausgabe buchen" });
+  await expect(buchen).toContainText(/Erstattung der WEG über 1\.898,00/);
+  await buchen.getByLabel("Belegdatum").fill("2026-05-20");
+  await buchen.getByRole("button", { name: "Buchen" }).click();
+  await expect(buchen).toBeHidden();
+  await expect(liste).toContainText("als Ausgabe gebucht");
 
   // Betriebskostenabrechnung: nur die umlagefähige Position kommt als WEG-Zeile mit Schlüssel und Beleg.
   await page.goto(`/vertraege/${vertrag.id}`);
@@ -80,6 +89,13 @@ test("WEG-Jahresabrechnung an der Einheit erfassen und in die Betriebskostenabre
   await bk.getByRole("button", { name: "Berechnung prüfen", exact: true }).click();
   // 1.200 × 85/1.000 = 102,00 für die Einheit, davon 306 von 365 Tagen Mietzeit
   await expect(bk.getByRole("region", { name: "Berechnungsvorschau" })).toContainText(/85,51/);
+  // Vorschlag: 85,51 € für 306 Tage, auf einen Monat umgerechnet 8,50 €, gerundet 8 €
+  const vorschlag = bk.getByRole("group", { name: "Vorschlag für die Vorauszahlung" });
+  await expect(vorschlag).toContainText(/monatliche Vorauszahlung: 8,00/);
+  await expect(vorschlag).toContainText("Ergebnis der Abrechnung 8,50 € je Monat; auf volle Euro gerundet.");
+  await vorschlag.getByRole("button", { name: "In das Anschreiben übernehmen" }).click();
+  await expect(bk.getByLabel("Neue monatliche Vorauszahlung (€)")).toHaveValue("8,00");
+  await expect(bk.getByLabel("Grundlage der Anpassung")).toHaveValue("Ergebnis der Abrechnung 8,50 € je Monat; auf volle Euro gerundet.");
 });
 
 test("Wirtschaftsplan aus der Jahresabrechnung vorbelegen und Hausgeld-Serie fortschreiben", async ({ page, request }) => {

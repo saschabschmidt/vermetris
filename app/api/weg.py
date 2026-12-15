@@ -5,8 +5,9 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
 from app.db import get_db, sqlite_schreibsperre
-from app.schemas_weg import WegAbrechnungIn, WegAbrechnungRead, WirtschaftsplanIn, WirtschaftsplanRead
+from app.schemas_weg import BuchenIn, WegAbrechnungIn, WegAbrechnungRead, WirtschaftsplanIn, WirtschaftsplanRead
 from app.services import weg_abrechnung as service
+from app.services import weg_buchungen
 from app.services import wirtschaftsplan as plaene
 from app.services.audit import protokollieren
 from app.zugriff import nur_admin
@@ -18,12 +19,12 @@ router = APIRouter(tags=["weg"])
 def liste(einheit_id: Annotated[list[int], Query()], db: Session = Depends(get_db)):
     if not 1 <= len(einheit_id) <= 50:
         raise HTTPException(status_code=422, detail="Bitte eine bis 50 Einheiten angeben.")
-    return [service.lesen(a) for a in service.liste(db, einheit_id)]
+    return [service.lesen(db, a) for a in service.liste(db, einheit_id)]
 
 
 @router.get("/weg-abrechnungen/{abrechnung_id}", dependencies=[nur_admin], response_model=WegAbrechnungRead)
 def lesen(abrechnung_id: int, db: Session = Depends(get_db)):
-    return service.lesen(service.laden(db, abrechnung_id))
+    return service.lesen(db, service.laden(db, abrechnung_id))
 
 
 @router.post("/weg-abrechnungen", dependencies=[nur_admin], response_model=WegAbrechnungRead, status_code=201)
@@ -32,7 +33,7 @@ def anlegen(payload: WegAbrechnungIn, db: Session = Depends(get_db)):
     a = service.speichern(db, payload)
     db.commit()
     db.refresh(a)
-    return service.lesen(a)
+    return service.lesen(db, a)
 
 
 @router.put("/weg-abrechnungen/{abrechnung_id}", dependencies=[nur_admin], response_model=WegAbrechnungRead)
@@ -43,7 +44,7 @@ def aendern(abrechnung_id: int, payload: WegAbrechnungIn, db: Session = Depends(
     service.speichern(db, payload, a)
     db.commit()
     db.refresh(a)
-    return service.lesen(a)
+    return service.lesen(db, a)
 
 
 @router.delete("/weg-abrechnungen/{abrechnung_id}", dependencies=[nur_admin], status_code=204)
@@ -94,3 +95,25 @@ def plan_loeschen(plan_id: int, db: Session = Depends(get_db)):
     protokollieren(db, p, "geloescht", "Wirtschaftsplan gelöscht")
     plaene.loeschen(db, p)
     db.commit()
+
+
+@router.post("/weg-abrechnungen/{abrechnung_id}/spitze-buchen", dependencies=[nur_admin], response_model=WegAbrechnungRead)
+def spitze_buchen(abrechnung_id: int, payload: BuchenIn, db: Session = Depends(get_db)):
+    """Abrechnungsspitze als Ausgabe (Nachzahlung oder Erstattung an die WEG) anlegen."""
+    sqlite_schreibsperre(db)
+    a = service.laden(db, abrechnung_id)
+    weg_buchungen.spitze_buchen(db, a, payload.datum)
+    db.commit()
+    db.refresh(a)
+    return service.lesen(db, a)
+
+
+@router.post("/wirtschaftsplaene/{plan_id}/ausgleich-buchen", dependencies=[nur_admin], response_model=WirtschaftsplanRead)
+def ausgleich_buchen(plan_id: int, payload: BuchenIn, db: Session = Depends(get_db)):
+    """Ausgleich für die zum alten Betrag erfassten Monate als Ausgabe anlegen."""
+    sqlite_schreibsperre(db)
+    p = plaene.laden(db, plan_id)
+    weg_buchungen.ausgleich_buchen(db, p, payload.datum)
+    db.commit()
+    db.refresh(p)
+    return plaene.lesen(db, p)

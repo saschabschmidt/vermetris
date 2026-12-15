@@ -180,6 +180,23 @@ Ebenfalls an der Einheit erfasst du mit **Wirtschaftsplan erfassen** den neuen P
 - Wurde das Hausgeld ab dem Gültigkeitsdatum schon zum alten Betrag erfasst, etwa weil der Plan rückwirkend beschlossen wurde, bleiben diese Monate unverändert. Vermetris weist den **Ausgleich** aus: Differenz je Monat mal Anzahl der Monate, getrennt nach den drei Anteilen.
 - Laufen für die Einheit mehrere Hausgeld-Serien gleichzeitig oder ist die bisherige nicht monatlich, beendest du sie zuerst unter den wiederkehrenden Kosten.
 - Einen Plan kannst du löschen, solange zur neuen Serie noch keine Rate erfasst ist; die bisherige Serie läuft dann wieder weiter.
+- Den **Ausgleich** legst du mit **Als Ausgabe buchen** als offene Ausgabe an, aufgeteilt in die drei Anteile; die Zahlung ordnest du wie gewohnt im Bankabgleich zu.
+
+#### Abrechnungsspitze buchen
+
+Sind in der Jahresabrechnung die Hausgeld-Vorschüsse eingetragen, zeigt Vermetris die **Abrechnungsspitze** nach Hausgeldanteilen: umlagefähig ist der umlagefähige Kostenanteil abzüglich der umlagefähigen Vorschüsse laut Wirtschaftsplan im Wirtschaftsjahr, Rücklage die Zuführung abzüglich der Rücklagenvorschüsse, der Rest ist nicht umlagefähig. Ist nicht für jeden Monat des Wirtschaftsjahres ein Plan erfasst, gilt die ganze Spitze als nicht umlagefähig, mit Hinweis. **Als Ausgabe buchen** legt die Nachzahlung oder Erstattung als offene Ausgabe mit dem Beleg der Jahresabrechnung an.
+
+#### Vorschlag für die neue Vorauszahlung
+
+Nach **Berechnung prüfen** schlägt die Betriebskostenabrechnung eine neue monatliche Vorauszahlung vor (§ 560 Abs. 4 BGB):
+
+- **Ergebnis der Abrechnung:** die Kosten des Mieters, tagesgenau auf einen Monat umgerechnet.
+- **Erwartete Änderungen laut Wirtschaftsplan:** Gibt es für eine Einheit einen Plan, der nach Beginn des Abrechnungszeitraums gilt, zählt je umlagefähiger Kostenart, die als WEG-Zeile abgerechnet wurde, die Differenz zwischen Plan und Abrechnung, geteilt durch 12. Ein pauschaler Zuschlag kommt nicht hinzu.
+- Die Summe wird auf volle Euro gerundet. **In das Anschreiben übernehmen** trägt Betrag und Begründung unter „Vorauszahlung im Anschreiben anpassen“ ein; das Datum „Neue Vorauszahlung ab“ trägst du selbst ein und prüfst die Berechnung erneut. Beim Bestätigen der Abrechnung entsteht wie bisher die neue Mietkondition.
+
+#### Steuer
+
+Ist in einer Jahresabrechnung eine **Entnahme für Erhaltung** aus der Rücklage eingetragen, zeigt die Steueraufstellung des Jahres einen Hinweis. Solche Ausgaben können im Jahr der Verausgabung durch die WEG als Werbungskosten abziehbar sein, die Zuführungen sind es nicht. Vermetris bucht sie nicht selbst; die Bewertung trifft die Steuerberatung.
 
 #### Tilgung über Mahnvorgang
 

@@ -8,6 +8,7 @@ import {
   TELEKOMMUNIKATION, WEG_OHNE, euro, useWegAbrechnungLoeschen, useWegAbrechnungSpeichern, useWegAbrechnungen, useWirtschaftsplaene, zahlText,
 } from "../api/weg";
 import type { WegAbrechnung, WegAbrechnungIn, Wirtschaftsplan } from "../api/weg";
+import { WegBuchenKnopf, anteileText } from "./WegBuchen";
 import { WirtschaftsplanDialog, WirtschaftsplanListe } from "./Wirtschaftsplan";
 import { Auswahl, Betrag, BetragEingabe, Button, Datum, Dialog, Eingabe, FehlerAnzeige, Feld, Hinweis, Laden, Panel, formatEUR } from "../design";
 import { betragAlsText, heute, parseBetrag } from "../lib/zahlen";
@@ -62,7 +63,8 @@ export function WegAbrechnungenBereich({ einheitId, immobilieId }: { einheitId: 
           ) : (
             <ul className="m-0 list-none p-0" aria-label="WEG-Jahresabrechnungen">
               {liste.map((a) => (
-                <li key={a.id} className="flex flex-wrap items-center justify-between gap-3 border-t border-line-soft py-2 text-sm">
+                <li key={a.id} className="flex flex-col gap-1 border-t border-line-soft py-2 text-sm">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
                   <span className="flex flex-col">
                     <span className="font-semibold"><Datum iso={a.von} /> bis <Datum iso={a.bis} /></span>
                     <span className="text-[12.5px] text-muted">
@@ -77,6 +79,14 @@ export function WegAbrechnungenBereich({ einheitId, immobilieId }: { einheitId: 
                     <Button groesse="klein" onClick={() => setDialog(a)}>Bearbeiten</Button>
                     <Button groesse="klein" variante="leise" onClick={() => { loeschen.reset(); setLoeschfrage(a); }}>Löschen</Button>
                   </span>
+                  </div>
+                  {a.spitze_aufteilung && a.abrechnungsspitze != null && Number(a.abrechnungsspitze) !== 0 ? (
+                    <div className="flex flex-wrap items-center gap-2 text-[12.5px] text-muted">
+                      <span>Abrechnungsspitze nach Hausgeldanteilen: {anteileText(a.spitze_aufteilung)}</span>
+                      <WegBuchenKnopf art="spitze" id={a.id} summe={Number(a.abrechnungsspitze)} anteile={a.spitze_aufteilung} gebucht={a.spitze_ausgabe_id != null} />
+                    </div>
+                  ) : null}
+                  {a.spitze_hinweise.map((h) => <Hinweis key={h} art="info">{h}</Hinweis>)}
                 </li>
               ))}
             </ul>

@@ -32,6 +32,8 @@ class WegAbrechnung(Base):
     ruecklage_anteil_ende = Column(Geld())
     bemerkung = Column(Text)
     erstellt_am = Column(DateTime, nullable=False, default=lambda: zeitbasis.jetzt())
+    # Als Ausgabe gebuchte Abrechnungsspitze (Nachzahlung oder Erstattung an die WEG)
+    spitze_ausgabe_id = Column(Integer, ForeignKey("ausgaben.id", name="fk_weg_abrechnung_spitze_ausgabe", ondelete="SET NULL"), index=True)
 
     einheit = relationship("Einheit")
     positionen = relationship("WegAbrechnungPosition", back_populates="abrechnung", cascade="all, delete-orphan",
@@ -86,6 +88,8 @@ class Wirtschaftsplan(Base):
     alt_umlagefaehig = Column(Geld())
     alt_nicht_umlagefaehig = Column(Geld())
     alt_ruecklage = Column(Geld())
+    # Als Ausgabe gebuchter Ausgleich für die zum alten Betrag erfassten Monate
+    ausgleich_ausgabe_id = Column(Integer, ForeignKey("ausgaben.id", name="fk_wirtschaftsplan_ausgleich_ausgabe", ondelete="SET NULL"), index=True)
     erstellt_am = Column(DateTime, nullable=False, default=lambda: zeitbasis.jetzt())
 
     positionen = relationship("WirtschaftsplanPosition", back_populates="plan", cascade="all, delete-orphan",

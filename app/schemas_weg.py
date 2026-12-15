@@ -60,6 +60,18 @@ class WegPositionRead(BaseModel):
     umlagefaehig: bool
 
 
+class HausgeldAnteile(BaseModel):
+    umlagefaehig: Decimal
+    nicht_umlagefaehig: Decimal
+    ruecklage: Decimal
+
+
+class BuchenIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    datum: date
+
+
 class WegAbrechnungRead(BaseModel):
     id: int
     einheit_id: int
@@ -80,6 +92,10 @@ class WegAbrechnungRead(BaseModel):
     nicht_umlagefaehig: Decimal
     # Kosten + Zuführung − Vorschüsse; positiv = Nachzahlung an die WEG. Ohne Vorschüsse nicht berechenbar.
     abrechnungsspitze: Decimal | None
+    # Aufteilung der Spitze auf die Hausgeldanteile (Vorschüsse laut Wirtschaftsplan) und gebuchte Ausgabe
+    spitze_aufteilung: HausgeldAnteile | None
+    spitze_hinweise: list[str]
+    spitze_ausgabe_id: int | None
 
 
 class PlanPositionIn(BaseModel):
@@ -119,12 +135,6 @@ class PlanPositionRead(BaseModel):
     umlagefaehig: bool
 
 
-class HausgeldAnteile(BaseModel):
-    umlagefaehig: Decimal
-    nicht_umlagefaehig: Decimal
-    ruecklage: Decimal
-
-
 class PlanAusgleich(HausgeldAnteile):
     monate: int
     summe: Decimal
@@ -155,6 +165,7 @@ class WirtschaftsplanRead(BaseModel):
     monat: HausgeldAnteile
     # Differenz für Monate ab gueltig_ab, die schon zum alten Betrag erfasst waren; positiv = Nachzahlung
     ausgleich: PlanAusgleich | None
+    ausgleich_ausgabe_id: int | None
     serie: SerieKurz | None
     vorgaenger: SerieKurz | None
     hinweise: list[str]

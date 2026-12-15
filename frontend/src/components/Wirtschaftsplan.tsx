@@ -9,6 +9,7 @@ import type { WegAbrechnung, Wirtschaftsplan, WirtschaftsplanIn, useWirtschaftsp
 import { Auswahl, Betrag, BetragEingabe, Button, Datum, Dialog, Eingabe, FehlerAnzeige, Feld, Hinweis, Laden, formatEUR } from "../design";
 import { betragAlsText, heute, parseBetrag } from "../lib/zahlen";
 import BelegAuswahl from "./BelegAuswahl";
+import { WegBuchenKnopf } from "./WegBuchen";
 
 type Zeile = { id: number; kategorie: string; bezeichnung: string; jahresbetrag: string; umlagefaehig: boolean; ist: number | null };
 const centRund = (x: number) => Math.round(x * 100) / 100;
@@ -53,7 +54,7 @@ export function WirtschaftsplanListe({ abfrage, bearbeiten }: {
             Für {p.ausgleich.monate} {p.ausgleich.monate === 1 ? "Monat" : "Monate"} ab <Datum iso={p.gueltig_ab} /> wurde das Hausgeld schon zum alten Betrag erfasst:
             {" "}{nachzahlungText(Number(p.ausgleich.summe))} (umlagefähig {formatEUR(Number(p.ausgleich.umlagefaehig))},
             nicht umlagefähig {formatEUR(Number(p.ausgleich.nicht_umlagefaehig))}, Rücklage {formatEUR(Number(p.ausgleich.ruecklage))}).
-            Bitte als Ausgabe erfassen, sobald die WEG sie anfordert.
+            {" "}<WegBuchenKnopf art="ausgleich" id={p.id} summe={Number(p.ausgleich.summe)} anteile={p.ausgleich} gebucht={p.ausgleich_ausgabe_id != null} />
           </Hinweis> : null}
           {p.hinweise.map((h) => <Hinweis key={h} art="warnung">{h}</Hinweis>)}
         </li>
