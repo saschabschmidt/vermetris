@@ -7,6 +7,7 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- Banktabellen: Option **Tabelle 1 je Erwerb**. Die Einheiten eines Erwerbs bilden eine Position, Einheiten ohne Erwerb bleiben einzeln; Tabellen 2 und 3 nennen den Erwerb. Auch in CSV und Excel.
 - Steuer: Das Übergabepaket enthält zusätzlich die Bescheinigungen des Jahres (Grundsteuerbescheide, Zinsbescheinigungen, Hausgeld- und Betriebskostenabrechnungen am Objekt oder an Einheiten) und einen Auszug der Bankumsätze, die einem Posten des Pakets zugeordnet sind. Mieternamen bleiben auch im Auszug außen vor.
 
 ### Geändert
@@ -14,6 +15,7 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 - Einheitliche Zeitbasis: „Heute“ (Fälligkeit, Stichtage) gilt in der Zeitzone des Betriebs (`VERMETRIS_TZ`, Standard Europe/Berlin), unabhängig von der Zeitzone des Rechners. Zeitpunkte werden durchgängig in UTC gespeichert und in Ortszeit angezeigt. Die Uhrzeit der Datensicherung und der Abruftag des Verbraucherpreisindex gelten in Ortszeit, Zeitangaben in Berichten ebenso.
 - Mietübersicht, Einheiten und Übersicht: „Rückstand“ zeigt den gesamten fälligen, offenen Betrag. Dazu zählen neben der Miete aus Vormonaten auch Nachzahlungen aus Betriebskostenabrechnungen sowie Zinsen und Kosten aus Titeln. Die Aufteilung steht im Tooltip und in den Hinweisen. Bisher stand dort 0, wenn nur eine Nachzahlung offen war.
 - Bankumsätze: Die Kontenliste ist aufgeräumt. Kontoinhaber, Einheiten für Bankentgelte, Aufteilung und Aktivieren/Deaktivieren stehen im Dialog „Kontoeinstellungen“ des gewählten Kontos, ein neues Konto legt man über „Neues Konto“ an.
+- Portfoliobericht: statt der Tabelle je Objekt ein Kennzahlenblock, eine Tabelle **Erwerbe** (Wert und Finanzierung je Erwerb, mit Objekt und Adresse, Anschaffungskosten, Wertbasis, Restschuld, LTV, Kapitaldienst und Jahresnettokaltmiete) und eine Tabelle **Einheiten** (Status, Kaltmiete, Miete je m², Rückstand). Die Darlehen sind nach Erwerb geordnet, Banktabelle 1 steht je Erwerb. Bei Erbschaft oder Schenkung ohne Kaufpreis gelten die Anschaffungskosten des Vorgängers (AfA-Basis), jetzt auch in den Kennzahlen der Objekte (Renditen).
 
 ### Behoben
 

@@ -60,7 +60,8 @@ def test_drei_tabellen_mit_referenzfall(client, db_session):
         Decimal("700.03"), Decimal("941.55"), Decimal("41.97"))
     assert t2["besonderheit"] == "TEST-Kommentar; mitvermietet: TEST-SP1"
     [t3] = v["adressen"]
-    assert t3 == {"kuerzel": "TEST-ETW1", "einheit_id": we, "adresse": "TEST-Weg 12, TEST-Ort", "mieter": "TEST-Vorname TEST-Mieter"}
+    assert t3 == {"kuerzel": "TEST-ETW1", "einheit_id": we, "erwerb": None, "adresse": "TEST-Weg 12, TEST-Ort",
+                  "mieter": "TEST-Vorname TEST-Mieter"}
     assert {e["id"]: e["mitvermietet_bei"] for e in v["einheiten"]} == {we: None, sp: we}
 
     voll = client.get("/banktabellen/vorschau", params={"iban_voll": True}).json()
@@ -156,6 +157,67 @@ def test_haus_position_mit_teilauswahl_rechnet_ltv_aus_gewaehlten_einheiten(clie
     assert round(Decimal(str(t1["ltv"])), 4) == Decimal("0.3333")
     assert "Teilposition" in t1["besonderheit"]
     assert client.get("/banktabellen/export.xlsx", params=teil).status_code == 200
+
+
+def test_tabelle_1_je_erwerb_und_portfoliobericht(client, monkeypatch):
+    """14.12.2026: Tabelle 1 je Erwerb; Einheiten ohne Erwerb bleiben einzeln, Tabellen 2/3 nennen den Erwerb."""
+    from reportlab import rl_config
+
+    o = _post(client, "/immobilien/", {"name": "TEST-Erwerbshaus", "adresse": "TEST-Weg 7"})
+    a = _post(client, "/einheiten/", {"immobilie_id": o, "typ": "Wohnung", "bezeichnung": "TEST-E1", "flaeche": 60})
+    b = _post(client, "/einheiten/", {"immobilie_id": o, "typ": "Wohnung", "bezeichnung": "TEST-E2", "flaeche": 40})
+    c = _post(client, "/einheiten/", {"immobilie_id": o, "typ": "Wohnung", "bezeichnung": "TEST-E3", "flaeche": 50})
+    erwerb = client.post("/erwerbe", json={"bezeichnung": "TEST-Paketkauf", "datum": "2023-05-01", "kaufpreis": 200000,
+                                          "nebenkosten": 20000, "einheit_ids": [a, b]})
+    assert erwerb.status_code == 201, erwerb.text
+    erwerb_id = erwerb.json()["id"]
+    mieter = _post(client, "/miete/mieter", {"vorname": "TEST", "nachname": "Erwerbsmieter"})
+    for einheit, miete in ((a, 600), (b, 400), (c, 500)):
+        _post(client, "/miete/vertraege", {"einheit_id": einheit, "mieter_id": mieter, "startdatum": "2024-01-01",
+                                           "erste_kondition": {"kaltmiete": miete}})
+    _post(client, "/finanzierung/darlehen", {"immobilie_id": o, "kreditgeber": "TEST-Erwerbsbank", "ursprungsbetrag": 150000,
+                                             "restschuld": 120000, "rate": 700, "erwerb_id": erwerb_id})
+
+    v = client.get("/banktabellen/vorschau", params={"je_erwerb": True}).json()
+    assert v["je_erwerb"] is True and v["fehler"] == []
+    paket, einzeln = v["finanzierung"]
+    assert paket["kuerzel"] == "TEST-Paketkauf" and paket["erwerb_id"] == erwerb_id and paket["einheit_ids"] == [a, b]
+    assert Decimal(paket["restschuld"]) == Decimal("120000.00") and paket["darlehen_anteilig"] is False
+    assert Decimal(paket["jahresnettokaltmiete"]) == Decimal("12000.00") and Decimal(paket["wohnflaeche"]) == 100
+    assert paket["besonderheit"].startswith("Einheiten: TEST-E1, TEST-E2")
+    assert einzeln["kuerzel"] == "TEST-E3" and einzeln["erwerb_id"] is None and einzeln["restschuld"] is not None
+    assert [(z["kuerzel"], z["erwerb"]) for z in v["eigentum"]] == [
+        ("TEST-E1", "TEST-Paketkauf"), ("TEST-E2", "TEST-Paketkauf"), ("TEST-E3", None)]
+    assert [z["erwerb"] for z in v["adressen"]] == ["TEST-Paketkauf", "TEST-Paketkauf", None]
+
+    csv1 = client.get("/banktabellen/export.csv", params={"tabelle": 1, "je_erwerb": True}).content.decode("utf-8-sig")
+    assert csv1.splitlines()[0].startswith("Erwerb / Kürzel;") and "TEST-Paketkauf;" in csv1
+    csv2 = client.get("/banktabellen/export.csv", params={"tabelle": 2, "je_erwerb": True}).content.decode("utf-8-sig")
+    assert csv2.splitlines()[0].startswith("Kürzel;Erwerb;Eigentümer;") and "TEST-E1;TEST-Paketkauf;" in csv2
+    ohne = client.get("/banktabellen/export.csv", params={"tabelle": 2}).content.decode("utf-8-sig")
+    assert ohne.splitlines()[0].startswith("Kürzel;Eigentümer;")
+    assert client.get("/banktabellen/export.xlsx", params={"je_erwerb": True}).status_code == 200
+
+    monkeypatch.setattr(rl_config, "pageCompression", 0)
+    pdf = client.get("/reports/portfolio/bank")
+    assert pdf.status_code == 200 and pdf.content.startswith(b"%PDF")
+    for text in (b"Kennzahlen", b"Erwerbe", b"Einheiten", b"TEST-Paketkauf", b"ohne Erwerb", b"220.000,00", b"TEST-Erwerbshaus"):
+        assert text in pdf.content, text
+    assert b"(Objekte)" not in pdf.content
+
+
+def test_anschaffungskosten_erwerb_unentgeltlich():
+    """Erbschaft/Schenkung ohne Kaufpreis: AfA-Basis des Vorgängers (Portfoliobericht und Kennzahlen gleich)."""
+    from types import SimpleNamespace
+
+    from app.services.kennzahlen import anschaffungskosten_erwerb
+
+    kauf = SimpleNamespace(art="kauf", kaufpreis=Decimal("200000"), nebenkosten=Decimal("20000"), vorgaenger_afa_basis=None)
+    erbe = SimpleNamespace(art="erbschaft", kaufpreis=Decimal("0"), nebenkosten=None, vorgaenger_afa_basis=Decimal("150000"))
+    ohne = SimpleNamespace(art="schenkung", kaufpreis=Decimal("0"), nebenkosten=None, vorgaenger_afa_basis=None)
+    assert anschaffungskosten_erwerb(kauf) == (Decimal("220000.00"), False)
+    assert anschaffungskosten_erwerb(erbe) == (Decimal("150000.00"), True)
+    assert anschaffungskosten_erwerb(ohne) == (None, True)
 
 
 def test_banktabellen_nur_fuer_admin(client):
