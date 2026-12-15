@@ -178,8 +178,10 @@ Ebenfalls an der Einheit erfasst du mit **Wirtschaftsplan erfassen** den neuen P
 - Daraus teilt Vermetris das monatliche Hausgeld in drei Anteile: **umlagefähig** (umlagefähige Kosten ÷ 12), **Rücklage** (Zuführung ÷ 12) und **nicht umlagefähig** (der Rest). Weicht Hausgeld × 12 von Kosten und Rücklage ab, erscheint ein Hinweis.
 - Beim Speichern endet die bisherige monatliche **Hausgeld-Serie** der Einheit, und eine neue Serie mit den drei Anteilen beginnt. Konto, Empfänger und Fälligkeitstag übernimmt Vermetris von der bisherigen Serie; gibt es keine, beginnt die Serie am Gültigkeitsdatum mit dem angegebenen Empfänger.
 - Wurde das Hausgeld ab dem Gültigkeitsdatum schon zum alten Betrag erfasst, etwa weil der Plan rückwirkend beschlossen wurde, bleiben diese Monate unverändert. Vermetris weist den **Ausgleich** aus: Differenz je Monat mal Anzahl der Monate, getrennt nach den drei Anteilen.
-- Laufen für die Einheit mehrere Hausgeld-Serien gleichzeitig oder ist die bisherige nicht monatlich, beendest du sie zuerst unter den wiederkehrenden Kosten.
-- Einen Plan kannst du löschen, solange zur neuen Serie noch keine Rate erfasst ist; die bisherige Serie läuft dann wieder weiter.
+- Als Hausgeld-Serie gilt eine wiederkehrende Ausgabe der Einheit, die nur aus Hausgeld- und Rücklagenanteilen besteht. Serien mit weiteren Kostenarten oder Vorlagengruppen erkennt Vermetris nicht als Hausgeld.
+- Laufen für die Einheit mehrere Hausgeld-Serien gleichzeitig, beginnt eine erst nach dem Gültigkeitsdatum oder ist die bisherige nicht monatlich, passt du sie zuerst unter den wiederkehrenden Kosten an.
+- Gibt es noch keine Hausgeld-Serie, wählst du Empfänger und auf Wunsch das Konto der neuen Serie.
+- Einen Plan kannst du löschen, solange zur neuen Serie noch keine Rate erfasst ist; die bisherige Serie bekommt ihr früheres Ende zurück, sofern du es inzwischen nicht selbst geändert hast.
 
 #### Tilgung über Mahnvorgang
 

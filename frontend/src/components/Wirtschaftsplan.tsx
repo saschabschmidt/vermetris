@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { useKategorien } from "../api/ausgaben";
+import { useBankkonten } from "../api/bank";
 import { dateiUrl, useDokumenteAnZielen } from "../api/dokumente";
 import { TELEKOMMUNIKATION, WEG_OHNE, euro, useWirtschaftsplanLoeschen, useWirtschaftsplanSpeichern } from "../api/weg";
 import type { WegAbrechnung, Wirtschaftsplan, WirtschaftsplanIn, useWirtschaftsplaene } from "../api/weg";
@@ -11,7 +12,8 @@ import { betragAlsText, heute, parseBetrag } from "../lib/zahlen";
 import BelegAuswahl from "./BelegAuswahl";
 
 type Zeile = { id: number; kategorie: string; bezeichnung: string; jahresbetrag: string; umlagefaehig: boolean; ist: number | null };
-const centRund = (x: number) => Math.round(x * 100) / 100;
+/** Kaufmännisch auf Cent runden wie das Backend (ROUND_HALF_UP, auch bei negativen Beträgen). */
+const centRund = (x: number) => Math.sign(x) * Math.round(Math.abs(x) * 100) / 100;
 
 function nachzahlungText(wert: number) {
   return wert > 0 ? `Nachzahlung ${formatEUR(wert)}` : wert < 0 ? `Erstattung ${formatEUR(-wert)}` : "kein Ausgleich";
@@ -100,12 +102,13 @@ export function WirtschaftsplanDialog({ einheitId, immobilieId, plan, letzterPla
     gueltig_ab: plan?.gueltig_ab ?? `${Number(heute().slice(0, 4)) + (Number(heute().slice(5, 7)) > 6 ? 1 : 0)}-01-01`,
     beschluss_am: plan?.beschluss_am ?? "", hausgeld_monat: euro(plan?.hausgeld_monat),
     ruecklage_jahr: plan ? euro(plan.ruecklage_jahr) : grundlage?.ruecklage_zufuehrung != null ? euro(grundlage.ruecklage_zufuehrung) : "",
-    lieferant: "", bemerkung: plan?.bemerkung ?? "",
+    lieferant: "", bankkonto_id: "", bemerkung: plan?.bemerkung ?? "",
   });
+  const konten = useBankkonten(!plan);
   const [beleg, setBeleg] = useState<number | null>(plan?.dokument_id ?? null);
   const [fehler, setFehler] = useState("");
   const auswahl = (kategorien.data?.grund ?? []).filter((k) => !WEG_OHNE.has(k.schluessel));
-  const umlegbar = (s: string) => TELEKOMMUNIKATION.has(s) || !!auswahl.find((k) => k.schluessel === s)?.umlagefaehig;
+  const umlegbar = (s: string) => !TELEKOMMUNIKATION.has(s) && !!auswahl.find((k) => k.schluessel === s)?.umlagefaehig;
 
   const betraege = zeilen.map((z) => parseBetrag(z.jahresbetrag) ?? 0);
   const kosten = betraege.reduce((s, x) => s + x, 0);
@@ -132,7 +135,7 @@ export function WirtschaftsplanDialog({ einheitId, immobilieId, plan, letzterPla
         einheit_id: einheitId, gueltig_ab: kopf.gueltig_ab, beschluss_am: kopf.beschluss_am || null, dokument_id: beleg,
         weg_abrechnung_id: grundlageId, hausgeld_monat: betrag(kopf.hausgeld_monat, "Hausgeld je Monat"),
         ruecklage_jahr: kopf.ruecklage_jahr.trim() ? betrag(kopf.ruecklage_jahr, "Zuführung zur Rücklage") : 0,
-        lieferant: kopf.lieferant.trim() || null, bemerkung: kopf.bemerkung.trim() || null,
+        lieferant: kopf.lieferant.trim() || null, bankkonto_id: Number(kopf.bankkonto_id) || null, bemerkung: kopf.bemerkung.trim() || null,
         positionen: zeilen.map((z, i) => ({
           kategorie: z.kategorie, bezeichnung: z.bezeichnung.trim(), umlagefaehig: z.umlagefaehig,
           jahresbetrag: betrag(z.jahresbetrag, `Position ${i + 1}`),
@@ -182,6 +185,12 @@ export function WirtschaftsplanDialog({ einheitId, immobilieId, plan, letzterPla
           {!plan ? <Feld label="Empfänger" hinweis="nur, wenn es noch keine Hausgeld-Serie gibt">
             <Eingabe maxLength={500} value={kopf.lieferant} onChange={(e) => kopfAendern({ lieferant: e.target.value })} />
           </Feld> : null}
+          {!plan ? <Feld label="Konto" hinweis="nur, wenn es noch keine Hausgeld-Serie gibt">
+            <Auswahl value={kopf.bankkonto_id} onChange={(e) => kopfAendern({ bankkonto_id: e.target.value })}>
+              <option value="">Kein Konto</option>
+              {(konten.data ?? []).filter((k) => k.aktiv).map((k) => <option key={k.id} value={k.id}>{k.name}</option>)}
+            </Auswahl>
+          </Feld> : null}
           <div className="sm:col-span-2"><Feld label="Bemerkung" hinweis="optional">
             <Eingabe maxLength={4000} value={kopf.bemerkung} onChange={(e) => kopfAendern({ bemerkung: e.target.value })} />
           </Feld></div>
@@ -196,8 +205,8 @@ export function WirtschaftsplanDialog({ einheitId, immobilieId, plan, letzterPla
           <div className="overflow-x-auto">
             <table className="w-full min-w-[760px] border-collapse text-sm">
               <thead><tr className="text-left text-[12.5px] text-muted">
-                <th className={zelle}>Kostenart</th><th className={zelle}>Bezeichnung</th><th className={`${zelle} text-right`}>Laut Abrechnung</th>
-                <th className={zelle}>Plan je Jahr (€)</th><th className={zelle}>Umlagefähig</th><th className={zelle}><span className="sr-only">Aktion</span></th>
+                <th scope="col" className={zelle}>Kostenart</th><th scope="col" className={zelle}>Bezeichnung</th><th scope="col" className={`${zelle} text-right`}>Laut Abrechnung</th>
+                <th scope="col" className={zelle}>Plan je Jahr (€)</th><th scope="col" className={zelle}>Umlagefähig</th><th scope="col" className={zelle}><span className="sr-only">Aktion</span></th>
               </tr></thead>
               <tbody>
                 {zeilen.map((z, index) => {
@@ -205,7 +214,7 @@ export function WirtschaftsplanDialog({ einheitId, immobilieId, plan, letzterPla
                   return (
                     <tr key={z.id} className="border-t border-line-soft">
                       <td className={zelle}><Auswahl aria-label={`Kostenart Planposition ${nr}`} required value={z.kategorie}
-                        onChange={(e) => aendern(z.id, { kategorie: e.target.value, umlagefaehig: umlegbar(e.target.value) && !TELEKOMMUNIKATION.has(e.target.value) })}>
+                        onChange={(e) => aendern(z.id, { kategorie: e.target.value, umlagefaehig: umlegbar(e.target.value) })}>
                         <option value="">Bitte wählen</option>
                         {auswahl.map((k) => <option key={k.schluessel} value={k.schluessel}>{k.name}</option>)}
                       </Auswahl></td>

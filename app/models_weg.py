@@ -81,6 +81,8 @@ class Wirtschaftsplan(Base):
     vorgaenger_vorlage_id = Column(Integer, ForeignKey("kosten_vorlagen.id", ondelete="SET NULL"), index=True)
     # Serienende der Vorgängerserie vor dem Anlegen; beim Löschen des Plans wird es wiederhergestellt
     vorgaenger_ende_alt = Column(Date)
+    # Beim Anlegen gesetztes Serienende; nur wenn es noch gilt, stellt das Löschen das alte Ende wieder her
+    vorgaenger_ende_neu = Column(Date)
     # Ausgleich: erfasste Monate ab gueltig_ab zum alten Betrag und dessen Anteile je Monat
     ausgleich_monate = Column(Integer, nullable=False, default=0)
     alt_umlagefaehig = Column(Geld())

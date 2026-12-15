@@ -102,8 +102,9 @@ class WirtschaftsplanIn(BaseModel):
     weg_abrechnung_id: int | None = None
     hausgeld_monat: Annotated[Decimal, Field(gt=0, max_digits=12, decimal_places=2)]
     ruecklage_jahr: NichtNegativ = Decimal("0.00")
-    # Empfänger der neuen Hausgeld-Serie, wenn es noch keine Serie gibt
+    # Empfänger und Konto der neuen Hausgeld-Serie, wenn es noch keine Serie gibt
     lieferant: Text | None = None
+    bankkonto_id: int | None = None
     bemerkung: Notiz | None = None
     positionen: Annotated[list[PlanPositionIn], Field(min_length=1, max_length=200)]
 
