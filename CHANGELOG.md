@@ -5,6 +5,10 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ## [Unveröffentlicht]
 
+## [0.4.0] – 2026-12-15
+
+Übergabepaket, Berichte je Erwerb und vollständiger Rückstand.
+
 ### Neu
 
 - Dokumente direkt im Dialog hochladen: Wo ein Beleg oder Dokument ausgewählt wird, lässt sich die Datei auch gleich hochladen. Sie wird am passenden Ort abgelegt (Mietvertrag, Objekt, Einheit oder Erwerb) und ist sofort ausgewählt. Das gilt jetzt auch für Mahnstufen, Vollstreckungsmaßnahmen, Gerichts- und Vollstreckungskosten, Ausgaben, Ausgabengruppen mit einem Objekt, Grundsteuerbescheide, Mietkonditionen, Nebenkosten eines Erwerbs und die Kostenzeilen der Betriebskostenabrechnung.
@@ -26,6 +30,8 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Hinweis zum Update
 
+- Keine Datenbankmigration. Vor dem Update wie immer sichern.
+- Wer Vermetris ohne Docker betreibt: Für Sonderzeichen in PDFs die Schriften Liberation Sans und Liberation Mono installieren (unter Debian und Ubuntu Paket `fonts-liberation2`) oder ihren Ordner in `VERMETRIS_SCHRIFTEN` angeben. Ohne sie bleibt es bei den bisherigen Schriften.
 - Einige Zeitpunkte wurden bisher in Ortszeit gespeichert, etwa Beginn und Ende von Sicherungsläufen, Importläufe und Erstellungszeitpunkte. Bei Einträgen von vor dem Update kann die angezeigte Uhrzeit deshalb um ein bis zwei Stunden abweichen. Aus demselben Grund können die erste geplante Datensicherung, Prüfung oder der erste VPI-Abruf nach dem Update einmalig ein bis zwei Stunden früher oder später als fällig gelten. Daten und Beträge sind nicht betroffen.
 
 ## [0.3.0] – 2026-12-14
