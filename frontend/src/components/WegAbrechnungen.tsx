@@ -4,7 +4,7 @@ import { useState } from "react";
 import type { FormEvent } from "react";
 import { useKategorien } from "../api/ausgaben";
 import { dateiUrl, useDokumenteAnZielen } from "../api/dokumente";
-import { HEIZUNG, TELEKOMMUNIKATION, WEG_OHNE, useWegAbrechnungLoeschen, useWegAbrechnungSpeichern, useWegAbrechnungen, zahlText } from "../api/weg";
+import { TELEKOMMUNIKATION, WEG_OHNE, useWegAbrechnungLoeschen, useWegAbrechnungSpeichern, useWegAbrechnungen, zahlText } from "../api/weg";
 import type { WegAbrechnung, WegAbrechnungIn } from "../api/weg";
 import { Auswahl, Betrag, BetragEingabe, Button, Datum, Dialog, Eingabe, FehlerAnzeige, Feld, Hinweis, Laden, Panel, formatEUR } from "../design";
 import { betragAlsText, heute, parseBetrag } from "../lib/zahlen";
