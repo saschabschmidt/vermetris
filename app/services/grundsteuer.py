@@ -1,5 +1,6 @@
 """Erfasst Jahresbescheide und übernimmt vorhandene Ratenausgaben mit ihrer Historie."""
 
+import json
 from datetime import date
 from decimal import Decimal
 
@@ -10,12 +11,14 @@ from sqlalchemy.orm import Session, selectinload
 from app.db import sqlite_schreibsperre
 from app.geld import auf_cent
 from app.models import Ausgabe, AusgabePosition, Einheit, Grundsteuerbescheid, Immobilie, KostenVorlage
-from app.models_extensions import BankZuordnung, DarlehensBelastung, Dokument
-from app.schemas_grundsteuer import GrundsteuerbescheidAnlage, GrundsteuerbescheidIn
+from app.models_extensions import AuditEreignis, BankZuordnung, DarlehensBelastung, Dokument
+from app.models_betriebskosten import BetriebskostenFassung
+from app.schemas_grundsteuer import GrundsteuerbescheidAenderung, GrundsteuerbescheidAnlage, GrundsteuerbescheidIn
 from app.services import ausgabe_abgleich, ausgabe_zahlungen, bankzuordnung, kostenserien
 from app.services.audit import protokollieren
 
 KATEGORIE = "grundsteuer"
+UEBERNAHME = "Vorhandene Ausgabe einem Grundsteuerbescheid zugeordnet"
 
 
 def lesen(b: Grundsteuerbescheid) -> dict:
@@ -118,6 +121,21 @@ def _anlagedaten(db: Session, daten: GrundsteuerbescheidIn, *, sperren: bool = F
     return dict(raten=raten, konflikte=konflikte), {a.id: a for a in bestand}
 
 
+def _doppelt_pruefen(db: Session, daten: GrundsteuerbescheidIn, ausser: int | None = None) -> None:
+    q = select(Grundsteuerbescheid).join(KostenVorlage).where(
+        KostenVorlage.immobilie_id == daten.immobilie_id, KostenVorlage.einheit_id == daten.einheit_id,
+        Grundsteuerbescheid.leistung_von <= daten.leistung_bis, Grundsteuerbescheid.leistung_bis >= daten.leistung_von,
+    )
+    if ausser is not None:
+        q = q.where(Grundsteuerbescheid.vorlage_id != ausser)
+    for b in db.scalars(q):
+        gleicher_beleg = daten.dokument_id is not None and b.dokument_id == daten.dokument_id
+        gleiche_referenz = daten.referenz is not None and (b.referenz or "").casefold() == daten.referenz.casefold()
+        ohne_nachweis = daten.referenz is None and daten.dokument_id is None and b.referenz is None and b.dokument_id is None
+        if gleicher_beleg or gleiche_referenz or ohne_nachweis:
+            raise HTTPException(409, "Für diesen Bezug und Leistungszeitraum gibt es bereits einen entsprechenden Grundsteuerbescheid.")
+
+
 def vorschau(db: Session, daten: GrundsteuerbescheidIn) -> dict:
     return _anlagedaten(db, daten)[0]
 
@@ -136,15 +154,7 @@ def anlegen(db: Session, daten: GrundsteuerbescheidAnlage) -> Grundsteuerbeschei
         return b
 
     plan, bestand = _anlagedaten(db, daten, sperren=True)
-    for b in db.scalars(select(Grundsteuerbescheid).join(KostenVorlage).where(
-        KostenVorlage.immobilie_id == daten.immobilie_id, KostenVorlage.einheit_id == daten.einheit_id,
-        Grundsteuerbescheid.leistung_von <= daten.leistung_bis, Grundsteuerbescheid.leistung_bis >= daten.leistung_von,
-    )):
-        gleicher_beleg = daten.dokument_id is not None and b.dokument_id == daten.dokument_id
-        gleiche_referenz = daten.referenz is not None and (b.referenz or "").casefold() == daten.referenz.casefold()
-        ohne_nachweis = daten.referenz is None and daten.dokument_id is None and b.referenz is None and b.dokument_id is None
-        if gleicher_beleg or gleiche_referenz or ohne_nachweis:
-            raise HTTPException(409, "Für diesen Bezug und Leistungszeitraum gibt es bereits einen entsprechenden Grundsteuerbescheid.")
+    _doppelt_pruefen(db, daten)
 
     wahl = {r.termin: r.ausgabe_id for r in daten.auswahl}
     ids = {id_ for id_ in wahl.values() if id_ is not None}
@@ -175,7 +185,7 @@ def anlegen(db: Session, daten: GrundsteuerbescheidAnlage) -> Grundsteuerbeschei
         id_ = wahl.get(t)
         if id_ is not None:
             a = bestand[id_]
-            protokollieren(db, a, "korrigiert", "Vorhandene Ausgabe einem Grundsteuerbescheid zugeordnet",
+            protokollieren(db, a, "korrigiert", UEBERNAHME,
                            {"grundsteuerbescheid_id": v.id, "faelligkeit": t.isoformat(),
                             "leistung_von": b.leistung_von.isoformat(), "leistung_bis": b.leistung_bis.isoformat()})
         else:
@@ -191,6 +201,147 @@ def anlegen(db: Session, daten: GrundsteuerbescheidAnlage) -> Grundsteuerbeschei
         if id_ is not None:
             bankzuordnung.serienzahlung_setzen(db, a)
     db.flush()
+    return b
+
+
+def _in_betriebskosten(db: Session, bescheid_id: int) -> bool:
+    """Gespeicherte Betriebskostenabrechnungen halten Jahresbetrag, Zeitraum und Beleg des Bescheids fest."""
+    for berechnung in db.scalars(select(BetriebskostenFassung.berechnung).where(BetriebskostenFassung.berechnung.is_not(None))):
+        positionen = ((berechnung or {}).get("eingabe") or {}).get("positionen") or []
+        if any(p.get("grundsteuerbescheid_id") == bescheid_id for p in positionen):
+            return True
+    return False
+
+
+def _bankbezahlt(db: Session, a: Ausgabe) -> bool:
+    return db.scalar(select(BankZuordnung.id).where(
+        BankZuordnung.ausgabe_id == a.id, BankZuordnung.status == "bestaetigt",
+    ).limit(1)) is not None
+
+
+def _uebernommen(db: Session, a: Ausgabe, bescheid_id: int) -> bool:
+    """War die Ausgabe schon vor dem Bescheid erfasst und wurde nur als Rate übernommen?"""
+    for nachher in db.scalars(select(AuditEreignis.nachher_json).where(
+        AuditEreignis.quelle == "ausgaben", AuditEreignis.quelle_id == a.id, AuditEreignis.begruendung == UEBERNAHME,
+    )):
+        if json.loads(nachher or "{}").get("grundsteuerbescheid_id") == bescheid_id:
+            return True
+    return False
+
+
+def _rate_entfernen(db: Session, a: Ausgabe, bescheid_id: int) -> None:
+    """Neu angelegte Raten entfallen, übernommene Altbelege bleiben als einfache Ausgabe bestehen."""
+    if _bankbezahlt(db, a):
+        raise HTTPException(409, f"Die Rate zum {a.vorlage_termin:%d.%m.%Y} ist einem Bankumsatz zugeordnet. "
+                                 "Bitte unter „Bankumsätze“ zuerst die Zuordnung stornieren.")
+    if _uebernommen(db, a, bescheid_id):
+        protokollieren(db, a, "korrigiert", "Zuordnung zum Grundsteuerbescheid aufgehoben",
+                       {"grundsteuerbescheid_id": bescheid_id, "faelligkeit": a.vorlage_termin.isoformat()})
+        a.vorlage, a.vorlage_termin = None, None
+        return
+    if a.bezahlt_am is not None:
+        raise HTTPException(409, f"Die Rate zum {a.vorlage_termin:%d.%m.%Y} ist bereits bezahlt und kann nicht entfernt werden.")
+    from app.api.ausgaben import _loeschen
+    a.vorlage, a.vorlage_termin = None, None
+    _loeschen(db, a)
+
+
+def loeschen(db: Session, b: Grundsteuerbescheid) -> None:
+    sqlite_schreibsperre(db)
+    v = db.get(KostenVorlage, b.vorlage_id, with_for_update=True)
+    if _in_betriebskosten(db, v.id):
+        raise HTTPException(409, "Der Grundsteuerbescheid wird in einer gespeicherten Betriebskostenabrechnung verwendet.")
+    for a in list(v.ausgaben):
+        _rate_entfernen(db, a, v.id)
+    db.flush()
+    db.delete(b)
+    db.delete(v)
+    db.flush()
+
+
+def aendern(db: Session, b: Grundsteuerbescheid, daten: GrundsteuerbescheidAenderung) -> Grundsteuerbescheid:
+    sqlite_schreibsperre(db)
+    v = db.get(KostenVorlage, b.vorlage_id, with_for_update=True)
+    if (daten.immobilie_id, daten.einheit_id) != (v.immobilie_id, v.einheit_id):
+        raise HTTPException(422, "Objekt und Kostenbezug lassen sich nicht ändern. Bitte den Bescheid löschen und neu erfassen.")
+    _bezuege_pruefen(db, daten, sperren=True)
+    _doppelt_pruefen(db, daten, ausser=v.id)
+    alt = dict(jahresbetrag=b.jahresbetrag, leistung_von=b.leistung_von, leistung_bis=b.leistung_bis,
+               dokument_id=b.dokument_id, referenz=b.referenz, lieferant=v.lieferant)
+    neu_kopf = dict(jahresbetrag=auf_cent(daten.jahresbetrag), leistung_von=daten.leistung_von,
+                    leistung_bis=daten.leistung_bis, dokument_id=daten.dokument_id)
+    if any(alt[k] != w for k, w in neu_kopf.items()) and _in_betriebskosten(db, v.id):
+        raise HTTPException(409, "Der Grundsteuerbescheid wird in einer gespeicherten Betriebskostenabrechnung verwendet. "
+                                 "Jahresbetrag, Leistungszeitraum und Beleg bleiben deshalb unverändert.")
+
+    bestehend = {a.id: a for a in v.ausgaben}
+    if any(r.ausgabe_id is not None and r.ausgabe_id not in bestehend for r in daten.raten):
+        raise HTTPException(422, "Eine Rate gehört nicht zu diesem Grundsteuerbescheid.")
+    behalten = {r.ausgabe_id for r in daten.raten}
+    for id_, a in bestehend.items():
+        if id_ not in behalten:
+            _rate_entfernen(db, a, v.id)
+    db.flush()
+
+    b.jahresbetrag, b.leistung_von, b.leistung_bis = neu_kopf["jahresbetrag"], daten.leistung_von, daten.leistung_bis
+    b.referenz, b.dokument_id = daten.referenz, daten.dokument_id
+    termine = [r.termin for r in daten.raten]
+    v.lieferant, v.bankkonto_id = daten.lieferant, daten.bankkonto_id
+    v.bezeichnung = f"Grundsteuer · {daten.leistung_von.year}"
+    v.erster_termin, v.letzter_termin = min(termine), max(termine)
+
+    for r in daten.raten:
+        betrag = auf_cent(r.betrag)
+        if r.ausgabe_id is None:
+            a = Ausgabe(datum=r.termin, immobilie_id=v.immobilie_id, einheit_id=v.einheit_id, lieferant=v.lieferant,
+                        rechnungsnummer=b.referenz, dokument_id=b.dokument_id, positionen=[
+                            AusgabePosition(kategorie=KATEGORIE, betrag=betrag, umlagefaehig=True),
+                        ])
+            db.add(a)
+            a.vorlage, a.vorlage_termin = v, r.termin
+            a.leistung_von, a.leistung_bis = b.leistung_von, b.leistung_bis
+            continue
+        a = bestehend[r.ausgabe_id]
+        bezahlt = a.bezahlt_am is not None or _bankbezahlt(db, a)
+        if _betrag(a) != betrag and (bezahlt or len(a.positionen) != 1):
+            raise HTTPException(409, f"Der Betrag der Rate zum {a.vorlage_termin:%d.%m.%Y} lässt sich nicht ändern, "
+                                     "weil sie bereits bezahlt ist. Bitte zuerst die Bankzuordnung stornieren.")
+        aenderung = {}
+        if a.vorlage_termin != r.termin:
+            aenderung["faelligkeit"] = r.termin.isoformat()
+        if _betrag(a) != betrag:
+            aenderung["betrag"] = str(betrag)
+        kopf = {"leistung_von": b.leistung_von, "leistung_bis": b.leistung_bis}
+        if (a.leistung_von, a.leistung_bis) != (b.leistung_von, b.leistung_bis):
+            aenderung.update({k: w.isoformat() for k, w in kopf.items()})
+        # Selbst angelegte Raten spiegeln die Bescheiddaten, übernommene Altbelege behalten ihre eigenen Angaben.
+        if a.datum == a.vorlage_termin and a.datum != r.termin:
+            aenderung["datum"] = r.termin.isoformat()
+        if a.lieferant == alt["lieferant"] and a.lieferant != v.lieferant:
+            aenderung["lieferant"] = v.lieferant
+        if a.rechnungsnummer == alt["referenz"] and a.rechnungsnummer != b.referenz:
+            aenderung["rechnungsnummer"] = b.referenz
+        if a.dokument_id == alt["dokument_id"] and a.dokument_id != b.dokument_id:
+            aenderung["dokument_id"] = b.dokument_id
+        if not aenderung:
+            continue
+        protokollieren(db, a, "korrigiert", "Grundsteuerbescheid korrigiert",
+                       {"grundsteuerbescheid_id": v.id, **aenderung})
+        a.vorlage_termin = r.termin
+        a.leistung_von, a.leistung_bis = b.leistung_von, b.leistung_bis
+        if "datum" in aenderung:
+            a.datum = r.termin
+        if "lieferant" in aenderung:
+            a.lieferant = v.lieferant
+        if "rechnungsnummer" in aenderung:
+            a.rechnungsnummer = b.referenz
+        if "dokument_id" in aenderung:
+            a.dokument_id = b.dokument_id
+        if "betrag" in aenderung:
+            a.positionen[0].betrag = betrag
+        bankzuordnung.serienzahlung_setzen(db, a)
+    db.flush()
+    db.refresh(v)
     return b
 
 

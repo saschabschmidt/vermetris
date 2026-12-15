@@ -42,6 +42,23 @@ class GrundsteuerbescheidIn(BaseModel):
         return self
 
 
+class GrundsteuerRateAenderung(GrundsteuerRateIn):
+    ausgabe_id: int | None = None  # bestehende Rate dieses Bescheids; null legt eine neue Rate an
+
+
+class GrundsteuerbescheidAenderung(GrundsteuerbescheidIn):
+    """Korrektur eines erfassten Bescheids: Objekt und Kostenbezug bleiben unverändert."""
+
+    raten: list[GrundsteuerRateAenderung] = Field(min_length=1, max_length=366)
+
+    @model_validator(mode="after")
+    def raten_eindeutig(self):
+        ids = [r.ausgabe_id for r in self.raten if r.ausgabe_id is not None]
+        if len(set(ids)) != len(ids):
+            raise ValueError("Jede bestehende Rate darf nur einmal vorkommen.")
+        return self
+
+
 class GrundsteuerRateAnlage(BaseModel):
     termin: date
     ausgabe_id: int | None = None  # null bestätigt eine neu anzulegende Rate

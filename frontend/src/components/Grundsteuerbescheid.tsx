@@ -2,7 +2,10 @@ import { useState } from "react";
 import type { FormEvent } from "react";
 import { neueAnlageId, serienkontoWert, useSerieErfassen, useSerienkonten } from "../api/bewirtschaftung";
 import { dateiUrl, useDokumenteAnZielen } from "../api/dokumente";
-import { useGrundsteuerAnlegen, useGrundsteuerbescheid, useGrundsteuerbescheide, useGrundsteuerVorschau } from "../api/grundsteuer";
+import {
+  useGrundsteuerAendern, useGrundsteuerAnlegen, useGrundsteuerbescheid, useGrundsteuerbescheide, useGrundsteuerLoeschen,
+  useGrundsteuerVorschau,
+} from "../api/grundsteuer";
 import type { Schemas } from "../api/client";
 import type { GrundsteuerAltbestand, GrundsteuerbescheidIn } from "../api/grundsteuer";
 import { einheitName, useEinheiten, useImmobilien } from "../api/stammdaten";
@@ -19,6 +22,8 @@ export function Grundsteuerbescheide({ objektId, oeffnen }: { objektId: number; 
   const [neu, setNeu] = useState(false);
   const [serie, setSerie] = useState<number | null>(null);
   const [folge, setFolge] = useState<number | null>(null);
+  const [bearbeiten, setBearbeiten] = useState<number | null>(null);
+  const [loeschen, setLoeschen] = useState<number | null>(null);
   const bescheide = liste.data?.filter((b) => !objektId || b.immobilie_id === objektId);
   // Folgejahr nur anbieten, wenn für denselben Bezug noch kein späterer Bescheid erfasst ist (07.12.2026).
   const hatNachfolger = (b: NonNullable<typeof bescheide>[number]) => liste.data?.some((x) => x.id !== b.id
@@ -37,12 +42,14 @@ export function Grundsteuerbescheide({ objektId, oeffnen }: { objektId: number; 
               {" · "}{b.einheit_id ? einheitName(einheiten.data?.find((e) => e.id === b.einheit_id)) : "Gesamtes Objekt"}
               <div className="text-muted">{b.lieferant} · <Datum iso={b.leistung_von} /> bis <Datum iso={b.leistung_bis} /></div>
             </div>
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center justify-end gap-3">
               <Betrag wert={Number(b.jahresbetrag)} waehrung />
               <Button groesse="klein" onClick={() => oeffnen(b.id)}>Raten ansehen</Button>
               <Button groesse="klein" onClick={() => setSerie(b.id)}>Serientermine</Button>
               {!hatNachfolger(b) && <Button groesse="klein" onClick={() => setFolge(b.id)}
                 title="Gleicher Bescheid für das Folgejahr: gilt fort, bis ein neuer Bescheid kommt">Folgejahr übernehmen</Button>}
+              <Button groesse="klein" variante="leise" onClick={() => setBearbeiten(b.id)}>Bearbeiten</Button>
+              <Button groesse="klein" variante="leise" onClick={() => setLoeschen(b.id)}>Löschen</Button>
             </div>
           </div>
         ))}
@@ -50,6 +57,9 @@ export function Grundsteuerbescheide({ objektId, oeffnen }: { objektId: number; 
       {serie !== null && <SerienDialog art="einzel" id={serie} schliessen={() => setSerie(null)} />}
       {neu && <BescheidErfassen objektId={objektId} schliessen={() => setNeu(false)} fertig={(id) => { setNeu(false); oeffnen(id); }} />}
       {folge !== null && <FolgejahrErfassen id={folge} schliessen={() => setFolge(null)} fertig={(id) => { setFolge(null); oeffnen(id); }} />}
+      {bearbeiten !== null && <FolgejahrErfassen id={bearbeiten} korrigieren schliessen={() => setBearbeiten(null)}
+        fertig={(id) => { setBearbeiten(null); oeffnen(id); }} />}
+      {loeschen !== null && <BescheidLoeschen id={loeschen} schliessen={() => setLoeschen(null)} />}
     </Panel>
   );
 }
@@ -68,30 +78,65 @@ const plusJahr = (iso: string) => {
   return `${Number(j) + 1}-${m}-${m === "02" && t === "29" ? "28" : t}`;
 };
 
-/** Grundsteuer gilt fort, bis ein neuer Bescheid kommt: denselben Bescheid ein Jahr später vorbelegen (07.12.2026). */
-function FolgejahrErfassen({ id, schliessen, fertig }: { id: number; schliessen: () => void; fertig: (id: number) => void }) {
+/**
+ * Grundsteuer gilt fort, bis ein neuer Bescheid kommt: denselben Bescheid ein Jahr später vorbelegen (07.12.2026).
+ * Mit „korrigieren“ öffnet derselbe Dialog den erfassten Bescheid zum Bearbeiten (15.12.2026).
+ */
+function FolgejahrErfassen({ id, schliessen, fertig, korrigieren = false }: {
+  id: number; schliessen: () => void; fertig: (id: number) => void; korrigieren?: boolean;
+}) {
   const q = useGrundsteuerbescheid(id);
   if (!q.data) {
-    return <Dialog offen titel="Grundsteuerbescheid für das Folgejahr" beiSchliessen={schliessen}>
+    return <Dialog offen titel={korrigieren ? "Grundsteuerbescheid bearbeiten" : "Grundsteuerbescheid für das Folgejahr"} beiSchliessen={schliessen}>
       {q.isError ? <Hinweis art="fehler">{q.error.message}</Hinweis> : <Laden />}
     </Dialog>;
   }
-  return <BescheidErfassen objektId={q.data.immobilie_id} schliessen={schliessen} fertig={fertig} vorlage={q.data} />;
+  return <BescheidErfassen objektId={q.data.immobilie_id} schliessen={schliessen} fertig={fertig} vorlage={q.data} korrigieren={korrigieren} />;
 }
 
-function BescheidErfassen({ objektId, schliessen, fertig, vorlage }: {
-  objektId: number; schliessen: () => void; fertig: (id: number) => void; vorlage?: Bescheid;
+function BescheidLoeschen({ id, schliessen }: { id: number; schliessen: () => void }) {
+  const q = useGrundsteuerbescheid(id);
+  const loeschen = useGrundsteuerLoeschen();
+  const b = q.data;
+  return <Dialog offen titel="Grundsteuerbescheid löschen" beiSchliessen={schliessen} aktionen={<>
+    <Button variante="leise" disabled={loeschen.isPending} onClick={schliessen}>Abbrechen</Button>
+    <Button variante="gefahr" disabled={!b || loeschen.isPending}
+      onClick={() => void loeschen.mutateAsync(id).then(schliessen).catch(() => undefined)}>Löschen bestätigen</Button>
+  </>}>
+    <div className="flex flex-col gap-3 text-sm">
+      {q.isPending && <Laden />}
+      {q.isError && <Hinweis art="fehler">{q.error.message}</Hinweis>}
+      {b && <p className="m-0">
+        Bescheid {b.lieferant}{b.referenz && ` · ${b.referenz}`}, <Datum iso={b.leistung_von} /> bis <Datum iso={b.leistung_bis} />,
+        Jahresbetrag <Betrag wert={Number(b.jahresbetrag)} waehrung />, {b.raten.length} {b.raten.length === 1 ? "Rate" : "Raten"}.
+      </p>}
+      <Hinweis art="warnung">
+        Die mit dem Bescheid angelegten Raten werden gelöscht. Ausgaben, die beim Erfassen als Rate übernommen wurden, bleiben als einfache Ausgaben erhalten.
+        Raten mit Bankzuordnung lassen sich erst nach dem Storno der Zuordnung löschen. Zum Korrigieren falscher Termine genügt „Bearbeiten“.
+      </Hinweis>
+      {loeschen.isError && <Hinweis art="fehler">{loeschen.error.message}</Hinweis>}
+    </div>
+  </Dialog>;
+}
+
+function BescheidErfassen({ objektId, schliessen, fertig, vorlage, korrigieren = false }: {
+  objektId: number; schliessen: () => void; fertig: (id: number) => void; vorlage?: Bescheid; korrigieren?: boolean;
 }) {
   const objekte = useImmobilien();
   const einheiten = useEinheiten();
   const vorschau = useGrundsteuerVorschau();
   const speichern = useGrundsteuerAnlegen();
+  const aendern = useGrundsteuerAendern(vorlage?.id ?? 0);
+  const verschieben = korrigieren ? (iso: string) => iso : plusJahr;
   const [anlageId, setAnlageId] = useState(neueAnlageId);
   const [objekt, setObjekt] = useState(objektId);
   const [bezug, setBezug] = useState(vorlage ? (vorlage.einheit_id ? String(vorlage.einheit_id) : "objekt") : "");
-  const [beleg, setBeleg] = useState("");
+  const [beleg, setBeleg] = useState(korrigieren && vorlage?.dokument_id ? String(vorlage.dokument_id) : "");
   const [kontowahl, setKontowahl] = useState<number | null | undefined>(vorlage?.bankkonto_id ?? undefined);
-  const vorlageRaten = vorlage?.raten.map((r) => ({ termin: plusJahr(r.termin), betrag: betragAlsText(Number(r.betrag)) })) ?? [];
+  const vorlageRaten = vorlage?.raten.map((r) => ({
+    termin: verschieben(r.termin), betrag: betragAlsText(Number(r.betrag)),
+    ausgabe_id: korrigieren ? r.ausgabe_id : null, bezahlt: korrigieren && Number(r.offen) < r.betrag,
+  })) ?? [];
   const [raten, setRaten] = useState(vorlageRaten.length ? vorlageRaten.map((_, i) => i) : [0]);
   const [naechsteRate, setNaechsteRate] = useState(Math.max(1, vorlageRaten.length));
   const [daten, setDaten] = useState<GrundsteuerbescheidIn | null>(null);
@@ -126,6 +171,12 @@ function BescheidErfassen({ objektId, schliessen, fertig, vorlage }: {
       jahresbetrag, leistung_von: feld("leistung_von"), leistung_bis: feld("leistung_bis"),
       lieferant: feld("lieferant"), referenz: feld("referenz") || null, raten: plan,
     };
+    if (korrigieren && vorlage) {
+      // Bestehende Raten behalten ihre Ausgabe, damit Zahlungen und Bankzuordnungen erhalten bleiben.
+      const mitId = { ...body, raten: plan.map((r, i) => ({ ...r, ausgabe_id: vorlageRaten[raten[i]]?.ausgabe_id ?? null })) };
+      void aendern.mutateAsync(mitId).then((b) => fertig(b.id)).catch(() => undefined);
+      return;
+    }
     void vorschau.mutateAsync(body).then(() => setDaten(body)).catch(() => undefined);
   }
 
@@ -140,20 +191,24 @@ function BescheidErfassen({ objektId, schliessen, fertig, vorlage }: {
   }
 
   return (
-    <Dialog offen breit titel={vorlage ? "Grundsteuerbescheid für das Folgejahr" : "Grundsteuerbescheid erfassen"} beiSchliessen={schliessen}>
+    <Dialog offen breit titel={korrigieren ? "Grundsteuerbescheid bearbeiten" : vorlage ? "Grundsteuerbescheid für das Folgejahr" : "Grundsteuerbescheid erfassen"} beiSchliessen={schliessen}>
       <form className={daten ? "hidden" : "flex flex-col gap-3"} onSubmit={pruefen}>
-        {vorlage && <Hinweis art="info">
+        {korrigieren && <Hinweis art="info">
+          Termine, Beträge und Angaben lassen sich korrigieren. Bereits bezahlte Raten behalten ihren Betrag; ihr Termin ist änderbar.
+          Objekt und Kostenbezug bleiben fest. Für einen anderen Bezug den Bescheid löschen und neu erfassen.
+        </Hinweis>}
+        {vorlage && !korrigieren && <Hinweis art="info">
           Vorbelegt aus dem Bescheid <Datum iso={vorlage.leistung_von} /> bis <Datum iso={vorlage.leistung_bis} />: gleicher Jahresbetrag und gleiche Raten, ein Jahr später.
           Die Grundsteuer gilt in dieser Höhe fort, bis ein neuer Bescheid kommt. Bitte prüfen und dann die Bankbuchungen zuordnen.
         </Hinweis>}
         <div className="grid gap-3 sm:grid-cols-2">
-          <Feld label="Objekt"><Auswahl required value={objekt || ""} onChange={(e) => {
+          <Feld label="Objekt"><Auswahl required value={objekt || ""} disabled={korrigieren} onChange={(e) => {
             setObjekt(Number(e.target.value)); setBezug(""); setBeleg(""); setKontowahl(undefined);
           }}>
             <option value="">Bitte wählen</option>
             {objekte.data?.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
           </Auswahl></Feld>
-          <Feld label="Kostenbezug"><Auswahl required value={bezug} disabled={!objekt} onChange={(e) => {
+          <Feld label="Kostenbezug"><Auswahl required value={bezug} disabled={!objekt || korrigieren} onChange={(e) => {
             setBezug(e.target.value); setBeleg(""); setKontowahl(undefined);
           }}>
             <option value="">Bitte wählen</option>
@@ -162,8 +217,8 @@ function BescheidErfassen({ objektId, schliessen, fertig, vorlage }: {
           </Auswahl></Feld>
           <Feld label="Erhebende Stelle"><Eingabe name="lieferant" required maxLength={200} defaultValue={vorlage?.lieferant} /></Feld>
           <Feld label="Jahresbetrag (€)"><BetragEingabe name="jahresbetrag" required defaultValue={vorlage ? betragAlsText(Number(vorlage.jahresbetrag)) : undefined} /></Feld>
-          <Feld label="Leistungszeitraum von"><Eingabe type="date" name="leistung_von" defaultValue={vorlage ? plusJahr(vorlage.leistung_von) : `${jahr}-01-01`} required /></Feld>
-          <Feld label="Leistungszeitraum bis"><Eingabe type="date" name="leistung_bis" defaultValue={vorlage ? plusJahr(vorlage.leistung_bis) : `${jahr}-12-31`} required /></Feld>
+          <Feld label="Leistungszeitraum von"><Eingabe type="date" name="leistung_von" defaultValue={vorlage ? verschieben(vorlage.leistung_von) : `${jahr}-01-01`} required /></Feld>
+          <Feld label="Leistungszeitraum bis"><Eingabe type="date" name="leistung_bis" defaultValue={vorlage ? verschieben(vorlage.leistung_bis) : `${jahr}-12-31`} required /></Feld>
           <Feld label="Bescheidreferenz" hinweis="Optional"><Eingabe name="referenz" maxLength={200} defaultValue={vorlage?.referenz ?? undefined} /></Feld>
           <BelegAuswahl label="Bescheidbeleg" hinweis="Optional" leer="Ohne Beleg" wert={Number(beleg) || null}
             setzen={(id) => setBeleg(id ? String(id) : "")} dokumente={doks.flatMap((q) => q.data ?? [])}
@@ -174,15 +229,17 @@ function BescheidErfassen({ objektId, schliessen, fertig, vorlage }: {
         <div className="flex flex-col gap-2">
           {raten.map((id, i) => <div key={id} className="flex flex-wrap items-end gap-2">
             <Feld label={`Fälligkeit Rate ${i + 1}`}><Eingabe type="date" name={`datum-${id}`} required defaultValue={vorlageRaten[id]?.termin} /></Feld>
-            <Feld label={`Betrag Rate ${i + 1} (€)`}><BetragEingabe name={`betrag-${id}`} required defaultValue={vorlageRaten[id]?.betrag} /></Feld>
+            <Feld label={`Betrag Rate ${i + 1} (€)`} hinweis={vorlageRaten[id]?.bezahlt ? "Bereits (teil)bezahlt" : undefined}>
+              <BetragEingabe name={`betrag-${id}`} required defaultValue={vorlageRaten[id]?.betrag} /></Feld>
             {raten.length > 1 && <Button groesse="klein" variante="leise" aria-label={`Rate ${i + 1} entfernen`} onClick={() => setRaten(raten.filter((r) => r !== id))}>Entfernen</Button>}
           </div>)}
         </div>
         <Button groesse="klein" className="self-start" onClick={() => { setRaten([...raten, naechsteRate]); setNaechsteRate(naechsteRate + 1); }}>Rate hinzufügen</Button>
-        {(fehler || vorschau.error) && <Hinweis art="fehler">{fehler || vorschau.error?.message}</Hinweis>}
+        {(fehler || vorschau.error || aendern.error) && <Hinweis art="fehler">{fehler || vorschau.error?.message || aendern.error?.message}</Hinweis>}
         <div className="flex justify-end gap-2">
           <Button variante="leise" onClick={schliessen}>Abbrechen</Button>
-          <Button type="submit" variante="primaer" disabled={!bezug || vorschau.isPending}>Raten und Altbelege prüfen</Button>
+          <Button type="submit" variante="primaer" disabled={!bezug || vorschau.isPending || aendern.isPending}>
+            {korrigieren ? "Änderungen speichern" : "Raten und Altbelege prüfen"}</Button>
         </div>
       </form>
       {daten && <div className="flex flex-col gap-3">
