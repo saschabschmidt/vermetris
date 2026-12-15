@@ -86,7 +86,7 @@ def test_uebergabepaket_mit_belegen_und_summen(client):
     assert "Ohne hinterlegten Beleg (2 Posten" in liesmich and "TEST-Gemeinde" in liesmich
 
     # Keine Mieternamen im Paket
-    for name in namen - {"aufstellung.pdf"} - set(belege):
+    for name in namen - {"aufstellung.pdf", "werte-anlage-v.pdf"} - set(belege):
         assert "TEST-Becker" not in z.read(name).decode("utf-8-sig")
 
 
@@ -237,7 +237,7 @@ def test_bescheinigungen_und_kontoauszug(client, db_session):
     liesmich = z.read("liesmich.txt").decode("utf-8")
     assert "bescheinigungen/: 2 Bescheinigungen" in liesmich and "kontoauszug-auszug.csv: 2 Bankumsätze" in liesmich
 
-    for name in namen - {"aufstellung.pdf"}:
+    for name in namen - {"aufstellung.pdf", "werte-anlage-v.pdf"}:
         if not name.startswith(("belege/", "bescheinigungen/")):
             text = z.read(name).decode("utf-8-sig")
             assert "TEST-Becker" not in text and "TEST-Privat" not in text and "DE02120300000000202051" not in text

@@ -19,6 +19,7 @@ from sqlalchemy.orm import Session
 
 from app import zeitbasis
 from app.reports.steuerpaket_anlagen import Bescheinigung, Umfang, bankumsaetze, bescheinigungen, kontoauszug_zeilen
+from app.services import anlage_v
 from app.services.csv_export import csv_text
 
 BEREICHE = ("Einnahmen", "Werbungskosten", "Nicht abgezogen")
@@ -56,9 +57,21 @@ def _belege_zuordnen(posten: list[dict]) -> dict[int, str]:
     return nummern
 
 
-def einzelposten_csv(posten: list[dict], belegnummern: dict[int, str], dateien: dict[int, str]) -> bytes:
+def _vordruck(p: dict, jahr: int) -> str:
+    if p["bereich"] == "Einnahmen":
+        return anlage_v.vordruck_kurz(anlage_v.fuer_einnahme(p.get("art"), jahr))
+    if p["bereich"] == "Werbungskosten":
+        return anlage_v.vordruck_kurz(anlage_v.fuer_kategorie(p.get("kategorie"), jahr))
+    return ""
+
+
+def einzelposten_csv(posten: list[dict], belegnummern: dict[int, str], dateien: dict[int, str],
+                     jahr: int | None = None) -> bytes:
+    """Mit `jahr` (Formularjahr der Anlage V) kommt eine Spalte mit Zeile und Kennzahl des Vordrucks hinzu."""
     kopf = ["Belegnr.", "Bereich", "Zeile der Aufstellung", "Gruppe", "Datum", "Betrag (EUR)", "Objekt", "Einheit",
             "Gegenseite / Text", "Rechnungsnummer", "Quelle in Vermetris", "Beleg-Datei"]
+    if jahr is not None:
+        kopf.append(f"Zeile/Kz. Anlage V {jahr}")
     zeilen = [kopf]
     for p in sorted(posten, key=lambda p: (BEREICHE.index(p["bereich"]), p["zeile"], p["datum"] or date.min, p["quelle"])):
         d = p.get("dokument_id")
@@ -68,11 +81,11 @@ def einzelposten_csv(posten: list[dict], belegnummern: dict[int, str], dateien: 
         zeilen.append([nummer, p["bereich"], csv_text(p["zeile"]), csv_text(p["gruppe"] or ""),
                        _datum(p["datum"]), _zahl(p["betrag"]), csv_text(p["objekt"]), csv_text(p["einheit"] or ""),
                        csv_text(p["text"] or ""), csv_text(p["rechnungsnummer"] or ""), p["quelle"],
-                       dateien.get(d, "") if d else ""])
+                       dateien.get(d, "") if d else ""] + ([_vordruck(p, jahr)] if jahr is not None else []))
     for bereich in BEREICHE:
         summe = sum((Decimal(str(p["betrag"])) for p in posten if p["bereich"] == bereich), Decimal(0))
         if any(p["bereich"] == bereich for p in posten):
-            zeilen.append(["", bereich, "Summe", "", "", _zahl(summe), "", "", "", "", "", ""])
+            zeilen.append(["", bereich, "Summe", "", "", _zahl(summe), "", "", "", "", "", ""] + ([""] if jahr is not None else []))
     return _csv(zeilen)
 
 
@@ -90,7 +103,7 @@ def afa_csv(a: dict) -> bytes:
 
 
 def _liesmich(a: dict, posten: list[dict], fehlend_ohne: list[dict], fehlend_datei: list[str], anzahl_belege: int,
-              bescheinigt: list[str] | None = None, anzahl_umsaetze: int | None = None) -> str:
+              bescheinigt: list[str] | None = None, anzahl_umsaetze: int | None = None, werte_anlage_v: bool = False) -> str:
     teile = [
         f"Übergabepaket Vermietung und Verpachtung {a['jahr']}",
         f"{a['name']}",
@@ -98,6 +111,13 @@ def _liesmich(a: dict, posten: list[dict], fehlend_ohne: list[dict], fehlend_dat
         "",
         "Inhalt",
         "- aufstellung.pdf / aufstellung.csv: Aufstellung der Einnahmen und Werbungskosten (Anlage V) mit AfA.",
+    ]
+    if werte_anlage_v:
+        teile += [
+            f"- werte-anlage-v.pdf: Werte in der Reihenfolge des amtlichen Vordrucks Anlage V {a['jahr']} mit Zeile und",
+            "  Kennzahl. Die Zuordnung ist ein Vorschlag von Vermetris; bitte gegenprüfen.",
+        ]
+    teile += [
         "- einzelposten.csv: jeder Posten, der in die Summen eingeht, mit Datum, Betrag, Quelle und Belegnummer.",
         "- afa-verzeichnis.csv: Bemessungsgrundlagen, AfA-Sätze, AfA des Jahres und Restwerte je Erwerb.",
         f"- belege/: {anzahl_belege} hinterlegte Belege, benannt nach Belegnummer, Datum, Posten und Betrag.",
@@ -174,7 +194,7 @@ def _bescheinigungen_schreiben(db: Session, z: zipfile.ZipFile, liste: list[Besc
 
 
 def paket(db: Session, a: dict, posten: list[dict], aufstellung_pdf: bytes, aufstellung_csv: bytes,
-          umfang: Umfang | None = None):
+          umfang: Umfang | None = None, werte_anlage_v_pdf: bytes | None = None):
     """Erzeugt das ZIP in einer temporären Datei (große Belege bleiben nicht im Speicher) und gibt sie zurück."""
     from fastapi import HTTPException
 
@@ -188,6 +208,8 @@ def paket(db: Session, a: dict, posten: list[dict], aufstellung_pdf: bytes, aufs
     with zipfile.ZipFile(datei, "w", compression=zipfile.ZIP_DEFLATED) as z:
         z.writestr("aufstellung.pdf", aufstellung_pdf)
         z.writestr("aufstellung.csv", aufstellung_csv)
+        if werte_anlage_v_pdf is not None:
+            z.writestr("werte-anlage-v.pdf", werte_anlage_v_pdf)
         z.writestr("afa-verzeichnis.csv", afa_csv(a))
         erster = {}
         for p in posten:
@@ -210,7 +232,7 @@ def paket(db: Session, a: dict, posten: list[dict], aufstellung_pdf: bytes, aufs
                 continue
             z.write(pfad, name)
             dateien[dok_id] = name
-        z.writestr("einzelposten.csv", einzelposten_csv(posten, belegnummern, dateien))
+        z.writestr("einzelposten.csv", einzelposten_csv(posten, belegnummern, dateien, a.get("formularjahr")))
         bescheinigt: list[str] | None = None
         anzahl_umsaetze: int | None = None
         if umfang is not None:
@@ -220,7 +242,8 @@ def paket(db: Session, a: dict, posten: list[dict], aufstellung_pdf: bytes, aufs
             z.writestr("kontoauszug-auszug.csv", _csv(kontoauszug_zeilen(umsaetze)))
             anzahl_umsaetze = len(umsaetze)
         fehlend_ohne = [p for p in posten if p["bereich"] != "Einnahmen" and not p.get("dokument_id")]
-        z.writestr("liesmich.txt", _liesmich(a, posten, fehlend_ohne, fehlend_datei, len(dateien), bescheinigt, anzahl_umsaetze))
+        z.writestr("liesmich.txt", _liesmich(a, posten, fehlend_ohne, fehlend_datei, len(dateien), bescheinigt, anzahl_umsaetze,
+                                             werte_anlage_v_pdf is not None))
     datei.seek(0)
     return datei
 

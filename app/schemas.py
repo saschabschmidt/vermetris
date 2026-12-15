@@ -2028,9 +2028,22 @@ class StZeile(BaseModel):
     betrag: float
 
 
+class StVordruck(BaseModel):
+    """Zeile und Kennzahl im amtlichen Vordruck der Anlage V (Z-1, 15.12.2026)."""
+    zeile: str
+    kz: Optional[str] = None
+    kz_zeile: Optional[str] = None  # Zeile der Kennzahl, wenn es eine Summenzeile ist
+    text: str
+    pruefen: bool = False  # Zuordnung besonders mit der Steuerberatung prüfen
+
+
+class StZeileVordruck(StZeile):
+    vordruck: Optional[StVordruck] = None
+
+
 class StGruppe(BaseModel):
     gruppe: str
-    posten: list[StZeile]
+    posten: list[StZeileVordruck]
     summe: float
 
 
@@ -2046,6 +2059,7 @@ class StAfa(BaseModel):
     betrag: float
     restwert: Optional[float] = None
     hinweise: list[str]
+    vordruck: Optional[StVordruck] = None
 
 
 class StAktenzeichen(BaseModel):
@@ -2063,7 +2077,7 @@ class Steueraufstellung(BaseModel):
     auswahl_einheiten: list[str] = []
     schluessel: Optional[str] = None  # flaeche | kaufpreis, wenn gemeinsame Kosten aufgeteilt wurden
     anteil_gemeinsame_kosten: Optional[float] = None
-    einnahmen: list[StZeile]
+    einnahmen: list[StZeileVordruck]
     einnahmen_summe: float
     werbungskosten: list[StGruppe]
     werbungskosten_summe: float
@@ -2073,6 +2087,7 @@ class Steueraufstellung(BaseModel):
     ergebnis: float
     nicht_abziehbar: list[StZeile]
     hinweise: list[str]
+    formularjahr: Optional[int] = None  # Jahr, für das eine Zuordnung zum Vordruck der Anlage V hinterlegt ist
 
 
 class StObjekt(BaseModel):

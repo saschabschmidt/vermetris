@@ -416,11 +416,20 @@ Das Diagramm zeigt den Zahlungsfluss je Monat oder Jahr. Über der Nulllinie ste
 
 Unter **Steuer → Aktenzeichen** finden Sie im **Gesamten Bestand** die erfassten Aktenzeichen laut Grundsteuermessbescheid zusammen mit den beteiligten Objekten. Wählen Sie ein Aktenzeichen, um die Einheiten auch über Objektgrenzen hinweg in einer Aufstellung für das gewählte Jahr zusammenzufassen und als CSV oder PDF zu exportieren. Kosten ohne Einheitsbezug werden je Objekt nach dem gewählten Schlüssel anteilig berücksichtigt. Die gemeinsame Aufstellung ist ein Vorschlag. Bitte mit der Steuerberatung prüfen, besonders wenn mehrere Objekte enthalten sind.
 
+### Anlage V nach Vordruckzeilen
+
+Ab dem Steuerjahr 2024 zeigt die Aufstellung neben jedem Posten die Spalte **Zeile/Kz.**: die Zeile im amtlichen Vordruck der Anlage V, in die der Betrag gehört, und die Kennzahl, unter der er ans Finanzamt geht, z. B. „73 · Kz 52“ für umgelegte Kosten. Bei Werbungskosten ist die Zeile „durch direkte Zuordnung ermittelt“ genannt; die Kennzahl steht im Vordruck in der Zeile „Abzugsfähige Werbungskosten“ des Abschnitts (Hinweis beim Darüberfahren). Ein Fragezeichen markiert Zuordnungen, die besonders mit der Steuerberatung zu klären sind, etwa Mietzahlungen ohne Zuordnung oder Zinsen aus Mietforderungen. Die Spalte steht auch in CSV und PDF.
+
+**Werte für die Anlage V** lädt ein PDF mit den Beträgen in der Reihenfolge des Vordrucks: allgemeine Angaben (Lage, Aktenzeichen, Kauf- und Übergangsdatum, Wohnfläche), dann Einnahmen, Werbungskosten, Summen und Überschuss. Zu jeder Zeile stehen die enthaltenen Posten der Aufstellung. Posten ohne Zuordnung (z. B. sonstige Zahlungen der Mieter) sind dort gesondert genannt.
+
+Maßgeblich für umgelegte oder nicht umgelegte Kosten ist die Voreinstellung der Grundkategorie (umlagefähig oder nicht). Die Beträge stehen centgenau; der Vordruck erwartet meist volle Euro. Hinterlegt sind die Vordrucke 2024 und 2025; für andere Jahre fehlt die Spalte. Die Zuordnung ist ein Vorschlag und sollte von der Steuerberatung gegengeprüft werden.
+
 ### Übergabepaket für die Steuerberatung
 
 Neben **CSV** und **PDF** lädt **Übergabepaket** alles für die Steuerberatung als ZIP-Datei herunter, für das gewählte Objekt oder Aktenzeichen und Jahr:
 
 - `aufstellung.pdf` und `aufstellung.csv`: die Aufstellung wie auf der Seite;
+- `werte-anlage-v.pdf`: die Werte in der Reihenfolge des amtlichen Vordrucks mit Zeile und Kennzahl (ab Steuerjahr 2024); auch `einzelposten.csv` nennt dann je Posten Zeile und Kennzahl;
 - `einzelposten.csv`: jeder Posten, der in die Summen eingeht, mit Datum, Betrag, Zeile der Aufstellung, Einheit, Gegenseite, Rechnungsnummer und Belegnummer; Kosten ohne Einheitsbezug stehen mit dem aufgeteilten Betrag darin, die Summen stimmen mit der Aufstellung überein;
 - `afa-verzeichnis.csv`: Bemessungsgrundlage, Gebäudeanteil, AfA-Satz, AfA des Jahres und Restwert je Erwerb;
 - `belege/`: die an den Ausgaben hinterlegten Belege (auch gemeinsame Belege einer Ausgabengruppe und Belege von Erwerbsnebenkosten), benannt nach Belegnummer, Datum, Posten und Betrag, z. B. `B0001_2025-05-28_Instandhaltung_412,50.pdf`;

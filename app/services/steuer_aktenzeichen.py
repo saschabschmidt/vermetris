@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.models import Einheit, Immobilie
 from app.models_extensions import Eigentuemer
+from app.services.anlage_v import anreichern
 from app.services.eigentum import anteile_im_jahr, steuer_anteilig
 from app.services.mietkonto import NULL
 from app.services.q5 import alt_hinweis
@@ -36,10 +37,20 @@ def hinweise_je_objekt(db: Session, objekt: Immobilie, aktenzeichen: set[str]) -
 
 
 def _summiere_zeilen(zeilen):
+    """Summiert gleichnamige Zeilen; „art“ bzw. „kategorie“ (Zuordnung zur Anlage V) bleiben erhalten."""
     betraege = defaultdict(lambda: NULL)
+    merkmale: dict[str, dict] = {}
     for x in zeilen:
         betraege[x["zeile"]] += x["betrag"]
-    return [{"zeile": name, "betrag": betrag} for name, betrag in betraege.items()]
+        merkmale.setdefault(x["zeile"], {k: x[k] for k in ("art", "kategorie") if k in x})
+    return [{"zeile": name, "betrag": betrag, **merkmale[name]} for name, betrag in betraege.items()]
+
+
+def _allgemein(teile: list[dict]) -> dict:
+    flaechen = [t["allgemein"]["wohnflaeche"] for t in teile]
+    erwerbe = {(e["uebergang"], e["vertragsdatum"]): e for t in teile for e in t["allgemein"]["erwerbe"]}
+    return {"wohnflaeche": sum(flaechen) if flaechen and all(f is not None for f in flaechen) else None,
+            "erwerbe": [erwerbe[k] for k in sorted(erwerbe, key=lambda k: (k[0], k[1] or k[0]))]}
 
 
 def _afa_summieren(teile: list[dict]) -> list[dict]:
@@ -126,7 +137,8 @@ def aufstellung_je_aktenzeichen(db: Session, jahr: int, aktenzeichen: str, schlu
     name = f"Aktenzeichen {zeichen}"
     if eigentuemer is not None:
         name += f" – Anteil {eigentuemer.name}"
-    return {
+    return anreichern({
+        "allgemein": _allgemein(teile),
         "immobilie_id": None,
         "name": name,
         "adresse": "",
@@ -148,4 +160,4 @@ def aufstellung_je_aktenzeichen(db: Session, jahr: int, aktenzeichen: str, schlu
         "ergebnis": einnahmen_summe - werbungskosten_gesamt,
         "nicht_abziehbar": _summiere_zeilen(x for teil in teile for x in teil["nicht_abziehbar"]),
         "hinweise": hinweise,
-    }
+    })

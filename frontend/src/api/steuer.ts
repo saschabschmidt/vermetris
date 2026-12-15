@@ -33,6 +33,11 @@ export function steuerExportUrl(immobilieId: number | undefined, jahr: number, f
   return `/api/steuer/aufstellung/${format}?${p.toString()}`;
 }
 
+/** PDF „Werte für die Anlage V“ in der Reihenfolge des amtlichen Vordrucks (ab Formularjahr 2024). */
+export function steuerAnlageVUrl(immobilieId: number | undefined, jahr: number, eigentuemerId?: number, auswahl: SteuerAuswahl = {}): string {
+  return steuerExportUrl(immobilieId, jahr, "pdf", eigentuemerId, auswahl).replace("/aufstellung/pdf?", "/anlage-v/pdf?");
+}
+
 /** Übergabepaket für die Steuerberatung (ZIP) – immer für alle Beteiligten, daher ohne Eigentümerauswahl. */
 export function steuerPaketUrl(immobilieId: number | undefined, jahr: number, auswahl: SteuerAuswahl = {}): string {
   const p = new URLSearchParams();

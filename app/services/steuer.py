@@ -23,7 +23,7 @@ from sqlalchemy.orm import Session
 
 from app.geld import auf_cent
 from app.models import Ausgabe, Darlehen, EigeneKategorie, Einheit, Erwerb, Immobilie, Mietvertrag
-from app.services import anmietung, betriebskosten, darlehensplan
+from app.services import anlage_v, anmietung, betriebskosten, darlehensplan
 from app.services import kategorien as K
 from app.services.ausgabe_zahlungen import grundsteuerabfluesse
 from app.services.mietkonto import NULL, TITELFORDERUNGEN, TITELKOSTEN, TITELZINSEN, fmt_euro, rest_vor_rueckzahlung
@@ -240,6 +240,7 @@ EINNAHME_ZEILEN = {
 }
 TITELSTEUER_HINWEIS = "Steuerliche Zuordnung mit der Steuerberatung klären"
 FINANZ_SOFORT_ZEILE = "Finanzierungs- und sofort abziehbare Kosten aus dem Erwerb"
+FINANZ_SOFORT_KATEGORIE = "erwerb_finanzierung_sofort"  # keine Grundkategorie; nur für die Zuordnung zur Anlage V
 
 
 def _gruppenbeleg(db: Session, gruppe_id: Optional[int]) -> Optional[int]:
@@ -316,6 +317,7 @@ def aufstellung(db: Session, immobilie: Immobilie, jahr: int, aktenzeichen: Opti
                 pruefen_jahreswechsel.append(p["jahreswechsel"])
             if sammeln is not None:
                 sammeln.append({"bereich": "Einnahmen", "zeile": EINNAHME_ZEILEN.get(p["art"], EINNAHME_ZEILEN["ohne_zuordnung"]),
+                               "art": p["art"] if p["art"] in EINNAHME_ZEILEN else "ohne_zuordnung",
                                "gruppe": "", "datum": p["datum"], "betrag": p["betrag"], "objekt": immobilie.name,
                                "einheit": einheit_namen.get(p["einheit_id"], ""), "text": f"Zahlung zu Mietvertrag Nr. {v.id}",
                                "rechnungsnummer": "", "quelle": f"{p['quelle']}:{p['quelle_id']}", "dokument_id": None})
@@ -326,29 +328,25 @@ def aufstellung(db: Session, immobilie: Immobilie, jahr: int, aktenzeichen: Opti
     if mehrdeutig:
         hinweise.append(f"Zahlungen über {fmt_euro(mehrdeutig)} aus objektübergreifenden Verträgen haben keinen eindeutigen "
                         "Einheitsbezug. Die Beträge sind als Vorschlag bei der Haupteinheit enthalten. Bitte mit der Steuerberatung prüfen.")
+    # „art“ bestimmt die Zeile im Vordruck der Anlage V (app/services/anlage_v.py)
     einnahmen = [
-        {"zeile": "Mieteinnahmen (Kaltmiete, Stellplätze)", "betrag": miete},
-        {"zeile": "Umlagen (Nebenkostenvorauszahlungen)", "betrag": umlagen},
+        {"zeile": EINNAHME_ZEILEN["miete"], "betrag": miete, "art": "miete"},
+        {"zeile": EINNAHME_ZEILEN["umlagen"], "betrag": umlagen, "art": "umlagen"},
     ]
-    if nachzahlungen:
-        einnahmen.append({"zeile": "Nachzahlungen aus Betriebskostenabrechnungen", "betrag": nachzahlungen})
-    if erstattungen:
-        einnahmen.append({"zeile": "Erstattungen aus Betriebskostenabrechnungen", "betrag": erstattungen})
-    if ohne_zuordnung:
-        einnahmen.append({"zeile": "Mietzahlungen ohne Zuordnung", "betrag": ohne_zuordnung})
-    if sonstige:
-        einnahmen.append({"zeile": "Sonstige Zahlungen der Mieter", "betrag": sonstige})
-    if rueckzahlungen:
-        einnahmen.append({"zeile": EINNAHME_ZEILEN["mietrueckzahlung"], "betrag": rueckzahlungen})
+    for art, betrag in (("betriebskosten_nachzahlung", nachzahlungen), ("betriebskosten_erstattung", erstattungen),
+                        ("ohne_zuordnung", ohne_zuordnung), ("sonstige", sonstige), ("mietrueckzahlung", rueckzahlungen)):
+        if betrag:
+            einnahmen.append({"zeile": EINNAHME_ZEILEN[art], "betrag": betrag, "art": art})
     if titel or rueckzahlungen:
         hinweise.append(TITELSTEUER_HINWEIS)
     if titel:
-        einnahmen.extend({"zeile": EINNAHME_ZEILEN[art], "betrag": betrag} for art, betrag in sorted(titel.items()))
+        einnahmen.extend({"zeile": EINNAHME_ZEILEN[art], "betrag": betrag, "art": art} for art, betrag in sorted(titel.items()))
     einnahmen_summe = sum((x["betrag"] for x in einnahmen), NULL)
 
     # --- Werbungskosten ---
     eigene_namen = {k.id: k.name for k in db.query(EigeneKategorie)}
     je_kategorie: dict[tuple[str, str], Decimal] = defaultdict(lambda: NULL)
+    kategorie_je_zeile: dict[tuple[str, str], str] = {}
     nicht_abziehbar: dict[str, Decimal] = defaultdict(lambda: NULL)
     schuldzinsen_ohne_darlehen = False
     offen = NULL
@@ -386,6 +384,7 @@ def aufstellung(db: Session, immobilie: Immobilie, jahr: int, aktenzeichen: Opti
                 )
             if sammeln is not None:
                 sammeln.append({"bereich": "Werbungskosten" if p["abziehbar"] else "Nicht abgezogen", "zeile": p["bezeichnung"],
+                               "kategorie": p["kategorie"],
                                "gruppe": p["gruppe"] if p["abziehbar"] else "", "datum": p["datum"], "betrag": _r(p["betrag"] * f),
                                "objekt": immobilie.name, "einheit": einheit_namen.get(a.einheit_id, "") if a.einheit_id else "",
                                "text": a.lieferant or "", "rechnungsnummer": a.rechnungsnummer or "",
@@ -395,6 +394,7 @@ def aufstellung(db: Session, immobilie: Immobilie, jahr: int, aktenzeichen: Opti
                 nicht_abziehbar[p["bezeichnung"]] += _r(p["betrag"] * f)
                 continue
             je_kategorie[(p["gruppe"], p["bezeichnung"])] += _r(p["betrag"] * f)
+            kategorie_je_zeile.setdefault((p["gruppe"], p["bezeichnung"]), p["kategorie"])
             schuldzinsen_ohne_darlehen |= p["kategorie"] == "schuldzinsen" and a.darlehen_id is None
     # Finanzierungs- und sofort abziehbare Erwerbsnebenkosten (04.12.2026): Käuferpositionen mit steuer
     # "finanzierung"/"sofort" werden im Jahr von bezahlt_am als Werbungskosten ausgewiesen (anteilig wie die AfA).
@@ -424,11 +424,13 @@ def aufstellung(db: Session, immobilie: Immobilie, jahr: int, aktenzeichen: Opti
             finanz_sofort += betrag_anteil
             if sammeln is not None:
                 sammeln.append({"bereich": "Werbungskosten", "zeile": FINANZ_SOFORT_ZEILE, "gruppe": K.GRUPPE_FINANZIERUNG,
+                               "kategorie": FINANZ_SOFORT_KATEGORIE,
                                "datum": p.bezahlt_am, "betrag": betrag_anteil, "objekt": immobilie.name, "einheit": "",
                                "text": p.bezeichnung or p.art, "rechnungsnummer": "", "quelle": f"erwerbsnebenkosten:{p.id}",
                                "dokument_id": p.beleg_dokument_id})
     if finanz_sofort:
         je_kategorie[(K.GRUPPE_FINANZIERUNG, FINANZ_SOFORT_ZEILE)] += finanz_sofort
+        kategorie_je_zeile[(K.GRUPPE_FINANZIERUNG, FINANZ_SOFORT_ZEILE)] = FINANZ_SOFORT_KATEGORIE
         hinweise.append("Erwerbsnebenkosten (Finanzierungskosten und sofort abziehbare Kosten) sind hier im Jahr der Zahlung "
                         "berücksichtigt. Nicht zusätzlich als Ausgabe erfassen (Doppelerfassung).")
         # Mögliche Doppelerfassung gegen früher als Ausgabe erfasste Geldbeschaffungskosten
@@ -455,7 +457,8 @@ def aufstellung(db: Session, immobilie: Immobilie, jahr: int, aktenzeichen: Opti
                         "(z. B. über die Bankzuordnung).")
     gruppen = []
     for g in GRUPPEN_REIHENFOLGE:
-        posten = [{"zeile": name, "betrag": betrag} for (gg, name), betrag in sorted(je_kategorie.items()) if gg == g]
+        posten = [{"zeile": name, "betrag": betrag, "kategorie": kategorie_je_zeile.get((gg, name))}
+                  for (gg, name), betrag in sorted(je_kategorie.items()) if gg == g]
         if posten:
             gruppen.append({"gruppe": g, "posten": posten, "summe": sum((x["betrag"] for x in posten), NULL)})
     werbungskosten_summe = sum((g["summe"] for g in gruppen), NULL)
@@ -561,7 +564,21 @@ def aufstellung(db: Session, immobilie: Immobilie, jahr: int, aktenzeichen: Opti
     if db.query(SteuerErhaltungsverteilung).filter_by(immobilie_id=immobilie.id, erstes_jahr=jahr, aktiv=True).first():
         hinweise.append(ALTHINWEIS)
     werbungskosten_gesamt = werbungskosten_summe + afa_summe
-    return {
+    # Allgemeine Angaben der Anlage V (Zeilen 4 bis 12) und Hinweise zur Zuordnung nach Einheitsart
+    typen = {(e.typ or "").strip().lower() for e in gruppe}
+    if jahr in anlage_v.FORMULARJAHRE and miete and typen & {"garage", "stellplatz"}:
+        hinweise.append(anlage_v.HINWEIS_GARAGEN)
+    if jahr in anlage_v.FORMULARJAHRE and miete and "gewerbe" in typen:
+        hinweise.append(anlage_v.HINWEIS_GEWERBE)
+    wohnungen = [e for e in gruppe if (e.typ or "").strip().lower() == "wohnung"]
+    allgemein = {
+        "wohnflaeche": (sum(Decimal(str(e.flaeche)) for e in wohnungen)
+                        if wohnungen and all(e.flaeche for e in wohnungen) else None),
+        "erwerbe": [{"vertragsdatum": e.vertragsdatum, "uebergang": e.datum}
+                    for e in sorted(erwerbe, key=lambda x: (x.datum, x.id))],
+    }
+    return anlage_v.anreichern({
+        "allgemein": allgemein,
         "immobilie_id": immobilie.id,
         "name": immobilie.name,
         "adresse": immobilie.adresse,
@@ -582,4 +599,4 @@ def aufstellung(db: Session, immobilie: Immobilie, jahr: int, aktenzeichen: Opti
         "ergebnis": einnahmen_summe - werbungskosten_gesamt,
         "nicht_abziehbar": [{"zeile": n, "betrag": b} for n, b in sorted(nicht_abziehbar.items())],
         "hinweise": hinweise,
-    }
+    })

@@ -150,7 +150,7 @@ def test_nachzahlung_abloesung_und_zufluss_ueber_jahreswechsel(client, stamm):
     for jahr, erwartet in [(2024, 180), (2025, 300)]:
         steuer = _steuer(client, immo, jahr)
         assert steuer["einnahmen_summe"] == erwartet
-        assert {"zeile": "Nachzahlungen aus Betriebskostenabrechnungen", "betrag": erwartet} in steuer["einnahmen"]
+        assert {"zeile": "Nachzahlungen aus Betriebskostenabrechnungen", "betrag": erwartet} in [{k: x[k] for k in ("zeile", "betrag")} for x in steuer["einnahmen"]]
 
 
 def test_sammelueberweisung_mit_miete_und_betriebskostennachzahlung(client, stamm):
@@ -182,7 +182,7 @@ def test_sammelueberweisung_mit_miete_und_betriebskostennachzahlung(client, stam
 
     steuer = _steuer(client, immo, 2025)
     assert steuer["einnahmen_summe"] == 1200
-    assert steuer["einnahmen"] == [
+    assert [{k: x[k] for k in ("zeile", "betrag")} for x in steuer["einnahmen"]] == [
         {"zeile": "Mieteinnahmen (Kaltmiete, Stellplätze)", "betrag": 800},
         {"zeile": "Umlagen (Nebenkostenvorauszahlungen)", "betrag": 100},
         {"zeile": "Nachzahlungen aus Betriebskostenabrechnungen", "betrag": 300},

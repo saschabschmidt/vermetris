@@ -12,6 +12,7 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 - **Abrechnungsspitze und Ausgleich als Ausgabe:** Die Nachzahlung oder Erstattung laut WEG-Jahresabrechnung und der Ausgleich zum Wirtschaftsplan lassen sich als offene Ausgabe buchen, aufgeteilt in umlagefähiges Hausgeld, nicht umlagefähiges Hausgeld und Rücklage (nach den Vorschüssen laut Wirtschaftsplan).
 - **Vorschlag für die neue Vorauszahlung** in der Betriebskostenabrechnung: Ergebnis der Abrechnung je Monat und erwartete Änderungen laut Wirtschaftsplan getrennt ausgewiesen, auf volle Euro gerundet, mit einem Klick ins Anschreiben übernehmen.
 - Steueraufstellung: Hinweis auf Entnahmen aus der Erhaltungsrücklage laut WEG-Jahresabrechnung.
+- **Anlage V nach Vordruckzeilen:** Die Steueraufstellung nennt je Posten Zeile und Kennzahl des amtlichen Vordrucks (Formularjahre 2024 und 2025), auf der Seite, in CSV und PDF. Neu ist das PDF **Werte für die Anlage V** in der Reihenfolge des Vordrucks, auch im Übergabepaket; `einzelposten.csv` erhält eine Spalte mit Zeile und Kennzahl. Die Zuordnung ist ein Vorschlag zur Prüfung durch die Steuerberatung.
 
 ### Hinweis zum Update
 

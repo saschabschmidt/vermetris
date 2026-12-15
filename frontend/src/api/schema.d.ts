@@ -5543,6 +5543,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/steuer/anlage-v/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Anlage V Pdf
+         * @description Werte für die Anlage V in der Reihenfolge des amtlichen Vordrucks (Formularjahre ab 2024).
+         */
+        get: operations["anlage_v_pdf_steuer_anlage_v_pdf_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/steuer/aufstellung": {
         parameters: {
             query?: never;
@@ -15896,6 +15916,7 @@ export interface components {
             methode?: string | null;
             /** Restwert */
             restwert?: number | null;
+            vordruck?: components["schemas"]["StVordruck"] | null;
         };
         /** StAktenzeichen */
         StAktenzeichen: {
@@ -15909,7 +15930,7 @@ export interface components {
             /** Gruppe */
             gruppe: string;
             /** Posten */
-            posten: components["schemas"]["StZeile"][];
+            posten: components["schemas"]["StZeileVordruck"][];
             /** Summe */
             summe: number;
         };
@@ -15920,10 +15941,37 @@ export interface components {
             /** Name */
             name: string;
         };
+        /**
+         * StVordruck
+         * @description Zeile und Kennzahl im amtlichen Vordruck der Anlage V (Z-1, 15.12.2026).
+         */
+        StVordruck: {
+            /** Kz */
+            kz?: string | null;
+            /** Kz Zeile */
+            kz_zeile?: string | null;
+            /**
+             * Pruefen
+             * @default false
+             */
+            pruefen: boolean;
+            /** Text */
+            text: string;
+            /** Zeile */
+            zeile: string;
+        };
         /** StZeile */
         StZeile: {
             /** Betrag */
             betrag: number;
+            /** Zeile */
+            zeile: string;
+        };
+        /** StZeileVordruck */
+        StZeileVordruck: {
+            /** Betrag */
+            betrag: number;
+            vordruck?: components["schemas"]["StVordruck"] | null;
             /** Zeile */
             zeile: string;
         };
@@ -15965,11 +16013,13 @@ export interface components {
              */
             auswahl_einheiten: string[];
             /** Einnahmen */
-            einnahmen: components["schemas"]["StZeile"][];
+            einnahmen: components["schemas"]["StZeileVordruck"][];
             /** Einnahmen Summe */
             einnahmen_summe: number;
             /** Ergebnis */
             ergebnis: number;
+            /** Formularjahr */
+            formularjahr?: number | null;
             /** Hinweise */
             hinweise: string[];
             /** Immobilie Id */
@@ -16014,11 +16064,13 @@ export interface components {
             /** Eigentuemer Ids */
             eigentuemer_ids: number[];
             /** Einnahmen */
-            einnahmen: components["schemas"]["StZeile"][];
+            einnahmen: components["schemas"]["StZeileVordruck"][];
             /** Einnahmen Summe */
             einnahmen_summe: number;
             /** Ergebnis */
             ergebnis: number;
+            /** Formularjahr */
+            formularjahr?: number | null;
             /** Hinweise */
             hinweise: string[];
             /** Immobilie Id */
@@ -31173,6 +31225,39 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["RuecklageBewegungRead"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    anlage_v_pdf_steuer_anlage_v_pdf_get: {
+        parameters: {
+            query?: {
+                immobilie_id?: number | null;
+                jahr?: number | null;
+                eigentuemer_id?: number | null;
+                aktenzeichen?: string | null;
+                schluessel?: "flaeche" | "kaufpreis";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
