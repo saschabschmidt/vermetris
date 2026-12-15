@@ -8,6 +8,7 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 ### Neu
 
 - Banktabellen: Option **Tabelle 1 je Erwerb**. Die Einheiten eines Erwerbs bilden eine Position, Einheiten ohne Erwerb bleiben einzeln; Tabellen 2 und 3 nennen den Erwerb. Auch in CSV und Excel.
+- Steuer: Das Übergabepaket enthält zusätzlich die Bescheinigungen des Jahres (Grundsteuerbescheide, Zinsbescheinigungen, Hausgeld- und Betriebskostenabrechnungen am Objekt oder an Einheiten) und einen Auszug der Bankumsätze, die einem Posten des Pakets zugeordnet sind. Mieternamen bleiben auch im Auszug außen vor.
 
 ### Geändert
 

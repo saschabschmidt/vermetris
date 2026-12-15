@@ -70,6 +70,22 @@ def _laden(db: Session, immobilie_id: Optional[int], jahr: Optional[int], eigent
     return steuer_anteilig(a, anteil, e.name)
 
 
+def _umfang(db: Session, immobilie_id: Optional[int], aktenzeichen: Optional[str]):
+    """Objekte und Einheiten des Pakets (für Bescheinigungen); ohne Aktenzeichen alle Einheiten des Objekts."""
+    from app.models import Einheit
+    from app.reports.steuerpaket_anlagen import Umfang
+    from app.services.steuer import az
+    from app.services.steuer_aktenzeichen import _gruppen
+
+    if immobilie_id is not None:
+        if aktenzeichen is None:
+            return Umfang({immobilie_id})
+        return Umfang({immobilie_id}, {e.id for e in db.query(Einheit).filter(Einheit.immobilie_id == immobilie_id)
+                                       if az(e) == aktenzeichen.strip()})
+    gruppe = _gruppen(db, {(aktenzeichen or "").strip()}).get((aktenzeichen or "").strip(), {})
+    return Umfang({o.id for o in gruppe}, {e for ids in gruppe.values() for e in ids})
+
+
 def _dateiname(a: dict, endung: str) -> str:
     name = "".join(c if c.isalnum() and ord(c) <= 255 else "_" for c in a["name"]).strip("_") or "objekt"
     return f"anlage_v_{a['jahr']}_{name}.{endung}"
@@ -134,12 +150,13 @@ def als_pdf(immobilie_id: Optional[int] = None, jahr: Optional[int] = None, eige
             responses={200: {"content": {"application/zip": {"schema": {"type": "string", "format": "binary"}}}}})
 def uebergabepaket(immobilie_id: Optional[int] = None, jahr: Optional[int] = None, aktenzeichen: Optional[str] = None,
                    schluessel: Schluessel = "flaeche", db: Session = Depends(get_db)):
-    """Übergabepaket für die Steuerberatung: Aufstellung, Einzelposten mit Belegnummern, AfA-Verzeichnis und Belege."""
+    """Übergabepaket für die Steuerberatung: Aufstellung, Einzelposten mit Belegnummern, AfA-Verzeichnis, Belege,
+    Bescheinigungen des Jahres und Auszug der zugeordneten Bankumsätze."""
     from app.reports.steuerpaket import paket
 
     posten: list = []
     a = _laden(db, immobilie_id, jahr, None, aktenzeichen, schluessel, posten=posten)
-    datei = paket(db, a, posten, pdf(a), aufstellung_csv(a))
+    datei = paket(db, a, posten, pdf(a), aufstellung_csv(a), umfang=_umfang(db, immobilie_id, aktenzeichen))
     name = _dateiname(a, "zip").replace("anlage_v_", "uebergabe_", 1)
     return StreamingResponse(datei, media_type="application/zip",
                              headers={"Content-Disposition": f'attachment; filename="{name}"', "Cache-Control": "no-store"})

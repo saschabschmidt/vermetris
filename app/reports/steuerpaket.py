@@ -1,8 +1,9 @@
 """Übergabepaket je Steuerjahr für die Steuerberatung (ZIP).
 
 Inhalt: Aufstellung als PDF und CSV, Einzelposten mit Belegnummern, AfA-Verzeichnis, die hinterlegten
-Belege und eine Liesmich-Datei mit Stand, Hinweisen und fehlenden Belegen. Mieternamen enthält das
-Paket nicht: Einnahmen sind nur mit Einheit und Vertragsnummer bezeichnet.
+Belege, Bescheinigungen des Jahres, ein Auszug der zugeordneten Bankumsätze und eine Liesmich-Datei mit
+Stand, Hinweisen und fehlenden Belegen. Mieternamen enthält das Paket nicht: Einnahmen sind nur mit
+Einheit und Vertragsnummer bezeichnet.
 """
 from __future__ import annotations
 
@@ -17,6 +18,7 @@ from decimal import Decimal
 from sqlalchemy.orm import Session
 
 from app import zeitbasis
+from app.reports.steuerpaket_anlagen import Bescheinigung, Umfang, bankumsaetze, bescheinigungen, kontoauszug_zeilen
 from app.services.csv_export import csv_text
 
 BEREICHE = ("Einnahmen", "Werbungskosten", "Nicht abgezogen")
@@ -87,7 +89,8 @@ def afa_csv(a: dict) -> bytes:
     return _csv(zeilen)
 
 
-def _liesmich(a: dict, posten: list[dict], fehlend_ohne: list[dict], fehlend_datei: list[str], anzahl_belege: int) -> str:
+def _liesmich(a: dict, posten: list[dict], fehlend_ohne: list[dict], fehlend_datei: list[str], anzahl_belege: int,
+              bescheinigt: list[str] | None = None, anzahl_umsaetze: int | None = None) -> str:
     teile = [
         f"Übergabepaket Vermietung und Verpachtung {a['jahr']}",
         f"{a['name']}",
@@ -98,6 +101,13 @@ def _liesmich(a: dict, posten: list[dict], fehlend_ohne: list[dict], fehlend_dat
         "- einzelposten.csv: jeder Posten, der in die Summen eingeht, mit Datum, Betrag, Quelle und Belegnummer.",
         "- afa-verzeichnis.csv: Bemessungsgrundlagen, AfA-Sätze, AfA des Jahres und Restwerte je Erwerb.",
         f"- belege/: {anzahl_belege} hinterlegte Belege, benannt nach Belegnummer, Datum, Posten und Betrag.",
+    ]
+    if bescheinigt is not None:
+        teile.append(f"- bescheinigungen/: {len(bescheinigt)} Bescheinigungen und Abrechnungen des Jahres (Liste unten).")
+    if anzahl_umsaetze is not None:
+        teile.append(f"- kontoauszug-auszug.csv: {anzahl_umsaetze} Bankumsätze, die einem Posten dieses Pakets zugeordnet sind."
+                     if anzahl_umsaetze else "- kontoauszug-auszug.csv: keine Bankumsätze zu den Posten dieses Pakets zugeordnet.")
+    teile += [
         "",
         "Einnahmen sind nach Zufluss, Werbungskosten nach Abfluss erfasst (§ 11 EStG). Beträge von Kosten ohne",
         "Einheitsbezug sind bereits nach dem gewählten Schlüssel aufgeteilt. Mieternamen sind nicht enthalten.",
@@ -113,13 +123,58 @@ def _liesmich(a: dict, posten: list[dict], fehlend_ohne: list[dict], fehlend_dat
         teile += [f"- {_datum(p['datum'])} {p['zeile']}: {_zahl(p['betrag'])} EUR ({p['text'] or p['quelle']})" for p in fehlend_ohne]
     if fehlend_datei:
         teile += ["", "Beleg hinterlegt, aber Datei nicht im Ablageort gefunden:"] + [f"- {x}" for x in fehlend_datei]
+    if bescheinigt is not None:
+        teile += ["", "Bescheinigungen und Abrechnungen"]
+        teile += [f"- {x}" for x in bescheinigt] or ["- keine hinterlegt"]
+        teile += ["Zugeordnet werden Grundsteuerbescheide nach Leistungszeitraum, Zinsbescheinigungen und Abrechnungen nach",
+                  "den Jahreszahlen in der Beschreibung, sonst nach dem Datum des Schreibens (1.12. des Jahres bis 30.11. des",
+                  "Folgejahres). Abrechnungen an Mieter sind nicht enthalten, weil sie Namen enthalten."]
+    if anzahl_umsaetze:
+        teile += ["", "Im Kontoauszug-Auszug stehen Beträge mit dem Vorzeichen des Kontoauszugs (Eingang positiv, Ausgang",
+                  "negativ). Bei Mieteinnahmen und Rückzahlungen an Mieter stehen statt Gegenpartei und Verwendungszweck",
+                  "nur die Vertragsnummern. Darlehensraten enthalten Zins und Tilgung."]
     if a.get("hinweise"):
         teile += ["", "Hinweise aus der Aufstellung"] + [f"- {h}" for h in a["hinweise"]]
     teile += ["", "Die Aufstellung ist eine Arbeitshilfe für die Steuererklärung, keine Steuerberatung."]
     return "\r\n".join(teile) + "\r\n"
 
 
-def paket(db: Session, a: dict, posten: list[dict], aufstellung_pdf: bytes, aufstellung_csv: bytes):
+def _endung(dateiname: str) -> str:
+    return _sicher((dateiname.rsplit(".", 1)[-1].lower() if "." in dateiname else "pdf")[:5], 5)
+
+
+def _bescheinigungen_schreiben(db: Session, z: zipfile.ZipFile, liste: list[Bescheinigung],
+                               belegnummern: dict[int, str]) -> list[str]:
+    """Legt die Dateien unter bescheinigungen/ ab; Dateinamen ohne Namen von Personen oder Banken."""
+    from fastapi import HTTPException
+
+    from app.models_extensions import Dokument
+    from app.services.dokumente import datei_pfad
+
+    zeilen: list[str] = []
+    for nr, b in enumerate(liste, start=1):
+        beschreibung = f"{b.art}, {b.bezug}" + (f", {_datum(b.datum)}" if b.datum else "")
+        if b.dokument_id in belegnummern:
+            zeilen.append(f"{beschreibung}: liegt als Beleg {belegnummern[b.dokument_id]} unter belege/")
+            continue
+        dok = db.get(Dokument, b.dokument_id)
+        if dok is None or dok.geloescht_am is not None:
+            zeilen.append(f"{beschreibung}: Dokument gelöscht")
+            continue
+        try:
+            pfad = datei_pfad(dok)
+        except HTTPException:
+            zeilen.append(f"{beschreibung}: Datei nicht im Ablageort gefunden")
+            continue
+        tag = f"_{b.datum:%Y-%m-%d}" if b.datum else ""
+        name = f"bescheinigungen/S{nr:02d}_{_sicher(b.art, 30)}{tag}.{_endung(dok.dateiname)}"
+        z.write(pfad, name)
+        zeilen.append(f"{name.removeprefix('bescheinigungen/')}: {beschreibung} (zugeordnet nach {b.regel})")
+    return zeilen
+
+
+def paket(db: Session, a: dict, posten: list[dict], aufstellung_pdf: bytes, aufstellung_csv: bytes,
+          umfang: Umfang | None = None):
     """Erzeugt das ZIP in einer temporären Datei (große Belege bleiben nicht im Speicher) und gibt sie zurück."""
     from fastapi import HTTPException
 
@@ -145,9 +200,9 @@ def paket(db: Session, a: dict, posten: list[dict], aufstellung_pdf: bytes, aufs
             if dok is None or dok.geloescht_am is not None:
                 fehlend_datei.append(f"{nummer}: Dokument gelöscht ({p['zeile']}, {_datum(p['datum'])})")
                 continue
-            endung = (dok.dateiname.rsplit(".", 1)[-1].lower() if "." in dok.dateiname else "pdf")[:5]
-            name = f"belege/{nummer}_{p['datum']:%Y-%m-%d}_{_sicher(p['zeile'], 30)}_{_zahl(p['betrag'])}.{_sicher(endung, 5)}" \
-                if isinstance(p["datum"], date) else f"belege/{nummer}_{_sicher(p['zeile'], 30)}.{_sicher(endung, 5)}"
+            endung = _endung(dok.dateiname)
+            name = f"belege/{nummer}_{p['datum']:%Y-%m-%d}_{_sicher(p['zeile'], 30)}_{_zahl(p['betrag'])}.{endung}" \
+                if isinstance(p["datum"], date) else f"belege/{nummer}_{_sicher(p['zeile'], 30)}.{endung}"
             try:
                 pfad = datei_pfad(dok)
             except HTTPException:
@@ -156,7 +211,26 @@ def paket(db: Session, a: dict, posten: list[dict], aufstellung_pdf: bytes, aufs
             z.write(pfad, name)
             dateien[dok_id] = name
         z.writestr("einzelposten.csv", einzelposten_csv(posten, belegnummern, dateien))
+        bescheinigt: list[str] | None = None
+        anzahl_umsaetze: int | None = None
+        if umfang is not None:
+            bescheinigt = _bescheinigungen_schreiben(db, z, bescheinigungen(db, a["jahr"], umfang, _darlehen(db, posten)),
+                                                     belegnummern)
+            umsaetze = bankumsaetze(db, posten, belegnummern, a["jahr"])
+            z.writestr("kontoauszug-auszug.csv", _csv(kontoauszug_zeilen(umsaetze)))
+            anzahl_umsaetze = len(umsaetze)
         fehlend_ohne = [p for p in posten if p["bereich"] != "Einnahmen" and not p.get("dokument_id")]
-        z.writestr("liesmich.txt", _liesmich(a, posten, fehlend_ohne, fehlend_datei, len(dateien)))
+        z.writestr("liesmich.txt", _liesmich(a, posten, fehlend_ohne, fehlend_datei, len(dateien), bescheinigt, anzahl_umsaetze))
     datei.seek(0)
     return datei
+
+
+def _darlehen(db: Session, posten: list[dict]) -> set[int]:
+    """Darlehen, deren Zinsen als Ausgabe in den Posten stehen."""
+    from app.models import Ausgabe
+
+    ids = {int(q.partition(":")[2]) for q in (p.get("quelle") or "" for p in posten)
+           if q.startswith("ausgabe:") and q.partition(":")[2].isdigit()}
+    if not ids:
+        return set()
+    return {d for (d,) in db.query(Ausgabe.darlehen_id).filter(Ausgabe.id.in_(sorted(ids)), Ausgabe.darlehen_id.isnot(None))}
