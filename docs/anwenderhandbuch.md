@@ -186,13 +186,13 @@ Ebenfalls an der Einheit erfasst du mit **Wirtschaftsplan erfassen** den neuen P
 
 #### Abrechnungsspitze buchen
 
-Sind in der Jahresabrechnung die Hausgeld-Vorschüsse eingetragen, zeigt Vermetris die **Abrechnungsspitze** nach Hausgeldanteilen: umlagefähig ist der umlagefähige Kostenanteil abzüglich der umlagefähigen Vorschüsse laut Wirtschaftsplan im Wirtschaftsjahr, Rücklage die Zuführung abzüglich der Rücklagenvorschüsse, der Rest ist nicht umlagefähig. Ist nicht für jeden Monat des Wirtschaftsjahres ein Plan erfasst, gilt die ganze Spitze als nicht umlagefähig, mit Hinweis. **Als Ausgabe buchen** legt die Nachzahlung oder Erstattung als offene Ausgabe mit dem Beleg der Jahresabrechnung an.
+Sind in der Jahresabrechnung die Hausgeld-Vorschüsse eingetragen, zeigt Vermetris die **Abrechnungsspitze** nach Hausgeldanteilen: umlagefähig ist der umlagefähige Kostenanteil abzüglich der umlagefähigen Vorschüsse laut Wirtschaftsplan im Wirtschaftsjahr, Rücklage die Zuführung abzüglich der Rücklagenvorschüsse, der Rest ist nicht umlagefähig. Ist nicht für jeden Monat des Wirtschaftsjahres ein Plan erfasst, gilt die ganze Spitze als nicht umlagefähig, mit Hinweis. Die Entnahme für Erhaltung mindert den nicht umlagefähigen Anteil, weil aus der Rücklage bezahlte Erhaltungskosten nicht umlagefähig sind. Eine ausgeglichene Abrechnung wird nicht gebucht. **Als Ausgabe buchen** legt die Nachzahlung oder Erstattung als offene Ausgabe mit dem Beleg der Jahresabrechnung an.
 
 #### Vorschlag für die neue Vorauszahlung
 
 Nach **Berechnung prüfen** schlägt die Betriebskostenabrechnung eine neue monatliche Vorauszahlung vor (§ 560 Abs. 4 BGB):
 
-- **Ergebnis der Abrechnung:** die Kosten des Mieters, tagesgenau auf einen Monat umgerechnet.
+- **Ergebnis der Abrechnung:** die Kosten des Mieters, tagesgenau auf einen Monat umgerechnet (Tage des Abrechnungsjahres ÷ 12).
 - **Erwartete Änderungen laut Wirtschaftsplan:** Gibt es für eine Einheit einen Plan, der nach Beginn des Abrechnungszeitraums gilt, zählt je umlagefähiger Kostenart, die als WEG-Zeile abgerechnet wurde, die Differenz zwischen Plan und Abrechnung, geteilt durch 12. Ein pauschaler Zuschlag kommt nicht hinzu.
 - Die Summe wird auf volle Euro gerundet. **In das Anschreiben übernehmen** trägt Betrag und Begründung unter „Vorauszahlung im Anschreiben anpassen“ ein; das Datum „Neue Vorauszahlung ab“ trägst du selbst ein und prüfst die Berechnung erneut. Beim Bestätigen der Abrechnung entsteht wie bisher die neue Mietkondition.
 

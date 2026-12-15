@@ -218,6 +218,23 @@ def test_abrechnungsspitze_nach_planvorschuessen_aufteilen_und_buchen(client):
     r = client.post(f"/weg-abrechnungen/{ja['id']}/spitze-buchen", json={"datum": "2026-05-20"})
     assert r.status_code == 409
 
+    # Review #51: Wird die Ausgabe gelöscht, fällt der Verweis weg und die Spitze lässt sich neu buchen.
+    ausgabe_id = ausgabe["id"]
+    assert client.delete(f"/ausgaben/{ausgabe_id}").status_code == 204
+    assert client.get(f"/weg-abrechnungen/{ja['id']}").json()["spitze_ausgabe_id"] is None
+    r = client.post(f"/weg-abrechnungen/{ja['id']}/spitze-buchen", json={"datum": "2026-05-21"})
+    assert r.status_code == 200, r.text
+    assert r.json()["spitze_ausgabe_id"] not in (None, ausgabe_id)
+
+
+def test_ausgeglichene_abrechnung_wird_nicht_gebucht(client):
+    _, einheit = _stamm(client)
+    # Kosten 3.100 + Zuführung 600 = Vorschüsse 3.700
+    ja = _jahresabrechnung(client, einheit, vorschuesse_soll="3700.00")
+    assert Decimal(ja["abrechnungsspitze"]) == 0
+    r = client.post(f"/weg-abrechnungen/{ja['id']}/spitze-buchen", json={"datum": "2026-05-20"})
+    assert r.status_code == 422 and "ausgeglichen" in r.text
+
 
 def test_abrechnungsspitze_ohne_plan_und_ohne_vorschuesse(client):
     _, einheit = _stamm(client)

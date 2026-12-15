@@ -23,8 +23,10 @@ export function vorauszahlungVorschlagen(
 ): VorauszahlungsVorschlag | null {
   const tage = tag(ergebnis.nutzung_bis) - tag(ergebnis.nutzung_von) + 1;
   if (!(tage > 0)) return null;
-  // Teil A: Kosten des Mieters laut Abrechnung, tagesgenau auf einen Monat umgerechnet
-  const ergebnisMonat = Number(ergebnis.kosten) / tage * 365 / 12;
+  // Teil A: Kosten des Mieters laut Abrechnung, tagesgenau auf einen Monat des Abrechnungsjahres umgerechnet
+  const jahr = Number(eingabe.von.slice(0, 4));
+  const jahrestage = (jahr % 4 === 0 && jahr % 100 !== 0) || jahr % 400 === 0 ? 366 : 365;
+  const ergebnisMonat = Number(ergebnis.kosten) / tage * jahrestage / 12;
 
   // Teil B: Änderung laut neuestem Wirtschaftsplan je Einheit, nur für Kostenarten, die als WEG-Zeile abgerechnet wurden
   let aenderungJahr = 0;

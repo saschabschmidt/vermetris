@@ -4,7 +4,9 @@ Entscheidung J-3: Die Nachzahlung oder Erstattung an die WEG entsteht als Ausgab
 anteilen. Der umlagefähige Anteil ist der umlagefähige Kostenanteil der Einheit abzüglich der umlagefähigen
 Vorschüsse laut Wirtschaftsplan im Wirtschaftsjahr, die Rücklage die Zuführung abzüglich der Rücklagen-
 vorschüsse; der Rest ist nicht umlagefähig. Fehlt für einen Monat ein Plan, wird alles nicht umlagefähig
-gebucht und ein Hinweis gezeigt.
+gebucht und ein Hinweis gezeigt. Die Entnahme für Erhaltung mindert den nicht umlagefähigen Rest: Aus der
+Rücklage bezahlte Erhaltungskosten sind nicht umlagefähig, umlagefähige Positionen gelten als laufende
+Kosten aus dem Hausgeld (Review #51).
 """
 from __future__ import annotations
 
@@ -96,7 +98,11 @@ def spitze_buchen(db: Session, ja: WegAbrechnung, datum: date) -> Ausgabe:
     if aufteilung is None:
         raise HTTPException(status_code=422, detail="Für die Abrechnungsspitze bitte die Hausgeld-Vorschüsse laut Plan eintragen.")
     einheit = db.get(Einheit, ja.einheit_id)
-    art = "Nachzahlung" if weg_abrechnung.summen(ja)["abrechnungsspitze"] > 0 else "Erstattung"
+    spitze = weg_abrechnung.summen(ja)["abrechnungsspitze"]
+    if spitze == 0:
+        # Review #51: Bei ausgeglichener Abrechnung gibt es nichts zu zahlen, auch wenn sich die Anteile verschieben.
+        raise HTTPException(status_code=422, detail="Die Abrechnung ist ausgeglichen; es gibt keine Abrechnungsspitze zu buchen.")
+    art = "Nachzahlung" if spitze > 0 else "Erstattung"
     a = _ausgabe(db, einheit, datum, aufteilung[0], lieferant=_lieferant(db, einheit.id), dokument_id=ja.dokument_id,
                  leistung_von=ja.von, leistung_bis=ja.bis,
                  beschreibung=f"{art} laut WEG-Jahresabrechnung {_datum(ja.von)} bis {_datum(ja.bis)}")
