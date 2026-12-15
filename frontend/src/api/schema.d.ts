@@ -17423,6 +17423,8 @@ export interface components {
         };
         /** WirtschaftsplanIn */
         WirtschaftsplanIn: {
+            /** Bankkonto Id */
+            bankkonto_id?: number | null;
             /** Bemerkung */
             bemerkung?: string | null;
             /** Beschluss Am */
