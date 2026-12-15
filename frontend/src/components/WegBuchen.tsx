@@ -1,15 +1,9 @@
 // Abrechnungsspitze oder Ausgleich als Ausgabe anlegen (15.12.2026).
 import { useState } from "react";
-import { useWegBuchen } from "../api/weg";
+import { anteileText, useWegBuchen } from "../api/weg";
+import type { Anteile } from "../api/weg";
 import { Button, Dialog, Eingabe, Feld, Hinweis, formatEUR } from "../design";
 import { heute } from "../lib/zahlen";
-
-type Anteile = { umlagefaehig: string | number; nicht_umlagefaehig: string | number; ruecklage: string | number };
-
-export function anteileText(a: Anteile) {
-  return [["umlagefähig", a.umlagefaehig], ["nicht umlagefähig", a.nicht_umlagefaehig], ["Rücklage", a.ruecklage]]
-    .filter(([, b]) => Number(b) !== 0).map(([n, b]) => `${n} ${formatEUR(Number(b))}`).join(", ");
-}
 
 export function WegBuchenKnopf({ art, id, summe, anteile, gebucht }: {
   art: "spitze" | "ausgleich"; id: number; summe: number; anteile: Anteile; gebucht: boolean;

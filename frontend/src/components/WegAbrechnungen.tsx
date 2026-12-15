@@ -5,10 +5,10 @@ import type { FormEvent } from "react";
 import { useKategorien } from "../api/ausgaben";
 import { dateiUrl, useDokumenteAnZielen } from "../api/dokumente";
 import {
-  TELEKOMMUNIKATION, WEG_OHNE, euro, useWegAbrechnungLoeschen, useWegAbrechnungSpeichern, useWegAbrechnungen, useWirtschaftsplaene, zahlText,
+  TELEKOMMUNIKATION, WEG_OHNE, anteileText, euro, useWegAbrechnungLoeschen, useWegAbrechnungSpeichern, useWegAbrechnungen, useWirtschaftsplaene, zahlText,
 } from "../api/weg";
 import type { WegAbrechnung, WegAbrechnungIn, Wirtschaftsplan } from "../api/weg";
-import { WegBuchenKnopf, anteileText } from "./WegBuchen";
+import { WegBuchenKnopf } from "./WegBuchen";
 import { WirtschaftsplanDialog, WirtschaftsplanListe } from "./Wirtschaftsplan";
 import { Auswahl, Betrag, BetragEingabe, Button, Datum, Dialog, Eingabe, FehlerAnzeige, Feld, Hinweis, Laden, Panel, formatEUR } from "../design";
 import { betragAlsText, heute, parseBetrag } from "../lib/zahlen";
