@@ -77,7 +77,7 @@ export default function EinheitDetail() {
               </Panel>
             </Block>
             <Block id="mietwert" titel="Marktwert nach Miete"><MietwertEinheitBereich key={e.id} einheitId={e.id} /></Block>
-            <Block id="weg" titel="WEG-Jahresabrechnungen"><WegAbrechnungenBereich einheitId={e.id} immobilieId={objektId} /></Block>
+            <Block id="weg" titel="WEG"><WegAbrechnungenBereich einheitId={e.id} immobilieId={objektId} /></Block>
             <Block id="ruecklagen" titel="Rücklagen">{objektId !== undefined ? <RuecklagenBereich immobilieId={objektId} einheitId={e.id} /> : null}</Block>
             <Block id="bilder" titel="Bilder und Grundrisse">
               <Panel titel="Bilder und Grundrisse">

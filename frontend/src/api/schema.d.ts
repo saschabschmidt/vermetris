@@ -6517,6 +6517,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/wirtschaftsplaene": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Plaene Liste */
+        get: operations["plaene_liste_wirtschaftsplaene_get"];
+        put?: never;
+        /** Plan Anlegen */
+        post: operations["plan_anlegen_wirtschaftsplaene_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/wirtschaftsplaene/{plan_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Plan Lesen */
+        get: operations["plan_lesen_wirtschaftsplaene__plan_id__get"];
+        /** Plan Aendern */
+        put: operations["plan_aendern_wirtschaftsplaene__plan_id__put"];
+        post?: never;
+        /** Plan Loeschen */
+        delete: operations["plan_loeschen_wirtschaftsplaene__plan_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/zinsen/basiszins": {
         parameters: {
             query?: never;
@@ -11983,6 +12020,15 @@ export interface components {
              */
             status: "laeuft" | "abgelaufen" | "unbekannt";
         };
+        /** HausgeldAnteile */
+        HausgeldAnteile: {
+            /** Nicht Umlagefaehig */
+            nicht_umlagefaehig: string;
+            /** Ruecklage */
+            ruecklage: string;
+            /** Umlagefaehig */
+            umlagefaehig: string;
+        };
         /** Immobilie */
         Immobilie: {
             /**
@@ -14760,6 +14806,48 @@ export interface components {
             /** Weitere Anteile */
             weitere_anteile: components["schemas"]["FreigegebenerAnteil"][];
         };
+        /** PlanAusgleich */
+        PlanAusgleich: {
+            /** Monate */
+            monate: number;
+            /** Nicht Umlagefaehig */
+            nicht_umlagefaehig: string;
+            /** Ruecklage */
+            ruecklage: string;
+            /** Summe */
+            summe: string;
+            /** Umlagefaehig */
+            umlagefaehig: string;
+        };
+        /** PlanPositionIn */
+        PlanPositionIn: {
+            /** Bezeichnung */
+            bezeichnung: string;
+            /** Jahresbetrag */
+            jahresbetrag: number | string;
+            /** Kategorie */
+            kategorie: string;
+            /**
+             * Umlagefaehig
+             * @default false
+             */
+            umlagefaehig: boolean;
+        };
+        /** PlanPositionRead */
+        PlanPositionRead: {
+            /** Bezeichnung */
+            bezeichnung: string;
+            /** Id */
+            id: number;
+            /** Jahresbetrag */
+            jahresbetrag: string;
+            /** Kategorie */
+            kategorie: string;
+            /** Nummer */
+            nummer: number;
+            /** Umlagefaehig */
+            umlagefaehig: boolean;
+        };
         /** PlanZeileRead */
         PlanZeileRead: {
             /** Art */
@@ -15245,6 +15333,20 @@ export interface components {
              */
             jahr_bestaetigen: boolean;
             verfahren: components["schemas"]["VerfahrenIn"];
+        };
+        /** SerieKurz */
+        SerieKurz: {
+            /** Bezeichnung */
+            bezeichnung: string;
+            /**
+             * Erster Termin
+             * Format: date
+             */
+            erster_termin: string;
+            /** Id */
+            id: number;
+            /** Letzter Termin */
+            letzter_termin: string | null;
         };
         /** SerienAltbestand */
         SerienAltbestand: {
@@ -17318,6 +17420,78 @@ export interface components {
             originalbeleg: components["schemas"]["OriginalbelegFreigabeIn"];
             /** Version */
             version: string;
+        };
+        /** WirtschaftsplanIn */
+        WirtschaftsplanIn: {
+            /** Bankkonto Id */
+            bankkonto_id?: number | null;
+            /** Bemerkung */
+            bemerkung?: string | null;
+            /** Beschluss Am */
+            beschluss_am?: string | null;
+            /** Dokument Id */
+            dokument_id?: number | null;
+            /** Einheit Id */
+            einheit_id: number;
+            /**
+             * Gueltig Ab
+             * Format: date
+             */
+            gueltig_ab: string;
+            /** Hausgeld Monat */
+            hausgeld_monat: number | string;
+            /** Lieferant */
+            lieferant?: string | null;
+            /** Positionen */
+            positionen: components["schemas"]["PlanPositionIn"][];
+            /**
+             * Ruecklage Jahr
+             * @default 0.00
+             */
+            ruecklage_jahr: number | string;
+            /** Weg Abrechnung Id */
+            weg_abrechnung_id?: number | null;
+        };
+        /** WirtschaftsplanRead */
+        WirtschaftsplanRead: {
+            ausgleich: components["schemas"]["PlanAusgleich"] | null;
+            /** Bemerkung */
+            bemerkung: string | null;
+            /** Beschluss Am */
+            beschluss_am: string | null;
+            /** Dokument Id */
+            dokument_id: number | null;
+            /** Einheit Id */
+            einheit_id: number;
+            /**
+             * Erstellt Am
+             * Format: date-time
+             */
+            erstellt_am: string;
+            /**
+             * Gueltig Ab
+             * Format: date
+             */
+            gueltig_ab: string;
+            /** Hausgeld Monat */
+            hausgeld_monat: string;
+            /** Hinweise */
+            hinweise: string[];
+            /** Id */
+            id: number;
+            /** Kosten Jahr */
+            kosten_jahr: string;
+            monat: components["schemas"]["HausgeldAnteile"];
+            /** Positionen */
+            positionen: components["schemas"]["PlanPositionRead"][];
+            /** Ruecklage Jahr */
+            ruecklage_jahr: string;
+            serie: components["schemas"]["SerieKurz"] | null;
+            /** Umlagefaehig Jahr */
+            umlagefaehig_jahr: string;
+            vorgaenger: components["schemas"]["SerieKurz"] | null;
+            /** Weg Abrechnung Id */
+            weg_abrechnung_id: number | null;
         };
         /** Zahlung */
         Zahlung: {
@@ -33546,6 +33720,165 @@ export interface operations {
             header?: never;
             path: {
                 abrechnung_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    plaene_liste_wirtschaftsplaene_get: {
+        parameters: {
+            query: {
+                einheit_id: number[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WirtschaftsplanRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    plan_anlegen_wirtschaftsplaene_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WirtschaftsplanIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WirtschaftsplanRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    plan_lesen_wirtschaftsplaene__plan_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WirtschaftsplanRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    plan_aendern_wirtschaftsplaene__plan_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WirtschaftsplanIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WirtschaftsplanRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    plan_loeschen_wirtschaftsplaene__plan_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: number;
             };
             cookie?: never;
         };

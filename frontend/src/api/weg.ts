@@ -5,8 +5,10 @@ import type { Schemas } from "./client";
 export type WegAbrechnung = Schemas["WegAbrechnungRead"];
 export type WegAbrechnungIn = Schemas["WegAbrechnungIn"];
 export type WegPositionIn = Schemas["WegPositionIn"];
+export type Wirtschaftsplan = Schemas["WirtschaftsplanRead"];
+export type WirtschaftsplanIn = Schemas["WirtschaftsplanIn"];
 
-const k = { alle: ["weg-abrechnungen"] as const };
+const k = { alle: ["weg-abrechnungen"] as const, plaene: ["wirtschaftsplaene"] as const };
 
 /** Jahresabrechnungen der WEG für eine oder mehrere Einheiten, neueste zuerst. */
 export function useWegAbrechnungen(einheitIds: number[]) {
@@ -36,6 +38,39 @@ export function useWegAbrechnungLoeschen() {
   });
 }
 
+/** Wirtschaftspläne für eine oder mehrere Einheiten, neueste zuerst. */
+export function useWirtschaftsplaene(einheitIds: number[]) {
+  const ids = [...new Set(einheitIds)].sort((a, b) => a - b);
+  return useQuery({
+    queryKey: [...k.plaene, ids],
+    enabled: ids.length > 0,
+    queryFn: () => auspacken(api.GET("/wirtschaftsplaene", { params: { query: { einheit_id: ids } } })),
+  });
+}
+
+/** Ein Plan ändert die Hausgeld-Serie, deshalb auch Vorlagen und Termine neu laden. */
+function nachPlan(qc: ReturnType<typeof useQueryClient>) {
+  for (const queryKey of [k.plaene, ["vorlagen"], ["kostenserien"], ["termine"], ["bewirtschaftung"]]) void qc.invalidateQueries({ queryKey });
+}
+
+export function useWirtschaftsplanSpeichern() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, body }: { id?: number; body: WirtschaftsplanIn }) => id
+      ? auspacken(api.PUT("/wirtschaftsplaene/{plan_id}", { params: { path: { plan_id: id } }, body }))
+      : auspacken(api.POST("/wirtschaftsplaene", { body })),
+    onSuccess: () => nachPlan(qc),
+  });
+}
+
+export function useWirtschaftsplanLoeschen() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => auspacken(api.DELETE("/wirtschaftsplaene/{plan_id}", { params: { path: { plan_id: id } } })),
+    onSuccess: () => nachPlan(qc),
+  });
+}
+
 /** Kostenarten, die in einer WEG-Jahresabrechnung vorkommen (keine Finanzierung, kein Hausgeld). */
 export const WEG_OHNE = new Set([
   "hausgeld_umlagefaehig", "hausgeld_nicht_umlagefaehig", "weg_ruecklage", "schuldzinsen", "geldbeschaffung",
@@ -48,4 +83,9 @@ export const HEIZUNG = "heizung_warmwasser";
 /** Zähler/Nenner als deutscher Text ohne überflüssige Nullen: "85.000000" → "85", "4.888" → "4,888". */
 export function zahlText(wert: string | number | null | undefined): string {
   return wert == null || wert === "" ? "" : String(Number(wert)).replace(".", ",");
+}
+
+/** Betrag aus der API als Eingabetext („1200.5“ → „1200,50“), leer bei null. */
+export function euro(wert: string | number | null | undefined): string {
+  return wert == null ? "" : (Number(wert)).toFixed(2).replace(".", ",");
 }

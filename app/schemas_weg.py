@@ -80,3 +80,82 @@ class WegAbrechnungRead(BaseModel):
     nicht_umlagefaehig: Decimal
     # Kosten − Entnahme für Erhaltung + Zuführung − Vorschüsse; positiv = Nachzahlung an die WEG. Ohne Vorschüsse nicht berechenbar.
     abrechnungsspitze: Decimal | None
+
+
+class PlanPositionIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    kategorie: Text
+    bezeichnung: Text
+    # Jahresbetrag laut Plan, Anteil der Einheit
+    jahresbetrag: Betrag
+    umlagefaehig: bool = False
+
+
+class WirtschaftsplanIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    einheit_id: int
+    gueltig_ab: date
+    beschluss_am: date | None = None
+    dokument_id: int | None = None
+    weg_abrechnung_id: int | None = None
+    hausgeld_monat: Annotated[Decimal, Field(gt=0, max_digits=12, decimal_places=2)]
+    ruecklage_jahr: NichtNegativ = Decimal("0.00")
+    # Empfänger und Konto der neuen Hausgeld-Serie, wenn es noch keine Serie gibt
+    lieferant: Text | None = None
+    bankkonto_id: int | None = None
+    bemerkung: Notiz | None = None
+    positionen: Annotated[list[PlanPositionIn], Field(min_length=1, max_length=200)]
+
+
+class PlanPositionRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    nummer: int
+    kategorie: str
+    bezeichnung: str
+    jahresbetrag: Decimal
+    umlagefaehig: bool
+
+
+class HausgeldAnteile(BaseModel):
+    umlagefaehig: Decimal
+    nicht_umlagefaehig: Decimal
+    ruecklage: Decimal
+
+
+class PlanAusgleich(HausgeldAnteile):
+    monate: int
+    summe: Decimal
+
+
+class SerieKurz(BaseModel):
+    id: int
+    bezeichnung: str
+    erster_termin: date
+    letzter_termin: date | None
+
+
+class WirtschaftsplanRead(BaseModel):
+    id: int
+    einheit_id: int
+    gueltig_ab: date
+    beschluss_am: date | None
+    dokument_id: int | None
+    weg_abrechnung_id: int | None
+    hausgeld_monat: Decimal
+    ruecklage_jahr: Decimal
+    bemerkung: str | None
+    erstellt_am: datetime
+    positionen: list[PlanPositionRead]
+    kosten_jahr: Decimal
+    umlagefaehig_jahr: Decimal
+    # Aufteilung des monatlichen Hausgelds in der Serie
+    monat: HausgeldAnteile
+    # Differenz für Monate ab gueltig_ab, die schon zum alten Betrag erfasst waren; positiv = Nachzahlung
+    ausgleich: PlanAusgleich | None
+    serie: SerieKurz | None
+    vorgaenger: SerieKurz | None
+    hinweise: list[str]

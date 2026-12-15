@@ -170,6 +170,19 @@ An der Einheit erfasst du unter **WEG-Jahresabrechnungen** die Einzelabrechnung 
 - Bei einer neuen Abrechnung übernimmt Vermetris Zeilen und Schlüssel der letzten Abrechnung; die Beträge trägst du neu ein. Die Abrechnung der WEG als PDF lädst du direkt im Dialog hoch.
 - Die Mieterabrechnungen übernehmen die Positionen als Kopie. Spätere Änderungen an der Jahresabrechnung ändern bereits erstellte Abrechnungen nicht.
 
+#### Wirtschaftsplan erfassen
+
+Ebenfalls an der Einheit erfasst du mit **Wirtschaftsplan erfassen** den neuen Plan der WEG:
+
+- **Gültig ab**, **Hausgeld je Monat** laut Beschluss und die **Zuführung zur Rücklage je Jahr**. Die Positionen werden aus der gewählten Jahresabrechnung vorbelegt; daneben steht zum Vergleich der Betrag laut Abrechnung, und du trägst den Jahresbetrag laut Plan ein.
+- Daraus teilt Vermetris das monatliche Hausgeld in drei Anteile: **umlagefähig** (umlagefähige Kosten ÷ 12), **Rücklage** (Zuführung ÷ 12) und **nicht umlagefähig** (der Rest). Weicht Hausgeld × 12 von Kosten und Rücklage ab, erscheint ein Hinweis.
+- Beim Speichern endet die bisherige monatliche **Hausgeld-Serie** der Einheit, und eine neue Serie mit den drei Anteilen beginnt. Konto, Empfänger und Fälligkeitstag übernimmt Vermetris von der bisherigen Serie; gibt es keine, beginnt die Serie am Gültigkeitsdatum mit dem angegebenen Empfänger.
+- Wurde das Hausgeld ab dem Gültigkeitsdatum schon zum alten Betrag erfasst, etwa weil der Plan rückwirkend beschlossen wurde, bleiben diese Monate unverändert. Vermetris weist den **Ausgleich** aus: Differenz je Monat mal Anzahl der Monate, getrennt nach den drei Anteilen.
+- Als Hausgeld-Serie gilt eine wiederkehrende Ausgabe der Einheit, die nur aus Hausgeld- und Rücklagenanteilen besteht. Serien mit weiteren Kostenarten oder Vorlagengruppen erkennt Vermetris nicht als Hausgeld.
+- Laufen für die Einheit mehrere Hausgeld-Serien gleichzeitig, beginnt eine erst nach dem Gültigkeitsdatum oder ist die bisherige nicht monatlich, passt du sie zuerst unter den wiederkehrenden Kosten an.
+- Gibt es noch keine Hausgeld-Serie, wählst du Empfänger und auf Wunsch das Konto der neuen Serie.
+- Einen Plan kannst du löschen, solange zur neuen Serie noch keine Rate erfasst ist; die bisherige Serie bekommt ihr früheres Ende zurück, sofern du es inzwischen nicht selbst geändert hast.
+
 #### Tilgung über Mahnvorgang
 
 Verknüpfe die Nachforderung aus dem Mietkonto mit der Hauptforderung im Mahnvorgang und buche die Titelzahlung im Mietkonto. Unter **Ausgleiche** zeigt die Abrechnung den getilgten Betrag je Mahnvorgang und das Datum der jüngsten Zahlung. Der Link öffnet den Vorgang. **Ausgleich erfassen** schlägt bei einer Nachforderung den noch offenen Rest vor. Wird die Titelbuchung rückgängig gemacht, verschwindet ihr Anteil aus der Anzeige und ist wieder offen.

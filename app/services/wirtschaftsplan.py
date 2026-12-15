@@ -1,0 +1,262 @@
+"""Wirtschaftsplan der WEG je Einheit und Fortschreibung der Hausgeld-Serie (15.12.2026).
+
+Entscheidungen W-1 bis W-3: Der Plan hängt an der Einheit, Beträge werden je Kostenart erfasst und die
+Hausgeld-Serie entsteht aus drei Anteilen (umlagefähig, nicht umlagefähig, Rücklage). Die bisherige
+monatliche Serie endet mit dem letzten schon erfassten Termin ab dem Gültigkeitsdatum, sonst mit dem
+letzten Termin davor. Für alle Termine ab dem Gültigkeitsdatum, die damit noch zum alten Betrag laufen,
+wird ein Ausgleich ausgewiesen.
+"""
+from __future__ import annotations
+
+from datetime import date, timedelta
+from decimal import Decimal
+
+from fastapi import HTTPException
+from sqlalchemy import select
+from sqlalchemy.orm import Session, selectinload
+
+from app.geld import auf_cent
+from app.models import Ausgabe, Einheit, KostenVorlage, KostenVorlagePosition
+from app.models_extensions import Dokument
+from app.models_weg import WegAbrechnung, Wirtschaftsplan, WirtschaftsplanPosition
+from app.schemas_weg import WirtschaftsplanIn
+from app.services.betriebskosten_berechnung import HAUSGELD, TELEKOMMUNIKATION
+from app.services.kategorien import grundkategorie
+from app.services.kostentermine import folgetermin, termine
+
+NULL = Decimal("0.00")
+UMLAGEFAEHIG, NICHT_UMLAGEFAEHIG, RUECKLAGE = "hausgeld_umlagefaehig", "hausgeld_nicht_umlagefaehig", "weg_ruecklage"
+HAUSGELD_SERIE = {UMLAGEFAEHIG, NICHT_UMLAGEFAEHIG, RUECKLAGE}
+TEXTE = {UMLAGEFAEHIG: "umlagefähiger Anteil", NICHT_UMLAGEFAEHIG: "nicht umlagefähiger Anteil", RUECKLAGE: "Zuführung zur Erhaltungsrücklage"}
+
+
+def _fehler(text: str, status: int = 422) -> None:
+    raise HTTPException(status_code=status, detail=text)
+
+
+def _datum(d: date) -> str:
+    return d.strftime("%d.%m.%Y")
+
+
+def laden(db: Session, plan_id: int) -> Wirtschaftsplan:
+    p = db.get(Wirtschaftsplan, plan_id)
+    if p is None:
+        _fehler("Wirtschaftsplan nicht gefunden.", 404)
+    return p
+
+
+def liste(db: Session, einheit_ids: list[int]) -> list[Wirtschaftsplan]:
+    return list(db.scalars(
+        select(Wirtschaftsplan).where(Wirtschaftsplan.einheit_id.in_(einheit_ids))
+        .options(selectinload(Wirtschaftsplan.positionen))
+        .order_by(Wirtschaftsplan.einheit_id, Wirtschaftsplan.gueltig_ab.desc())
+    ))
+
+
+def monatsanteile(hausgeld_monat: Decimal, ruecklage_jahr: Decimal, umlagefaehig_jahr: Decimal) -> dict[str, Decimal]:
+    """Monatliches Hausgeld in drei Anteile; der nicht umlagefähige Anteil nimmt den Rest auf."""
+    u = auf_cent(umlagefaehig_jahr / 12)
+    r = auf_cent(ruecklage_jahr / 12)
+    return {UMLAGEFAEHIG: u, NICHT_UMLAGEFAEHIG: auf_cent(hausgeld_monat - u - r), RUECKLAGE: r}
+
+
+def _positionen_pruefen(daten: WirtschaftsplanIn) -> list[dict]:
+    ergebnis = []
+    for nummer, p in enumerate(daten.positionen, start=1):
+        wo = f"Position {nummer}"
+        kategorie = grundkategorie(p.kategorie)
+        if kategorie is None:
+            _fehler(f"{wo}: Unbekannte Kostenart.")
+        if p.kategorie in HAUSGELD_SERIE:
+            _fehler(f"{wo}: Hausgeld und Zuführung zur Rücklage sind keine Kostenpositionen des Plans. "
+                    "Die Zuführung steht im Feld für die Rücklage.")
+        if p.umlagefaehig and (p.kategorie in TELEKOMMUNIKATION or not kategorie.umlagefaehig or p.kategorie in HAUSGELD):
+            _fehler(f"{wo}: Diese Kostenart ist nicht auf Mieter umlegbar.")
+        ergebnis.append({**p.model_dump(), "nummer": nummer})
+    return ergebnis
+
+
+def _anteile_pruefen(daten: WirtschaftsplanIn) -> dict[str, Decimal]:
+    umlagefaehig = sum((p.jahresbetrag for p in daten.positionen if p.umlagefaehig), NULL)
+    anteile = monatsanteile(daten.hausgeld_monat, daten.ruecklage_jahr, umlagefaehig)
+    if anteile[NICHT_UMLAGEFAEHIG] < 0:
+        _fehler("Das monatliche Hausgeld ist kleiner als umlagefähige Kosten und Rücklage laut Plan je Monat. Bitte die Beträge prüfen.")
+    return anteile
+
+
+def _bezuege_pruefen(db: Session, daten: WirtschaftsplanIn, einheit: Einheit) -> None:
+    if daten.beschluss_am is not None and daten.beschluss_am > daten.gueltig_ab + timedelta(days=366):
+        _fehler("Der Beschluss liegt mehr als ein Jahr nach dem Gültigkeitsdatum.")
+    if daten.dokument_id is not None:
+        dok = db.get(Dokument, daten.dokument_id)
+        if (dok is None or dok.geloescht_am is not None
+                or (dok.objekt_typ, dok.objekt_id) not in {("einheit", einheit.id), ("immobilie", einheit.immobilie_id)}):
+            _fehler("Der Beleg muss bei der Einheit oder ihrem Objekt hinterlegt sein.")
+    if daten.weg_abrechnung_id is not None:
+        ja = db.get(WegAbrechnung, daten.weg_abrechnung_id)
+        if ja is None or ja.einheit_id != einheit.id:
+            _fehler("Die Jahresabrechnung gehört nicht zu dieser Einheit.")
+
+
+def _ist_hausgeldserie(v: KostenVorlage) -> bool:
+    kategorien = {p.kategorie for p in v.positionen}
+    return v.gruppe_id is None and v.turnus != "individuell" and bool(kategorien) and kategorien <= HAUSGELD_SERIE
+
+
+def vorgaenger_finden(db: Session, einheit_id: int, gueltig_ab: date) -> KostenVorlage | None:
+    """Die Hausgeld-Serie der Einheit, die am Gültigkeitsdatum läuft."""
+    serien = [v for v in db.scalars(select(KostenVorlage).where(KostenVorlage.einheit_id == einheit_id)
+                                    .options(selectinload(KostenVorlage.positionen))) if _ist_hausgeldserie(v)]
+    # Review #50: Eine Serie, die erst ab dem Gültigkeitsdatum beginnt, würde sich mit der neuen überschneiden.
+    spaeter = sorted((v for v in serien if v.erster_termin >= gueltig_ab), key=lambda v: v.erster_termin)
+    if spaeter:
+        _fehler(f"Die Hausgeld-Serie „{spaeter[0].bezeichnung}“ beginnt erst am {_datum(spaeter[0].erster_termin)}. "
+                "Bitte sie zuerst anpassen oder löschen.", 409)
+    kandidaten = [v for v in serien if v.erster_termin < gueltig_ab and (v.letzter_termin is None or v.letzter_termin >= gueltig_ab)]
+    if len(kandidaten) > 1:
+        namen = ", ".join(f"„{v.bezeichnung}“" for v in kandidaten)
+        _fehler(f"Für diese Einheit laufen mehrere Hausgeld-Serien ({namen}). Bitte überzählige zuerst beenden.", 409)
+    return kandidaten[0] if kandidaten else None
+
+
+def _serienpositionen(anteile: dict[str, Decimal]) -> list[KostenVorlagePosition]:
+    return [KostenVorlagePosition(kategorie=k, betrag=b, umlagefaehig=k == UMLAGEFAEHIG, text=TEXTE[k])
+            for k, b in anteile.items() if b != 0]
+
+
+def anlegen(db: Session, daten: WirtschaftsplanIn) -> Wirtschaftsplan:
+    einheit = db.get(Einheit, daten.einheit_id)
+    if einheit is None:
+        _fehler("Einheit nicht gefunden.")
+    _bezuege_pruefen(db, daten, einheit)
+    positionen = _positionen_pruefen(daten)
+    anteile = _anteile_pruefen(daten)
+    spaeter = db.scalar(select(Wirtschaftsplan.gueltig_ab).where(
+        Wirtschaftsplan.einheit_id == einheit.id, Wirtschaftsplan.gueltig_ab >= daten.gueltig_ab,
+    ).limit(1))
+    if spaeter is not None:
+        _fehler(f"Es gibt schon einen Wirtschaftsplan ab {_datum(spaeter)}. Ein neuer Plan muss später beginnen.")
+
+    plan = Wirtschaftsplan(ausgleich_monate=0)
+    alt = vorgaenger_finden(db, einheit.id, daten.gueltig_ab)
+    if alt is not None:
+        if alt.turnus != "monatlich":
+            _fehler(f"Die bisherige Hausgeld-Serie „{alt.bezeichnung}“ ist nicht monatlich. Bitte sie zuerst beenden.")
+        # Raten jenseits eines eingetragenen Serienendes verlängern die Serie nicht (Review #50).
+        erfasst = [a.vorlage_termin for a in db.scalars(select(Ausgabe).where(Ausgabe.vorlage_id == alt.id))
+                   if a.vorlage_termin is not None and a.vorlage_termin >= daten.gueltig_ab
+                   and (alt.letzter_termin is None or a.vorlage_termin <= alt.letzter_termin)]
+        letzter = max(erfasst) if erfasst else termine(alt, daten.gueltig_ab - timedelta(days=1))[-1]
+        plan.ausgleich_monate = sum(1 for t in termine(alt, letzter) if t >= daten.gueltig_ab)
+        bisher = {k: sum((p.betrag for p in alt.positionen if p.kategorie == k), NULL) for k in HAUSGELD_SERIE}
+        plan.alt_umlagefaehig, plan.alt_nicht_umlagefaehig, plan.alt_ruecklage = (
+            bisher[UMLAGEFAEHIG], bisher[NICHT_UMLAGEFAEHIG], bisher[RUECKLAGE])
+        plan.vorgaenger_vorlage_id, plan.vorgaenger_ende_alt, plan.vorgaenger_ende_neu = alt.id, alt.letzter_termin, letzter
+        alt.letzter_termin = letzter
+        erster, lieferant, konto = folgetermin(alt, letzter), alt.lieferant or daten.lieferant, alt.bankkonto_id
+    else:
+        erster, lieferant, konto = daten.gueltig_ab, daten.lieferant, daten.bankkonto_id
+        if konto is not None:
+            from app.services import kostenserien
+            kostenserien.konto_pruefen(db, konto, {einheit.id}, einheit.immobilie_id)
+    if erster is None:
+        _fehler("Für die neue Hausgeld-Serie ließ sich kein erster Termin bestimmen.")
+
+    serie = KostenVorlage(
+        bezeichnung=f"Hausgeld laut Wirtschaftsplan ab {_datum(daten.gueltig_ab)}", immobilie_id=einheit.immobilie_id,
+        einheit_id=einheit.id, lieferant=lieferant, bankkonto_id=konto, turnus="monatlich", erster_termin=erster,
+        positionen=_serienpositionen(anteile),
+    )
+    db.add(serie)
+    for feld, wert in daten.model_dump(exclude={"positionen", "lieferant", "bankkonto_id"}).items():
+        setattr(plan, feld, wert)
+    plan.positionen = [WirtschaftsplanPosition(**p) for p in positionen]
+    db.add(plan)
+    db.flush()
+    plan.kosten_vorlage_id = serie.id
+    db.flush()
+    return plan
+
+
+def aendern(db: Session, plan: Wirtschaftsplan, daten: WirtschaftsplanIn) -> Wirtschaftsplan:
+    if (daten.einheit_id, daten.gueltig_ab) != (plan.einheit_id, plan.gueltig_ab):
+        _fehler("Einheit und Gültigkeitsdatum lassen sich nicht ändern. Bitte den Plan löschen und neu anlegen.")
+    einheit = db.get(Einheit, plan.einheit_id)
+    _bezuege_pruefen(db, daten, einheit)
+    positionen = _positionen_pruefen(daten)
+    anteile = _anteile_pruefen(daten)
+    for feld, wert in daten.model_dump(exclude={"positionen", "lieferant", "bankkonto_id", "einheit_id", "gueltig_ab"}).items():
+        setattr(plan, feld, wert)
+    plan.positionen.clear()
+    db.flush()
+    plan.positionen.extend(WirtschaftsplanPosition(**p) for p in positionen)
+    serie = db.get(KostenVorlage, plan.kosten_vorlage_id) if plan.kosten_vorlage_id is not None else None
+    if serie is not None:
+        # Bereits erfasste Raten behalten ihren Betrag; die Serie plant ab jetzt mit den neuen Anteilen.
+        serie.positionen = _serienpositionen(anteile)
+    db.flush()
+    return plan
+
+
+def loeschen(db: Session, plan: Wirtschaftsplan) -> None:
+    spaeter = db.scalar(select(Wirtschaftsplan.id).where(
+        Wirtschaftsplan.einheit_id == plan.einheit_id, Wirtschaftsplan.gueltig_ab > plan.gueltig_ab,
+    ).limit(1))
+    if spaeter is not None:
+        _fehler("Bitte zuerst den späteren Wirtschaftsplan löschen.", 409)
+    serie = db.get(KostenVorlage, plan.kosten_vorlage_id) if plan.kosten_vorlage_id is not None else None
+    if serie is not None:
+        if db.scalar(select(Ausgabe.id).where(Ausgabe.vorlage_id == serie.id).limit(1)) is not None:
+            _fehler("Zur Hausgeld-Serie dieses Plans sind schon Raten erfasst. Der Plan lässt sich nicht mehr löschen.", 409)
+        db.delete(serie)
+    alt = db.get(KostenVorlage, plan.vorgaenger_vorlage_id) if plan.vorgaenger_vorlage_id is not None else None
+    # Nur zurücksetzen, wenn das Serienende seit dem Anlegen nicht von Hand geändert wurde (Review #50).
+    if alt is not None and alt.letzter_termin == plan.vorgaenger_ende_neu:
+        alt.letzter_termin = plan.vorgaenger_ende_alt
+    db.delete(plan)
+    db.flush()
+
+
+def _serie(v: KostenVorlage | None) -> dict | None:
+    if v is None:
+        return None
+    return {"id": v.id, "bezeichnung": v.bezeichnung, "erster_termin": v.erster_termin, "letzter_termin": v.letzter_termin}
+
+
+def lesen(db: Session, plan: Wirtschaftsplan) -> dict:
+    kosten = sum((p.jahresbetrag for p in plan.positionen), NULL)
+    umlagefaehig = sum((p.jahresbetrag for p in plan.positionen if p.umlagefaehig), NULL)
+    anteile = monatsanteile(plan.hausgeld_monat, plan.ruecklage_jahr, umlagefaehig)
+    ausgleich = None
+    if plan.ausgleich_monate:
+        alt = {UMLAGEFAEHIG: plan.alt_umlagefaehig or NULL, NICHT_UMLAGEFAEHIG: plan.alt_nicht_umlagefaehig or NULL,
+               RUECKLAGE: plan.alt_ruecklage or NULL}
+        diff = {k: auf_cent((anteile[k] - alt[k]) * plan.ausgleich_monate) for k in HAUSGELD_SERIE}
+        ausgleich = {"monate": plan.ausgleich_monate, "umlagefaehig": diff[UMLAGEFAEHIG],
+                     "nicht_umlagefaehig": diff[NICHT_UMLAGEFAEHIG], "ruecklage": diff[RUECKLAGE], "summe": sum(diff.values(), NULL)}
+    hinweise = []
+    abweichung = auf_cent(plan.hausgeld_monat * 12 - kosten - plan.ruecklage_jahr)
+    if abs(abweichung) >= 1:
+        betrag = f"{abs(abweichung):.2f}".replace(".", ",")
+        hinweise.append(f"Hausgeld × 12 liegt um {betrag} € {'über' if abweichung > 0 else 'unter'} Kosten und Rücklage laut Plan. "
+                        "Der Unterschied steckt im nicht umlagefähigen Anteil.")
+    serie = db.get(KostenVorlage, plan.kosten_vorlage_id) if plan.kosten_vorlage_id is not None else None
+    if plan.kosten_vorlage_id is None:
+        hinweise.append("Die Hausgeld-Serie dieses Plans wurde gelöscht.")
+    felder = ("id", "einheit_id", "gueltig_ab", "beschluss_am", "dokument_id", "weg_abrechnung_id", "hausgeld_monat",
+              "ruecklage_jahr", "bemerkung", "erstellt_am", "positionen")
+    return {
+        **{f: getattr(plan, f) for f in felder}, "kosten_jahr": kosten, "umlagefaehig_jahr": umlagefaehig,
+        "monat": {"umlagefaehig": anteile[UMLAGEFAEHIG], "nicht_umlagefaehig": anteile[NICHT_UMLAGEFAEHIG], "ruecklage": anteile[RUECKLAGE]},
+        "ausgleich": ausgleich, "serie": _serie(serie),
+        "vorgaenger": _serie(db.get(KostenVorlage, plan.vorgaenger_vorlage_id)) if plan.vorgaenger_vorlage_id is not None else None,
+        "hinweise": hinweise,
+    }
+
+
+def beleg_in_verwendung(db: Session, dokument_id: int) -> bool:
+    return db.scalar(select(Wirtschaftsplan.id).where(Wirtschaftsplan.dokument_id == dokument_id).limit(1)) is not None
+
+
+def einheit_hat_plaene(db: Session, einheit_id: int) -> bool:
+    return db.scalar(select(Wirtschaftsplan.id).where(Wirtschaftsplan.einheit_id == einheit_id).limit(1)) is not None
