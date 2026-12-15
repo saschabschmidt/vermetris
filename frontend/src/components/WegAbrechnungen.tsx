@@ -1,0 +1,282 @@
+// WEG-Jahresabrechnung (Einzelabrechnung) je Einheit und Wirtschaftsjahr (15.12.2026).
+// Die umlagefähigen Positionen übernimmt die Betriebskostenabrechnung des Mieters als Kopie.
+import { useState } from "react";
+import type { FormEvent } from "react";
+import { useKategorien } from "../api/ausgaben";
+import { dateiUrl, useDokumenteAnZielen } from "../api/dokumente";
+import { HEIZUNG, TELEKOMMUNIKATION, WEG_OHNE, useWegAbrechnungLoeschen, useWegAbrechnungSpeichern, useWegAbrechnungen, zahlText } from "../api/weg";
+import type { WegAbrechnung, WegAbrechnungIn } from "../api/weg";
+import { Auswahl, Betrag, BetragEingabe, Button, Datum, Dialog, Eingabe, FehlerAnzeige, Feld, Hinweis, Laden, Panel, formatEUR } from "../design";
+import { betragAlsText, heute, parseBetrag } from "../lib/zahlen";
+import BelegAuswahl from "./BelegAuswahl";
+
+type Pos = {
+  schluesselId: number; kategorie: string; bezeichnung: string; belegstelle: string; gesamt: string;
+  schluessel: string; zaehler: string; nenner: string; anteil: string; umlagefaehig: boolean;
+};
+const leerePos = (id: number): Pos => ({
+  schluesselId: id, kategorie: "", bezeichnung: "", belegstelle: "", gesamt: "", schluessel: "", zaehler: "", nenner: "", anteil: "", umlagefaehig: false,
+});
+const euro = (wert: string | number | null | undefined) => wert == null ? "" : betragAlsText(Number(wert));
+const zahl = (text: string) => text.trim() ? Number(text.trim().replace(/\./g, "").replace(",", ".")) : null;
+const plusJahr = (iso: string) => `${Number(iso.slice(0, 4)) + 1}${iso.slice(4)}`;
+
+/** Anteil der Einheit: eingetragen oder Gesamt × Zähler / Nenner. */
+function anteilVon(p: Pos): number | null {
+  const eigen = p.anteil.trim() ? parseBetrag(p.anteil) : null;
+  if (eigen !== null) return eigen;
+  const gesamt = parseBetrag(p.gesamt);
+  const z = zahl(p.zaehler);
+  const n = zahl(p.nenner);
+  return gesamt !== null && z && n ? Math.round(gesamt * z / n * 100) / 100 : null;
+}
+
+function spitzeText(wert: number) {
+  return wert > 0 ? `Nachzahlung ${formatEUR(wert)}` : wert < 0 ? `Erstattung ${formatEUR(-wert)}` : "ausgeglichen";
+}
+
+export function WegAbrechnungenBereich({ einheitId, immobilieId }: { einheitId: number; immobilieId?: number }) {
+  const abrechnungen = useWegAbrechnungen([einheitId]);
+  const loeschen = useWegAbrechnungLoeschen();
+  const [dialog, setDialog] = useState<WegAbrechnung | "neu" | null>(null);
+  const [loeschfrage, setLoeschfrage] = useState<WegAbrechnung | null>(null);
+  const liste = abrechnungen.data ?? [];
+  return (
+    <Panel titel="WEG-Jahresabrechnungen" aktionen={<Button groesse="klein" variante="primaer" onClick={() => setDialog("neu")}>Jahresabrechnung erfassen</Button>}>
+      <div className="flex flex-col gap-2 px-4 pb-4">
+        {abrechnungen.isPending ? <Laden /> : abrechnungen.isError ? <FehlerAnzeige fehler={abrechnungen.error} erneut={() => void abrechnungen.refetch()} />
+          : liste.length === 0 ? (
+            <p className="m-0 text-sm text-muted">
+              Für Eigentumswohnungen: Erfasse die Einzelabrechnung der WEG einmal je Wirtschaftsjahr. Die Betriebskostenabrechnungen
+              der Mieter übernehmen die umlagefähigen Positionen daraus, auch bei Mieterwechsel.
+            </p>
+          ) : (
+            <ul className="m-0 list-none p-0" aria-label="WEG-Jahresabrechnungen">
+              {liste.map((a) => (
+                <li key={a.id} className="flex flex-wrap items-center justify-between gap-3 border-t border-line-soft py-2 text-sm">
+                  <span className="flex flex-col">
+                    <span className="font-semibold"><Datum iso={a.von} /> bis <Datum iso={a.bis} /></span>
+                    <span className="text-[12.5px] text-muted">
+                      Kosten der Einheit {formatEUR(Number(a.kosten))}, davon umlagefähig {formatEUR(Number(a.umlagefaehig))}
+                      {a.abrechnungsspitze != null ? ` · ${spitzeText(Number(a.abrechnungsspitze))}` : ""}
+                      {a.ruecklage_entnahme_erhaltung != null && Number(a.ruecklage_entnahme_erhaltung) > 0
+                        ? ` · Entnahme aus der Rücklage für Erhaltung ${formatEUR(Number(a.ruecklage_entnahme_erhaltung))}` : ""}
+                    </span>
+                  </span>
+                  <span className="flex items-center gap-2">
+                    {a.dokument_id ? <a className="text-accent-text underline" href={dateiUrl(a.dokument_id)} target="_blank" rel="noreferrer">Beleg</a> : null}
+                    <Button groesse="klein" onClick={() => setDialog(a)}>Bearbeiten</Button>
+                    <Button groesse="klein" variante="leise" onClick={() => { loeschen.reset(); setLoeschfrage(a); }}>Löschen</Button>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+      </div>
+      {dialog ? <WegAbrechnungDialog einheitId={einheitId} immobilieId={immobilieId} abrechnung={dialog === "neu" ? undefined : dialog}
+        vorlage={dialog === "neu" ? liste[0] : undefined} schliessen={() => setDialog(null)} /> : null}
+      {loeschfrage ? (
+        <Dialog offen titel="WEG-Jahresabrechnung löschen" beiSchliessen={() => setLoeschfrage(null)} schliessenGesperrt={loeschen.isPending}
+          aktionen={<>
+            <Button disabled={loeschen.isPending} onClick={() => setLoeschfrage(null)}>Abbrechen</Button>
+            <Button variante="gefahr" disabled={loeschen.isPending}
+              onClick={() => loeschen.mutate(loeschfrage.id, { onSuccess: () => setLoeschfrage(null) })}>Löschen</Button>
+          </>}>
+          <p className="m-0">Die Jahresabrechnung <Datum iso={loeschfrage.von} /> bis <Datum iso={loeschfrage.bis} /> wird gelöscht.
+            Bereits erstellte Betriebskostenabrechnungen der Mieter bleiben unverändert.</p>
+          {loeschen.isError ? <Hinweis art="fehler">{loeschen.error.message}</Hinweis> : null}
+        </Dialog>
+      ) : null}
+    </Panel>
+  );
+}
+
+function WegAbrechnungDialog({ einheitId, immobilieId, abrechnung: a, vorlage, schliessen }: {
+  einheitId: number; immobilieId?: number; abrechnung?: WegAbrechnung; vorlage?: WegAbrechnung; schliessen: () => void;
+}) {
+  const kategorien = useKategorien();
+  const speichern = useWegAbrechnungSpeichern();
+  const doks = useDokumenteAnZielen([{ typ: "einheit", id: einheitId }, { typ: "immobilie", id: immobilieId ?? 0 }]);
+  const dokumente = doks.flatMap((q) => q.data ?? []);
+  const dokFehler = doks.find((q) => q.isError)?.error;
+  const vorjahr = jahrVoraus();
+  const [kopf, setKopf] = useState({
+    von: a?.von ?? (vorlage ? plusJahr(vorlage.von) : `${vorjahr}-01-01`),
+    bis: a?.bis ?? (vorlage ? plusJahr(vorlage.bis) : `${vorjahr}-12-31`),
+    beschluss_am: a?.beschluss_am ?? "", bemerkung: a?.bemerkung ?? "",
+    vorschuesse_soll: euro(a?.vorschuesse_soll), ruecklage_zufuehrung: euro(a?.ruecklage_zufuehrung),
+    ruecklage_entnahme_erhaltung: euro(a?.ruecklage_entnahme_erhaltung), ruecklage_anteil_ende: euro(a?.ruecklage_anteil_ende),
+  });
+  const [beleg, setBeleg] = useState<number | null>(a?.dokument_id ?? null);
+  const [positionen, setPositionen] = useState<Pos[]>(() => {
+    // Neue Abrechnung: Zeilen der letzten Abrechnung ohne Beträge, Schlüssel bleiben meist gleich.
+    const quelle = a ?? vorlage;
+    if (!quelle) return [leerePos(1)];
+    return quelle.positionen.map((p, i) => ({
+      schluesselId: i + 1, kategorie: p.kategorie, bezeichnung: p.bezeichnung, belegstelle: p.belegstelle,
+      gesamt: a ? euro(p.gesamt) : "", schluessel: p.schluessel ?? "", zaehler: zahlText(p.zaehler), nenner: zahlText(p.nenner),
+      anteil: a && (p.zaehler == null) ? euro(p.anteil) : "", umlagefaehig: p.umlagefaehig,
+    }));
+  });
+  const [naechste, setNaechste] = useState(positionen.length + 1);
+  const [fehler, setFehler] = useState("");
+  const auswahl = (kategorien.data?.grund ?? []).filter((k) => !WEG_OHNE.has(k.schluessel));
+  const umlegbar = (schluessel: string) => TELEKOMMUNIKATION.has(schluessel) || !!auswahl.find((k) => k.schluessel === schluessel)?.umlagefaehig;
+
+  const anteile = positionen.map(anteilVon);
+  const kosten = anteile.reduce<number>((s, x) => s + (x ?? 0), 0);
+  const umlagefaehig = positionen.reduce<number>((s, p, i) => s + (p.umlagefaehig ? anteile[i] ?? 0 : 0), 0);
+  const vorschuesse = kopf.vorschuesse_soll.trim() ? parseBetrag(kopf.vorschuesse_soll) : null;
+  const zufuehrung = parseBetrag(kopf.ruecklage_zufuehrung) ?? 0;
+  const spitze = vorschuesse !== null ? Math.round((kosten + zufuehrung - vorschuesse) * 100) / 100 : null;
+
+  const aendern = (id: number, teil: Partial<Pos>) => {
+    speichern.reset();
+    setPositionen((alt) => alt.map((p) => p.schluesselId === id ? { ...p, ...teil } : p));
+  };
+  const kopfAendern = (teil: Partial<typeof kopf>) => { speichern.reset(); setKopf((k) => ({ ...k, ...teil })); };
+
+  function absenden(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    try {
+      const betrag = (text: string, wo: string) => {
+        if (!text.trim()) return null;
+        const wert = parseBetrag(text);
+        if (wert === null) throw new Error(`${wo}: Bitte den Betrag prüfen.`);
+        return wert;
+      };
+      const body: WegAbrechnungIn = {
+        einheit_id: einheitId, von: kopf.von, bis: kopf.bis, beschluss_am: kopf.beschluss_am || null, dokument_id: beleg,
+        vorschuesse_soll: betrag(kopf.vorschuesse_soll, "Hausgeld-Vorschüsse"),
+        ruecklage_zufuehrung: betrag(kopf.ruecklage_zufuehrung, "Zuführung zur Rücklage"),
+        ruecklage_entnahme_erhaltung: betrag(kopf.ruecklage_entnahme_erhaltung, "Entnahme für Erhaltung"),
+        ruecklage_anteil_ende: betrag(kopf.ruecklage_anteil_ende, "Anteil an der Rücklage"),
+        bemerkung: kopf.bemerkung.trim() || null,
+        positionen: positionen.map((p, i) => {
+          const wo = `Position ${i + 1}`;
+          const gesamt = betrag(p.gesamt, wo);
+          if (gesamt === null) throw new Error(`${wo}: Bitte den Gesamtbetrag eintragen.`);
+          return {
+            kategorie: p.kategorie, bezeichnung: p.bezeichnung.trim(), belegstelle: p.belegstelle.trim(), gesamt,
+            schluessel: p.schluessel.trim() || null,
+            zaehler: p.zaehler.trim() ? p.zaehler.trim().replace(/\./g, "").replace(",", ".") : null,
+            nenner: p.nenner.trim() ? p.nenner.trim().replace(/\./g, "").replace(",", ".") : null,
+            anteil: betrag(p.anteil, wo), umlagefaehig: p.umlagefaehig,
+          };
+        }),
+      };
+      setFehler("");
+      speichern.mutate({ id: a?.id, body }, { onSuccess: schliessen });
+    } catch (problem) {
+      setFehler(problem instanceof Error ? problem.message : "Bitte die Eingaben prüfen.");
+    }
+  }
+
+  const zelle = "p-1 align-top";
+  return (
+    <Dialog offen breit sehrBreit titel={a ? "WEG-Jahresabrechnung bearbeiten" : "WEG-Jahresabrechnung erfassen"} beiSchliessen={schliessen}
+      schliessenGesperrt={speichern.isPending} aktionen={<Button disabled={speichern.isPending} onClick={schliessen}>Abbrechen</Button>}>
+      <form className="flex flex-col gap-4" onSubmit={absenden}>
+        {!a && vorlage ? <p className="m-0 text-sm" role="note">
+          Zeilen und Schlüssel aus der Abrechnung <Datum iso={vorlage.von} /> bis <Datum iso={vorlage.bis} /> übernommen. Bitte die Beträge eintragen.
+        </p> : null}
+        <fieldset disabled={speichern.isPending} className="m-0 grid min-w-0 gap-3 border-0 p-0 sm:grid-cols-4">
+          <Feld label="Wirtschaftsjahr von"><Eingabe type="date" required value={kopf.von} onChange={(e) => kopfAendern({ von: e.target.value })} /></Feld>
+          <Feld label="Wirtschaftsjahr bis"><Eingabe type="date" required value={kopf.bis} onChange={(e) => kopfAendern({ bis: e.target.value })} /></Feld>
+          <Feld label="Beschlossen am" hinweis="optional"><Eingabe type="date" value={kopf.beschluss_am} onChange={(e) => kopfAendern({ beschluss_am: e.target.value })} /></Feld>
+          <Feld label="Hausgeld-Vorschüsse laut Plan (€)" hinweis="für die Abrechnungsspitze">
+            <BetragEingabe value={kopf.vorschuesse_soll} onChange={(e) => kopfAendern({ vorschuesse_soll: e.target.value })} />
+          </Feld>
+          <Feld label="Zuführung zur Erhaltungsrücklage (€)" hinweis="Anteil der Einheit">
+            <BetragEingabe value={kopf.ruecklage_zufuehrung} onChange={(e) => kopfAendern({ ruecklage_zufuehrung: e.target.value })} />
+          </Feld>
+          <Feld label="Entnahme für Erhaltung (€)" hinweis="Anteil der Einheit, optional">
+            <BetragEingabe value={kopf.ruecklage_entnahme_erhaltung} onChange={(e) => kopfAendern({ ruecklage_entnahme_erhaltung: e.target.value })} />
+          </Feld>
+          <Feld label="Anteil an der Rücklage am Jahresende (€)" hinweis="laut Vermögensbericht, optional">
+            <BetragEingabe value={kopf.ruecklage_anteil_ende} onChange={(e) => kopfAendern({ ruecklage_anteil_ende: e.target.value })} />
+          </Feld>
+          <Feld label="Bemerkung" hinweis="optional"><Eingabe maxLength={4000} value={kopf.bemerkung} onChange={(e) => kopfAendern({ bemerkung: e.target.value })} /></Feld>
+          <div className="sm:col-span-4">
+            <BelegAuswahl label="Jahresabrechnung (Beleg)" hinweis="Dokument der Einheit oder des Objekts" leer="Kein Beleg" wert={beleg}
+              setzen={(id) => { speichern.reset(); setBeleg(id); }} dokumente={dokumente}
+              ziel={{ typ: "einheit", id: einheitId, kategorie: "abrechnung" }} />
+          </div>
+        </fieldset>
+
+        <section aria-label="Positionen" className="flex flex-col gap-2">
+          <h3 className="m-0 text-base font-semibold">Positionen der Einzelabrechnung</h3>
+          <p className="m-0 text-[12.5px] text-muted">
+            Gesamtkosten der WEG mit Schlüssel, Zähler (Einheit) und Nenner (gesamt). Der Anteil wird daraus berechnet;
+            ohne Schlüssel, etwa bei Heizkosten laut Messdienst, den Anteil direkt eintragen.
+          </p>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[1100px] border-collapse text-sm">
+              <thead><tr className="text-left text-[12.5px] text-muted">
+                <th className={zelle}>Kostenart</th><th className={zelle}>Bezeichnung</th><th className={zelle}>Belegstelle</th>
+                <th className={zelle}>Gesamt (€)</th><th className={zelle}>Schlüssel</th><th className={zelle}>Zähler</th><th className={zelle}>Nenner</th>
+                <th className={zelle}>Anteil (€)</th><th className={zelle}>Umlagefähig</th><th className={zelle}><span className="sr-only">Aktion</span></th>
+              </tr></thead>
+              <tbody>
+                {positionen.map((p, index) => {
+                  const nr = index + 1;
+                  const berechnet = anteile[index];
+                  return (
+                    <tr key={p.schluesselId} className="border-t border-line-soft">
+                      <td className={zelle}><Auswahl aria-label={`Kostenart Position ${nr}`} required value={p.kategorie}
+                        onChange={(e) => aendern(p.schluesselId, { kategorie: e.target.value, umlagefaehig: umlegbar(e.target.value) && !TELEKOMMUNIKATION.has(e.target.value) })}>
+                        <option value="">Bitte wählen</option>
+                        {auswahl.map((k) => <option key={k.schluessel} value={k.schluessel}>{k.name}</option>)}
+                      </Auswahl></td>
+                      <td className={zelle}><Eingabe aria-label={`Bezeichnung Position ${nr}`} required maxLength={500} value={p.bezeichnung}
+                        onChange={(e) => aendern(p.schluesselId, { bezeichnung: e.target.value })} /></td>
+                      <td className={zelle}><Eingabe aria-label={`Belegstelle Position ${nr}`} className="w-24" required maxLength={500} value={p.belegstelle}
+                        onChange={(e) => aendern(p.schluesselId, { belegstelle: e.target.value })} /></td>
+                      <td className={zelle}><BetragEingabe aria-label={`Gesamt Position ${nr}`} className="w-28" required value={p.gesamt}
+                        onChange={(e) => aendern(p.schluesselId, { gesamt: e.target.value })} /></td>
+                      <td className={zelle}><Eingabe aria-label={`Schlüssel Position ${nr}`} className="w-28" maxLength={500} value={p.schluessel}
+                        onChange={(e) => aendern(p.schluesselId, { schluessel: e.target.value })} /></td>
+                      <td className={zelle}><Eingabe aria-label={`Zähler Position ${nr}`} className="w-20" inputMode="decimal" value={p.zaehler}
+                        onChange={(e) => aendern(p.schluesselId, { zaehler: e.target.value })} /></td>
+                      <td className={zelle}><Eingabe aria-label={`Nenner Position ${nr}`} className="w-24" inputMode="decimal" value={p.nenner}
+                        onChange={(e) => aendern(p.schluesselId, { nenner: e.target.value })} /></td>
+                      <td className={zelle}><BetragEingabe aria-label={`Anteil Position ${nr}`} className="w-28" value={p.anteil}
+                        placeholder={berechnet !== null && !p.anteil.trim() ? betragAlsText(berechnet) : ""}
+                        onChange={(e) => aendern(p.schluesselId, { anteil: e.target.value })} /></td>
+                      <td className={`${zelle} text-center`}><input type="checkbox" aria-label={`Umlagefähig Position ${nr}`} checked={p.umlagefaehig}
+                        disabled={!!p.kategorie && !umlegbar(p.kategorie)} onChange={(e) => aendern(p.schluesselId, { umlagefaehig: e.target.checked })} /></td>
+                      <td className={zelle}><Button groesse="klein" variante="leise" aria-label={`Position ${nr} entfernen`} disabled={positionen.length === 1}
+                        onClick={() => setPositionen((alt) => alt.filter((x) => x.schluesselId !== p.schluesselId))}>×</Button></td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          <Button className="self-start" groesse="klein" onClick={() => { setPositionen((alt) => [...alt, leerePos(naechste)]); setNaechste(naechste + 1); }}>
+            Position hinzufügen
+          </Button>
+        </section>
+
+        <dl className="m-0 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-[auto_auto]" aria-label="Ergebnis für die Einheit">
+          <dt className="text-muted">Kosten der Einheit</dt><dd className="m-0"><Betrag wert={kosten} waehrung /></dd>
+          <dt className="text-muted">davon umlagefähig</dt><dd className="m-0"><Betrag wert={umlagefaehig} waehrung /></dd>
+          <dt className="text-muted">Abrechnungsspitze</dt>
+          <dd className="m-0">{spitze !== null ? spitzeText(spitze) : "Für die Abrechnungsspitze die Hausgeld-Vorschüsse laut Plan eintragen."}</dd>
+        </dl>
+
+        {fehler ? <Hinweis art="fehler">{fehler}</Hinweis> : null}
+        {speichern.isError ? <Hinweis art="fehler" titel="Nicht gespeichert">{speichern.error.message}</Hinweis> : null}
+        {dokFehler ? <FehlerAnzeige fehler={dokFehler} /> : null}
+        <div className="flex justify-end">
+          <Button type="submit" variante="primaer" disabled={speichern.isPending}>Speichern</Button>
+        </div>
+      </form>
+    </Dialog>
+  );
+}
+
+function jahrVoraus(): number {
+  // Vorschlag: das zuletzt abgelaufene Kalenderjahr, die Abrechnung kommt meist im Folgejahr.
+  return Number(heute().slice(0, 4)) - 1;
+}

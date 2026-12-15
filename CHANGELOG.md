@@ -5,6 +5,14 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ## [Unveröffentlicht]
 
+### Neu
+
+- **WEG-Jahresabrechnung an der Einheit:** Die Einzelabrechnung der WEG wird einmal je Wirtschaftsjahr erfasst, mit Positionen (Kostenart, Belegstelle, Gesamtkosten, Schlüssel mit Zähler und Nenner, Anteil der Einheit), Hausgeld-Vorschüssen, Zuführung und Entnahme der Erhaltungsrücklage. Vermetris zeigt Kosten der Einheit, den umlagefähigen Teil und die Abrechnungsspitze. Eine neue Abrechnung übernimmt Zeilen und Schlüssel der letzten. In der Betriebskostenabrechnung übernimmt **WEG-Zeilen aus der Jahresabrechnung übernehmen** die umlagefähigen Positionen samt Beleg, auch für mehrere Einheiten eines Vertrags.
+
+### Hinweis zum Update
+
+- Die Datenbank erhält eine Migration (Tabellen für die WEG-Jahresabrechnung). Vor dem Update wie immer sichern.
+
 ## [0.4.0] – 2026-12-15
 
 Übergabepaket, Berichte je Erwerb und vollständiger Rückstand.

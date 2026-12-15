@@ -6,6 +6,7 @@ import type { BerechnungIn, BerechnungsEntwurf, BerechnungsErgebnis, Betriebskos
 import { dateiUrl, useDokumente, useDokumenteAnZielen } from "../api/dokumente";
 import { useGrundsteuerbescheide } from "../api/grundsteuer";
 import { einheitName } from "../api/stammdaten";
+import { HEIZUNG, useWegAbrechnungen, zahlText } from "../api/weg";
 import type { Einheit, Mietvertrag } from "../api/stammdaten";
 import { Auswahl, Betrag, BetragEingabe, Button, Datum, Dialog, Eingabe, Feld, Hinweis } from "../design";
 import { betragAlsText, parseBetrag } from "../lib/zahlen";
@@ -139,6 +140,38 @@ function BerechnungsFormular({ vertrag, einheiten, a, schliessen, entwurf }: {
   const gesperrt = vorschau.isPending || speichern.isPending;
   const mehrereEinheiten = vertrag.einheit_ids.length > 1;
   const schluesselVorschlaege = [...new Set(zeilen.map((z) => z.schluessel.trim()).filter(Boolean))];
+  // WEG-Jahresabrechnungen der Vertragseinheiten, deren Wirtschaftsjahr im Abrechnungszeitraum liegt (15.12.2026)
+  const wegAbrechnungen = useWegAbrechnungen(vertrag.einheit_ids);
+  const passendeWeg = (wegAbrechnungen.data ?? []).filter((w) => kopf.von && kopf.bis && w.von >= kopf.von && w.bis <= kopf.bis);
+  const [wegMeldung, setWegMeldung] = useState("");
+
+  function wegUebernehmen() {
+    bearbeitung();
+    const einheitenMitWeg = new Set(passendeWeg.map((w) => w.einheit_id));
+    let n = nummer;
+    let heizung = false;
+    const neu: Zeile[] = passendeWeg.flatMap((w) => w.positionen.filter((p) => {
+      if (p.umlagefaehig && p.kategorie === HEIZUNG) heizung = true;
+      return p.umlagefaehig && p.kategorie !== HEIZUNG;
+    }).map((p) => ({
+      ...neueZeile(n++, w.dokument_id ?? standardbeleg), quelle: "weg" as const, kategorie: p.kategorie, bezeichnung: p.bezeichnung,
+      belegzeile: p.belegstelle, gesamt: inEuro(p.gesamt), umlagefaehig: true, einheit: w.einheit_id,
+      von: w.von === kopf.von ? "" : w.von, bis: w.bis === kopf.bis ? "" : w.bis,
+      schluessel: p.schluessel ?? "", zaehler: zahlText(p.zaehler), nenner: zahlText(p.nenner),
+    })));
+    const leer = (z: Zeile) => !z.bezeichnung.trim() && !z.gesamt.trim() && !z.belegzeile.trim();
+    const ersatz = neueZeile(n++);
+    setZeilen((alt) => {
+      // WEG-Zeilen derselben Einheiten werden ersetzt, direkte Kosten und Messdienst bleiben.
+      const bleiben = alt.filter((z) => !leer(z) && !(z.quelle === "weg" && einheitenMitWeg.has(z.einheit ?? vertrag.einheit_id)));
+      const ids = new Set(bleiben.map((z) => z.id));
+      const ergebnis = [...bleiben.map((z) => z.abdeckung !== null && !ids.has(z.abdeckung) ? { ...z, abdeckung: null, abdeckungBetrag: "" } : z), ...neu];
+      return ergebnis.length ? ergebnis : [ersatz];
+    });
+    setNummer(n);
+    setWegMeldung(`${neu.length} umlagefähige ${neu.length === 1 ? "Position" : "Positionen"} aus der WEG-Jahresabrechnung übernommen.`
+      + (heizung ? " Heizkosten bitte wie bisher als Zeile mit Quelle „Messdienst“ und der Heizkostenabrechnung erfassen." : ""));
+  }
 
   // Mietzeit im Abrechnungszeitraum: kürzt den Mieteranteil tagesgenau (der Zeitraum selbst bleibt das Kostenjahr).
   const nutzungVon = kopf.von && vertrag.startdatum > kopf.von ? vertrag.startdatum : kopf.von;
@@ -249,7 +282,9 @@ function BerechnungsFormular({ vertrag, einheiten, a, schliessen, entwurf }: {
           <div className="min-w-[16rem]"><BelegAuswahl label="Beleg für alle Zeilen ohne Beleg" wert={standardbeleg} dokumente={kostenbelege}
             ziel={{ typ: "mietvertrag", id: vertrag.id, kategorie: "betriebskosten" }}
             setzen={(id) => { setStandardbeleg(id); if (id) { bearbeitung(); setZeilen((alt) => alt.map((z) => z.beleg ? z : { ...z, beleg: id })); } }} /></div>
+          {passendeWeg.length ? <Button disabled={gesperrt} onClick={wegUebernehmen}>WEG-Zeilen aus der Jahresabrechnung übernehmen</Button> : null}
         </div>
+        {wegMeldung ? <p className="m-0 text-sm" role="status">{wegMeldung}</p> : null}
         {!vorher && entwurf?.positionen.length ? <Hinweis art="info">
           Zeilen aus der Abrechnung ab {datumText(entwurf.vorlage_von ?? "")}{entwurf.vorlage_gleicher_vertrag ? "" : " (früherer Mietvertrag dieser Einheit)"} übernommen.
           Beleg und Beträge bitte neu eintragen.

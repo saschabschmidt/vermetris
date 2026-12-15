@@ -158,6 +158,17 @@ Am Mietvertrag öffnet **Abrechnung erstellen** einen vorbelegten Entwurf:
 - **Kostenzeilen** stehen in einer Tabelle, eine Zeile je Position: Quelle, Kostenart, Bezeichnung, Beleg, Seite/Zeile, Gesamtbetrag, Umlegen und bei WEG-Kosten Schlüssel mit Zähler und Nenner. Seltene Angaben wie Leistungszeitraum, verknüpfte Ausgabe, WEG-Abdeckung, Grundsteuerbescheid, Telekommunikation und Fachvermerk stehen unter **Details**. Ein Beleg, etwa die WEG-Einzelabrechnung, lässt sich oben einmal für alle Zeilen ohne Beleg wählen oder hochladen, oder in einer einzelnen Zeile. Neue Zeilen übernehmen Quelle und Schlüssel der vorigen.
 - **Heizkosten** sind eine Kostenzeile mit der Quelle **Messdienst**. Als Betrag gilt der Anteil des Mieters laut Heizkostenabrechnung des Messdienstes, nach Abzug des Vermieteranteils an den CO₂-Kosten. Die Messdienstabrechnung ist der Beleg und wird als Anlage beigefügt. Ohne Messdienstzeile enthält die Abrechnung keine Heizkosten.
 - Gibt es für die Einheit schon eine Abrechnung, auch eines früheren Mieters, übernimmt Vermetris deren Zeilen als Vorschlag. Beleg, Beträge und Zeiträume trägst du neu ein.
+- **WEG-Zeilen aus der Jahresabrechnung übernehmen:** Ist für eine Einheit des Vertrags eine WEG-Jahresabrechnung erfasst, deren Wirtschaftsjahr im Abrechnungszeitraum liegt, übernimmt dieser Knopf die umlagefähigen Positionen mit Gesamtbetrag, Schlüssel, Zähler, Nenner, Belegstelle und Beleg. Vorhandene WEG-Zeilen derselben Einheit werden ersetzt, direkte Kosten und Messdienst bleiben. Heizkosten laufen weiter über die Heizkostenabrechnung des Messdienstes.
+
+#### WEG-Jahresabrechnung erfassen
+
+An der Einheit erfasst du unter **WEG-Jahresabrechnungen** die Einzelabrechnung der WEG einmal je Wirtschaftsjahr:
+
+- Jede **Position** mit Kostenart, Bezeichnung, Belegstelle (z. B. „S. 2, Nr. 1“), Gesamtkosten der WEG und Schlüssel mit Zähler (Einheit) und Nenner (gesamt). Den Anteil der Einheit berechnet Vermetris daraus. Ohne Schlüssel, etwa bei Heizkosten laut Messdienst, trägst du den Anteil direkt ein.
+- **Umlagefähig** lässt sich nur bei umlegbaren Kostenarten wählen. Umlagefähige Positionen brauchen Schlüssel, Zähler und Nenner, wie in der Betriebskostenabrechnung.
+- Dazu **Hausgeld-Vorschüsse laut Plan**, **Zuführung zur Erhaltungsrücklage**, **Entnahme für Erhaltung** und auf Wunsch der Anteil an der Rücklage am Jahresende. Aus Kosten, Zuführung und Vorschüssen ergibt sich die **Abrechnungsspitze**: Nachzahlung an die WEG oder Erstattung.
+- Bei einer neuen Abrechnung übernimmt Vermetris Zeilen und Schlüssel der letzten Abrechnung; die Beträge trägst du neu ein. Die Abrechnung der WEG als PDF lädst du direkt im Dialog hoch.
+- Die Mieterabrechnungen übernehmen die Positionen als Kopie. Spätere Änderungen an der Jahresabrechnung ändern bereits erstellte Abrechnungen nicht.
 
 #### Tilgung über Mahnvorgang
 
