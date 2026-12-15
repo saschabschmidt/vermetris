@@ -2,7 +2,7 @@
 
 Bescheinigungen sind Zinsbescheinigungen der Darlehen, Grundsteuerbescheide und Abrechnungen
 (Hausgeld, Betriebskosten), die am Objekt oder an einer Einheit hinterlegt sind. Abrechnungen an
-Mieter hängen am Mietvertrag und enthalten Namen; sie gehören nicht ins Paket (Entscheidung P-2).
+Mieter hängen am Mietvertrag und enthalten Namen; sie gehören nicht ins Paket.
 
 Der Kontoauszug-Auszug enthält nur Umsätze, die einem Posten des Pakets zugeordnet sind. Bei
 Mieteinnahmen und Rückzahlungen an Mieter stehen statt Gegenpartei und Verwendungszweck nur die

@@ -428,7 +428,7 @@ class Indexanpassung(Base):
     erstellt_am = Column(DateTime, nullable=False)
 
 
-# --- Datensicherung über die Oberfläche (23.11.2026, Entscheidungen B-1 bis B-5) ---
+# --- Datensicherung über die Oberfläche ---
 # Zugangsdaten (Sicherungspasswort, WebDAV-Passwort) liegen NICHT hier, sondern verschlüsselt in data/geheim.
 
 class SicherungEinstellung(Base):

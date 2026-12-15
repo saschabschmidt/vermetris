@@ -1,6 +1,6 @@
-"""Abrechnungsspitze der WEG-Jahresabrechnung und Ausgleich zum Wirtschaftsplan als Ausgabe (15.12.2026).
+"""Abrechnungsspitze der WEG-Jahresabrechnung und Ausgleich zum Wirtschaftsplan als Ausgabe.
 
-Entscheidung J-3: Die Nachzahlung oder Erstattung an die WEG entsteht als Ausgabe mit den drei Hausgeld-
+Die Nachzahlung oder Erstattung an die WEG entsteht als Ausgabe mit den drei Hausgeld-
 anteilen. Der umlagefähige Anteil ist der umlagefähige Kostenanteil der Einheit abzüglich der umlagefähigen
 Vorschüsse laut Wirtschaftsplan im Wirtschaftsjahr, die Rücklage die Zuführung abzüglich der Rücklagen-
 vorschüsse; der Rest ist nicht umlagefähig. Fehlt für einen Monat ein Plan, wird alles nicht umlagefähig

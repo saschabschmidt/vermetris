@@ -1,6 +1,6 @@
-"""Wirtschaftsplan der WEG je Einheit und Fortschreibung der Hausgeld-Serie (15.12.2026).
+"""Wirtschaftsplan der WEG je Einheit und Fortschreibung der Hausgeld-Serie.
 
-Entscheidungen W-1 bis W-3: Der Plan hängt an der Einheit, Beträge werden je Kostenart erfasst und die
+Der Plan hängt an der Einheit, Beträge werden je Kostenart erfasst und die
 Hausgeld-Serie entsteht aus drei Anteilen (umlagefähig, nicht umlagefähig, Rücklage). Die bisherige
 monatliche Serie endet mit dem letzten schon erfassten Termin ab dem Gültigkeitsdatum, sonst mit dem
 letzten Termin davor. Für alle Termine ab dem Gültigkeitsdatum, die damit noch zum alten Betrag laufen,

@@ -1,4 +1,4 @@
-"""Anlage V nach Vordruckzeilen (Z-1 bis Z-3, 15.12.2026)."""
+"""Anlage V nach Vordruckzeilen."""
 import csv
 import io
 import zipfile

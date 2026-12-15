@@ -1,4 +1,4 @@
-"""Verschlüsselte Ablage für Zugangsdaten (Entscheidung B-3, 23.11.2026).
+"""Verschlüsselte Ablage für Zugangsdaten.
 
 Passwort der Datensicherung, Zugangsdaten der Sicherungsziele und später der GENESIS-Token liegen
 verschlüsselt in `<Datenordner>/geheim/geheimnisse.bin`. Die restic-Sicherung enthält ausschließlich

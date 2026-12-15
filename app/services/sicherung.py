@@ -1,4 +1,4 @@
-"""Datensicherung über die Oberfläche mit restic (Entscheidungen B-1 bis B-5, 23.11.2026).
+"""Datensicherung über die Oberfläche mit restic.
 
 Ablauf einer Sicherung:
 1. Wartungstor schließen: neue ändernde Anfragen erhalten kurz 503, laufende werden abgewartet.

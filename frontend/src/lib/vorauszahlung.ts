@@ -1,4 +1,4 @@
-// Vorschlag für die neue Nebenkostenvorauszahlung (15.12.2026, Entscheidungen W-4 und W-5).
+// Vorschlag für die neue Nebenkostenvorauszahlung.
 // § 560 Abs. 4 BGB: Grundlage ist das Ergebnis der letzten Abrechnung; konkret zu erwartende Änderungen,
 // etwa laut neuem Wirtschaftsplan, dürfen berücksichtigt werden, ein pauschaler Zuschlag nicht.
 // Beide Teile werden deshalb getrennt ausgewiesen. Gerundet wird auf volle Euro.
