@@ -5,8 +5,9 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
 from app.db import get_db, sqlite_schreibsperre
-from app.schemas_weg import WegAbrechnungIn, WegAbrechnungRead
+from app.schemas_weg import WegAbrechnungIn, WegAbrechnungRead, WirtschaftsplanIn, WirtschaftsplanRead
 from app.services import weg_abrechnung as service
+from app.services import wirtschaftsplan as plaene
 from app.services.audit import protokollieren
 from app.zugriff import nur_admin
 
@@ -51,4 +52,45 @@ def loeschen(abrechnung_id: int, db: Session = Depends(get_db)):
     a = service.laden(db, abrechnung_id)
     protokollieren(db, a, "geloescht", "WEG-Jahresabrechnung gelöscht")
     db.delete(a)
+    db.commit()
+
+
+@router.get("/wirtschaftsplaene", dependencies=[nur_admin], response_model=list[WirtschaftsplanRead])
+def plaene_liste(einheit_id: Annotated[list[int], Query()], db: Session = Depends(get_db)):
+    if not 1 <= len(einheit_id) <= 50:
+        raise HTTPException(status_code=422, detail="Bitte eine bis 50 Einheiten angeben.")
+    return [plaene.lesen(db, p) for p in plaene.liste(db, einheit_id)]
+
+
+@router.get("/wirtschaftsplaene/{plan_id}", dependencies=[nur_admin], response_model=WirtschaftsplanRead)
+def plan_lesen(plan_id: int, db: Session = Depends(get_db)):
+    return plaene.lesen(db, plaene.laden(db, plan_id))
+
+
+@router.post("/wirtschaftsplaene", dependencies=[nur_admin], response_model=WirtschaftsplanRead, status_code=201)
+def plan_anlegen(payload: WirtschaftsplanIn, db: Session = Depends(get_db)):
+    sqlite_schreibsperre(db)
+    p = plaene.anlegen(db, payload)
+    db.commit()
+    db.refresh(p)
+    return plaene.lesen(db, p)
+
+
+@router.put("/wirtschaftsplaene/{plan_id}", dependencies=[nur_admin], response_model=WirtschaftsplanRead)
+def plan_aendern(plan_id: int, payload: WirtschaftsplanIn, db: Session = Depends(get_db)):
+    sqlite_schreibsperre(db)
+    p = plaene.laden(db, plan_id)
+    protokollieren(db, p, "korrigiert", "Wirtschaftsplan geändert", payload.model_dump(mode="json"))
+    plaene.aendern(db, p, payload)
+    db.commit()
+    db.refresh(p)
+    return plaene.lesen(db, p)
+
+
+@router.delete("/wirtschaftsplaene/{plan_id}", dependencies=[nur_admin], status_code=204)
+def plan_loeschen(plan_id: int, db: Session = Depends(get_db)):
+    sqlite_schreibsperre(db)
+    p = plaene.laden(db, plan_id)
+    protokollieren(db, p, "geloescht", "Wirtschaftsplan gelöscht")
+    plaene.loeschen(db, p)
     db.commit()

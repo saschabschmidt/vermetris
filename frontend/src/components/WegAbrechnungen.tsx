@@ -4,8 +4,11 @@ import { useState } from "react";
 import type { FormEvent } from "react";
 import { useKategorien } from "../api/ausgaben";
 import { dateiUrl, useDokumenteAnZielen } from "../api/dokumente";
-import { TELEKOMMUNIKATION, WEG_OHNE, useWegAbrechnungLoeschen, useWegAbrechnungSpeichern, useWegAbrechnungen, zahlText } from "../api/weg";
-import type { WegAbrechnung, WegAbrechnungIn } from "../api/weg";
+import {
+  TELEKOMMUNIKATION, WEG_OHNE, euro, useWegAbrechnungLoeschen, useWegAbrechnungSpeichern, useWegAbrechnungen, useWirtschaftsplaene, zahlText,
+} from "../api/weg";
+import type { WegAbrechnung, WegAbrechnungIn, Wirtschaftsplan } from "../api/weg";
+import { WirtschaftsplanDialog, WirtschaftsplanListe } from "./Wirtschaftsplan";
 import { Auswahl, Betrag, BetragEingabe, Button, Datum, Dialog, Eingabe, FehlerAnzeige, Feld, Hinweis, Laden, Panel, formatEUR } from "../design";
 import { betragAlsText, heute, parseBetrag } from "../lib/zahlen";
 import BelegAuswahl from "./BelegAuswahl";
@@ -17,7 +20,6 @@ type Pos = {
 const leerePos = (id: number): Pos => ({
   schluesselId: id, kategorie: "", bezeichnung: "", belegstelle: "", gesamt: "", schluessel: "", zaehler: "", nenner: "", anteil: "", umlagefaehig: false,
 });
-const euro = (wert: string | number | null | undefined) => wert == null ? "" : betragAlsText(Number(wert));
 const zahl = (text: string) => text.trim() ? Number(text.trim().replace(/\./g, "").replace(",", ".")) : null;
 const plusJahr = (iso: string) => `${Number(iso.slice(0, 4)) + 1}${iso.slice(4)}`;
 
@@ -37,13 +39,20 @@ function spitzeText(wert: number) {
 
 export function WegAbrechnungenBereich({ einheitId, immobilieId }: { einheitId: number; immobilieId?: number }) {
   const abrechnungen = useWegAbrechnungen([einheitId]);
+  const plaene = useWirtschaftsplaene([einheitId]);
   const loeschen = useWegAbrechnungLoeschen();
   const [dialog, setDialog] = useState<WegAbrechnung | "neu" | null>(null);
+  const [planDialog, setPlanDialog] = useState<Wirtschaftsplan | "neu" | null>(null);
   const [loeschfrage, setLoeschfrage] = useState<WegAbrechnung | null>(null);
   const liste = abrechnungen.data ?? [];
   return (
-    <Panel titel="WEG-Jahresabrechnungen" aktionen={<Button groesse="klein" variante="primaer" onClick={() => setDialog("neu")}>Jahresabrechnung erfassen</Button>}>
+    <Panel titel="WEG: Jahresabrechnungen und Wirtschaftspläne" aktionen={<>
+      {/* Erst nach dem Laden öffnen: Beide Dialoge belegen sich aus vorhandenen Abrechnungen und Plänen vor. */}
+      <Button groesse="klein" variante="primaer" disabled={abrechnungen.isPending} onClick={() => setDialog("neu")}>Jahresabrechnung erfassen</Button>
+      <Button groesse="klein" disabled={abrechnungen.isPending || plaene.isPending} onClick={() => setPlanDialog("neu")}>Wirtschaftsplan erfassen</Button>
+    </>}>
       <div className="flex flex-col gap-2 px-4 pb-4">
+        <h3 className="m-0 text-sm font-semibold">Jahresabrechnungen</h3>
         {abrechnungen.isPending ? <Laden /> : abrechnungen.isError ? <FehlerAnzeige fehler={abrechnungen.error} erneut={() => void abrechnungen.refetch()} />
           : liste.length === 0 ? (
             <p className="m-0 text-sm text-muted">
@@ -72,7 +81,11 @@ export function WegAbrechnungenBereich({ einheitId, immobilieId }: { einheitId: 
               ))}
             </ul>
           )}
+        <h3 className="m-0 mt-3 text-sm font-semibold">Wirtschaftspläne</h3>
+        <WirtschaftsplanListe abfrage={plaene} bearbeiten={setPlanDialog} />
       </div>
+      {planDialog ? <WirtschaftsplanDialog einheitId={einheitId} immobilieId={immobilieId} plan={planDialog === "neu" ? undefined : planDialog}
+        letzterPlan={plaene.data?.[0]} abrechnungen={liste} schliessen={() => setPlanDialog(null)} /> : null}
       {dialog ? <WegAbrechnungDialog einheitId={einheitId} immobilieId={immobilieId} abrechnung={dialog === "neu" ? undefined : dialog}
         vorlage={dialog === "neu" ? liste[0] : undefined} schliessen={() => setDialog(null)} /> : null}
       {loeschfrage ? (

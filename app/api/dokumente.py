@@ -247,6 +247,9 @@ def loeschen(dokument_id: int, request: Request, db: Session = Depends(get_db)):
     from app.services import weg_abrechnung
     if weg_abrechnung.beleg_in_verwendung(db, dokument_id):
         raise HTTPException(409, "Der Beleg ist mit einer WEG-Jahresabrechnung verknüpft.")
+    from app.services import wirtschaftsplan
+    if wirtschaftsplan.beleg_in_verwendung(db, dokument_id):
+        raise HTTPException(409, "Der Beleg ist mit einem Wirtschaftsplan verknüpft.")
     zugriff_dokumente.widerrufen(db, dokument_id, akteur)
     service.in_papierkorb(db, dok)
 
