@@ -21,7 +21,7 @@ def tabelle(ergebnis: Ergebnis, nr: int) -> tuple[list[str], list[str], list[lis
     """Kopfzeile, Spaltenarten (text | geld | flaeche | prozent) und Zeilen einer Tabelle."""
     if nr == 1:
         faktor = f" (Faktor {_faktor(ergebnis.faktor_einheitlich)})" if ergebnis.faktor_einheitlich else ""
-        kopf = ["Kürzel", f"Geschätzter Marktwert [EUR]{faktor}", "Wohnfläche [m²]", "Darlehen gesamt [EUR]",
+        kopf = ["Erwerb / Kürzel" if ergebnis.je_erwerb else "Kürzel", f"Geschätzter Marktwert [EUR]{faktor}", "Wohnfläche [m²]", "Darlehen gesamt [EUR]",
                 f"Restschuld [EUR] (Stand {ergebnis.stichtag:%d.%m.%Y})", "LTV", "Zins fest bis",
                 "Monatsrate [EUR]", "Jahresnettokaltmiete [EUR]", "Besonderheit"]
         arten = ["text", "geld", "flaeche", "geld", "geld", "text", "text", "geld", "geld", "text"]
@@ -38,6 +38,12 @@ def tabelle(ergebnis: Ergebnis, nr: int) -> tuple[list[str], list[str], list[lis
         kopf = ["Kürzel", "Adresse", "Mieter"]
         arten = ["text", "text", "text"]
         zeilen = [[z["kuerzel"], z["adresse"], z["mieter"]] for z in ergebnis.adressen]
+    if ergebnis.je_erwerb and nr in (2, 3):
+        # Tabellen 2 und 3 bleiben je Einheit; die Spalte „Erwerb“ verbindet sie mit Tabelle 1.
+        quelle = ergebnis.eigentum if nr == 2 else ergebnis.adressen
+        kopf.insert(1, "Erwerb")
+        arten.insert(1, "text")
+        zeilen = [[z[0], q.get("erwerb"), *z[1:]] for z, q in zip(zeilen, quelle)]
     return kopf, arten, zeilen
 
 
@@ -156,7 +162,10 @@ def pdf_teile(ergebnis: Ergebnis, stile, verfuegbar_mm: float | None = None) -> 
         daten = [[Paragraph(escape(k), klein) for k in kopf]]
         daten += [[Paragraph(escape(_text(w, a)), klein) if a == "text" else _text(w, a) or "—" for w, a in zip(z, arten)]
                   for z in zeilen]
-        breite = [_spaltenbreite_mm(k, m, size=7) for k, m in zip(kopf, mindest[nr])]
+        spalten_mindest = list(mindest[nr])
+        if len(kopf) > len(spalten_mindest):  # Spalte „Erwerb“ (je Erwerb) nach dem Kürzel
+            spalten_mindest.insert(1, 0.0)
+        breite = [_spaltenbreite_mm(k, m, size=7) for k, m in zip(kopf, spalten_mindest)]
         # Restbreite gleichmäßig auf alle Textspalten verteilen (sonst schrumpft z. B. die Adressspalte)
         rest_mm = verfuegbar_mm - sum(breite)
         text_spalten = [i for i, a in enumerate(arten) if a == "text"]

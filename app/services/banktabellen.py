@@ -4,6 +4,9 @@
 Kürzel ist die Bezeichnung der Einheit. Fehlt sie oder ist sie doppelt, sperrt die Vorschau den Export.
 Ein mitvermieteter Stellplatz gehört zur Position seiner Haupteinheit. Ein ganz erworbenes Haus kann
 für Tabelle 1 ausdrücklich als eine Position gewählt werden; Tabellen 2 und 3 bleiben je Einheit.
+Je Erwerb (14.12.2026): Tabelle 1 fasst die Einheiten eines Erwerbs zu einer Position zusammen (Finanzierung
+und Wert hängen am Erwerb); Einheiten ohne Erwerb bleiben eigene Positionen. Tabellen 2 und 3 bleiben je
+Einheit, sind nach Erwerb geordnet und nennen ihn.
 Gemeinsame Darlehen werden nach dem bestehenden Aufteilungsvorschlag verteilt und als anteilig markiert.
 """
 from __future__ import annotations
@@ -17,7 +20,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from app import zeitbasis
 from app.geld import auf_cent
-from app.models import Darlehen, Einheit, Immobilie, Mietvertrag, mietvertrag_einheiten
+from app.models import Darlehen, Einheit, Erwerb, Immobilie, Mietvertrag, mietvertrag_einheiten
 from app.models_extensions import EigentumsAnteil, MietvertragEmpfangskonto
 from app.services import darlehensplan
 from app.services.eigentum import bruch, bruch_text
@@ -34,6 +37,7 @@ class Position:
     kuerzel: str | None
     einheiten: list[Einheit]
     haus: Immobilie | None = None
+    erwerb: Erwerb | None = None
 
 
 @dataclass
@@ -58,6 +62,7 @@ class Ergebnis:
     einheiten: list[dict] = field(default_factory=list)
     faktor_einheitlich: Decimal | None = None
     ltv_fussnote: str = ""  # eingestellte LTV-Wertebasis und Rangfolge für Exporte/Bericht (03.12.2026)
+    je_erwerb: bool = False
 
 
 def _name(e: Einheit) -> str:
@@ -120,7 +125,40 @@ def _darlehenswerte(db: Session, tag: date, heute: date) -> list[Darlehenswerte]
     return werte
 
 
-def positionen(db: Session, tag: date, auswahl: list[int] | None, haeuser: list[int]) -> tuple[list[Position], list[Position], list[dict]]:
+def erwerb_namen(erwerbe: list[Erwerb]) -> dict[int, str]:
+    """Eindeutige Anzeigenamen: Bezeichnung, sonst „Erwerb MM/JJJJ“; bei Gleichheit mit Datum bzw. Nummer."""
+    roh = {e.id: (e.bezeichnung or "").strip() or f"Erwerb {e.datum:%m/%Y}" for e in erwerbe}
+    zaehler: dict[str, int] = {}
+    for name in roh.values():
+        zaehler[name.casefold()] = zaehler.get(name.casefold(), 0) + 1
+    namen = {}
+    for e in erwerbe:
+        name = roh[e.id]
+        if zaehler[name.casefold()] > 1:
+            name = f"{name} ({e.datum:%d.%m.%Y})"
+        namen[e.id] = name
+    if len({n.casefold() for n in namen.values()}) < len(namen):
+        namen = {i: f"{n} #{i}" for i, n in namen.items()}
+    return namen
+
+
+def _nach_erwerb(einzeln: list[Position], namen: dict[int, str]) -> list[Position]:
+    """Tabelle 1 je Erwerb: Einheiten eines Erwerbs bilden eine Position, Einheiten ohne Erwerb bleiben bei ihrer Position."""
+    gruppen: dict[object, Position] = {}
+    reihenfolge: list[Position] = []
+    for p in einzeln:
+        for e in p.einheiten:
+            schluessel = ("erwerb", e.erwerb_id) if e.erwerb_id is not None else ("position", id(p))
+            if schluessel not in gruppen:
+                gruppen[schluessel] = (Position(namen[e.erwerb_id], [], erwerb=e.erwerb) if e.erwerb_id is not None
+                                       else Position(p.kuerzel, []))
+                reihenfolge.append(gruppen[schluessel])
+            gruppen[schluessel].einheiten.append(e)
+    return reihenfolge
+
+
+def positionen(db: Session, tag: date, auswahl: list[int] | None, haeuser: list[int],
+               je_erwerb: bool = False) -> tuple[list[Position], list[Position], list[dict]]:
     """Positionen für Tabelle 1 und je Einheit (Tabellen 2 und 3) sowie die Auswahlliste für die Oberfläche."""
     alle = db.scalars(select(Einheit).options(selectinload(Einheit.immobilie), selectinload(Einheit.bankangaben))
                       .order_by(Einheit.immobilie_id, Einheit.id)).all()
@@ -140,6 +178,13 @@ def positionen(db: Session, tag: date, auswahl: list[int] | None, haeuser: list[
         if e.id in haupt:
             je_einheit[haupt[e.id]].einheiten.append(e)
     einzeln = list(je_einheit.values())
+    if je_erwerb:
+        namen = erwerb_namen(list({e.erwerb.id: e.erwerb for e in gewaehlt if e.erwerb is not None}.values()))
+        einzeln.sort(key=lambda p: (p.einheiten[0].erwerb is None, p.einheiten[0].erwerb.datum if p.einheiten[0].erwerb else date.min,
+                                    p.einheiten[0].erwerb_id or 0))
+        liste = [dict(id=e.id, kuerzel=e.bezeichnung, typ=e.typ, objekt_id=e.immobilie_id, objekt=e.immobilie.name,
+                      mitvermietet_bei=haupt.get(e.id), ausgewaehlt=e.id in ids) for e in alle]
+        return _nach_erwerb(einzeln, namen), einzeln, liste
     gruppen: dict[int, Position] = {}
     tabelle1: list[Position] = []
     for p in einzeln:
@@ -174,10 +219,11 @@ def _faktor_text(faktor: Decimal) -> str:
 
 
 def berechnen(db: Session, tag: date, auswahl: list[int] | None = None, haeuser: list[int] | None = None,
-              iban_voll: bool = False, *, heute: date | None = None) -> Ergebnis:
+              iban_voll: bool = False, *, heute: date | None = None, je_erwerb: bool = False) -> Ergebnis:
     haeuser = list(haeuser or [])
-    t1, einzeln, liste = positionen(db, tag, auswahl, haeuser)
-    ergebnis = Ergebnis(stichtag=tag, einheiten=liste)
+    t1, einzeln, liste = positionen(db, tag, auswahl, haeuser, je_erwerb)
+    ergebnis = Ergebnis(stichtag=tag, einheiten=liste, je_erwerb=je_erwerb)
+    erwerbsnamen = erwerb_namen(list({e.erwerb.id: e.erwerb for p in einzeln for e in p.einheiten if e.erwerb is not None}.values()))
     ergebnis.fehler = list(dict.fromkeys(_kuerzel_pruefen(t1, "Tabelle 1") + _kuerzel_pruefen(einzeln, "Tabellen 2 und 3")))
     darlehen = _darlehenswerte(db, tag, heute or zeitbasis.heute())
     faktoren: set[Decimal] = set()
@@ -258,8 +304,17 @@ def berechnen(db: Session, tag: date, auswahl: list[int] | None = None, haeuser:
             ltv_basis = sum((w.betrag for w in werte if w.betrag is not None), NULL) or None
         ltv = (restschuld / ltv_basis) if restschuld is not None and ltv_basis else None
         besonderheiten = [e.besonderheit for e in p.einheiten if e.besonderheit]
+        if p.erwerb is not None:
+            besonderheiten.insert(0, "Einheiten: " + ", ".join(_name(e) for e in p.einheiten))
+            # Mitvermietet mit einer Einheit eines anderen Erwerbs: Miete steht dort (14.12.2026, Review)
+            haupt = {e["id"]: e["mitvermietet_bei"] for e in ergebnis.einheiten if e["mitvermietet_bei"]}
+            namen_alle = {e["id"]: e["kuerzel"] for e in ergebnis.einheiten}
+            ausserhalb = [(e, haupt[e.id]) for e in p.einheiten if e.id in haupt and haupt[e.id] not in ids]
+            besonderheiten += [f"{_name(e)} mitvermietet mit {namen_alle.get(h) or h}; Miete dort enthalten" for e, h in ausserhalb]
         ergebnis.finanzierung.append(dict(
             kuerzel=(p.kuerzel or "").strip() or None,
+            erwerb_id=p.erwerb.id if p.erwerb is not None else None,
+            erwerb=erwerbsnamen.get(p.erwerb.id) if p.erwerb is not None else None,
             einheit_ids=sorted(ids),
             marktwert=wert if wert else None,
             faktor=next(iter(p_faktoren)) if len(p_faktoren) == 1 else None,
@@ -314,12 +369,13 @@ def berechnen(db: Session, tag: date, auswahl: list[int] | None = None, haeuser:
         if mit:
             besonderheiten.append("mitvermietet: " + ", ".join(mit))
         kuerzel = (p.kuerzel or "").strip() or None
+        erwerb = erwerbsnamen.get(e.erwerb_id) if e.erwerb_id is not None else None
         ergebnis.eigentum.append(dict(
-            kuerzel=kuerzel, einheit_id=e.id, eigentuemer=_eigentuemer(db, e, tag) or None,
+            kuerzel=kuerzel, einheit_id=e.id, erwerb=erwerb, eigentuemer=_eigentuemer(db, e, tag) or None,
             wohnflaeche=_flaeche(p.einheiten), iban=iban, kaltmiete=kalt, warmmiete=warm, stellplatz=stellplatz,
             besonderheit="; ".join(besonderheiten) or None,
         ))
-        ergebnis.adressen.append(dict(kuerzel=kuerzel, einheit_id=e.id, adresse=e.immobilie.adresse, mieter=mieter))
+        ergebnis.adressen.append(dict(kuerzel=kuerzel, einheit_id=e.id, erwerb=erwerb, adresse=e.immobilie.adresse, mieter=mieter))
 
     if len(faktoren) == 1:
         ergebnis.faktor_einheitlich = next(iter(faktoren))
