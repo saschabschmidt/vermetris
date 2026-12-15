@@ -75,9 +75,13 @@ export function useWirtschaftsplanLoeschen() {
 export function useWegBuchen() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ art, id, datum }: { art: "spitze" | "ausgleich"; id: number; datum: string }) => art === "spitze"
-      ? auspacken(api.POST("/weg-abrechnungen/{abrechnung_id}/spitze-buchen", { params: { path: { abrechnung_id: id } }, body: { datum } }))
-      : auspacken(api.POST("/wirtschaftsplaene/{plan_id}/ausgleich-buchen", { params: { path: { plan_id: id } }, body: { datum } })),
+    mutationFn: async ({ art, id, datum }: { art: "spitze" | "ausgleich"; id: number; datum: string }): Promise<void> => {
+      if (art === "spitze") {
+        await auspacken(api.POST("/weg-abrechnungen/{abrechnung_id}/spitze-buchen", { params: { path: { abrechnung_id: id } }, body: { datum } }));
+      } else {
+        await auspacken(api.POST("/wirtschaftsplaene/{plan_id}/ausgleich-buchen", { params: { path: { plan_id: id } }, body: { datum } }));
+      }
+    },
     onSuccess: () => {
       for (const queryKey of [k.alle, k.plaene, ["ausgaben"], ["bewirtschaftung"]]) void qc.invalidateQueries({ queryKey });
     },

@@ -28,7 +28,7 @@ export function vorauszahlungVorschlagen(
 
   // Teil B: Änderung laut neuestem Wirtschaftsplan je Einheit, nur für Kostenarten, die als WEG-Zeile abgerechnet wurden
   let aenderungJahr = 0;
-  let planAb: string | null = null;
+  const planDaten: string[] = [];
   const kategorien = new Set<string>();
   for (const einheitId of new Set(eingabe.positionen.map((p) => p.einheit_id))) {
     const plan = plaene.filter((p) => p.einheit_id === einheitId && p.gueltig_ab > eingabe.von)
@@ -54,8 +54,9 @@ export function vorauszahlungVorschlagen(
         kategorien.add(name(k));
       }
     }
-    planAb = planAb && planAb > plan.gueltig_ab ? planAb : plan.gueltig_ab;
+    planDaten.push(plan.gueltig_ab);
   }
+  const planAb = planDaten.sort().at(-1) ?? null;
   const aenderungMonat = aenderungJahr / 12;
   const vorschlag = Math.max(0, Math.round(ergebnisMonat + aenderungMonat));
   const teile = [`Ergebnis der Abrechnung ${euro(ergebnisMonat)} € je Monat`];
