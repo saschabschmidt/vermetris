@@ -12,6 +12,7 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 - **Abrechnungsspitze und Ausgleich als Ausgabe:** Die Nachzahlung oder Erstattung laut WEG-Jahresabrechnung und der Ausgleich zum Wirtschaftsplan lassen sich als offene Ausgabe buchen, aufgeteilt in umlagefähiges Hausgeld, nicht umlagefähiges Hausgeld und Rücklage (nach den Vorschüssen laut Wirtschaftsplan).
 - **Vorschlag für die neue Vorauszahlung** in der Betriebskostenabrechnung: Ergebnis der Abrechnung je Monat und erwartete Änderungen laut Wirtschaftsplan getrennt ausgewiesen, auf volle Euro gerundet, mit einem Klick ins Anschreiben übernehmen.
 - Steueraufstellung: Hinweis auf Entnahmen aus der Erhaltungsrücklage laut WEG-Jahresabrechnung.
+- **Grundsteuerbescheide bearbeiten und löschen:** Falsch erfasste Termine, Beträge, Leistungszeitraum, erhebende Stelle, Referenz, Beleg und Bankkonto lassen sich korrigieren; Raten können hinzukommen oder entfallen. Bezahlte Raten behalten ihren Betrag, ihr Termin bleibt änderbar. Beim Löschen entfallen die mit dem Bescheid angelegten Raten; beim Erfassen übernommene Altbelege bleiben als Ausgaben erhalten. Raten mit Bankzuordnung und Bescheide in einer gespeicherten Betriebskostenabrechnung sind geschützt.
 
 ### Hinweis zum Update
 

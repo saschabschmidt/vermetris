@@ -37,3 +37,29 @@ export function useGrundsteuerAnlegen() {
     },
   });
 }
+
+const BETROFFEN = ["grundsteuerbescheide", "ausgaben", "termine", "kostenserien", "analytics", "auswertung"];
+
+export function useGrundsteuerAendern(bescheid_id: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: Schemas["GrundsteuerbescheidAenderung"]) =>
+      auspacken(api.PUT("/grundsteuerbescheide/{bescheid_id}", { params: { path: { bescheid_id } }, body })),
+    onSuccess: (bescheid) => {
+      qc.setQueryData(["grundsteuerbescheid", bescheid.id], bescheid);
+      for (const k of BETROFFEN) void qc.invalidateQueries({ queryKey: [k] });
+    },
+  });
+}
+
+export function useGrundsteuerLoeschen() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (bescheid_id: number) =>
+      auspacken(api.DELETE("/grundsteuerbescheide/{bescheid_id}", { params: { path: { bescheid_id } } })),
+    onSuccess: (_, bescheid_id) => {
+      qc.removeQueries({ queryKey: ["grundsteuerbescheid", bescheid_id] });
+      for (const k of BETROFFEN) void qc.invalidateQueries({ queryKey: [k] });
+    },
+  });
+}
