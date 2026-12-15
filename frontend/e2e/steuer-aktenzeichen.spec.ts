@@ -45,6 +45,5 @@ for (const thema of ["hell", "dunkel"] as const) {
     const werte = new URL((await page.getByRole("link", { name: "Werte für die Anlage V" }).getAttribute("href"))!, page.url());
     expect(werte.pathname).toBe("/api/steuer/anlage-v/pdf");
     expect(werte.searchParams.get("aktenzeichen")).toBe(zeichen);
-    if (process.env.SCREENSHOT_ANLAGE_V) await page.screenshot({ path: `${process.env.SCREENSHOT_ANLAGE_V}-${thema}.png`, fullPage: true });
   });
 }
