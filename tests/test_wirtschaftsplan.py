@@ -177,7 +177,7 @@ def _jahresabrechnung(client, einheit, **mehr):
 
 def test_abrechnungsspitze_nach_planvorschuessen_aufteilen_und_buchen(client):
     _, einheit = _stamm(client)
-    plan = _plan(einheit, gueltig_ab="2025-01-01", lieferant="TEST-Verwaltung")
+    plan = _plan(einheit, gueltig_ab="2025-01-01", beschluss_am="2024-11-20", lieferant="TEST-Verwaltung")
     plan["positionen"] = [{"kategorie": "allgemeinstrom", "bezeichnung": "Allgemeinstrom", "jahresbetrag": "2160.00", "umlagefaehig": True},
                           {"kategorie": "verwaltung", "bezeichnung": "Verwaltung", "jahresbetrag": "600.00"}]
     assert client.post(PFAD, json=plan).status_code == 201
