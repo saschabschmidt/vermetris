@@ -551,7 +551,7 @@ function ErwerbDialog({
             <Feld label="Angeschafft vom Rechtsvorgänger am" fehler={f.vorgaenger_anschaffung_am?.message}><Eingabe type="date" {...register("vorgaenger_anschaffung_am")} /></Feld>
           </fieldset>
         ) : null}
-        <NebenkostenEditor positionen={positionen} setPositionen={setPositionen} kaufpreis={kaufpreisWert} belege={erwerb ? belege.data ?? [] : null} darlehen={darlehenOptionen} />
+        <NebenkostenEditor positionen={positionen} setPositionen={setPositionen} kaufpreis={kaufpreisWert} belege={erwerb ? belege.data ?? [] : null} erwerbId={erwerb?.id} darlehen={darlehenOptionen} />
         {nkFehler ? <Hinweis art="fehler">{nkFehler}</Hinweis> : null}
         <fieldset className="m-0 flex flex-col gap-1.5 border-0 p-0">
           <legend className="mb-1 text-[12.5px] text-muted">Einheiten dieses Erwerbs</legend>

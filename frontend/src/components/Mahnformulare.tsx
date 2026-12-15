@@ -8,6 +8,7 @@ import { folgestufeAnlegen, mahnobjektLoeschen, postenSpeichern, stufeSpeichern,
 import type { Mahnzahlung, Posten, Stufe, VorgangKurz } from "../api/mahnwesen";
 import { Auswahl, BetragEingabe, Button, Dialog, Eingabe, FehlerAnzeige, Feld, Hinweis, formatDatum, formatEUR } from "../design";
 import { betragAlsText, heute, parseBetrag, parseProzent } from "../lib/zahlen";
+import { BelegFeld } from "./BelegAuswahl";
 import { MAHNSTATUS, MAHNSTUFEN, POSTENARTEN, ZINSMETHODEN } from "../lib/mahnwesen";
 
 const raster = "grid gap-3 sm:grid-cols-2";
@@ -58,8 +59,8 @@ export function VorgangDialog({ vertragId, vorgang, schliessen }: { vertragId: n
   </FormularDialog>;
 }
 
-export function StufeDialog({ vorgangId, stufe, dokumente, schliessen }: {
-  vorgangId: number; stufe?: Stufe; dokumente: Dokument[]; schliessen: () => void;
+export function StufeDialog({ vorgangId, vertragId, stufe, dokumente, schliessen }: {
+  vorgangId: number; vertragId: number; stufe?: Stufe; dokumente: Dokument[]; schliessen: () => void;
 }) {
   const [art, setArt] = useState<Stufe["art"]>(stufe?.art ?? "mahnung");
   const [datum, setDatum] = useState(stufe?.datum ?? heute());
@@ -99,12 +100,8 @@ export function StufeDialog({ vorgangId, stufe, dokumente, schliessen }: {
     </Feld>
     <Feld label="Gericht"><Eingabe name="gericht" maxLength={250} defaultValue={stufe?.gericht ?? ""} /></Feld>
     <Feld label="Aktenzeichen"><Eingabe name="aktenzeichen" maxLength={250} defaultValue={stufe?.aktenzeichen ?? ""} /></Feld>
-    <Feld label="Vertragsdokument"><Auswahl name="dokument_id" defaultValue={stufe?.dokument_id ?? ""}>
-      <option value="">Kein Dokument</option>
-      {stufe?.dokument_id && !dokumente.some(d => d.id === stufe.dokument_id) &&
-        <option value={stufe.dokument_id}>Dokument {stufe.dokument_id}</option>}
-      {dokumente.map((d) => <option key={d.id} value={d.id}>{d.dateiname}</option>)}
-    </Auswahl></Feld>
+    <BelegFeld name="dokument_id" label="Vertragsdokument" leer="Kein Dokument" startwert={stufe?.dokument_id} dokumente={dokumente}
+      ziel={{ typ: "mietvertrag", id: vertragId, kategorie: "korrespondenz" }} />
     <Feld label="Bemerkung"><Eingabe name="bemerkung" maxLength={4000} defaultValue={stufe?.bemerkung ?? ""} /></Feld>
     {art === "mahnbescheid" && <div className="flex flex-wrap items-center gap-2 sm:col-span-2">
       {gebuehr.isError && <FehlerAnzeige fehler={gebuehr.error} />}

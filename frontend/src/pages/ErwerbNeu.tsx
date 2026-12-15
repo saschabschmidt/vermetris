@@ -745,7 +745,7 @@ function ErwerbAssistentFormular({ stand }: { stand?: AssistentStand }) {
                 </Hinweis>
               ) : null}
               {vorschlag.isError ? <Hinweis art="fehler">{vorschlag.error.message}</Hinweis> : null}
-              <NebenkostenEditor positionen={positionen} setPositionen={(ps) => setPositionen(zuordnungBereinigen(ps))} kaufpreis={kaufpreis} belege={stand ? dokumente.data ?? [] : null}
+              <NebenkostenEditor positionen={positionen} setPositionen={(ps) => setPositionen(zuordnungBereinigen(ps))} kaufpreis={kaufpreis} belege={stand ? dokumente.data ?? [] : null} erwerbId={stand?.erwerb.id}
                 darlehenHinweis="Die Zuordnung zu einem Darlehen erfolgt im nächsten Schritt „Steuer und Darlehen“." />
             </div>
           ) : null}

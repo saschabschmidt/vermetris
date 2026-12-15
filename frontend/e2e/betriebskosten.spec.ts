@@ -96,7 +96,7 @@ test("WEG-Kosten berechnen und Anschreiben und Abrechnung als PDFs ablegen", asy
   await dialog.getByLabel("Beleg für alle Zeilen ohne Beleg hochladen").setInputFiles({
     name: "weg.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n%WEG-Abrechnung\n%%EOF\n"),
   });
-  await expect(dialog.getByLabel("Beleg Zeile 1").locator("option:checked")).toHaveText("weg.pdf");
+  await expect(dialog.getByLabel("Beleg Zeile 1", { exact: true }).locator("option:checked")).toHaveText("weg.pdf");
   await dialog.getByLabel("Belegstelle Zeile 1").fill("Seite 2, Grundsteuer");
   await dialog.getByLabel("Bezeichnung Zeile 1").fill("Grundsteuer");
   await dialog.getByLabel("Kostenart Zeile 1").selectOption("grundsteuer");
@@ -164,7 +164,7 @@ test("Grundsteuerbescheid mit nachgereichtem PDF als Betriebskostenquelle wähle
   await dialog.getByLabel("Beleg für alle Zeilen ohne Beleg hochladen").setInputFiles({
     name: "grundsteuer.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n%Grundsteuer\n%%EOF\n"),
   });
-  await expect(dialog.getByLabel("Beleg Zeile 1").locator("option:checked")).toHaveText("grundsteuer.pdf");
+  await expect(dialog.getByLabel("Beleg Zeile 1", { exact: true }).locator("option:checked")).toHaveText("grundsteuer.pdf");
   await dialog.getByLabel("Gespeicherter Grundsteuerbescheid").selectOption(String(bescheid.id));
   await dialog.getByLabel("Belegstelle Zeile 1").fill("Seite 1");
   await dialog.getByLabel("Bezeichnung Zeile 1").fill("Grundsteuer");

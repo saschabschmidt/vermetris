@@ -44,6 +44,7 @@ import {
   useZahlungenDesVertrags,
 } from "../api/stammdaten";
 import type { Kondition, Mietvertrag } from "../api/stammdaten";
+import BelegAuswahl from "../components/BelegAuswahl";
 import { DokumenteBereich } from "../components/Dokumente";
 import { ParteienBereich } from "../components/Parteien";
 import { WeitereEinheitenAuswahl } from "../components/WeitereEinheiten";
@@ -277,7 +278,7 @@ function KonditionDialog({ vertrag, kondition, offeneVorgaengerin, schliessen }:
   const aendern = useKonditionAendern(vertrag.id);
   const dokumente = useDokumente("mietvertrag", vertrag.id);
   const neu = !kondition;
-  const { register, handleSubmit, formState } = useForm<KonditionFormular>({
+  const { register, handleSubmit, formState, watch, setValue } = useForm<KonditionFormular>({
     resolver: zodResolver(konditionSchema),
     defaultValues: {
       gueltig_ab: kondition?.gueltig_ab ?? "",
@@ -316,12 +317,9 @@ function KonditionDialog({ vertrag, kondition, offeneVorgaengerin, schliessen }:
           <Feld label="NK-Vorauszahlung (€)" fehler={f.nk_vorauszahlung?.message}><BetragEingabe {...register("nk_vorauszahlung")} placeholder="0,00" aria-invalid={!!f.nk_vorauszahlung} /></Feld>
           <Feld label="Stellplatzmiete (€)" fehler={f.stellplatzmiete?.message}><BetragEingabe {...register("stellplatzmiete")} placeholder="0,00" aria-invalid={!!f.stellplatzmiete} /></Feld>
           <Feld label="Kommentar" hinweis="z. B. Mieterhöhung nach § 558 BGB"><Eingabe {...register("kommentar")} /></Feld>
-          <Feld label="Beleg" hinweis="Dokument dieses Vertrags, z. B. das Erhöhungsschreiben">
-            <Auswahl {...register("dokument_id")}>
-              <option value="">kein Beleg</option>
-              {dokumente.data?.map((d) => <option key={d.id} value={d.id}>{d.dateiname}</option>)}
-            </Auswahl>
-          </Feld>
+          <BelegAuswahl label="Beleg" hinweis="Dokument dieses Vertrags, z. B. das Erhöhungsschreiben" leer="kein Beleg"
+            wert={Number(watch("dokument_id")) || null} setzen={(id) => setValue("dokument_id", id ? String(id) : "", { shouldDirty: true })}
+            dokumente={dokumente.data ?? []} ziel={{ typ: "mietvertrag", id: vertrag.id, kategorie: "mieterhoehung" }} />
         </div>
         {neu && offeneVorgaengerin ? (
           <label className="flex items-start gap-2 text-sm">

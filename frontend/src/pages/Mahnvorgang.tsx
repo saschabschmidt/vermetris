@@ -160,7 +160,7 @@ function Akteninhalt({ vorgang }: { vorgang: Vorgang }) {
             kopf: "Eigene Ausgabe und Erstattung", breite: "minmax(12rem, 1fr)", zelle: p =>
               (p.art === "kosten" || p.art === "sonstiges") && <div className="grid gap-2">
                 <KostenAusgabe
-                  posten={p} vorgangId={vorgang.id} datum={s.datum} vorschlagId={passendeAusgabe(p)}
+                  posten={p} vorgangId={vorgang.id} vertragId={vorgang.mietvertrag_id} datum={s.datum} vorschlagId={passendeAusgabe(p)}
                   dokumentId={s.dokument_id} dokumente={dokumente.data ?? []} anlegen={body => postenAusgabeAnlegen(p.id, body)}
                   verknuepfen={id => postenAusgabeVerknuepfen(p.id, id)} trennen={() => postenAusgabeTrennen(p.id)} />
                 <KostenErstattung posten={p} ziel={{ art: "posten", id: p.id }} vorgangId={vorgang.id} />
@@ -188,7 +188,7 @@ function Akteninhalt({ vorgang }: { vorgang: Vorgang }) {
       <Tabelle zeilen={vorgang.zahlungen} spalten={zahlungsSpalten} schluessel={(z) => z.id} mindestbreite={1000} leer="Keine Zahlungen erfasst." />
     </Panel>
     {dialog?.art === "vorgang" && <VorgangDialog vertragId={vorgang.mietvertrag_id} vorgang={vorgang} schliessen={schliessen} />}
-    {dialog?.art === "stufe" && <StufeDialog vorgangId={vorgang.id} stufe={dialog.stufe} dokumente={dokumente.data ?? []} schliessen={schliessen} />}
+    {dialog?.art === "stufe" && <StufeDialog vorgangId={vorgang.id} vertragId={vorgang.mietvertrag_id} stufe={dialog.stufe} dokumente={dokumente.data ?? []} schliessen={schliessen} />}
     {dialog?.art === "folgestufe" && <FolgestufeDialog stufe={dialog.stufe} schliessen={schliessen}
       pruefen={stufe => setDialog({ art: "stufe", stufe })} />}
     {dialog?.art === "posten" && <PostenDialog stufeId={dialog.stufeId} posten={dialog.posten} forderungen={forderungen} schliessen={schliessen} />}
