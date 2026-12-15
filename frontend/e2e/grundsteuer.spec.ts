@@ -77,4 +77,21 @@ test("Grundsteuerbescheid erfassen und Rate ausdrücklich abgleichen", async ({ 
   // Für den Vorjahresbescheid gibt es jetzt einen Nachfolger
   await expect(zeilen).toHaveCount(2);
   await expect(zeilen.filter({ has: page.getByRole("button", { name: "Folgejahr übernehmen" }) })).toHaveCount(1);
+
+  // Falsch erfassten Termin korrigieren und den Bescheid danach löschen (15.12.2026)
+  const folgezeile = zeilen.filter({ hasText: "01.01.2026" });
+  await folgezeile.getByRole("button", { name: "Bearbeiten" }).click();
+  const korrektur = page.getByRole("dialog", { name: "Grundsteuerbescheid bearbeiten" });
+  await expect(korrektur.getByLabel("Fälligkeit Rate 2")).toHaveValue("2026-08-15");
+  await expect(korrektur.getByLabel("Kostenbezug", { exact: true })).toBeDisabled();
+  await korrektur.getByLabel("Fälligkeit Rate 2").fill("2026-08-17");
+  await korrektur.getByRole("button", { name: "Änderungen speichern" }).click();
+  const korrigiert = page.getByRole("dialog", { name: "Grundsteuerbescheid", exact: true });
+  await expect(korrigiert.getByRole("cell", { name: "17.08.2026" })).toBeVisible();
+  await korrigiert.getByRole("button", { name: "Schließen", exact: true }).click();
+  await folgezeile.getByRole("button", { name: "Löschen" }).click();
+  const loeschen = page.getByRole("dialog", { name: "Grundsteuerbescheid löschen" });
+  await loeschen.getByRole("button", { name: "Löschen bestätigen" }).click();
+  await expect(loeschen).toBeHidden();
+  await expect(zeilen).toHaveCount(1);
 });

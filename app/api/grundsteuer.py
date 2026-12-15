@@ -9,7 +9,7 @@ from app import zeitbasis
 from app.db import get_db
 from app.models import Grundsteuerbescheid
 from app.schemas_grundsteuer import (
-    GrundsteuerAnlagevorschau, GrundsteuerbescheidAnlage, GrundsteuerbescheidDetail,
+    GrundsteuerAnlagevorschau, GrundsteuerbescheidAenderung, GrundsteuerbescheidAnlage, GrundsteuerbescheidDetail,
     GrundsteuerbescheidIn, GrundsteuerbescheidRead,
 )
 from app.services import grundsteuer
@@ -45,3 +45,23 @@ def detail(bescheid_id: int, db: Session = Depends(get_db)):
     if b is None:
         raise HTTPException(404, "Grundsteuerbescheid nicht gefunden.")
     return grundsteuer.detail(db, b, zeitbasis.heute())
+
+
+@router.put("/{bescheid_id}", response_model=GrundsteuerbescheidDetail)
+def aendern(bescheid_id: int, payload: GrundsteuerbescheidAenderung, db: Session = Depends(get_db)):
+    b = db.get(Grundsteuerbescheid, bescheid_id)
+    if b is None:
+        raise HTTPException(404, "Grundsteuerbescheid nicht gefunden.")
+    grundsteuer.aendern(db, b, payload)
+    ergebnis = grundsteuer.detail(db, b, zeitbasis.heute())
+    db.commit()
+    return ergebnis
+
+
+@router.delete("/{bescheid_id}", status_code=204)
+def loeschen(bescheid_id: int, db: Session = Depends(get_db)):
+    b = db.get(Grundsteuerbescheid, bescheid_id)
+    if b is None:
+        raise HTTPException(404, "Grundsteuerbescheid nicht gefunden.")
+    grundsteuer.loeschen(db, b)
+    db.commit()

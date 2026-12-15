@@ -3084,9 +3084,11 @@ export interface paths {
         };
         /** Detail */
         get: operations["detail_grundsteuerbescheide__bescheid_id__get"];
-        put?: never;
+        /** Aendern */
+        put: operations["aendern_grundsteuerbescheide__bescheid_id__put"];
         post?: never;
-        delete?: never;
+        /** Loeschen */
+        delete: operations["loeschen_grundsteuerbescheide__bescheid_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -11822,6 +11824,18 @@ export interface components {
             /** Umsatz Id */
             umsatz_id: number;
         };
+        /** GrundsteuerRateAenderung */
+        GrundsteuerRateAenderung: {
+            /** Ausgabe Id */
+            ausgabe_id?: number | null;
+            /** Betrag */
+            betrag: number | string;
+            /**
+             * Termin
+             * Format: date
+             */
+            termin: string;
+        };
         /** GrundsteuerRateAnlage */
         GrundsteuerRateAnlage: {
             /** Ausgabe Id */
@@ -11892,6 +11906,38 @@ export interface components {
              * Format: date
              */
             termin: string;
+        };
+        /**
+         * GrundsteuerbescheidAenderung
+         * @description Korrektur eines erfassten Bescheids: Objekt und Kostenbezug bleiben unverändert.
+         */
+        GrundsteuerbescheidAenderung: {
+            /** Bankkonto Id */
+            bankkonto_id?: number | null;
+            /** Dokument Id */
+            dokument_id?: number | null;
+            /** Einheit Id */
+            einheit_id: number | null;
+            /** Immobilie Id */
+            immobilie_id: number;
+            /** Jahresbetrag */
+            jahresbetrag: number | string;
+            /**
+             * Leistung Bis
+             * Format: date
+             */
+            leistung_bis: string;
+            /**
+             * Leistung Von
+             * Format: date
+             */
+            leistung_von: string;
+            /** Lieferant */
+            lieferant: string;
+            /** Raten */
+            raten: components["schemas"]["GrundsteuerRateAenderung"][];
+            /** Referenz */
+            referenz?: string | null;
         };
         /** GrundsteuerbescheidAnlage */
         GrundsteuerbescheidAnlage: {
@@ -25230,6 +25276,70 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["GrundsteuerbescheidDetail"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    aendern_grundsteuerbescheide__bescheid_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bescheid_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GrundsteuerbescheidAenderung"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GrundsteuerbescheidDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    loeschen_grundsteuerbescheide__bescheid_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bescheid_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

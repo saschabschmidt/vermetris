@@ -13,6 +13,7 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 - **Vorschlag für die neue Vorauszahlung** in der Betriebskostenabrechnung: Ergebnis der Abrechnung je Monat und erwartete Änderungen laut Wirtschaftsplan getrennt ausgewiesen, auf volle Euro gerundet, mit einem Klick ins Anschreiben übernehmen.
 - Steueraufstellung: Hinweis auf Entnahmen aus der Erhaltungsrücklage laut WEG-Jahresabrechnung.
 - **Anlage V nach Vordruckzeilen:** Die Steueraufstellung nennt je Posten Zeile und Kennzahl des amtlichen Vordrucks (Formularjahre 2024 und 2025), auf der Seite, in CSV und PDF. Neu ist das PDF **Werte für die Anlage V** in der Reihenfolge des Vordrucks, auch im Übergabepaket; `einzelposten.csv` erhält eine Spalte mit Zeile und Kennzahl. Die Zuordnung ist ein Vorschlag zur Prüfung durch die Steuerberatung.
+- **Grundsteuerbescheide bearbeiten und löschen:** Falsch erfasste Termine, Beträge, Leistungszeitraum, erhebende Stelle, Referenz, Beleg und Bankkonto lassen sich korrigieren; Raten können hinzukommen oder entfallen. Bezahlte Raten behalten ihren Betrag, ihr Termin bleibt änderbar. Beim Löschen entfallen die mit dem Bescheid angelegten Raten; beim Erfassen übernommene Altbelege bleiben als Ausgaben erhalten. Raten mit Bankzuordnung und Bescheide in einer gespeicherten Betriebskostenabrechnung sind geschützt.
 
 ### Hinweis zum Update
 
