@@ -10,6 +10,7 @@ import { BilderBereich } from "../components/Bilder";
 import { EinheitBearbeiten } from "../components/EinheitBearbeiten";
 import { MietwertEinheitBereich } from "../components/Mietwert";
 import { RuecklagenBereich } from "../components/Ruecklagen";
+import { WegAbrechnungenBereich } from "../components/WegAbrechnungen";
 import { AnmietungBereich, AnmietungDialog } from "../components/Anmietung";
 import { useAnmietungen } from "../api/anmietungen";
 import { LtvWert } from "../components/LtvWert";
@@ -76,6 +77,7 @@ export default function EinheitDetail() {
               </Panel>
             </Block>
             <Block id="mietwert" titel="Marktwert nach Miete"><MietwertEinheitBereich key={e.id} einheitId={e.id} /></Block>
+            <Block id="weg" titel="WEG-Jahresabrechnungen"><WegAbrechnungenBereich einheitId={e.id} immobilieId={objektId} /></Block>
             <Block id="ruecklagen" titel="Rücklagen">{objektId !== undefined ? <RuecklagenBereich immobilieId={objektId} einheitId={e.id} /> : null}</Block>
             <Block id="bilder" titel="Bilder und Grundrisse">
               <Panel titel="Bilder und Grundrisse">

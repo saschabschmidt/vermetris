@@ -244,6 +244,9 @@ def loeschen(dokument_id: int, request: Request, db: Session = Depends(get_db)):
         raise HTTPException(409, "Der Beleg ist einer Kautionsabtretung zugeordnet (Kautionsanteil). Bitte zuerst dort entfernen.")
     if anschaffungspruefung.beleg_in_verwendung(db, dokument_id):
         raise HTTPException(409, "Der Beleg wird für eine 15-%-Prüfung verwendet.")
+    from app.services import weg_abrechnung
+    if weg_abrechnung.beleg_in_verwendung(db, dokument_id):
+        raise HTTPException(409, "Der Beleg ist mit einer WEG-Jahresabrechnung verknüpft.")
     zugriff_dokumente.widerrufen(db, dokument_id, akteur)
     service.in_papierkorb(db, dok)
 

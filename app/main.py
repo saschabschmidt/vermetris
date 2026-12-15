@@ -184,6 +184,8 @@ from app.api import darlehensplan
 from app.api import kennzahlen
 app.include_router(bewirtschaftung.router)
 app.include_router(ruecklagen.router)
+from app.api import weg
+app.include_router(weg.router)
 app.include_router(steuer.router)
 from app.api import steuer_q5
 app.include_router(steuer_q5.router)

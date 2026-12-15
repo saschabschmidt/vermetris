@@ -65,6 +65,10 @@ def _snapshot(obj) -> dict:
     if obj.__tablename__ == "forderungserlasse":
         return {"id": obj.id, "forderung_id": obj.forderung_id, "mietvertrag_id": obj.forderung.mietvertrag_id,
                 "betrag": str(obj.betrag), "wirksam_am": str(obj.wirksam_am), "grund": obj.grund}
+    if obj.__tablename__ == "weg_abrechnungen":
+        spalten = lambda o: {c.name: (str(w) if isinstance(w, (Decimal, date, datetime)) else w)  # noqa: E731
+                             for c in o.__table__.columns if (w := getattr(o, c.name)) is not None}
+        return {**spalten(obj), "positionen": [spalten(p) for p in obj.positionen]}
     if obj.__tablename__ == "mahnposten_forderungen":
         return {"posten_id": obj.posten_id, "forderung_id": obj.forderung_id}
     if obj.__tablename__ in {

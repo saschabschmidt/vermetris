@@ -78,6 +78,9 @@ def delete(einheit_id: int, db: Session = Depends(get_db)):
         raise HTTPException(status_code=409, detail="An diese Einheit ist eine Rücklage gebunden. Bitte zuerst die Rücklage löschen oder einer anderen Einheit zuordnen.")
     if db.query(RuecklageBewegung.id).filter(RuecklageBewegung.ursprungseinheit_id == einheit_id).first() is not None:
         raise HTTPException(status_code=409, detail="Es gibt Rücklagenbewegungen mit historischem Bezug zu dieser Einheit. Die Einheit kann nicht gelöscht werden.")
+    from app.services import weg_abrechnung
+    if weg_abrechnung.einheit_hat_abrechnungen(db, einheit_id):
+        raise HTTPException(status_code=409, detail="Für diese Einheit sind WEG-Jahresabrechnungen erfasst. Bitte zuerst diese löschen.")
     from app.models import AnmietungEinheit
     if db.query(AnmietungEinheit.id).filter(AnmietungEinheit.einheit_id == einheit_id).first() is not None:
         raise HTTPException(status_code=409, detail="Die Einheit ist als angemietet erfasst. Bitte zuerst die Anmietung ändern oder löschen.")

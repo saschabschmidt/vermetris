@@ -1,0 +1,82 @@
+"""Ein- und Ausgaben der WEG-Jahresabrechnung (15.12.2026)."""
+
+from datetime import date, datetime
+from decimal import Decimal
+from typing import Annotated
+
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+
+Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
+Notiz = Annotated[str, StringConstraints(strip_whitespace=True, max_length=4000)]
+Betrag = Annotated[Decimal, Field(max_digits=12, decimal_places=2)]
+NichtNegativ = Annotated[Decimal, Field(ge=0, max_digits=12, decimal_places=2)]
+Positiv = Annotated[Decimal, Field(gt=0, max_digits=16, decimal_places=6)]
+
+
+class WegPositionIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    kategorie: Text
+    bezeichnung: Text
+    belegstelle: Text
+    gesamt: Betrag
+    schluessel: Text | None = None
+    zaehler: Positiv | None = None
+    nenner: Positiv | None = None
+    # Anteil der Einheit; ohne Angabe Gesamt × Zähler / Nenner
+    anteil: Betrag | None = None
+    umlagefaehig: bool = False
+
+
+class WegAbrechnungIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    einheit_id: int
+    von: date
+    bis: date
+    beschluss_am: date | None = None
+    dokument_id: int | None = None
+    vorschuesse_soll: NichtNegativ | None = None
+    ruecklage_zufuehrung: NichtNegativ | None = None
+    ruecklage_entnahme_erhaltung: NichtNegativ | None = None
+    ruecklage_anteil_ende: Betrag | None = None
+    bemerkung: Notiz | None = None
+    positionen: Annotated[list[WegPositionIn], Field(min_length=1, max_length=200)]
+
+
+class WegPositionRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    nummer: int
+    kategorie: str
+    bezeichnung: str
+    belegstelle: str
+    gesamt: Decimal
+    schluessel: str | None
+    zaehler: Decimal | None
+    nenner: Decimal | None
+    anteil: Decimal
+    umlagefaehig: bool
+
+
+class WegAbrechnungRead(BaseModel):
+    id: int
+    einheit_id: int
+    von: date
+    bis: date
+    beschluss_am: date | None
+    dokument_id: int | None
+    vorschuesse_soll: Decimal | None
+    ruecklage_zufuehrung: Decimal | None
+    ruecklage_entnahme_erhaltung: Decimal | None
+    ruecklage_anteil_ende: Decimal | None
+    bemerkung: str | None
+    erstellt_am: datetime
+    positionen: list[WegPositionRead]
+    # Summen für die Einheit
+    kosten: Decimal
+    umlagefaehig: Decimal
+    nicht_umlagefaehig: Decimal
+    # Kosten − Entnahme für Erhaltung + Zuführung − Vorschüsse; positiv = Nachzahlung an die WEG. Ohne Vorschüsse nicht berechenbar.
+    abrechnungsspitze: Decimal | None

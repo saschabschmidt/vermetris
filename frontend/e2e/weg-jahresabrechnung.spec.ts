@@ -1,0 +1,83 @@
+import { expect, test } from "./fixtures";
+
+test("WEG-Jahresabrechnung an der Einheit erfassen und in die Betriebskostenabrechnung übernehmen", async ({ page, request }) => {
+  const objekt = await (await request.post("/api/immobilien/", { data: { name: "TEST-WEG-Jahr", adresse: "TEST-Weg 9" } })).json();
+  const einheit = await (await request.post("/api/einheiten/", {
+    data: { immobilie_id: objekt.id, typ: "Wohnung", bezeichnung: "WE WEG" },
+  })).json();
+  const mieter = await (await request.post("/api/miete/mieter", { data: { vorname: "TEST", nachname: "WEG-Mieter" } })).json();
+  const erstellt = await request.post("/api/miete/vertraege", { data: {
+    einheit_id: einheit.id, mieter_id: mieter.id, startdatum: "2025-03-01",
+    nebenkosten_art: "vorauszahlung", erste_kondition: { kaltmiete: 700, nk_vorauszahlung: 50 },
+  } });
+  expect(erstellt.status()).toBe(201);
+  const vertrag = await erstellt.json();
+
+  await page.goto(`/einheiten/${einheit.id}`);
+  await page.getByRole("button", { name: "Jahresabrechnung erfassen" }).click();
+  const dialog = page.getByRole("dialog", { name: "WEG-Jahresabrechnung erfassen" });
+  await dialog.getByLabel("Wirtschaftsjahr von").fill("2025-01-01");
+  await dialog.getByLabel("Wirtschaftsjahr bis").fill("2025-12-31");
+  await dialog.getByLabel("Hausgeld-Vorschüsse laut Plan (€)").fill("3000");
+  await dialog.getByLabel("Zuführung zur Erhaltungsrücklage (€)").fill("600");
+  await dialog.getByLabel("Jahresabrechnung (Beleg) hochladen").setInputFiles({
+    name: "TEST-WEG-2025.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n%TEST-WEG-Jahresabrechnung\n%%EOF\n"),
+  });
+  await expect(dialog.getByLabel("Jahresabrechnung (Beleg)", { exact: true }).locator("option:checked")).toHaveText("TEST-WEG-2025.pdf");
+
+  await dialog.getByLabel("Kostenart Position 1").selectOption("allgemeinstrom");
+  await expect(dialog.getByLabel("Umlagefähig Position 1")).toBeChecked();
+  await dialog.getByLabel("Bezeichnung Position 1").fill("Allgemeinstrom");
+  await dialog.getByLabel("Belegstelle Position 1").fill("S. 2, Nr. 1");
+  await dialog.getByLabel("Gesamt Position 1").fill("1200");
+  await dialog.getByLabel("Schlüssel Position 1").fill("MEA");
+  await dialog.getByLabel("Zähler Position 1").fill("85");
+  await dialog.getByLabel("Nenner Position 1").fill("1000");
+  await expect(dialog.getByLabel("Anteil Position 1")).toHaveAttribute("placeholder", "102,00");
+
+  await dialog.getByRole("button", { name: "Position hinzufügen" }).click();
+  await dialog.getByLabel("Kostenart Position 2").selectOption("verwaltung");
+  await expect(dialog.getByLabel("Umlagefähig Position 2")).not.toBeChecked();
+  await expect(dialog.getByLabel("Umlagefähig Position 2")).toBeDisabled();
+  await dialog.getByLabel("Bezeichnung Position 2").fill("Verwaltervergütung");
+  await dialog.getByLabel("Belegstelle Position 2").fill("S. 2, Nr. 2");
+  await dialog.getByLabel("Gesamt Position 2").fill("4800");
+  await dialog.getByLabel("Schlüssel Position 2").fill("Einheiten");
+  await dialog.getByLabel("Zähler Position 2").fill("1");
+  await dialog.getByLabel("Nenner Position 2").fill("12");
+
+  const ergebnis = dialog.getByLabel("Ergebnis für die Einheit");
+  await expect(ergebnis).toContainText("502,00");
+  // 502 + 600 Zuführung − 3.000 Vorschüsse
+  await expect(ergebnis).toContainText(/Erstattung 1\.898,00/);
+  await dialog.getByRole("button", { name: "Speichern" }).click();
+  await expect(dialog).toBeHidden();
+  const liste = page.getByRole("list", { name: "WEG-Jahresabrechnungen" });
+  await expect(liste).toContainText("01.01.2025 bis 31.12.2025");
+  await expect(liste).toContainText(/Kosten der Einheit 502,00/);
+
+  // Betriebskostenabrechnung: nur die umlagefähige Position kommt als WEG-Zeile mit Schlüssel und Beleg.
+  await page.goto(`/vertraege/${vertrag.id}`);
+  await page.getByRole("button", { name: "Abrechnung erstellen", exact: true }).click();
+  const bk = page.getByRole("dialog", { name: "Betriebskostenabrechnung erstellen" });
+  await bk.getByLabel("Abrechnungszeitraum von").fill("2025-01-01");
+  await bk.getByLabel("Abrechnungszeitraum bis").fill("2025-12-31");
+  await bk.getByRole("button", { name: "WEG-Zeilen aus der Jahresabrechnung übernehmen" }).click();
+  await expect(bk.getByRole("status").filter({ hasText: "aus der WEG-Jahresabrechnung übernommen" })).toContainText("1 umlagefähige Position");
+  await expect(bk.getByLabel("Bezeichnung Zeile 1")).toHaveValue("Allgemeinstrom");
+  await expect(bk.getByLabel("Belegstelle Zeile 1")).toHaveValue("S. 2, Nr. 1");
+  await expect(bk.getByLabel("Gesamtbetrag Zeile 1")).toHaveValue("1200,00");
+  await expect(bk.getByLabel("Schlüssel Zeile 1")).toHaveValue("MEA");
+  await expect(bk.getByLabel("Zähler Zeile 1")).toHaveValue("85");
+  await expect(bk.getByLabel("Nenner Zeile 1")).toHaveValue("1000");
+  await expect(bk.getByLabel("Beleg Zeile 1", { exact: true }).locator("option:checked")).toHaveText("TEST-WEG-2025.pdf");
+  await expect(bk.getByLabel("Bezeichnung Zeile 2")).toHaveCount(0);
+
+  await bk.getByLabel("Absender mit Anschrift").fill("TEST-Verwaltung, Weg 2");
+  await bk.getByLabel("Anschrift des Mieters").fill("TEST-Weg 9");
+  await bk.getByLabel("Geprüfte Umlagegrundlage").fill("WEG-Schlüssel laut Teilungserklärung.");
+  await bk.getByLabel("Abgleich der Vorauszahlungen").fill("Zahlungen für das Beispiel sind vollständig abgeglichen.");
+  await bk.getByRole("button", { name: "Berechnung prüfen", exact: true }).click();
+  // 1.200 × 85/1.000 = 102,00 für die Einheit, davon 306 von 365 Tagen Mietzeit
+  await expect(bk.getByRole("region", { name: "Berechnungsvorschau" })).toContainText(/85,51/);
+});

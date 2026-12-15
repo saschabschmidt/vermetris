@@ -6480,6 +6480,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/weg-abrechnungen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Liste */
+        get: operations["liste_weg_abrechnungen_get"];
+        put?: never;
+        /** Anlegen */
+        post: operations["anlegen_weg_abrechnungen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/weg-abrechnungen/{abrechnung_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lesen */
+        get: operations["lesen_weg_abrechnungen__abrechnung_id__get"];
+        /** Aendern */
+        put: operations["aendern_weg_abrechnungen__abrechnung_id__put"];
+        post?: never;
+        /** Loeschen */
+        delete: operations["loeschen_weg_abrechnungen__abrechnung_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/zinsen/basiszins": {
         parameters: {
             query?: never;
@@ -17149,6 +17186,132 @@ export interface components {
             vorhanden?: number | null;
             /** Wert */
             wert: number;
+        };
+        /** WegAbrechnungIn */
+        WegAbrechnungIn: {
+            /** Bemerkung */
+            bemerkung?: string | null;
+            /** Beschluss Am */
+            beschluss_am?: string | null;
+            /**
+             * Bis
+             * Format: date
+             */
+            bis: string;
+            /** Dokument Id */
+            dokument_id?: number | null;
+            /** Einheit Id */
+            einheit_id: number;
+            /** Positionen */
+            positionen: components["schemas"]["WegPositionIn"][];
+            /** Ruecklage Anteil Ende */
+            ruecklage_anteil_ende?: number | string | null;
+            /** Ruecklage Entnahme Erhaltung */
+            ruecklage_entnahme_erhaltung?: number | string | null;
+            /** Ruecklage Zufuehrung */
+            ruecklage_zufuehrung?: number | string | null;
+            /**
+             * Von
+             * Format: date
+             */
+            von: string;
+            /** Vorschuesse Soll */
+            vorschuesse_soll?: number | string | null;
+        };
+        /** WegAbrechnungRead */
+        WegAbrechnungRead: {
+            /** Abrechnungsspitze */
+            abrechnungsspitze: string | null;
+            /** Bemerkung */
+            bemerkung: string | null;
+            /** Beschluss Am */
+            beschluss_am: string | null;
+            /**
+             * Bis
+             * Format: date
+             */
+            bis: string;
+            /** Dokument Id */
+            dokument_id: number | null;
+            /** Einheit Id */
+            einheit_id: number;
+            /**
+             * Erstellt Am
+             * Format: date-time
+             */
+            erstellt_am: string;
+            /** Id */
+            id: number;
+            /** Kosten */
+            kosten: string;
+            /** Nicht Umlagefaehig */
+            nicht_umlagefaehig: string;
+            /** Positionen */
+            positionen: components["schemas"]["WegPositionRead"][];
+            /** Ruecklage Anteil Ende */
+            ruecklage_anteil_ende: string | null;
+            /** Ruecklage Entnahme Erhaltung */
+            ruecklage_entnahme_erhaltung: string | null;
+            /** Ruecklage Zufuehrung */
+            ruecklage_zufuehrung: string | null;
+            /** Umlagefaehig */
+            umlagefaehig: string;
+            /**
+             * Von
+             * Format: date
+             */
+            von: string;
+            /** Vorschuesse Soll */
+            vorschuesse_soll: string | null;
+        };
+        /** WegPositionIn */
+        WegPositionIn: {
+            /** Anteil */
+            anteil?: number | string | null;
+            /** Belegstelle */
+            belegstelle: string;
+            /** Bezeichnung */
+            bezeichnung: string;
+            /** Gesamt */
+            gesamt: number | string;
+            /** Kategorie */
+            kategorie: string;
+            /** Nenner */
+            nenner?: number | string | null;
+            /** Schluessel */
+            schluessel?: string | null;
+            /**
+             * Umlagefaehig
+             * @default false
+             */
+            umlagefaehig: boolean;
+            /** Zaehler */
+            zaehler?: number | string | null;
+        };
+        /** WegPositionRead */
+        WegPositionRead: {
+            /** Anteil */
+            anteil: string;
+            /** Belegstelle */
+            belegstelle: string;
+            /** Bezeichnung */
+            bezeichnung: string;
+            /** Gesamt */
+            gesamt: string;
+            /** Id */
+            id: number;
+            /** Kategorie */
+            kategorie: string;
+            /** Nenner */
+            nenner: string | null;
+            /** Nummer */
+            nummer: number;
+            /** Schluessel */
+            schluessel: string | null;
+            /** Umlagefaehig */
+            umlagefaehig: boolean;
+            /** Zaehler */
+            zaehler: string | null;
         };
         /** WiedervorlageIn */
         WiedervorlageIn: {
@@ -33235,6 +33398,165 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["AusgabengruppeRead"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    liste_weg_abrechnungen_get: {
+        parameters: {
+            query: {
+                einheit_id: number[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WegAbrechnungRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    anlegen_weg_abrechnungen_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WegAbrechnungIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WegAbrechnungRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lesen_weg_abrechnungen__abrechnung_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                abrechnung_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WegAbrechnungRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    aendern_weg_abrechnungen__abrechnung_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                abrechnung_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WegAbrechnungIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WegAbrechnungRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    loeschen_weg_abrechnungen__abrechnung_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                abrechnung_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
