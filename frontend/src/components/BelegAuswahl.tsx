@@ -79,7 +79,7 @@ export default function BelegAuswahl({ label, id, wert, setzen, dokumente, ziel,
   }
   return (
     <div className="flex flex-col gap-1">
-      <Feld label={label} hinweis={hinweis ?? (!zielOk ? ohneZiel : undefined)}>{auswahl}</Feld>
+      <Feld label={label} hinweis={[hinweis, !zielOk ? ohneZiel : undefined].filter(Boolean).join(" ") || undefined}>{auswahl}</Feld>
       {knopf}
       {meldungen}
     </div>

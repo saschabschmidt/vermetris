@@ -148,7 +148,7 @@ export function AusgabeDialog({ ausgabe, vorlage, schliessen }: { ausgabe?: Ausg
       <form aria-label="Ausgabe" className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); void absenden(); }}>
         <div className="grid grid-cols-2 gap-3">
           <Feld label="Objekt">
-            <Auswahl value={kopf.immobilie_id} onChange={(e) => { setze("immobilie_id", e.target.value); setze("einheit_id", ""); }}>
+            <Auswahl value={kopf.immobilie_id} onChange={(e) => { setze("immobilie_id", e.target.value); setze("einheit_id", ""); setze("dokument_id", ""); }}>
               <option value="">Bitte wählen</option>
               {immobilien.data?.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}
             </Auswahl>
