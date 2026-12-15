@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Betrag, Eingabe, StatusAnzeige, Tabelle } from "../design";
 import type { Spalte } from "../design";
-import { useMietuebersicht } from "../api/miete";
+import { useBeendeteSalden, useMietuebersicht } from "../api/miete";
 import { useEinheitenKpis } from "../api/portfolio";
 import { LtvLegende, LtvWert } from "./LtvWert";
 import { aktiverVertragFuer, einheitName, parteienTextVertrag, useEinheiten, useImmobilien, useMieter, useVertraege } from "../api/stammdaten";
@@ -27,6 +27,8 @@ type Zeile = {
   offen: number | null;
   rueckstand: number;  // Gesamtrückstand: Miete aus Vormonaten, Nachzahlungen, Titelkosten
   rueckstandTeile: string;
+  guthaben: number;  // offenes Mietguthaben (nicht verrechnete Überzahlungen), 14.12.2026
+  vormieter: { mieter: string; ende: string; rueckstand: number; guthaben: number }[];  // beendete Verträge mit Saldo
   restschuld: number | null;
   ltv: number | null;
   ltvQuelle: string | null;
@@ -41,6 +43,39 @@ function datumText(iso: string): string {
   return iso.split("-").reverse().join(".");
 }
 
+// Beendete Verträge mit offenem Saldo anzeigen (14.12.2026): abschaltbar, z. B. wenn die Historie nicht
+// vollständig nachgepflegt ist; im Browser gemerkt.
+const BEENDETE_KEY = "vermetris.einheiten.beendeteSalden";
+
+function beendeteLesen(): boolean {
+  try {
+    return window.localStorage.getItem(BEENDETE_KEY) !== "aus";
+  } catch {
+    return true;
+  }
+}
+
+function beendeteSpeichern(an: boolean): void {
+  try {
+    window.localStorage.setItem(BEENDETE_KEY, an ? "an" : "aus");
+  } catch {
+    // Speicher nicht verfügbar: gilt nur für diese Sitzung
+  }
+}
+
+function Vormieter({ z }: { z: Zeile }) {
+  return (
+    <>
+      {z.vormieter.map((s, i) => (
+        <span key={i} className="flex flex-col items-end text-[11.5px]" title={`Beendeter Vertrag: ${s.mieter}, bis ${datumText(s.ende)}`}>
+          {s.rueckstand > 0 ? <span className="text-danger">Vormieter (bis {datumText(s.ende).slice(3)}): Rückstand <Betrag wert={s.rueckstand} /></span> : null}
+          {s.guthaben > 0 ? <span className="text-info">Vormieter (bis {datumText(s.ende).slice(3)}): Guthaben <Betrag wert={s.guthaben} /></span> : null}
+        </span>
+      ))}
+    </>
+  );
+}
+
 export function EinheitenTabelle({ kompakt = false }: { kompakt?: boolean }) {
   const jetzt = new Date();
   const uebersicht = useMietuebersicht(jetzt.getFullYear(), jetzt.getMonth() + 1);
@@ -50,6 +85,8 @@ export function EinheitenTabelle({ kompakt = false }: { kompakt?: boolean }) {
   const mieter = useMieter();
   const finanz = useEinheitenKpis();
   const [suche, setSuche] = useState("");
+  const [beendeteZeigen, setBeendeteZeigen] = useState(beendeteLesen);
+  const salden = useBeendeteSalden(beendeteZeigen);
 
   const zeilen = useMemo<Zeile[]>(() => {
     const h = heute();
@@ -76,6 +113,11 @@ export function EinheitenTabelle({ kompakt = false }: { kompakt?: boolean }) {
         offen: haupt && u ? u.offen ?? null : null,
         rueckstand: haupt && u ? u.rueckstand_gesamt : 0,
         rueckstandTeile: haupt && u ? rueckstandTeile(u) : "",
+        guthaben: haupt && u ? u.guthaben : 0,
+        vormieter: beendeteZeigen
+          ? (salden.data ?? []).filter((s) => s.einheit_ids[0] === e.id)
+            .map((s) => ({ mieter: s.mieter, ende: s.vertragsende, rueckstand: s.rueckstand, guthaben: s.guthaben }))
+          : [],
         restschuld: f ? f.restschuld ?? null : null,
         ltv: f ? f.ltv ?? null : null,
         ltvQuelle: f?.ltv_quelle ?? null,
@@ -84,7 +126,7 @@ export function EinheitenTabelle({ kompakt = false }: { kompakt?: boolean }) {
         finanzHinweise: f?.hinweise ?? [],
       };
     }).sort((a, b) => reihenfolge.compare(a.einheit, b.einheit) || reihenfolge.compare(a.objekt, b.objekt));
-  }, [einheiten.data, immobilien.data, vertraege.data, mieter.data, uebersicht.data, finanz.data]);
+  }, [einheiten.data, immobilien.data, vertraege.data, mieter.data, uebersicht.data, finanz.data, salden.data, beendeteZeigen]);
 
   const sichtbar = suche.trim()
     ? zeilen.filter((z) => `${z.einheit} ${z.objekt} ${z.adresse} ${z.mieter}`.toLowerCase().includes(suche.trim().toLowerCase()))
@@ -124,12 +166,16 @@ export function EinheitenTabelle({ kompakt = false }: { kompakt?: boolean }) {
     { kopf: "Soll Monat", breite: "minmax(92px, 1fr)", rechts: true, zelle: (z) => (z.soll === null ? <span className="text-faint">–</span> : <Betrag wert={z.soll} />) },
     { kopf: "Offen", breite: "minmax(92px, 1fr)", rechts: true, zelle: (z) => (z.offen === null ? <span className="text-faint">–</span> : <Betrag wert={z.offen} className={z.offen > 0 ? "font-medium text-warn" : "text-faint"} />) },
     {
-      kopf: "Rückstand",
-      breite: "minmax(92px, 1fr)",
+      kopf: "Rückstand / Guthaben",
+      breite: "minmax(110px, 1fr)",
       rechts: true,
       zelle: (z) => (
-        <span title={z.rueckstandTeile || undefined}>
-          <Betrag wert={z.rueckstand} className={z.rueckstand > 0 ? "font-medium text-danger" : "text-faint"} />
+        <span className="flex flex-col items-end">
+          <span title={z.rueckstandTeile || undefined}>
+            <Betrag wert={z.rueckstand} className={z.rueckstand > 0 ? "font-medium text-danger" : "text-faint"} />
+          </span>
+          {z.guthaben > 0 ? <span className="text-[11.5px] text-info" title="Offenes Mietguthaben (nicht verrechnete Überzahlungen)">Guthaben <Betrag wert={z.guthaben} /></span> : null}
+          <Vormieter z={z} />
         </span>
       ),
     },
@@ -167,6 +213,8 @@ export function EinheitenTabelle({ kompakt = false }: { kompakt?: boolean }) {
         <span className="flex flex-col items-end">
           {z.offen === null ? <span className="text-faint">–</span> : <Betrag wert={z.offen} className={z.offen > 0 ? "font-medium text-warn" : "text-faint"} />}
           {z.rueckstand > 0 ? <span className="text-[11.5px] text-danger" title={z.rueckstandTeile || undefined}>Rückstand <Betrag wert={z.rueckstand} /></span> : null}
+          {z.guthaben > 0 ? <span className="text-[11.5px] text-info" title="Offenes Mietguthaben (nicht verrechnete Überzahlungen)">Guthaben <Betrag wert={z.guthaben} /></span> : null}
+          <Vormieter z={z} />
         </span>
       ),
     },
@@ -183,6 +231,12 @@ export function EinheitenTabelle({ kompakt = false }: { kompakt?: boolean }) {
         </div>
       )}
       <Tabelle spalten={spalten} zeilen={sichtbar} schluessel={(z) => z.id} leer="Keine Einheiten." mindestbreite={kompakt ? 680 : 980} />
+      <label className="flex items-center gap-2 px-4 text-[12.5px] text-muted">
+        <input type="checkbox" checked={beendeteZeigen}
+          onChange={(e) => { setBeendeteZeigen(e.target.checked); beendeteSpeichern(e.target.checked); }} />
+        Offene Salden beendeter Verträge anzeigen
+        {beendeteZeigen && salden.data?.length ? ` (${salden.data.length})` : ""}
+      </label>
       <LtvLegende />
     </div>
   );

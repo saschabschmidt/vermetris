@@ -883,6 +883,16 @@ class UebersichtSummen(BaseModel):
     anzahl_je_status: dict[str, int]
 
 
+class BeendeterSaldo(BaseModel):
+    """Beendeter Vertrag mit offenem Saldo (14.12.2026): für Übersicht und Einheitenliste, abschaltbar."""
+    mietvertrag_id: int
+    einheit_ids: list[int]  # Haupteinheit zuerst
+    mieter: str
+    vertragsende: date
+    rueckstand: float  # fällige, offene Forderungen aller Arten (Miete, Nachzahlungen, Titel)
+    guthaben: float  # nicht verrechnete Zahlungen
+
+
 class Mietuebersicht(BaseModel):
     jahr: int
     monat: int
