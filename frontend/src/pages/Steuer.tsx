@@ -9,7 +9,7 @@ import { SeitenReiter } from "../components/SeitenReiter";
 
 type Vordruck = { zeile: string; kz?: string | null; kz_zeile?: string | null; text: string; pruefen?: boolean } | null | undefined;
 
-/** Zeile und Kennzahl im amtlichen Vordruck der Anlage V (Z-1, 15.12.2026), z. B. „73 · Kz 52“. */
+/** Zeile und Kennzahl im amtlichen Vordruck der Anlage V, z. B. „73 · Kz 52“. */
 function vordruckKurz(v: Vordruck): string {
   if (!v) return "";
   return v.kz ? `${v.zeile} · Kz ${v.kz}` : v.zeile;

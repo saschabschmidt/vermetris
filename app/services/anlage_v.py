@@ -1,4 +1,4 @@
-"""Anlage V nach Vordruckzeilen (Entscheidungen Z-1 bis Z-3, 15.12.2026).
+"""Anlage V nach Vordruckzeilen.
 
 Zuordnung der Zeilen der steuerlichen Aufstellung zu Zeile und Kennzahl des amtlichen Vordrucks
 „Anlage V – Einkünfte aus Vermietung und Verpachtung“ je Formularjahr.

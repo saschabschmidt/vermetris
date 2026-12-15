@@ -147,6 +147,6 @@ jobs:
           git -c core.hooksPath=/dev/null \
             -c user.name="github-actions[bot]" \
             -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
-            commit -s -m "Generierte Dateien aktualisieren"
+            commit -m "Generierte Dateien aktualisieren"
           # Ein paralleler Push führt zur Ablehnung. Der neuere Lauf erzeugt seine eigenen Dateien.
           git push origin "HEAD:$GITHUB_REF"

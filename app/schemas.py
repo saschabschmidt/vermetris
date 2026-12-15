@@ -997,7 +997,7 @@ class PortfolioKpis(BaseModel):
 # Erwerbe (Entscheidung 3.7)
 # -------------------------
 class ArbeitshilfeEingaben(BaseModel):
-    """Eingaben für die Arbeitshilfe des BMF zur Kaufpreisaufteilung (B-5)."""
+    """Eingaben für die Arbeitshilfe des BMF zur Kaufpreisaufteilung."""
     grundstuecksflaeche: Optional[float] = Field(None, ge=0)  # m²
     bodenrichtwert: Optional[float] = Field(None, ge=0)  # €/m²
     miteigentumsanteil_zaehler: Optional[int] = Field(None, ge=0)
@@ -2029,7 +2029,7 @@ class StZeile(BaseModel):
 
 
 class StVordruck(BaseModel):
-    """Zeile und Kennzahl im amtlichen Vordruck der Anlage V (Z-1, 15.12.2026)."""
+    """Zeile und Kennzahl im amtlichen Vordruck der Anlage V."""
     zeile: str
     kz: Optional[str] = None
     kz_zeile: Optional[str] = None  # Zeile der Kennzahl, wenn es eine Summenzeile ist

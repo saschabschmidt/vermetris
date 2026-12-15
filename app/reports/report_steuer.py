@@ -35,7 +35,7 @@ def pdf(a: dict) -> bytes:
     ]
     mit_vordruck = a.get("formularjahr") is not None
     kz = (lambda x: anlage_v.vordruck_kurz(x.get("vordruck"))) if mit_vordruck else (lambda x: "")
-    # Spalten: Posten, Zeile/Kz. im Vordruck der Anlage V (Z-3, 15.12.2026), Betrag
+    # Spalten: Posten, Zeile/Kz. im Vordruck der Anlage V, Betrag
     zeilen: list[list[str]] = [["Einnahmen", "", ""]]
     stark: list[int] = [0]
     for x in a["einnahmen"]:

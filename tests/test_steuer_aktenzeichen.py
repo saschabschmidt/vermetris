@@ -1,4 +1,4 @@
-"""Steueraufstellung je Aktenzeichen laut Grundsteuermessbescheid (S-1, 23.11.2026).
+"""Steueraufstellung je Aktenzeichen laut Grundsteuermessbescheid.
 
 Einheitsbezogene Kosten gehören zu ihrem Aktenzeichen; Kosten ohne Einheitsbezug werden als Vorschlag
 nach Wohnfläche oder Kaufpreisanteil aufgeteilt.

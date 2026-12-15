@@ -1,4 +1,4 @@
-"""PDF „Werte für die Anlage V“ in der Reihenfolge des amtlichen Vordrucks (Entscheidung Z-3, 15.12.2026)."""
+"""PDF „Werte für die Anlage V“ in der Reihenfolge des amtlichen Vordrucks."""
 from __future__ import annotations
 
 import io

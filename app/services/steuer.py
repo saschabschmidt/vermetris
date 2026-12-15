@@ -112,7 +112,7 @@ def _schluesselwert(e: Einheit, schluessel: str) -> Optional[Decimal]:
 
 
 def gemeinsamer_anteil(gruppe: list[Einheit], alle: list[Einheit], schluessel: str) -> tuple[Optional[Decimal], Optional[str]]:
-    """Anteil einer Aktenzeichen-Gruppe an Kosten ohne Einheitsbezug (S-1: Vorschlag nach m² oder Kaufpreisanteil)."""
+    """Anteil einer Aktenzeichen-Gruppe an Kosten ohne Einheitsbezug (Vorschlag nach m² oder Kaufpreisanteil)."""
     if len(gruppe) == len(alle):
         return Decimal(1), None
     werte = {e.id: _schluesselwert(e, schluessel) for e in alle}
@@ -480,7 +480,7 @@ def aufstellung(db: Session, immobilie: Immobilie, jahr: int, aktenzeichen: Opti
         zugeschlagen += sum((z.zinsen for z in plan_d.zeilen if z.art == "aussetzung" and von <= z.datum <= bis), NULL)
     if zugeschlagen > 0:  # Ratenaussetzung (05.12.2026): Zuschlag ist erst bei Zahlung Werbungskosten
         hinweise.append(f"Zugeschlagene Zinsen ({fmt_euro(zugeschlagen)}) sind erst bei Zahlung als Werbungskosten abziehbar.")
-    # WEG-Jahresabrechnung (15.12.2026, Entscheidung J-2): Entnahmen aus der Erhaltungsrücklage nur als Hinweis.
+    # WEG-Jahresabrechnung: Entnahmen aus der Erhaltungsrücklage nur als Hinweis.
     from app.models_weg import WegAbrechnung
     entnahme = sum((a.ruecklage_entnahme_erhaltung for a in db.query(WegAbrechnung).filter(
         WegAbrechnung.einheit_id.in_(einheiten), WegAbrechnung.bis >= von, WegAbrechnung.bis <= bis,
@@ -540,7 +540,7 @@ def aufstellung(db: Session, immobilie: Immobilie, jahr: int, aktenzeichen: Opti
         hinweise.append("Zuführungen zur WEG-Erhaltungsrücklage sind bei Zahlung nicht abziehbar; abziehbar ist erst die Verwendung für Erhaltungsaufwand laut Abrechnung.")
 
     # Anlage V wird je Grundstück abgegeben; Zeile 6 nennt das Aktenzeichen laut Grundsteuermessbescheid
-    # (bisher Einheitswert-Aktenzeichen). Mit `aktenzeichen` gilt die Aufstellung nur für dessen Einheiten (S-1).
+    # (bisher Einheitswert-Aktenzeichen). Mit `aktenzeichen` gilt die Aufstellung nur für dessen Einheiten.
     gruppen_az: dict[str, list[str]] = defaultdict(list)
     ohne_az: list[str] = []
     for e in alle_einheiten:

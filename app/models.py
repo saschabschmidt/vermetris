@@ -555,7 +555,7 @@ class Kautionsanteil(Base):
 
 
 class EigeneKategorie(Base):
-    """Eigene Unterkategorie, hängt an einer festen Grundkategorie (B-2)."""
+    """Eigene Unterkategorie, hängt an einer festen Grundkategorie."""
     __tablename__ = "eigene_kategorien"
     id = Column(Integer, primary_key=True)
     grundkategorie = Column(String, nullable=False)

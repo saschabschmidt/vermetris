@@ -7215,7 +7215,7 @@ export interface components {
         };
         /**
          * ArbeitshilfeEingaben
-         * @description Eingaben für die Arbeitshilfe des BMF zur Kaufpreisaufteilung (B-5).
+         * @description Eingaben für die Arbeitshilfe des BMF zur Kaufpreisaufteilung.
          */
         ArbeitshilfeEingaben: {
             /** Bodenrichtwert */
@@ -15989,7 +15989,7 @@ export interface components {
         };
         /**
          * StVordruck
-         * @description Zeile und Kennzahl im amtlichen Vordruck der Anlage V (Z-1, 15.12.2026).
+         * @description Zeile und Kennzahl im amtlichen Vordruck der Anlage V.
          */
         StVordruck: {
             /** Kz */

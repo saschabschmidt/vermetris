@@ -1,4 +1,4 @@
-"""Grundkategorien für Ausgaben (Entscheidung B-2).
+"""Grundkategorien für Ausgaben.
 
 Feste Liste, angelehnt an die Betriebskostenverordnung (BetrKV § 2) und die
 Werbungskosten der Anlage V. Eigene Unterkategorien hängen je an einer

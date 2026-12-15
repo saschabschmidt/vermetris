@@ -172,10 +172,10 @@ test("Abnahmeszenario Mietverwaltung", async ({ page }) => {
 
   // 7a3. Eigentümer allein für alle Einheiten erfassen (Eigentum je Einheit)
   await page.getByLabel("Eigentümer", { exact: true }).selectOption({ label: "Neuer Eigentümer …" });
-  await page.getByLabel("Name", { exact: true }).fill("Sascha");
+  await page.getByLabel("Name", { exact: true }).fill("TEST Eigentümer");
   await expect(page.getByLabel("Anteil", { exact: true })).toHaveValue("1");
   await page.getByRole("button", { name: "Eigentum erfassen" }).click();
-  await expect(page.getByRole("list", { name: "Eigentumsanteile" })).toContainText("Sascha");
+  await expect(page.getByRole("list", { name: "Eigentumsanteile" })).toContainText("TEST Eigentümer");
   await expect(page.getByRole("list", { name: "Eigentumsanteile" })).toContainText("1/1 (100 %)");
 
   // 7b. Steueraufstellung mit Export

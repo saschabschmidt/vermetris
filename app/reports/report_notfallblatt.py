@@ -1,4 +1,4 @@
-"""Notfallblatt der Datensicherung (B-3/B-4, 23.11.2026): Passwort und Wiederherstellung zum Ausdrucken.
+"""Notfallblatt der Datensicherung: Passwort und Wiederherstellung zum Ausdrucken.
 
 Ohne das Sicherungspasswort lässt sich keine Sicherung wiederherstellen – auch nicht von Vermetris selbst.
 """
