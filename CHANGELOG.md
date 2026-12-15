@@ -7,6 +7,7 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- Dokumente direkt im Dialog hochladen: Wo ein Beleg oder Dokument ausgewählt wird, lässt sich die Datei auch gleich hochladen. Sie wird am passenden Ort abgelegt (Mietvertrag, Objekt, Einheit oder Erwerb) und ist sofort ausgewählt. Das gilt jetzt auch für Mahnstufen, Vollstreckungsmaßnahmen, Gerichts- und Vollstreckungskosten, Ausgaben, Ausgabengruppen mit einem Objekt, Grundsteuerbescheide, Mietkonditionen, Nebenkosten eines Erwerbs und die Kostenzeilen der Betriebskostenabrechnung.
 - Banktabellen: Option **Tabelle 1 je Erwerb**. Die Einheiten eines Erwerbs bilden eine Position, Einheiten ohne Erwerb bleiben einzeln; Tabellen 2 und 3 nennen den Erwerb. Auch in CSV und Excel.
 - Steuer: Das Übergabepaket enthält zusätzlich die Bescheinigungen des Jahres (Grundsteuerbescheide, Zinsbescheinigungen, Hausgeld- und Betriebskostenabrechnungen am Objekt oder an Einheiten) und einen Auszug der Bankumsätze, die einem Posten des Pakets zugeordnet sind. Mieternamen bleiben auch im Auszug außen vor.
 

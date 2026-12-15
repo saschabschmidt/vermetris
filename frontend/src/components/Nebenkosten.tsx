@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Auswahl, BetragEingabe, Button, Eingabe, formatEUR } from "../design";
 import type { Dokument } from "../api/dokumente";
+import BelegAuswahl from "./BelegAuswahl";
 import { betragAlsText, parseBetrag } from "../lib/zahlen";
 import { NK_ARTEN, NK_STEUER, anschaffungsnebenkosten, neuePosition, nkText, steuerVorschlag } from "../lib/erwerb";
 import type { PositionEntwurf } from "../lib/erwerb";
@@ -13,13 +14,15 @@ type Props = {
   kaufpreis: number | null;
   /** Dokumente des Erwerbs; null = Erwerb noch nicht gespeichert */
   belege: Dokument[] | null;
+  /** Erwerb, bei dem neu hochgeladene Rechnungen abgelegt werden */
+  erwerbId?: number;
   /** Darlehen, denen Finanzierungskosten zugeordnet werden können: [id, Text] */
   darlehen?: [number, string][];
   /** Hinweis bei Einordnung „Finanzierung“, wenn die Darlehenszuordnung nicht hier, sondern später erfolgt */
   darlehenHinweis?: string;
 };
 
-export function NebenkostenEditor({ positionen, setPositionen, kaufpreis, belege, darlehen = [], darlehenHinweis }: Props) {
+export function NebenkostenEditor({ positionen, setPositionen, kaufpreis, belege, erwerbId, darlehen = [], darlehenHinweis }: Props) {
   const [neueArt, setNeueArt] = useState("grunderwerbsteuer");
   const aendern = (schluessel: string, werte: Partial<PositionEntwurf>) =>
     setPositionen(positionen.map((p) => (p.schluessel === schluessel ? { ...p, ...werte } : p)));
@@ -88,14 +91,13 @@ export function NebenkostenEditor({ positionen, setPositionen, kaufpreis, belege
                 </label>
               ) : null}
               {belege ? (
-                <label className="flex flex-col gap-1 text-[12px] text-muted">Beleg
-                  <Auswahl aria-label={`${name}: Beleg`} value={p.beleg_dokument_id ?? ""} onChange={(e) => aendern(p.schluessel, { beleg_dokument_id: e.target.value ? Number(e.target.value) : null })}>
-                    <option value="">kein Beleg</option>
-                    {belege.map((d) => <option key={d.id} value={d.id}>{d.dateiname}</option>)}
-                  </Auswahl>
-                </label>
+                <div className="flex flex-col gap-1 text-[12px] text-muted">Beleg
+                  <BelegAuswahl kompakt label={`${name}: Beleg`} leer="kein Beleg" wert={p.beleg_dokument_id ?? null}
+                    setzen={(id) => aendern(p.schluessel, { beleg_dokument_id: id })} dokumente={belege}
+                    ziel={erwerbId ? { typ: "erwerb", id: erwerbId, kategorie: "rechnung" } : null} />
+                </div>
               ) : (
-                <span className="text-[12px] text-muted">Beleg: nach dem Speichern die Rechnung unter „Kaufvertrag und Unterlagen“ hochladen und hier auswählen.</span>
+                <span className="text-[12px] text-muted">Beleg: nach dem Speichern hier auswählen oder direkt hochladen.</span>
               )}
             </div>
             {p.traeger === "verkaeufer" ? <span className="text-[12px] text-muted">Trägt laut Vertrag der Verkäufer: wird dokumentiert, zählt nicht zu deinen Kosten.</span> : null}

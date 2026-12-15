@@ -9,6 +9,7 @@ import {
 import type { Vorgang } from "../api/mahnwesen";
 import { Auswahl, Betrag, BetragEingabe, Button, Datum, Dialog, Eingabe, FehlerAnzeige, Feld, Hinweis, Panel } from "../design";
 import { betragAlsText, heute, parseBetrag } from "../lib/zahlen";
+import { BelegFeld } from "./BelegAuswahl";
 import { KostenAusgabe } from "./KostenAusgabe";
 import { KostenErstattung } from "./KostenErstattung";
 import { FormularDialog } from "./Mahnformulare";
@@ -35,8 +36,8 @@ const KOSTENARTEN: Record<NonNullable<Kosten["kostenart"]>, string> = {
 const text = (daten: FormData, name: string) => String(daten.get(name) ?? "").trim();
 const optional = (daten: FormData, name: string) => text(daten, name) || null;
 
-function MassnahmeDialog({ vorgangId, massnahme, dokumente, schliessen }: {
-  vorgangId: number; massnahme?: Massnahme; dokumente: Dokument[]; schliessen: () => void;
+function MassnahmeDialog({ vorgangId, vertragId, massnahme, dokumente, schliessen }: {
+  vorgangId: number; vertragId: number; massnahme?: Massnahme; dokumente: Dokument[]; schliessen: () => void;
 }) {
   return <FormularDialog titel={massnahme ? "Maßnahme bearbeiten" : "Vollstreckungsmaßnahme erfassen"} schliessen={schliessen}
     speichern={d => vollstreckungSpeichern(vorgangId, massnahme?.id, {
@@ -55,10 +56,8 @@ function MassnahmeDialog({ vorgangId, massnahme, dokumente, schliessen }: {
       {Object.entries(STATUS).map(([wert, label]) => <option key={wert} value={wert}>{label}</option>)}
     </Auswahl></Feld>
     <Feld label="Erledigt am"><Eingabe name="erledigt_am" type="date" defaultValue={massnahme?.erledigt_am ?? ""} /></Feld>
-    <Feld label="Vertragsdokument"><Auswahl name="dokument_id" defaultValue={massnahme?.dokument_id ?? ""}>
-      <option value="">Ohne Beleg</option>
-      {dokumente.map(d => <option key={d.id} value={d.id}>{d.dateiname}</option>)}
-    </Auswahl></Feld>
+    <BelegFeld name="dokument_id" label="Vertragsdokument" leer="Ohne Beleg" startwert={massnahme?.dokument_id} dokumente={dokumente}
+      ziel={{ typ: "mietvertrag", id: vertragId, kategorie: "korrespondenz" }} />
     <Feld label="Bemerkung"><Eingabe name="bemerkung" maxLength={4000} defaultValue={massnahme?.bemerkung ?? ""} /></Feld>
   </FormularDialog>;
 }
@@ -144,7 +143,7 @@ export function Vollstreckung({ vorgang, dokumente }: { vorgang: Vorgang; dokume
               <KostenErstattung posten={k} ziel={{ art: "vollstreckung", id: k.id }} vorgangId={vorgang.id} ab={k.entstanden_am} />
             </div>
             <div className="flex flex-wrap items-start gap-1">
-              <KostenAusgabe posten={k} vorgangId={vorgang.id} datum={k.entstanden_am} dokumentId={m.dokument_id} dokumente={dokumente}
+              <KostenAusgabe posten={k} vorgangId={vorgang.id} vertragId={vorgang.mietvertrag_id} datum={k.entstanden_am} dokumentId={m.dokument_id} dokumente={dokumente}
                 stelle={m.stelle ?? (m.art === "gerichtsvollzieher" ? "Gerichtsvollzieher" : undefined)}
                 anlegen={body => vollstreckungsausgabeAnlegen(k.id, body)} verknuepfen={id => vollstreckungsausgabeVerknuepfen(k.id, id)} trennen={() => vollstreckungsausgabeTrennen(k.id)} />
               <Button groesse="klein" variante="leise" onClick={() => setDialog({ art: "kosten", massnahme: m, kosten: k })}>Kosten bearbeiten</Button>
@@ -154,7 +153,7 @@ export function Vollstreckung({ vorgang, dokumente }: { vorgang: Vorgang; dokume
         </ul>}
       </section>)}
     </div>
-    {dialog?.art === "massnahme" && <MassnahmeDialog vorgangId={vorgang.id} massnahme={dialog.massnahme}
+    {dialog?.art === "massnahme" && <MassnahmeDialog vorgangId={vorgang.id} vertragId={vorgang.mietvertrag_id} massnahme={dialog.massnahme}
       dokumente={dokumente} schliessen={schliessen} />}
     {dialog?.art === "kosten" && <KostenDialog massnahme={dialog.massnahme} kosten={dialog.kosten} schliessen={schliessen} />}
     {dialog?.art === "loeschen" && <Loeschdialog ziel={dialog.ziel} schliessen={schliessen} />}

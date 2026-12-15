@@ -274,7 +274,6 @@ function BerechnungsFormular({ vertrag, einheiten, a, schliessen, entwurf }: {
               const tk = !messdienst && z.umlagefaehig && tkArten.has(z.kategorie);
               const detailsNoetig = messdienst || tk || passendeBescheide.length > 0;
               const offen = z.details || detailsNoetig;
-              const beleglist = kostenbelege.some((d) => d.id === z.beleg) || !z.beleg ? kostenbelege : [{ id: z.beleg, dateiname: `Dokument ${z.beleg}` }, ...kostenbelege];
               return <Fragment key={z.id}>
                 <tr className={offen ? "" : "border-b border-line-soft"} aria-label={`Kostenzeile ${nr}`}>
                   <td className={zelle}><Auswahl aria-label={`Quelle Zeile ${nr}`} value={z.quelle}
@@ -287,10 +286,9 @@ function BerechnungsFormular({ vertrag, einheiten, a, schliessen, entwurf }: {
                     {kategorien.data?.grund.map((k) => <option key={k.schluessel} value={k.schluessel}>{k.name}</option>)}
                   </Auswahl>}</td>
                   <td className={zelle}><Eingabe aria-label={`Bezeichnung Zeile ${nr}`} required maxLength={500} value={z.bezeichnung} onChange={(e) => zeileAendern(z.id, { bezeichnung: e.target.value })} /></td>
-                  <td className={zelle}><Auswahl aria-label={`Beleg Zeile ${nr}`} value={z.beleg ?? ""} required onChange={(e) => zeileAendern(z.id, { beleg: Number(e.target.value) || null, grundsteuer: null })}>
-                    <option value="">Beleg wählen</option>
-                    {beleglist.map((d) => <option key={d.id} value={d.id}>{d.dateiname}</option>)}
-                  </Auswahl></td>
+                  <td className={zelle}><BelegAuswahl kompakt required label={`Beleg Zeile ${nr}`} leer="Beleg wählen" wert={z.beleg}
+                    setzen={(id) => zeileAendern(z.id, { beleg: id, grundsteuer: null })} dokumente={kostenbelege}
+                    ziel={{ typ: "mietvertrag", id: vertrag.id, kategorie: "betriebskosten" }} /></td>
                   <td className={zelle}><Eingabe aria-label={`Belegstelle Zeile ${nr}`} className="w-20" required maxLength={500} value={z.belegzeile} onChange={(e) => zeileAendern(z.id, { belegzeile: e.target.value })} /></td>
                   <td className={zelle}>{b ? <Betrag wert={Number(b.jahresbetrag)} waehrung /> : <BetragEingabe aria-label={`Gesamtbetrag Zeile ${nr}`} className="w-28" required
                     value={z.gesamt} onChange={(e) => zeileAendern(z.id, { gesamt: e.target.value })} />}</td>

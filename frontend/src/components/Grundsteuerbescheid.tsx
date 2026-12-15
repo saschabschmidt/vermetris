@@ -8,6 +8,7 @@ import type { GrundsteuerAltbestand, GrundsteuerbescheidIn } from "../api/grunds
 import { einheitName, useEinheiten, useImmobilien } from "../api/stammdaten";
 import { Auswahl, Betrag, BetragEingabe, Button, Datum, Dialog, Eingabe, Feld, Hinweis, Laden, Panel, formatEUR } from "../design";
 import { betragAlsText, heute, parseBetrag } from "../lib/zahlen";
+import BelegAuswahl from "./BelegAuswahl";
 import { SerienDialog } from "./SerienDialog";
 import { Serienkonto } from "./Serienkonto";
 
@@ -164,10 +165,10 @@ function BescheidErfassen({ objektId, schliessen, fertig, vorlage }: {
           <Feld label="Leistungszeitraum von"><Eingabe type="date" name="leistung_von" defaultValue={vorlage ? plusJahr(vorlage.leistung_von) : `${jahr}-01-01`} required /></Feld>
           <Feld label="Leistungszeitraum bis"><Eingabe type="date" name="leistung_bis" defaultValue={vorlage ? plusJahr(vorlage.leistung_bis) : `${jahr}-12-31`} required /></Feld>
           <Feld label="Bescheidreferenz" hinweis="Optional"><Eingabe name="referenz" maxLength={200} defaultValue={vorlage?.referenz ?? undefined} /></Feld>
-          <Feld label="Bescheidbeleg" hinweis="Optional"><Auswahl value={beleg} onChange={(e) => setBeleg(e.target.value)}>
-            <option value="">Ohne Beleg</option>
-            {doks.flatMap((q) => q.data ?? []).map((dok) => <option key={dok.id} value={dok.id}>{dok.dateiname}</option>)}
-          </Auswahl></Feld>
+          <BelegAuswahl label="Bescheidbeleg" hinweis="Optional" leer="Ohne Beleg" wert={Number(beleg) || null}
+            setzen={(id) => setBeleg(id ? String(id) : "")} dokumente={doks.flatMap((q) => q.data ?? [])}
+            ziel={einheit ? { typ: "einheit", id: einheit, kategorie: "sonstiges" } : bezug === "objekt" ? { typ: "immobilie", id: objekt, kategorie: "sonstiges" } : null}
+            ohneZiel="Optional. Zum Hochladen zuerst Objekt und Kostenbezug wählen." />
           <Serienkonto {...konten} wert={konto} aendern={setKontowahl} />
         </div>
         <div className="flex flex-col gap-2">

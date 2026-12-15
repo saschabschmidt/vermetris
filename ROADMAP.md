@@ -11,7 +11,7 @@ Dieser Plan zeigt, woran nach der ersten Version gearbeitet wird. Er ist eine Ab
 ## Steuer und Zusammenarbeit mit der Steuerberatung
 
 - **Steuerjahr abschließen.** Ein Jahr wird nach der Übergabe festgeschrieben. Spätere Änderungen bleiben möglich, werden aber sichtbar gekennzeichnet und als Nachtrag ausgewiesen.
-- **Übergabepaket erweitern:** Zinsbescheinigungen, Grundsteuerbescheide sowie Hausgeld- und Betriebskostenabrechnungen des Jahres mit ins Paket; Abschlussversion im Paket, sobald es den Jahresabschluss gibt.
+- **Übergabepaket ergänzen:** Einzelposten auch als Excel-Datei, AfA-Verzeichnis als PDF, auf Wunsch Mieternamen und eine Abschlussversion, sobald es den Jahresabschluss gibt. Bescheinigungen und Abrechnungen des Jahres sind seit Version 0.4 enthalten.
 - **Anlage V nach Zeilen des aktuellen Vordrucks**, damit die Werte ohne Umrechnung übernommen werden können.
 - **Weitere Hinweise** neben der Prüfung der 15-%-Grenze: verbilligte Vermietung unter 66 % der ortsüblichen Miete (dafür eine Vergleichsmiete je Einheit). Es bleiben Hinweise; die Bewertung trifft die Steuerberatung.
 - **Zugang für die Steuerberatung.** Eine eigene Rolle mit anpassbaren Rechten: Steuerdaten und freigegebene Dokumente einsehen, Übergabepakete selbst herunterladen und auf Wunsch Buchungen erfassen oder korrigieren. Änderungen durch die Kanzlei werden protokolliert und kenntlich gemacht, abgeschlossene Jahre bleiben geschützt. Der Eigentümer legt fest, welche Objekte und Jahre sichtbar sind.
@@ -24,8 +24,10 @@ Dieser Plan zeigt, woran nach der ersten Version gearbeitet wird. Er ist eine Ab
 
 ## Mahnwesen
 
-- **Zahlungserinnerung und Mahnung in Stufen.** Aus den offenen Forderungen eines Mietkontos entsteht ein Schreiben als PDF: offene Posten mit Fälligkeit, Gesamtbetrag, Zahlungsfrist und Bankverbindung. Stufe, Datum und Frist werden im Mietkonto vermerkt; eine Übersicht zeigt, welche Mahnungen offen sind und wann eine Frist abläuft.
-- **Verzugszinsen und Mahnkosten.** Verzugszinsen nach § 288 BGB mit dem jeweils geltenden Basiszinssatz berechnen und auf Wunsch als Forderung anlegen; Mahnkosten nur, soweit sie erstattungsfähig sind.
+Seit Version 0.3 lassen sich vorhandene Mahnungen, Mahn- und Vollstreckungsbescheide mit Posten, Zinsen nach dem Basiszinssatz, Kosten, Zahlungen und Vollstreckungsmaßnahmen erfassen, mit Forderungsaufstellung und Abrechnung für den Mieter. Als Nächstes:
+
+- **Mahnschreiben erstellen.** Aus den offenen Forderungen eines Mietkontos entsteht eine Zahlungserinnerung oder Mahnung als PDF: offene Posten mit Fälligkeit, Gesamtbetrag, Zahlungsfrist und Bankverbindung. Das Schreiben wird als Stufe im Mahnvorgang vermerkt; eine Übersicht zeigt, welche Fristen ablaufen.
+- **Vom Gerichtsvollzieher einbehaltene Kosten.** Behält der Gerichtsvollzieher seine Kosten von eingezogenem Geld ein, wird das direkt verrechnet statt über einen Umweg.
 - **Hinweise bei Zahlungsverzug.** Vermetris zeigt an, wenn Rückstände eine mietrechtlich bedeutsame Höhe erreichen (etwa nach § 543 Abs. 2 Satz 1 Nr. 3 BGB), und wann eine Zahlung den Rückstand wieder ausgleicht. Es bleibt ein Hinweis; über Kündigung oder Klage entscheidet der Vermieter, gegebenenfalls mit rechtlicher Beratung.
 - **Vorbereitung des gerichtlichen Mahnverfahrens.** Erfasste Mahnvorgänge und ihre Forderungsaufstellungen bilden die Grundlage. Die Angaben für einen Mahnantrag (Schuldner, Hauptforderung mit Zeitraum, Zinsen, Kosten) werden zusammengestellt und lassen sich übernehmen; den Antrag selbst stellt der Vermieter beim zuständigen Mahngericht.
 
@@ -38,7 +40,7 @@ Dieser Plan zeigt, woran nach der ersten Version gearbeitet wird. Er ist eine Ab
 
 ## Qualität und Dokumentation
 
-- Python-Lint und Typprüfung in der CI, einheitliche Zeitbasis mit Zeitzonen.
+- Typprüfung für Python verbindlich machen: Sie läuft seit Version 0.4 in der CI, meldet aber noch viele Befunde, vor allem bei den Datenbankmodellen. Python-Lint und die einheitliche Zeitbasis sind erledigt.
 - Codestruktur nach Fachgebieten statt nach technischen Schichten.
 - Technische Dokumentation als Anhang jedes Releases.
 - Öffentliche Dokumentation zum Mehrbenutzerbetrieb (Rollen, Zugriffsregeln) und zum Datenschutzkonzept für Betreiber.

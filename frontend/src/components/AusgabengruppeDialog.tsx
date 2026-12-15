@@ -9,6 +9,7 @@ import type { ZielTyp } from "../api/dokumente";
 import { einheitName, useEinheiten, useImmobilien } from "../api/stammdaten";
 import { Auswahl, BetragEingabe, Button, Dialog, Eingabe, FehlerAnzeige, Feld, Hinweis, Laden } from "../design";
 import { betragAlsText, heute, parseBetrag } from "../lib/zahlen";
+import BelegAuswahl from "./BelegAuswahl";
 import { Serienkonto } from "./Serienkonto";
 import { WeitereEinheitenAuswahl } from "./WeitereEinheiten";
 
@@ -176,13 +177,11 @@ function Gruppenformular({ art, gruppe, schliessen, nachAnlage }: {
         <WeitereEinheitenAuswahl einheiten={einheiten.data ?? []} immobilien={objekte.data ?? []} ausgewaehlt={ids} onChange={auswahl} />
       )}
       {art === "vorlage" && <Serienkonto {...konten} wert={bankkontoId} aendern={setKontowahl} />}
-      <Feld label="Gemeinsamer Beleg" hinweis="Optional. Wähle ein Dokument einer beteiligten Einheit oder eines beteiligten Objekts.">
-        <Auswahl value={dokument} onChange={(e) => setDokument(e.target.value)}>
-          <option value="">Ohne Dokument</option>
-          {dokument && !gewaehlterBeleg && <option value={dokument}>Dokument {dokument}</option>}
-          {dokumente.map((d) => <option key={d.id} value={d.id}>{d.dateiname}</option>)}
-        </Auswahl>
-      </Feld>
+      <BelegAuswahl label="Gemeinsamer Beleg" leer="Ohne Dokument" wert={Number(dokument) || null}
+        setzen={(id) => setDokument(id ? String(id) : "")} dokumente={dokumente}
+        hinweis={objektIds.length === 1 ? "Optional. Wähle ein Dokument einer beteiligten Einheit oder eines beteiligten Objekts, oder lade es hoch: es wird beim Objekt abgelegt."
+          : "Optional. Wähle ein Dokument einer beteiligten Einheit oder eines beteiligten Objekts."}
+        ziel={objektIds.length === 1 ? { typ: "immobilie", id: objektIds[0], kategorie: "rechnung" } : null} />
       {dokument && <a className="self-start rounded text-ink underline focus-visible:ring-2 focus-visible:ring-accent"
         href={dateiUrl(Number(dokument))} target="_blank" rel="noreferrer">Beleg öffnen</a>}
       {teile.length > 0 && <p className="m-0 text-muted">Gib Beträge oder Prozentsätze vom Gesamtbetrag an. Maßgeblich ist der Beleg.</p>}

@@ -25,7 +25,14 @@ test("Mahnvorgang mit Stufe, verknüpfter Forderung und übersehener Zahlung erf
   await stufe.getByLabel("Art der Stufe").selectOption("vollstreckungsbescheid");
   await stufe.getByLabel("Erlass- oder Schreibdatum").fill("2025-05-01");
   await stufe.getByLabel("Zinsen berechnet bis").fill("2025-04-30");
+  // Dokument direkt im Dialog hochladen: landet am Mietvertrag und ist sofort ausgewählt.
+  await stufe.getByLabel("Vertragsdokument hochladen").setInputFiles({
+    name: "TEST-Bescheid.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n%TEST-Bescheid\n%%EOF\n"),
+  });
+  await expect(stufe.getByLabel("Vertragsdokument", { exact: true }).locator("option:checked")).toHaveText("TEST-Bescheid.pdf");
   await stufe.getByRole("button", { name: "Speichern" }).click();
+  await expect(stufe).toBeHidden();
+  await expect(page.getByRole("link", { name: "Vertragsdokument öffnen" })).toBeVisible();
   await page.getByRole("button", { name: "Posten erfassen" }).click();
   const posten = page.getByRole("dialog", { name: "Posten erfassen" });
   await posten.getByLabel("Bezeichnung").fill("Test-Hauptforderung");

@@ -5,6 +5,7 @@ import { useAusgabeBankvorschlaege, useAusgabeSpeichern, useKategorien } from ".
 import type { Ausgabe, AusgabeNeu } from "../api/ausgaben";
 import { einheitName, useEinheiten, useImmobilien } from "../api/stammdaten";
 import { useDokumente } from "../api/dokumente";
+import BelegAuswahl from "./BelegAuswahl";
 import { betragAlsText, heute, parseBetrag, parseProzent } from "../lib/zahlen";
 
 type Pos = { kategorie: string; eigene: string; betrag: string; umlagefaehig: boolean; text: string };
@@ -147,7 +148,7 @@ export function AusgabeDialog({ ausgabe, vorlage, schliessen }: { ausgabe?: Ausg
       <form aria-label="Ausgabe" className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); void absenden(); }}>
         <div className="grid grid-cols-2 gap-3">
           <Feld label="Objekt">
-            <Auswahl value={kopf.immobilie_id} onChange={(e) => { setze("immobilie_id", e.target.value); setze("einheit_id", ""); }}>
+            <Auswahl value={kopf.immobilie_id} onChange={(e) => { setze("immobilie_id", e.target.value); setze("einheit_id", ""); setze("dokument_id", ""); }}>
               <option value="">Bitte wählen</option>
               {immobilien.data?.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}
             </Auswahl>
@@ -257,12 +258,10 @@ export function AusgabeDialog({ ausgabe, vorlage, schliessen }: { ausgabe?: Ausg
         ) : null}
 
         <div className="grid grid-cols-2 gap-3">
-          <Feld label="Beleg" hinweis="Dokument des Objekts">
-            <Auswahl value={kopf.dokument_id} onChange={(e) => setze("dokument_id", e.target.value)}>
-              <option value="">kein Beleg</option>
-              {dokumente.data?.map((d) => <option key={d.id} value={d.id}>{d.dateiname}</option>)}
-            </Auswahl>
-          </Feld>
+          <BelegAuswahl label="Beleg" hinweis="Dokument des Objekts" leer="kein Beleg" wert={Number(kopf.dokument_id) || null}
+            setzen={(id) => setze("dokument_id", id ? String(id) : "")} dokumente={dokumente.data ?? []}
+            ziel={{ typ: "immobilie", id: Number(kopf.immobilie_id) || 0, kategorie: "rechnung" }}
+            ohneZiel="Zum Hochladen zuerst das Objekt wählen." />
           <Feld label="Beschreibung" hinweis="optional"><Eingabe value={kopf.beschreibung} onChange={(e) => setze("beschreibung", e.target.value)} /></Feld>
         </div>
         {fehler && speichern.isIdle ? <span className="text-[12.5px] text-muted">{fehler}</span> : null}

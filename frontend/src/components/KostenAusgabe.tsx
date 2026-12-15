@@ -6,6 +6,7 @@ import type { Dokument } from "../api/dokumente";
 import { useMahnausgabeBankumsaetze, useMahnausgaben, useMahndatenAendern } from "../api/mahnwesen";
 import { Auswahl, Betrag, BetragEingabe, Button, Datum, Eingabe, FehlerAnzeige, Feld, formatDatum, formatEUR } from "../design";
 import { betragAlsText, heute, parseBetrag } from "../lib/zahlen";
+import { BelegFeld } from "./BelegAuswahl";
 import { FormularDialog } from "./Mahnformulare";
 
 type Eingabe = Schemas["MahnausgabeEingabe"];
@@ -19,6 +20,8 @@ const lieferanten: Partial<Record<NonNullable<Kostenposten["kostenart"]>, string
 type Eigenschaften = {
   posten: Kostenposten;
   vorgangId: number;
+  /** Mietvertrag des Vorgangs: dort landen neu hochgeladene Belege. */
+  vertragId?: number;
   datum: string;
   vorschlagId?: number;
   dokumentId?: number | null;
@@ -29,7 +32,7 @@ type Eigenschaften = {
   trennen: () => Promise<unknown>;
 };
 
-function AusgabeErfassen({ posten, vorgangId, datum, vorschlagId, dokumentId, dokumente, stelle,
+function AusgabeErfassen({ posten, vorgangId, vertragId, datum, vorschlagId, dokumentId, dokumente, stelle,
   anlegen, verknuepfen, schliessen }: Eigenschaften & { schliessen: () => void }) {
   const [art, setArt] = useState(vorschlagId == null ? "neu" : "vorhanden");
   const [ausgabeId, setAusgabeId] = useState(vorschlagId ?? 0);
@@ -96,10 +99,8 @@ function AusgabeErfassen({ posten, vorgangId, datum, vorschlagId, dokumentId, do
         value={umsatz?.buchungstag ?? bezahltAm} onChange={e => setBezahltAm(e.target.value)} /></Feld>
       <Feld label="Lieferant"><Eingabe name="lieferant" maxLength={250}
         defaultValue={(posten.kostenart && lieferanten[posten.kostenart]) || stelle || ""} /></Feld>
-      <Feld label="Vertragsdokument"><Auswahl name="dokument_id" defaultValue={dokumentId ?? ""}>
-        <option value="">Ohne Beleg</option>
-        {dokumente.map(d => <option key={d.id} value={d.id}>{d.dateiname}</option>)}
-      </Auswahl></Feld>
+      <BelegFeld name="dokument_id" label="Vertragsdokument" leer="Ohne Beleg" startwert={dokumentId} dokumente={dokumente}
+        ziel={vertragId ? { typ: "mietvertrag", id: vertragId, kategorie: "rechnung" } : null} />
     </>}
   </FormularDialog>;
 }

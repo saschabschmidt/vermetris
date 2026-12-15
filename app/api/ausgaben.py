@@ -5,12 +5,13 @@ from typing import List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel
+from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from app.db import get_db, sqlite_schreibsperre
 from app.geld import auf_cent
-from app.models import Ausgabe, AusgabePosition, KostenVorlage, EigeneKategorie, Einheit, Immobilie, Kautionsbewegung, Mietvertrag, RuecklageBewegung, Zahlung, ZahlungZuordnung
-from app.models_extensions import BankUmsatz, BankZuordnung
+from app.models import Ausgabe, AusgabePosition, Darlehen, KostenVorlage, Massnahme, EigeneKategorie, Einheit, Immobilie, Kautionsbewegung, Mietvertrag, RuecklageBewegung, Zahlung, ZahlungZuordnung
+from app.models_extensions import BankUmsatz, BankZuordnung, Dokument
 from app.schemas import AusgabeCreate, AusgabeRead, AusgabeUpdate, Buchung, EigeneKategorieIn, EigeneKategorieRead, KategorienRead
 from app.schemas import AusgabeBankvorschlagIn, AusgabeBankvorschlagRead, BankAnteilIn
 from app.services import vertragsparteien
@@ -77,6 +78,37 @@ def _pruefen(db: Session, a: Ausgabe) -> None:
             raise HTTPException(status_code=422, detail="Das Darlehen gehört nicht zu diesem Objekt.")
     if a.leistung_von and a.leistung_bis and a.leistung_bis < a.leistung_von:
         raise HTTPException(status_code=422, detail="Der Leistungszeitraum endet vor seinem Beginn.")
+
+
+def _beleg_objekte(db: Session, dok: Dokument) -> set[int]:
+    """Objekte, zu denen ein Dokument über sein Ablageziel gehört."""
+    t, i = dok.objekt_typ, dok.objekt_id
+    if t == "immobilie":
+        return {i}
+    if t == "einheit":
+        e = db.get(Einheit, i)
+        return {e.immobilie_id} if e else set()
+    if t == "mietvertrag":
+        v = db.get(Mietvertrag, i)
+        return {db.get(Einheit, eid).immobilie_id for eid in v.einheit_ids} if v else set()
+    if t == "erwerb":
+        return set(db.scalars(select(Einheit.immobilie_id).where(Einheit.erwerb_id == i)))
+    ziel = db.get(Massnahme if t == "massnahme" else Darlehen, i)
+    return {ziel.immobilie_id} if ziel is not None and ziel.immobilie_id is not None else set()
+
+
+def _beleg_pruefen(db: Session, a: Ausgabe, vorher: int | None = None) -> None:
+    """Ein neu gewählter Beleg muss zum Objekt der Ausgabe gehören (Review #47).
+
+    Bestehende Verknüpfungen bleiben unangetastet, damit ältere Daten bearbeitbar bleiben.
+    """
+    if a.dokument_id is None or a.dokument_id == vorher:
+        return
+    dok = db.get(Dokument, a.dokument_id)
+    if dok is None or dok.geloescht_am is not None:
+        raise HTTPException(status_code=422, detail="Der Beleg wurde nicht gefunden.")
+    if a.immobilie_id not in _beleg_objekte(db, dok):
+        raise HTTPException(status_code=422, detail="Der Beleg gehört zu einem anderen Objekt.")
 
 
 def _einzelvorlage_pruefen(db: Session, a: Ausgabe) -> None:
@@ -217,6 +249,7 @@ def anlegen(payload: AusgabeCreate, db: Session = Depends(get_db)):
     a = Ausgabe(**payload.model_dump(exclude={"positionen", "skonto", "bankumsatz_id"}))
     _einzelvorlage_pruefen(db, a)
     _pruefen(db, a)
+    _beleg_pruefen(db, a)
     a.positionen = _positionen(db, payload.positionen)
     skonto = auf_cent(payload.skonto) if payload.skonto is not None else None
     if skonto is not None and skonto > 0:
@@ -253,6 +286,7 @@ def aendern(ausgabe_id: int, payload: AusgabeUpdate, db: Session = Depends(get_d
     if a.gruppe_id is not None and daten.keys() - {"beschreibung"}:
         raise HTTPException(422, "Diese Teilausgabe gehört zu einem Beleg. Bitte die Gruppe gemeinsam bearbeiten.")
     alter_termin = (a.vorlage_id, a.vorlage_termin)
+    alter_beleg = a.dokument_id
     # Snapshot vor jeder Änderung, damit alle Positionen historisch nachvollziehbar bleiben.
     protokollieren(db, a, "korrigiert", "Ausgabe aktualisiert", daten)
     skonto_uebergeben = "skonto" in daten
@@ -264,6 +298,7 @@ def aendern(ausgabe_id: int, payload: AusgabeUpdate, db: Session = Depends(get_d
     if alter_termin != (a.vorlage_id, a.vorlage_termin):
         _einzelvorlage_pruefen(db, a)
     _pruefen(db, a)
+    _beleg_pruefen(db, a, alter_beleg)
     if positionen is not None:
         if not positionen:
             raise HTTPException(status_code=422, detail="Mindestens eine Position ist nötig.")
