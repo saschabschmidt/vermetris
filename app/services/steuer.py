@@ -477,6 +477,16 @@ def aufstellung(db: Session, immobilie: Immobilie, jahr: int, aktenzeichen: Opti
         zugeschlagen += sum((z.zinsen for z in plan_d.zeilen if z.art == "aussetzung" and von <= z.datum <= bis), NULL)
     if zugeschlagen > 0:  # Ratenaussetzung (05.12.2026): Zuschlag ist erst bei Zahlung Werbungskosten
         hinweise.append(f"Zugeschlagene Zinsen ({fmt_euro(zugeschlagen)}) sind erst bei Zahlung als Werbungskosten abziehbar.")
+    # WEG-Jahresabrechnung (15.12.2026, Entscheidung J-2): Entnahmen aus der Erhaltungsrücklage nur als Hinweis.
+    from app.models_weg import WegAbrechnung
+    entnahme = sum((a.ruecklage_entnahme_erhaltung for a in db.query(WegAbrechnung).filter(
+        WegAbrechnung.einheit_id.in_(einheiten), WegAbrechnung.bis >= von, WegAbrechnung.bis <= bis,
+        WegAbrechnung.ruecklage_entnahme_erhaltung > 0)), NULL)
+    if entnahme:
+        hinweise.append(f"Laut WEG-Jahresabrechnung hat die WEG {fmt_euro(entnahme)} (Anteil der Einheiten) aus der Erhaltungsrücklage "
+                        "für Erhaltungsmaßnahmen ausgegeben. Solche Ausgaben können im Jahr der Verausgabung durch die WEG als "
+                        "Werbungskosten abziehbar sein; die Zuführungen zur Rücklage sind es nicht. Der Betrag ist nicht in der "
+                        "Aufstellung enthalten. Bitte mit der Steuerberatung klären.")
 
     # --- AfA je Erwerb ---
     afa_zeilen, afa_summe = [], NULL

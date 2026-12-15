@@ -6,9 +6,10 @@ import type { BerechnungIn, BerechnungsEntwurf, BerechnungsErgebnis, Betriebskos
 import { dateiUrl, useDokumente, useDokumenteAnZielen } from "../api/dokumente";
 import { useGrundsteuerbescheide } from "../api/grundsteuer";
 import { einheitName } from "../api/stammdaten";
-import { HEIZUNG, useWegAbrechnungen, zahlText } from "../api/weg";
+import { HEIZUNG, useWegAbrechnungen, useWirtschaftsplaene, zahlText } from "../api/weg";
+import { vorauszahlungVorschlagen } from "../lib/vorauszahlung";
 import type { Einheit, Mietvertrag } from "../api/stammdaten";
-import { Auswahl, Betrag, BetragEingabe, Button, Datum, Dialog, Eingabe, Feld, Hinweis } from "../design";
+import { Auswahl, Betrag, BetragEingabe, Button, Datum, Dialog, Eingabe, Feld, Hinweis, formatEUR } from "../design";
 import { betragAlsText, parseBetrag } from "../lib/zahlen";
 import BelegAuswahl from "./BelegAuswahl";
 
@@ -144,6 +145,13 @@ function BerechnungsFormular({ vertrag, einheiten, a, schliessen, entwurf }: {
   const wegAbrechnungen = useWegAbrechnungen(vertrag.einheit_ids);
   const passendeWeg = (wegAbrechnungen.data ?? []).filter((w) => kopf.von && kopf.bis && w.von >= kopf.von && w.bis <= kopf.bis);
   const [wegMeldung, setWegMeldung] = useState("");
+  const plaene = useWirtschaftsplaene(vertrag.einheit_ids);
+  const [vorschussOffen, setVorschussOffen] = useState(vorher?.vorschuss_neu != null);
+  const [vorschlagMeldung, setVorschlagMeldung] = useState("");
+  const vorschlag = eingabe && vorschau.data
+    ? vorauszahlungVorschlagen(eingabe, vorschau.data.ergebnis, plaene.data ?? [],
+      (k) => kategorien.data?.grund.find((x) => x.schluessel === k)?.name ?? k)
+    : null;
 
   function wegUebernehmen() {
     bearbeitung();
@@ -443,7 +451,8 @@ function BerechnungsFormular({ vertrag, einheiten, a, schliessen, entwurf }: {
         <BelegAuswahl label="Zahlungsnachweis" wert={zahlungsbeleg} setzen={(id) => { bearbeitung(); setZahlungsbeleg(id); }}
           dokumente={dokumente.data ?? []} ziel={{ typ: "mietvertrag", id: vertrag.id, kategorie: "betriebskosten" }} />
       </fieldset>
-      <details open={vorher?.vorschuss_neu != null} className="rounded-md border border-line p-3">
+      {vorschlagMeldung ? <p className="m-0 text-sm" role="status">{vorschlagMeldung}</p> : null}
+      <details open={vorschussOffen} onToggle={(e) => setVorschussOffen(e.currentTarget.open)} className="rounded-md border border-line p-3">
         <summary className="cursor-pointer text-sm font-medium">Vorauszahlung im Anschreiben anpassen</summary>
         <fieldset disabled={gesperrt} className="m-0 mt-2 grid min-w-0 gap-2 border-0 p-0 sm:grid-cols-2">
           <Feld label="Neue monatliche Vorauszahlung (€)"><BetragEingabe value={kopf.vorschuss_neu} onChange={(e) => kopfAendern({ vorschuss_neu: e.target.value })} /></Feld>
@@ -457,6 +466,20 @@ function BerechnungsFormular({ vertrag, einheiten, a, schliessen, entwurf }: {
     {eingabe && vorschau.data && <section className="mt-4 flex flex-col gap-3 border-t border-line pt-4" aria-label="Berechnungsvorschau">
       <h3 className="m-0 text-base font-semibold">Berechnungsvorschau</h3>
       <BerechnungErgebnis ergebnis={vorschau.data.ergebnis} />
+      {vorschlag ? <div role="group" aria-label="Vorschlag für die Vorauszahlung" className="flex flex-col gap-1 rounded-md border border-line p-3 text-sm">
+        <p className="m-0 font-medium">Vorschlag für die neue monatliche Vorauszahlung: {formatEUR(vorschlag.vorschlag)}</p>
+        <p className="m-0 text-muted">{vorschlag.grund}</p>
+        <p className="m-0 text-[12.5px] text-muted">Grundlage ist das Ergebnis dieser Abrechnung (§ 560 Abs. 4 BGB); berücksichtigt sind nur konkret erwartete
+          Änderungen laut Wirtschaftsplan, kein pauschaler Zuschlag.</p>
+        {!vorschlag.planAb && eingabe?.positionen.some((p) => p.quelle === "weg")
+          ? <p className="m-0 text-[12.5px] text-muted">Gibt es schon einen neuen Wirtschaftsplan der WEG, erfasse ihn an der Einheit; dann fließen die erwarteten Änderungen ein.</p>
+          : null}
+        {parseBetrag(kopf.vorschuss_neu) === vorschlag.vorschlag ? null : <Button groesse="klein" className="self-start" disabled={gesperrt} onClick={() => {
+          setVorschussOffen(true);
+          kopfAendern({ vorschuss_neu: betragAlsText(vorschlag.vorschlag), vorschuss_grund: vorschlag.grund.slice(0, 500) });
+          setVorschlagMeldung("Vorschlag übernommen. Bitte „Neue Vorauszahlung ab“ eintragen und die Berechnung erneut prüfen.");
+        }}>In das Anschreiben übernehmen</Button>}
+      </div> : null}
       <Button variante="primaer" className="self-start" disabled={gesperrt} onClick={() => speichern.mutate({
         art: "erstellen", vertragId: vertrag.id, abrechnungId: a?.id,
         body: { eingabe, pruefsumme: vorschau.data.pruefsumme, erwartete_fassung_id: letzte?.id },

@@ -115,6 +115,16 @@ def test_liste_braucht_einheiten(client):
     assert client.get(PFAD).status_code == 422
 
 
+def test_steueraufstellung_weist_ruecklagenentnahme_als_hinweis_aus(client):
+    objekt, einheit = _stamm(client)
+    assert client.post(PFAD, json=_daten(einheit)).status_code == 201
+    aufstellung = client.get("/steuer/aufstellung", params={"immobilie_id": objekt, "jahr": 2025}).json()
+    hinweis = next(h for h in aufstellung["hinweise"] if "Erhaltungsrücklage" in h)
+    assert "250,00" in hinweis and "Steuerberatung" in hinweis
+    vorjahr = client.get("/steuer/aufstellung", params={"immobilie_id": objekt, "jahr": 2024}).json()
+    assert not any("Erhaltungsrücklage" in h for h in vorjahr["hinweise"])
+
+
 def test_direkt_zugeordnet_und_abweichender_anteil(client):
     _, einheit = _stamm(client)
     d = _daten(einheit)

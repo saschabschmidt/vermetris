@@ -12,7 +12,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from app.geld import auf_cent
-from app.models import Einheit
+from app.models import Ausgabe, Einheit
 from app.models_extensions import Dokument
 from app.models_weg import WegAbrechnung, WegAbrechnungPosition
 from app.schemas_weg import WegAbrechnungIn
@@ -125,10 +125,20 @@ def summen(a: WegAbrechnung) -> dict:
     return {"kosten": kosten, "umlagefaehig": umlagefaehig, "nicht_umlagefaehig": kosten - umlagefaehig, "abrechnungsspitze": spitze}
 
 
-def lesen(a: WegAbrechnung) -> dict:
+def lesen(db: Session, a: WegAbrechnung) -> dict:
+    from app.services.weg_buchungen import spitze_aufteilen
+    from app.services.wirtschaftsplan import NICHT_UMLAGEFAEHIG, RUECKLAGE, UMLAGEFAEHIG
+
     felder = ("id", "einheit_id", "von", "bis", "beschluss_am", "dokument_id", "vorschuesse_soll", "ruecklage_zufuehrung",
               "ruecklage_entnahme_erhaltung", "ruecklage_anteil_ende", "bemerkung", "erstellt_am", "positionen")
-    return {**{f: getattr(a, f) for f in felder}, **summen(a)}
+    aufteilung = spitze_aufteilen(db, a)
+    gebucht = a.spitze_ausgabe_id if a.spitze_ausgabe_id is not None and db.get(Ausgabe, a.spitze_ausgabe_id) is not None else None
+    return {
+        **{f: getattr(a, f) for f in felder}, **summen(a),
+        "spitze_aufteilung": {"umlagefaehig": aufteilung[0][UMLAGEFAEHIG], "nicht_umlagefaehig": aufteilung[0][NICHT_UMLAGEFAEHIG],
+                              "ruecklage": aufteilung[0][RUECKLAGE]} if aufteilung else None,
+        "spitze_hinweise": aufteilung[1] if aufteilung else [], "spitze_ausgabe_id": gebucht,
+    }
 
 
 def beleg_in_verwendung(db: Session, dokument_id: int) -> bool:

@@ -6517,6 +6517,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/weg-abrechnungen/{abrechnung_id}/spitze-buchen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Spitze Buchen
+         * @description Abrechnungsspitze als Ausgabe (Nachzahlung oder Erstattung an die WEG) anlegen.
+         */
+        post: operations["spitze_buchen_weg_abrechnungen__abrechnung_id__spitze_buchen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/wirtschaftsplaene": {
         parameters: {
             query?: never;
@@ -6549,6 +6569,26 @@ export interface paths {
         post?: never;
         /** Plan Loeschen */
         delete: operations["plan_loeschen_wirtschaftsplaene__plan_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/wirtschaftsplaene/{plan_id}/ausgleich-buchen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ausgleich Buchen
+         * @description Ausgleich für die zum alten Betrag erfassten Monate als Ausgabe anlegen.
+         */
+        post: operations["ausgleich_buchen_wirtschaftsplaene__plan_id__ausgleich_buchen_post"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -9065,6 +9105,14 @@ export interface components {
             datei: string;
             /** Profil */
             profil?: string | null;
+        };
+        /** BuchenIn */
+        BuchenIn: {
+            /**
+             * Datum
+             * Format: date
+             */
+            datum: string;
         };
         /** Buchung */
         Buchung: {
@@ -17356,6 +17404,11 @@ export interface components {
             ruecklage_entnahme_erhaltung: string | null;
             /** Ruecklage Zufuehrung */
             ruecklage_zufuehrung: string | null;
+            spitze_aufteilung: components["schemas"]["HausgeldAnteile"] | null;
+            /** Spitze Ausgabe Id */
+            spitze_ausgabe_id: number | null;
+            /** Spitze Hinweise */
+            spitze_hinweise: string[];
             /** Umlagefaehig */
             umlagefaehig: string;
             /**
@@ -17455,6 +17508,8 @@ export interface components {
         /** WirtschaftsplanRead */
         WirtschaftsplanRead: {
             ausgleich: components["schemas"]["PlanAusgleich"] | null;
+            /** Ausgleich Ausgabe Id */
+            ausgleich_ausgabe_id: number | null;
             /** Bemerkung */
             bemerkung: string | null;
             /** Beschluss Am */
@@ -33743,6 +33798,41 @@ export interface operations {
             };
         };
     };
+    spitze_buchen_weg_abrechnungen__abrechnung_id__spitze_buchen_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                abrechnung_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BuchenIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WegAbrechnungRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     plaene_liste_wirtschaftsplaene_get: {
         parameters: {
             query: {
@@ -33890,6 +33980,41 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ausgleich_buchen_wirtschaftsplaene__plan_id__ausgleich_buchen_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BuchenIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WirtschaftsplanRead"];
+                };
             };
             /** @description Validation Error */
             422: {

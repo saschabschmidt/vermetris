@@ -179,3 +179,93 @@ def test_spaeter_beginnende_serie_und_handgeaendertes_ende(client):
 
 def test_liste_braucht_einheiten(client):
     assert client.get(PFAD).status_code == 422
+
+
+def _jahresabrechnung(client, einheit, **mehr):
+    r = client.post("/weg-abrechnungen", json={
+        "einheit_id": einheit, "von": "2025-01-01", "bis": "2025-12-31", "vorschuesse_soll": "3360.00", "ruecklage_zufuehrung": "600.00",
+        "positionen": [
+            {"kategorie": "allgemeinstrom", "bezeichnung": "Allgemeinstrom", "belegstelle": "S. 2", "gesamt": "24000.00",
+             "schluessel": "MEA", "zaehler": "100", "nenner": "1000", "umlagefaehig": True},
+            {"kategorie": "verwaltung", "bezeichnung": "Verwaltung", "belegstelle": "S. 3", "gesamt": "700.00", "anteil": "700.00"},
+        ],
+        **mehr,
+    })
+    assert r.status_code == 201, r.text
+    return r.json()
+
+
+def test_abrechnungsspitze_nach_planvorschuessen_aufteilen_und_buchen(client):
+    _, einheit = _stamm(client)
+    plan = _plan(einheit, gueltig_ab="2025-01-01", beschluss_am="2024-11-20", lieferant="TEST-Verwaltung")
+    plan["positionen"] = [{"kategorie": "allgemeinstrom", "bezeichnung": "Allgemeinstrom", "jahresbetrag": "2160.00", "umlagefaehig": True},
+                          {"kategorie": "verwaltung", "bezeichnung": "Verwaltung", "jahresbetrag": "600.00"}]
+    assert client.post(PFAD, json=plan).status_code == 201
+    ja = _jahresabrechnung(client, einheit)
+    # Kosten 3.100 + Zuführung 600 − Vorschüsse 3.360 = 340; umlagefähig 2.400 − 12 × 180 = 240, Rücklage 600 − 12 × 50 = 0
+    assert Decimal(ja["abrechnungsspitze"]) == Decimal("340.00")
+    assert {k: Decimal(v) for k, v in ja["spitze_aufteilung"].items()} == {
+        "umlagefaehig": Decimal("240.00"), "nicht_umlagefaehig": Decimal("100.00"), "ruecklage": Decimal("0.00")}
+    assert ja["spitze_hinweise"] == [] and ja["spitze_ausgabe_id"] is None
+
+    r = client.post(f"/weg-abrechnungen/{ja['id']}/spitze-buchen", json={"datum": "2026-05-20"})
+    assert r.status_code == 200, r.text
+    ausgabe = client.get(f"/ausgaben/{r.json()['spitze_ausgabe_id']}").json()
+    assert ausgabe["summe"] == 340 and ausgabe["lieferant"] == "TEST-Verwaltung"
+    assert (ausgabe["datum"], ausgabe["leistung_von"], ausgabe["leistung_bis"]) == ("2026-05-20", "2025-01-01", "2025-12-31")
+    assert [(p["kategorie"], p["betrag"], p["umlagefaehig"]) for p in ausgabe["positionen"]] == [
+        ("hausgeld_umlagefaehig", 240, True), ("hausgeld_nicht_umlagefaehig", 100, False)]
+    r = client.post(f"/weg-abrechnungen/{ja['id']}/spitze-buchen", json={"datum": "2026-05-20"})
+    assert r.status_code == 409
+
+    # Review #51: Wird die Ausgabe gelöscht, fällt der Verweis weg und die Spitze lässt sich neu buchen.
+    ausgabe_id = ausgabe["id"]
+    assert client.delete(f"/ausgaben/{ausgabe_id}").status_code == 204
+    assert client.get(f"/weg-abrechnungen/{ja['id']}").json()["spitze_ausgabe_id"] is None
+    r = client.post(f"/weg-abrechnungen/{ja['id']}/spitze-buchen", json={"datum": "2026-05-21"})
+    assert r.status_code == 200, r.text
+    # SQLite kann die ID der gelöschten Ausgabe wiederverwenden; maßgeblich ist die neue Buchung.
+    neu = client.get(f"/ausgaben/{r.json()['spitze_ausgabe_id']}").json()
+    assert neu["datum"] == "2026-05-21" and neu["summe"] == 340
+
+
+def test_ausgeglichene_abrechnung_wird_nicht_gebucht(client):
+    _, einheit = _stamm(client)
+    # Kosten 3.100 + Zuführung 600 = Vorschüsse 3.700
+    ja = _jahresabrechnung(client, einheit, vorschuesse_soll="3700.00")
+    assert Decimal(ja["abrechnungsspitze"]) == 0
+    r = client.post(f"/weg-abrechnungen/{ja['id']}/spitze-buchen", json={"datum": "2026-05-20"})
+    assert r.status_code == 422 and "ausgeglichen" in r.text
+
+
+def test_abrechnungsspitze_ohne_plan_und_ohne_vorschuesse(client):
+    _, einheit = _stamm(client)
+    ja = _jahresabrechnung(client, einheit, vorschuesse_soll="3000.00")
+    assert {k: Decimal(v) for k, v in ja["spitze_aufteilung"].items()} == {
+        "umlagefaehig": Decimal("0.00"), "nicht_umlagefaehig": Decimal("700.00"), "ruecklage": Decimal("0.00")}
+    assert "nicht für jeden Monat ein Wirtschaftsplan" in ja["spitze_hinweise"][0]
+
+    _, andere = _stamm(client)
+    ohne = _jahresabrechnung(client, andere, vorschuesse_soll=None)
+    assert ohne["spitze_aufteilung"] is None
+    r = client.post(f"/weg-abrechnungen/{ohne['id']}/spitze-buchen", json={"datum": "2026-05-20"})
+    assert r.status_code == 422 and "Vorschüsse" in r.text
+
+
+def test_ausgleich_als_ausgabe_buchen(client):
+    objekt, einheit = _stamm(client)
+    alt = _serie(client, objekt, einheit)
+    for termin in ("2026-01-03", "2026-02-03"):
+        _rate(client, objekt, einheit, alt, termin)
+    plan = client.post(PFAD, json=_plan(einheit)).json()
+    r = client.post(f"{PFAD}/{plan['id']}/ausgleich-buchen", json={"datum": "2026-03-15"})
+    assert r.status_code == 200, r.text
+    ausgabe = client.get(f"/ausgaben/{r.json()['ausgleich_ausgabe_id']}").json()
+    assert ausgabe["summe"] == 60 and ausgabe["lieferant"] == "TEST-WEG"
+    assert sorted((p["kategorie"], p["betrag"]) for p in ausgabe["positionen"]) == [
+        ("hausgeld_nicht_umlagefaehig", -20), ("hausgeld_umlagefaehig", 60), ("weg_ruecklage", 20)]
+    assert client.post(f"{PFAD}/{plan['id']}/ausgleich-buchen", json={"datum": "2026-03-15"}).status_code == 409
+
+    ohne = client.post(PFAD, json=_plan(einheit, gueltig_ab="2027-01-01")).json()
+    r = client.post(f"{PFAD}/{ohne['id']}/ausgleich-buchen", json={"datum": "2027-03-15"})
+    assert r.status_code == 422 and "keinen Ausgleich" in r.text

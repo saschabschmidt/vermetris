@@ -249,6 +249,7 @@ def lesen(db: Session, plan: Wirtschaftsplan) -> dict:
         **{f: getattr(plan, f) for f in felder}, "kosten_jahr": kosten, "umlagefaehig_jahr": umlagefaehig,
         "monat": {"umlagefaehig": anteile[UMLAGEFAEHIG], "nicht_umlagefaehig": anteile[NICHT_UMLAGEFAEHIG], "ruecklage": anteile[RUECKLAGE]},
         "ausgleich": ausgleich, "serie": _serie(serie),
+        "ausgleich_ausgabe_id": plan.ausgleich_ausgabe_id,
         "vorgaenger": _serie(db.get(KostenVorlage, plan.vorgaenger_vorlage_id)) if plan.vorgaenger_vorlage_id is not None else None,
         "hinweise": hinweise,
     }

@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, auspacken } from "./client";
 import type { Schemas } from "./client";
+import { formatEUR } from "../design";
 
 export type WegAbrechnung = Schemas["WegAbrechnungRead"];
 export type WegAbrechnungIn = Schemas["WegAbrechnungIn"];
@@ -71,6 +72,23 @@ export function useWirtschaftsplanLoeschen() {
   });
 }
 
+/** Abrechnungsspitze bzw. Ausgleich als Ausgabe anlegen. */
+export function useWegBuchen() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ art, id, datum }: { art: "spitze" | "ausgleich"; id: number; datum: string }): Promise<void> => {
+      if (art === "spitze") {
+        await auspacken(api.POST("/weg-abrechnungen/{abrechnung_id}/spitze-buchen", { params: { path: { abrechnung_id: id } }, body: { datum } }));
+      } else {
+        await auspacken(api.POST("/wirtschaftsplaene/{plan_id}/ausgleich-buchen", { params: { path: { plan_id: id } }, body: { datum } }));
+      }
+    },
+    onSuccess: () => {
+      for (const queryKey of [k.alle, k.plaene, ["ausgaben"], ["bewirtschaftung"]]) void qc.invalidateQueries({ queryKey });
+    },
+  });
+}
+
 /** Kostenarten, die in einer WEG-Jahresabrechnung vorkommen (keine Finanzierung, kein Hausgeld). */
 export const WEG_OHNE = new Set([
   "hausgeld_umlagefaehig", "hausgeld_nicht_umlagefaehig", "weg_ruecklage", "schuldzinsen", "geldbeschaffung",
@@ -88,4 +106,12 @@ export function zahlText(wert: string | number | null | undefined): string {
 /** Betrag aus der API als Eingabetext („1200.5“ → „1200,50“), leer bei null. */
 export function euro(wert: string | number | null | undefined): string {
   return wert == null ? "" : (Number(wert)).toFixed(2).replace(".", ",");
+}
+
+export type Anteile = { umlagefaehig: string | number; nicht_umlagefaehig: string | number; ruecklage: string | number };
+
+/** Hausgeldanteile als Text, ohne Nullbeträge: „umlagefähig 240,00 €, nicht umlagefähig 100,00 €“. */
+export function anteileText(a: Anteile): string {
+  return ([["umlagefähig", a.umlagefaehig], ["nicht umlagefähig", a.nicht_umlagefaehig], ["Rücklage", a.ruecklage]] as const)
+    .filter(([, b]) => Number(b) !== 0).map(([n, b]) => `${n} ${formatEUR(Number(b))}`).join(", ");
 }
