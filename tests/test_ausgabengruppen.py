@@ -58,7 +58,7 @@ def test_bescheid_und_anlage_v(client, bestand):
     }
     antwort = client.get("/steuer/aufstellung", params={"jahr": 2025, "aktenzeichen": AZ})
     assert antwort.status_code == 200, antwort.text
-    assert antwort.json()["werbungskosten"][0]["posten"] == [{"zeile": "Grundsteuer", "betrag": 400}]
+    assert [{k: p[k] for k in ("zeile", "betrag")} for p in antwort.json()["werbungskosten"][0]["posten"]] == [{"zeile": "Grundsteuer", "betrag": 400}]
     einzelpfad = f"/ausgaben/{teile[w]['id']}"
     aenderung = {"positionen": [{"kategorie": "grundsteuer", "betrag": 350}]}
     assert client.patch(einzelpfad, json=aenderung).status_code == 422

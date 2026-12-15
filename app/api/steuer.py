@@ -14,6 +14,7 @@ from app.models import Immobilie
 from app.reports.report_steuer import pdf
 from app.schemas import Steueraufstellung, SteueraufstellungAktenzeichen, UntervermietungAufstellung
 from app.services.csv_export import csv_text as _csv_text
+from app.services.anlage_v import vordruck_kurz
 from app.services.steuer import aufstellung
 from app.services.steuer_aktenzeichen import aufstellung_je_aktenzeichen, hinweise_je_objekt
 
@@ -115,21 +116,31 @@ def aufstellung_csv(a: dict) -> bytes:
     """Aufstellung als CSV (Semikolon, BOM für Excel)."""
     puffer = io.StringIO()
     w = csv.writer(puffer, delimiter=";", lineterminator="\r\n")
-    _csv_zeile(w, ["Bereich", "Gruppe", "Posten", "Betrag (EUR)"])
+    kopf = ["Bereich", "Gruppe", "Posten", "Betrag (EUR)"]
+    mit_vordruck = a.get("formularjahr") is not None
+    if mit_vordruck:
+        kopf.append(f"Zeile/Kz. Anlage V {a['formularjahr']}")
+
+    def zeile(werte: list[str], x: Optional[dict] = None) -> None:
+        if mit_vordruck:
+            werte = werte + [vordruck_kurz(x.get("vordruck")) if x else ""]
+        _csv_zeile(w, werte)
+
+    _csv_zeile(w, kopf)
     for x in a["einnahmen"]:
-        _csv_zeile(w, ["Einnahmen", "", x["zeile"], _zahl(x["betrag"])])
-    _csv_zeile(w, ["Einnahmen", "", "Summe", _zahl(a["einnahmen_summe"])])
+        zeile(["Einnahmen", "", x["zeile"], _zahl(x["betrag"])], x)
+    zeile(["Einnahmen", "", "Summe", _zahl(a["einnahmen_summe"])])
     for g in a["werbungskosten"]:
         for p in g["posten"]:
-            _csv_zeile(w, ["Werbungskosten", g["gruppe"], p["zeile"], _zahl(p["betrag"])])
+            zeile(["Werbungskosten", g["gruppe"], p["zeile"], _zahl(p["betrag"])], p)
     for z in a["afa"]:
-        _csv_zeile(w, ["Werbungskosten", "AfA", z["bezeichnung"], _zahl(z["betrag"])])
-    _csv_zeile(w, ["Werbungskosten", "", "Summe einschließlich AfA", _zahl(a["werbungskosten_gesamt"])])
+        zeile(["Werbungskosten", "AfA", z["bezeichnung"], _zahl(z["betrag"])], z)
+    zeile(["Werbungskosten", "", "Summe einschließlich AfA", _zahl(a["werbungskosten_gesamt"])])
     for x in a["nicht_abziehbar"]:
-        _csv_zeile(w, ["Nicht abgezogen", "", x["zeile"], _zahl(x["betrag"])])
-    _csv_zeile(w, ["Ergebnis", "", "Überschuss (+) / Verlust (−)", _zahl(a["ergebnis"])])
+        zeile(["Nicht abgezogen", "", x["zeile"], _zahl(x["betrag"])])
+    zeile(["Ergebnis", "", "Überschuss (+) / Verlust (−)", _zahl(a["ergebnis"])])
     for h in a["hinweise"]:
-        _csv_zeile(w, ["Hinweis", "", h, ""])
+        zeile(["Hinweis", "", h, ""])
     return ("﻿" + puffer.getvalue()).encode("utf-8")  # BOM, damit Excel UTF-8 erkennt
 
 
@@ -146,6 +157,21 @@ def als_pdf(immobilie_id: Optional[int] = None, jahr: Optional[int] = None, eige
     return Response(pdf(a), media_type="application/pdf", headers={"Content-Disposition": f'inline; filename="{_dateiname(a, "pdf")}"'})
 
 
+@router.get("/anlage-v/pdf", dependencies=[nur_admin], response_class=Response)
+def anlage_v_pdf(immobilie_id: Optional[int] = None, jahr: Optional[int] = None, eigentuemer_id: Optional[int] = None,
+                 db: Session = Depends(get_db), aktenzeichen: Optional[str] = None, schluessel: Schluessel = "flaeche"):
+    """Werte für die Anlage V in der Reihenfolge des amtlichen Vordrucks (Formularjahre ab 2024)."""
+    from app.reports import report_anlage_v
+
+    a = _laden(db, immobilie_id, jahr, eigentuemer_id, aktenzeichen, schluessel)
+    try:
+        inhalt = report_anlage_v.pdf(a)
+    except ValueError as f:
+        raise HTTPException(status_code=422, detail=str(f)) from f
+    name = _dateiname(a, "pdf").replace("anlage_v_", "werte_anlage_v_", 1)
+    return Response(inhalt, media_type="application/pdf", headers={"Content-Disposition": f'inline; filename="{name}"'})
+
+
 @router.get("/paket.zip", dependencies=[nur_admin], response_class=StreamingResponse,
             responses={200: {"content": {"application/zip": {"schema": {"type": "string", "format": "binary"}}}}})
 def uebergabepaket(immobilie_id: Optional[int] = None, jahr: Optional[int] = None, aktenzeichen: Optional[str] = None,
@@ -156,7 +182,11 @@ def uebergabepaket(immobilie_id: Optional[int] = None, jahr: Optional[int] = Non
 
     posten: list = []
     a = _laden(db, immobilie_id, jahr, None, aktenzeichen, schluessel, posten=posten)
-    datei = paket(db, a, posten, pdf(a), aufstellung_csv(a), umfang=_umfang(db, immobilie_id, aktenzeichen))
+    from app.reports import report_anlage_v
+
+    werte_pdf = report_anlage_v.pdf(a) if a.get("formularjahr") is not None else None
+    datei = paket(db, a, posten, pdf(a), aufstellung_csv(a), umfang=_umfang(db, immobilie_id, aktenzeichen),
+                  werte_anlage_v_pdf=werte_pdf)
     name = _dateiname(a, "zip").replace("anlage_v_", "uebergabe_", 1)
     return StreamingResponse(datei, media_type="application/zip",
                              headers={"Content-Disposition": f'attachment; filename="{name}"', "Cache-Control": "no-store"})

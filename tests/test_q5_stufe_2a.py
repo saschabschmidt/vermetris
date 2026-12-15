@@ -312,6 +312,17 @@ def test_afa_vorschlag_nur_explizite_speicherung(client, db_session, baujahr, sa
     assert er.afa_satz == Decimal(satz)
 
 
+def _ohne_vordruck(a: dict) -> dict:
+    """Ohne die spätere Zuordnung zur Anlage V (15.12.2026); die Beträge und Zeilen bleiben unverändert."""
+    weg = ("vordruck", "art", "kategorie")
+    a = {k: v for k, v in a.items() if k not in ("allgemein", "formularjahr")}
+    a["einnahmen"] = [{k: v for k, v in x.items() if k not in weg} for x in a["einnahmen"]]
+    a["werbungskosten"] = [{**g, "posten": [{k: v for k, v in p.items() if k not in weg} for p in g["posten"]]}
+                           for g in a["werbungskosten"]]
+    a["afa"] = [{k: v for k, v in z.items() if k not in weg} for z in a["afa"]]
+    return a
+
+
 def test_bestand_aufstellung_identisch_vorher_nachher(client, db_session):
     """Baseline ist die unveränderte Datei vor der Zuordnung je Beteiligtem, keine zweite Produktionsrechnung."""
     vorher = runpy.run_path(str(Path(__file__).parent / "fixtures" / "q5_steuer_vorher.py"))["aufstellung"]
@@ -328,9 +339,9 @@ def test_bestand_aufstellung_identisch_vorher_nachher(client, db_session):
     _ausgabe(db_session, o, es[0], [("grundsteuer", 50)])
     for az in (None, "TEST-A", "TEST-B"):
         for schluessel in ("flaeche", "kaufpreis"):
-            assert vorher(db_session, o, JAHR, az, schluessel) == steuer.aufstellung(db_session, o, JAHR, az, schluessel)
+            assert vorher(db_session, o, JAHR, az, schluessel) == _ohne_vordruck(steuer.aufstellung(db_session, o, JAHR, az, schluessel))
     _kreis(client, _kreis_payload(es, ps, afa="gemeinsam"))
-    assert vorher(db_session, o, JAHR) == steuer.aufstellung(db_session, o, JAHR)
+    assert vorher(db_session, o, JAHR) == _ohne_vordruck(steuer.aufstellung(db_session, o, JAHR))
 
 
 def test_api_verbotene_kombinationen(client, db_session):

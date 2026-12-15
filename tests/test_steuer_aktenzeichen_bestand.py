@@ -82,9 +82,10 @@ def test_grundsteuer_und_gemeinsamer_mietvertrag(client, bestand, betrag_a, betr
     ]
     assert gesamt["auswahl_einheiten"] == ["TEST-W1", "TEST-P1"]
     # 12 × (700 € + 40 €) und unabhängig von der Buchung 400 € Grundsteuer.
-    assert gesamt["einnahmen"][0] == {"zeile": "Mieteinnahmen (Kaltmiete, Stellplätze)", "betrag": 8880}
+    assert {k: gesamt["einnahmen"][0][k] for k in ("zeile", "betrag")} == {"zeile": "Mieteinnahmen (Kaltmiete, Stellplätze)", "betrag": 8880}
+    assert gesamt["einnahmen"][0]["vordruck"]["zeile"] == "13" and gesamt["einnahmen"][0]["vordruck"]["kz"] == "01"
     assert gesamt["einnahmen_summe"] == 8880
-    assert gesamt["werbungskosten"][0]["posten"] == [{"zeile": "Grundsteuer", "betrag": 400}]
+    assert [{k: p[k] for k in ("zeile", "betrag")} for p in gesamt["werbungskosten"][0]["posten"]] == [{"zeile": "Grundsteuer", "betrag": 400}]
     assert gesamt["werbungskosten_summe"] == 400
     assert gesamt["ergebnis"] == 8480
     assert any("mehreren Objekten" in h and "mit der Steuerberatung prüfen" in h for h in gesamt["hinweise"])
@@ -98,8 +99,8 @@ def test_grundsteuer_und_gemeinsamer_mietvertrag(client, bestand, betrag_a, betr
     antwort = client.get(PFAD + "/csv", params=PARAMS)
     assert antwort.status_code == 200
     zeilen = list(csv.reader(io.StringIO(antwort.content.decode("utf-8-sig")), delimiter=";"))
-    assert ["Einnahmen", "", "Mieteinnahmen (Kaltmiete, Stellplätze)", "8880,00"] in zeilen
-    assert ["Ergebnis", "", "Überschuss (+) / Verlust (−)", "8480,00"] in zeilen
+    assert ["Einnahmen", "", "Mieteinnahmen (Kaltmiete, Stellplätze)", "8880,00"] in [z[:4] for z in zeilen]
+    assert ["Ergebnis", "", "Überschuss (+) / Verlust (−)", "8480,00"] in [z[:4] for z in zeilen]
     assert any(z[0] == "Hinweis" and "TEST-Objekt A" in z[2] and "TEST-Objekt S" in z[2] for z in zeilen)
     pdf = client.get(PFAD + "/pdf", params=PARAMS)
     assert pdf.status_code == 200 and pdf.content.startswith(b"%PDF")
@@ -126,7 +127,7 @@ def test_mehrdeutige_zahlungen_einmal_an_der_haupteinheit(client, bestand):
                                      "betrag": 37, "art": "miete"})
     gesamt = _aufstellung(client)
     assert gesamt["einnahmen_summe"] == 37
-    assert {"zeile": "Mietzahlungen ohne Zuordnung", "betrag": 37} in gesamt["einnahmen"]
+    assert {"zeile": "Mietzahlungen ohne Zuordnung", "betrag": 37} in [{k: x[k] for k in ("zeile", "betrag")} for x in gesamt["einnahmen"]]
     assert any(h.startswith("„TEST-Objekt A“") and "keinen eindeutigen Einheitsbezug" in h for h in gesamt["hinweise"])
     assert not any("keinen eindeutigen Einheitsbezug" in h for h in _aufstellung(client, immobilie_id=a)["hinweise"])
 

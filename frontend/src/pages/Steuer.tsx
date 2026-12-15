@@ -3,14 +3,36 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Auswahl, Betrag, FehlerAnzeige, Feld, Hinweis, Laden, Leer, Panel, SeitenKopf } from "../design";
 import { useEinheiten, useImmobilien } from "../api/stammdaten";
-import { steuerExportUrl, steuerPaketUrl, useSteueraufstellung, useUntervermietung } from "../api/steuer";
+import { steuerAnlageVUrl, steuerExportUrl, steuerPaketUrl, useSteueraufstellung, useUntervermietung } from "../api/steuer";
 import { useAnteile, useEigentuemer } from "../api/eigentum";
 import { SeitenReiter } from "../components/SeitenReiter";
 
-function Zeile({ label, wert, stark, einzug }: { label: string; wert: number; stark?: boolean; einzug?: boolean }) {
+type Vordruck = { zeile: string; kz?: string | null; kz_zeile?: string | null; text: string; pruefen?: boolean } | null | undefined;
+
+/** Zeile und Kennzahl im amtlichen Vordruck der Anlage V (Z-1, 15.12.2026), z. B. „73 · Kz 52“. */
+function vordruckKurz(v: Vordruck): string {
+  if (!v) return "";
+  return v.kz ? `${v.zeile} · Kz ${v.kz}` : v.zeile;
+}
+
+function vordruckTitel(v: Vordruck): string | undefined {
+  if (!v) return undefined;
+  const summe = v.kz && v.kz_zeile ? ` Die Kennzahl ${v.kz} steht in Zeile ${v.kz_zeile} (Summe).` : "";
+  return `Anlage V Zeile ${v.zeile}: ${v.text}.${summe}${v.pruefen ? " Zuordnung bitte mit der Steuerberatung prüfen." : ""}`;
+}
+
+function Zeile({ label, wert, stark, einzug, vordruck, mitVordruck }: {
+  label: string; wert: number; stark?: boolean; einzug?: boolean; vordruck?: Vordruck | string; mitVordruck?: boolean;
+}) {
+  const v = typeof vordruck === "string" ? null : vordruck;
   return (
     <div className={`flex items-center justify-between gap-3 border-t border-line-soft px-4 py-1.5 text-sm ${stark ? "bg-raised font-semibold" : ""}`}>
-      <span className={einzug ? "pl-4 text-muted" : ""}>{label}</span>
+      <span className={`flex-1 ${einzug ? "pl-4 text-muted" : ""}`}>{label}</span>
+      {mitVordruck ? (
+        <span className={`w-28 shrink-0 font-mono text-xs ${v?.pruefen ? "text-warn" : "text-muted"}`} title={vordruckTitel(v)}>
+          {typeof vordruck === "string" ? vordruck : vordruckKurz(v)}{v?.pruefen ? " ?" : ""}
+        </span>
+      ) : null}
       <Betrag wert={wert} className={stark && wert < 0 ? "text-warn" : ""} />
     </div>
   );
@@ -35,6 +57,7 @@ export default function Steuer() {
   const q = useSteueraufstellung(objektId, jahr, eigentuemerId, auswahl);
   const uv = useUntervermietung(jahr);
   const a = q.data;
+  const mitVordruck = a?.formularjahr !== null && a?.formularjahr !== undefined;
   const beteiligte = bestandsweit
     ? (bestand.data && "eigentuemer_ids" in bestand.data ? bestand.data.eigentuemer_ids : [])
     : [...new Set((anteile.data ?? []).filter((b) => b.gueltig_ab <= `${jahr}-12-31` && (!b.gueltig_bis || b.gueltig_bis >= `${jahr}-01-01`)).map((b) => b.eigentuemer_id))];
@@ -66,6 +89,7 @@ export default function Steuer() {
           <span className="flex gap-2">
             <a href={steuerExportUrl(objektId, jahr, "csv", eigentuemerId, auswahl)} className={link}>CSV</a>
             <a href={steuerExportUrl(objektId, jahr, "pdf", eigentuemerId, auswahl)} target="_blank" rel="noreferrer" className={link}>PDF</a>
+            {mitVordruck && <a href={steuerAnlageVUrl(objektId, jahr, eigentuemerId, auswahl)} target="_blank" rel="noreferrer" className={link} title="Werte in der Reihenfolge des amtlichen Vordrucks mit Zeile und Kennzahl">Werte für die Anlage V</a>}
             {!eigentuemerId && <a href={steuerPaketUrl(objektId, jahr, auswahl)} className={link} title="Aufstellung, Einzelposten mit Belegnummern, AfA-Verzeichnis, Belege, Bescheinigungen und zugeordnete Bankumsätze als ZIP">Übergabepaket</a>}
           </span>
         ) : null}
@@ -140,22 +164,31 @@ export default function Steuer() {
                   Aktenzeichen laut Grundsteuermessbescheid (Anlage V Zeile 6): {a.aktenzeichen.map((z) => a.aktenzeichen.length > 1 ? `${z.aktenzeichen} (${z.einheiten.join(", ")})` : z.aktenzeichen).join("; ")}
                 </p>
               ) : null}
-              <Zeile label="Einnahmen" wert={a.einnahmen_summe} stark />
-              {a.einnahmen.map((x) => <Zeile key={x.zeile} label={x.zeile} wert={x.betrag} einzug />)}
-              <Zeile label="Werbungskosten ohne AfA" wert={a.werbungskosten_summe} stark />
+              {mitVordruck ? (
+                <div className="flex items-center justify-between gap-3 px-4 pb-1 text-xs text-muted">
+                  <span className="flex-1" />
+                  <span className="w-28 shrink-0" title="Zeile und Kennzahl im amtlichen Vordruck der Anlage V. Vorschlag, bitte von der Steuerberatung gegenprüfen lassen.">
+                    Zeile/Kz. {a.formularjahr}
+                  </span>
+                  <span className="invisible"><Betrag wert={0} /></span>
+                </div>
+              ) : null}
+              <Zeile label="Einnahmen" wert={a.einnahmen_summe} stark mitVordruck={mitVordruck} vordruck="32" />
+              {a.einnahmen.map((x) => <Zeile key={x.zeile} label={x.zeile} wert={x.betrag} einzug mitVordruck={mitVordruck} vordruck={x.vordruck} />)}
+              <Zeile label="Werbungskosten ohne AfA" wert={a.werbungskosten_summe} stark mitVordruck={mitVordruck} vordruck="" />
               {a.werbungskosten.map((g) => (
                 <div key={g.gruppe}>
-                  <Zeile label={g.gruppe} wert={g.summe} />
-                  {g.posten.map((p) => <Zeile key={p.zeile} label={p.zeile} wert={p.betrag} einzug />)}
+                  <Zeile label={g.gruppe} wert={g.summe} mitVordruck={mitVordruck} vordruck="" />
+                  {g.posten.map((p) => <Zeile key={p.zeile} label={p.zeile} wert={p.betrag} einzug mitVordruck={mitVordruck} vordruck={p.vordruck} />)}
                 </div>
               ))}
-              <Zeile label="Absetzung für Abnutzung (AfA)" wert={a.afa_summe} stark />
+              <Zeile label="Absetzung für Abnutzung (AfA)" wert={a.afa_summe} stark mitVordruck={mitVordruck} vordruck="" />
               {a.afa.map((z) => (
-                <Zeile key={z.erwerb_id} einzug wert={z.betrag}
+                <Zeile key={z.erwerb_id} einzug wert={z.betrag} mitVordruck={mitVordruck} vordruck={z.vordruck}
                   label={`${z.bezeichnung}${z.afa_satz !== null && z.afa_satz !== undefined && z.bemessungsgrundlage ? ` · ${String(z.afa_satz).replace(".", ",")} % von ${z.bemessungsgrundlage.toLocaleString("de-DE", { minimumFractionDigits: 2 })} €` : ""}${z.anteil_objekt !== null && z.anteil_objekt !== undefined && z.anteil_objekt < 1 ? ` · Anteil ${Math.round(z.anteil_objekt * 1000) / 10} %` : ""}`} />
               ))}
-              <Zeile label="Werbungskosten gesamt" wert={a.werbungskosten_gesamt} stark />
-              <Zeile label="Überschuss (+) / Verlust (−)" wert={a.ergebnis} stark />
+              <Zeile label="Werbungskosten gesamt" wert={a.werbungskosten_gesamt} stark mitVordruck={mitVordruck} vordruck="83" />
+              <Zeile label="Überschuss (+) / Verlust (−)" wert={a.ergebnis} stark mitVordruck={mitVordruck} vordruck="85" />
               {a.nicht_abziehbar.length ? (
                 <div className="mt-2 px-4 text-[13px] text-muted">
                   Nicht abgezogen: {a.nicht_abziehbar.map((x) => `${x.zeile} ${x.betrag.toLocaleString("de-DE", { minimumFractionDigits: 2 })} €`).join(", ")}
