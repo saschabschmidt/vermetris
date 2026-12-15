@@ -44,8 +44,8 @@ def test_anlegen_mit_anteilen_und_summen(client):
     assert Decimal(a["kosten"]) == Decimal("1852.55")
     assert Decimal(a["umlagefaehig"]) == Decimal("1452.55")
     assert Decimal(a["nicht_umlagefaehig"]) == Decimal("400.00")
-    # Kosten 1.852,55 + Zuführung 600 − Vorschüsse 3.000 = Erstattung 547,45
-    assert Decimal(a["abrechnungsspitze"]) == Decimal("-547.45")
+    # Kosten 1.852,55 − Entnahme 250 + Zuführung 600 − Vorschüsse 3.000 = Erstattung 797,45
+    assert Decimal(a["abrechnungsspitze"]) == Decimal("-797.45")
     assert [x["id"] for x in client.get(PFAD, params={"einheit_id": einheit}).json()] == [a["id"]]
 
 
@@ -81,6 +81,8 @@ def test_pruefungen(client):
     fehler(mit_position(zaehler="1001"), "größer als der Nenner")
     fehler(mit_position(belegstelle="s. 2,  nr. 2"), "schon vergeben")
     fehler(mit_position(zaehler=None, nenner=None, schluessel=None, umlagefaehig=False), "Anteil der Einheit")
+    fehler(mit_position(kategorie="kabel_grundgebuehren"), "Telekommunikationskosten")
+    fehler(mit_position(zaehler=None, nenner=None, schluessel=None, anteil="1000.00"), "direkt der Einheit zugeordnet")
 
     assert client.post(PFAD, json=_daten(einheit, dokument_id=_beleg(client, "immobilie", objekt))).status_code == 201
     fehler(_daten(einheit, von="2025-07-01", bis="2026-06-30"), "überschneidet")
@@ -121,3 +123,18 @@ def test_steueraufstellung_weist_ruecklagenentnahme_als_hinweis_aus(client):
     assert "250,00" in hinweis and "Steuerberatung" in hinweis
     vorjahr = client.get("/steuer/aufstellung", params={"immobilie_id": objekt, "jahr": 2024}).json()
     assert not any("Erhaltungsrücklage" in h for h in vorjahr["hinweise"])
+
+
+def test_direkt_zugeordnet_und_abweichender_anteil(client):
+    _, einheit = _stamm(client)
+    d = _daten(einheit)
+    d["positionen"][0] = {"kategorie": "muell_strassenreinigung", "bezeichnung": "Müll direkt", "belegstelle": "S. 5, Nr. 3",
+                          "gesamt": "180.00", "anteil": "180.00", "umlagefaehig": True}
+    d["positionen"][1]["anteil"] = "400.01"  # Anteil laut Einzelabrechnung, weicht um einen Cent von 4.800 × 1/12 ab
+    d["positionen"].append({"kategorie": "sonstiges", "bezeichnung": "Zinserträge", "belegstelle": "S. 4",
+                            "gesamt": "-120.00", "schluessel": "MEA", "zaehler": "85", "nenner": "1000"})
+    r = client.post(PFAD, json=d)
+    assert r.status_code == 201, r.text
+    anteile = [Decimal(p["anteil"]) for p in r.json()["positionen"]]
+    assert anteile == [Decimal("180.00"), Decimal("400.01"), Decimal("1350.55"), Decimal("-10.20")]
+    assert Decimal(r.json()["umlagefaehig"]) == Decimal("1530.55")

@@ -90,7 +90,7 @@ class WegAbrechnungRead(BaseModel):
     kosten: Decimal
     umlagefaehig: Decimal
     nicht_umlagefaehig: Decimal
-    # Kosten + Zuführung − Vorschüsse; positiv = Nachzahlung an die WEG. Ohne Vorschüsse nicht berechenbar.
+    # Kosten − Entnahme für Erhaltung + Zuführung − Vorschüsse; positiv = Nachzahlung an die WEG. Ohne Vorschüsse nicht berechenbar.
     abrechnungsspitze: Decimal | None
     # Aufteilung der Spitze auf die Hausgeldanteile (Vorschüsse laut Wirtschaftsplan) und gebuchte Ausgabe
     spitze_aufteilung: HausgeldAnteile | None
@@ -118,8 +118,9 @@ class WirtschaftsplanIn(BaseModel):
     weg_abrechnung_id: int | None = None
     hausgeld_monat: Annotated[Decimal, Field(gt=0, max_digits=12, decimal_places=2)]
     ruecklage_jahr: NichtNegativ = Decimal("0.00")
-    # Empfänger der neuen Hausgeld-Serie, wenn es noch keine Serie gibt
+    # Empfänger und Konto der neuen Hausgeld-Serie, wenn es noch keine Serie gibt
     lieferant: Text | None = None
+    bankkonto_id: int | None = None
     bemerkung: Notiz | None = None
     positionen: Annotated[list[PlanPositionIn], Field(min_length=1, max_length=200)]
 

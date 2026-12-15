@@ -157,6 +157,26 @@ def test_aendern_und_loeschsperren(client):
     assert r.status_code == 409
 
 
+def test_spaeter_beginnende_serie_und_handgeaendertes_ende(client):
+    """Review #50: keine überschneidenden Serien; ein von Hand geändertes Serienende bleibt beim Löschen erhalten."""
+    objekt, einheit = _stamm(client)
+    zukunft = _serie(client, objekt, einheit, erster_termin="2026-03-03")
+    r = client.post(PFAD, json=_plan(einheit))
+    assert r.status_code == 409 and "beginnt erst am 03.03.2026" in r.text
+    client.delete(f"/vorlagen/{zukunft}")
+
+    alt = _serie(client, objekt, einheit)
+    plan = client.post(PFAD, json=_plan(einheit)).json()
+    vorlage = _vorlage(client, objekt, alt)
+    r = client.put(f"/vorlagen/{alt}", json={
+        "bezeichnung": vorlage["bezeichnung"], "immobilie_id": objekt, "einheit_id": einheit, "lieferant": "TEST-WEG",
+        "turnus": "monatlich", "erster_termin": "2025-01-03", "letzter_termin": "2025-11-03", "positionen": HAUSGELD,
+    })
+    assert r.status_code == 200, r.text
+    assert client.delete(f"{PFAD}/{plan['id']}").status_code == 204
+    assert _vorlage(client, objekt, alt)["letzter_termin"] == "2025-11-03"
+
+
 def test_liste_braucht_einheiten(client):
     assert client.get(PFAD).status_code == 422
 

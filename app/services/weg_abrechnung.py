@@ -73,14 +73,21 @@ def pruefen(db: Session, daten: WegAbrechnungIn, abrechnung_id: int | None = Non
         if p.kategorie in HAUSGELD or p.kategorie == "weg_ruecklage":
             _fehler(f"{wo}: Hausgeld und Zuführung zur Rücklage sind keine Kostenpositionen der Jahresabrechnung. "
                     "Die Zuführung steht in den Angaben zur Rücklage.")
-        if p.umlagefaehig and p.kategorie not in TELEKOMMUNIKATION and (not kategorie.umlagefaehig or p.kategorie in HAUSGELD):
+        if p.umlagefaehig and p.kategorie in TELEKOMMUNIKATION:
+            # Review #49: Die Betriebskostenabrechnung verlangt dafür Angaben zur Anlage, die hier fehlen.
+            _fehler(f"{wo}: Telekommunikationskosten bitte in der Betriebskostenabrechnung als eigene Zeile mit den Angaben "
+                    "zur Anlage umlegen, nicht über die WEG-Jahresabrechnung.")
+        if p.umlagefaehig and (not kategorie.umlagefaehig or p.kategorie in HAUSGELD):
             _fehler(f"{wo}: Diese Kostenart ist nicht auf Mieter umlegbar.")
         if (p.zaehler is None) != (p.nenner is None):
             _fehler(f"{wo}: Bitte Zähler und Nenner zusammen angeben.")
         if p.zaehler is not None and p.zaehler > p.nenner:
             _fehler(f"{wo}: Der Zähler ist größer als der Nenner.")
-        if p.umlagefaehig and p.kategorie != HEIZUNG and (not p.schluessel or p.zaehler is None):
-            _fehler(f"{wo}: Umlagefähige Kosten brauchen den Schlüssel mit Zähler und Gesamtnenner aus der Abrechnung.")
+        # Direkt der Einheit zugeordnet (Review #49): ohne Schlüssel, Anteil gleich Gesamtbetrag
+        direkt = p.schluessel is None and p.zaehler is None and p.anteil is not None and p.anteil == p.gesamt
+        if p.umlagefaehig and p.kategorie != HEIZUNG and not direkt and (not p.schluessel or p.zaehler is None):
+            _fehler(f"{wo}: Umlagefähige Kosten brauchen den Schlüssel mit Zähler und Gesamtnenner aus der Abrechnung. "
+                    "Ist die Position direkt der Einheit zugeordnet, Anteil gleich Gesamtbetrag eintragen.")
         stelle = " ".join(p.belegstelle.casefold().split())
         if stelle in stellen:
             _fehler(f"{wo}: Die Belegstelle „{p.belegstelle}“ ist schon vergeben.")
@@ -113,7 +120,8 @@ def summen(a: WegAbrechnung) -> dict:
     umlagefaehig = sum((p.anteil for p in a.positionen if p.umlagefaehig), NULL)
     spitze = None
     if a.vorschuesse_soll is not None:
-        spitze = auf_cent(kosten + (a.ruecklage_zufuehrung or NULL) - a.vorschuesse_soll)
+        # Review #49: Die Positionen enthalten auch Kosten, die aus der Rücklage bezahlt wurden; die Entnahme mindert die Spitze.
+        spitze = auf_cent(kosten - (a.ruecklage_entnahme_erhaltung or NULL) + (a.ruecklage_zufuehrung or NULL) - a.vorschuesse_soll)
     return {"kosten": kosten, "umlagefaehig": umlagefaehig, "nicht_umlagefaehig": kosten - umlagefaehig, "abrechnungsspitze": spitze}
 
 

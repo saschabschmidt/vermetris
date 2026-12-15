@@ -24,6 +24,7 @@ def upgrade() -> None:
         sa.Column("kosten_vorlage_id", sa.Integer(), sa.ForeignKey("kosten_vorlagen.id", ondelete="SET NULL")),
         sa.Column("vorgaenger_vorlage_id", sa.Integer(), sa.ForeignKey("kosten_vorlagen.id", ondelete="SET NULL")),
         sa.Column("vorgaenger_ende_alt", sa.Date()),
+        sa.Column("vorgaenger_ende_neu", sa.Date()),
         sa.Column("ausgleich_monate", sa.Integer(), nullable=False),
         sa.Column("alt_umlagefaehig", sa.Numeric(12, 2)),
         sa.Column("alt_nicht_umlagefaehig", sa.Numeric(12, 2)),
