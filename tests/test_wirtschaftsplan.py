@@ -224,7 +224,9 @@ def test_abrechnungsspitze_nach_planvorschuessen_aufteilen_und_buchen(client):
     assert client.get(f"/weg-abrechnungen/{ja['id']}").json()["spitze_ausgabe_id"] is None
     r = client.post(f"/weg-abrechnungen/{ja['id']}/spitze-buchen", json={"datum": "2026-05-21"})
     assert r.status_code == 200, r.text
-    assert r.json()["spitze_ausgabe_id"] not in (None, ausgabe_id)
+    # SQLite kann die ID der gelöschten Ausgabe wiederverwenden; maßgeblich ist die neue Buchung.
+    neu = client.get(f"/ausgaben/{r.json()['spitze_ausgabe_id']}").json()
+    assert neu["datum"] == "2026-05-21" and neu["summe"] == 340
 
 
 def test_ausgeglichene_abrechnung_wird_nicht_gebucht(client):
