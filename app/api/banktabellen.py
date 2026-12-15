@@ -18,6 +18,8 @@ router = APIRouter(prefix="/banktabellen", tags=["banktabellen"], dependencies=[
 
 class FinanzierungZeile(BaseModel):
     kuerzel: str | None
+    erwerb_id: int | None = None  # nur je Erwerb
+    erwerb: str | None = None
     einheit_ids: list[int]
     marktwert: Decimal | None
     faktor: Decimal | None
@@ -38,6 +40,7 @@ class FinanzierungZeile(BaseModel):
 class EigentumZeile(BaseModel):
     kuerzel: str | None
     einheit_id: int
+    erwerb: str | None = None
     eigentuemer: str | None
     wohnflaeche: Decimal | None
     iban: str | None
@@ -50,6 +53,7 @@ class EigentumZeile(BaseModel):
 class AdressZeile(BaseModel):
     kuerzel: str | None
     einheit_id: int
+    erwerb: str | None = None
     adresse: str
     mieter: str | None
 
@@ -73,14 +77,15 @@ class Bankvorschau(BaseModel):
     fehler: list[str]
     hinweise: list[str]
     einheiten: list[Auswahleinheit]
+    je_erwerb: bool = False
 
 
 def _ergebnis(db: Session, stichtag: date | None, einheit_ids: list[int] | None, haeuser: list[int] | None,
-              iban_voll: bool) -> Ergebnis:
+              iban_voll: bool, je_erwerb: bool = False) -> Ergebnis:
     tag = stichtag or zeitbasis.heute()
     if tag > zeitbasis.heute():
         raise HTTPException(422, "Der Berichtsstichtag darf höchstens bis heute reichen.")
-    return berechnen(db, tag, einheit_ids, haeuser, iban_voll)
+    return berechnen(db, tag, einheit_ids, haeuser, iban_voll, je_erwerb=je_erwerb)
 
 
 def _exportierbar(e: Ergebnis) -> Ergebnis:
@@ -93,21 +98,22 @@ def _exportierbar(e: Ergebnis) -> Ergebnis:
 
 Einheiten = Annotated[list[int] | None, Query(description="Ausgewählte Einheiten; leer = alle")]
 Haeuser = Annotated[list[int] | None, Query(description="Objekte, die in Tabelle 1 als ein Haus erscheinen")]
+JeErwerb = Annotated[bool, Query(description="Tabelle 1 je Erwerb statt je Einheit/Haus; Tabellen 2 und 3 mit Spalte Erwerb")]
 
 
 @router.get("/vorschau", response_model=Bankvorschau)
 def vorschau(response: Response, stichtag: date | None = None, einheit_ids: Einheiten = None, haeuser: Haeuser = None,
-             iban_voll: bool = False, db: Session = Depends(get_db)):
+             iban_voll: bool = False, je_erwerb: JeErwerb = False, db: Session = Depends(get_db)):
     response.headers["Cache-Control"] = "no-store"
-    e = _ergebnis(db, stichtag, einheit_ids, haeuser, iban_voll)
+    e = _ergebnis(db, stichtag, einheit_ids, haeuser, iban_voll, je_erwerb)
     return Bankvorschau(**e.__dict__)
 
 
 @router.get("/export.csv", response_class=Response,
             responses={200: {"content": {"text/csv": {"schema": {"type": "string", "format": "binary"}}}}})
 def export_csv(tabelle: Annotated[int, Query(ge=1, le=3)], stichtag: date | None = None, einheit_ids: Einheiten = None,
-               haeuser: Haeuser = None, iban_voll: bool = False, db: Session = Depends(get_db)):
-    e = _exportierbar(_ergebnis(db, stichtag, einheit_ids, haeuser, iban_voll))
+               haeuser: Haeuser = None, iban_voll: bool = False, je_erwerb: JeErwerb = False, db: Session = Depends(get_db)):
+    e = _exportierbar(_ergebnis(db, stichtag, einheit_ids, haeuser, iban_voll, je_erwerb))
     return Response(csv_bytes(e, tabelle), media_type="text/csv; charset=utf-8", headers={
         "Content-Disposition": f'attachment; filename="banktabelle_{tabelle}_{e.stichtag.isoformat()}.csv"',
         "Cache-Control": "no-store",
@@ -117,8 +123,8 @@ def export_csv(tabelle: Annotated[int, Query(ge=1, le=3)], stichtag: date | None
 @router.get("/export.xlsx", response_class=Response, responses={200: {"content": {
     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {"schema": {"type": "string", "format": "binary"}}}}})
 def export_xlsx(stichtag: date | None = None, einheit_ids: Einheiten = None, haeuser: Haeuser = None,
-                iban_voll: bool = False, db: Session = Depends(get_db)):
-    e = _exportierbar(_ergebnis(db, stichtag, einheit_ids, haeuser, iban_voll))
+                iban_voll: bool = False, je_erwerb: JeErwerb = False, db: Session = Depends(get_db)):
+    e = _exportierbar(_ergebnis(db, stichtag, einheit_ids, haeuser, iban_voll, je_erwerb))
     return Response(xlsx_bytes(e), media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", headers={
         "Content-Disposition": f'attachment; filename="banktabellen_{e.stichtag.isoformat()}.xlsx"',
         "Cache-Control": "no-store",

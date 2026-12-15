@@ -6739,6 +6739,8 @@ export interface components {
             adresse: string;
             /** Einheit Id */
             einheit_id: number;
+            /** Erwerb */
+            erwerb?: string | null;
             /** Kuerzel */
             kuerzel: string | null;
             /** Mieter */
@@ -8424,6 +8426,11 @@ export interface components {
             finanzierung: components["schemas"]["FinanzierungZeile"][];
             /** Hinweise */
             hinweise: string[];
+            /**
+             * Je Erwerb
+             * @default false
+             */
+            je_erwerb: boolean;
             /**
              * Stichtag
              * Format: date
@@ -10133,6 +10140,8 @@ export interface components {
             eigentuemer: string | null;
             /** Einheit Id */
             einheit_id: number;
+            /** Erwerb */
+            erwerb?: string | null;
             /** Iban */
             iban: string | null;
             /** Kaltmiete */
@@ -11189,6 +11198,10 @@ export interface components {
             darlehen_gesamt: string;
             /** Einheit Ids */
             einheit_ids: number[];
+            /** Erwerb */
+            erwerb?: string | null;
+            /** Erwerb Id */
+            erwerb_id?: number | null;
             /** Faktor */
             faktor: string | null;
             /** Jahresnettokaltmiete */
@@ -19355,6 +19368,8 @@ export interface operations {
                 /** @description Objekte, die in Tabelle 1 als ein Haus erscheinen */
                 haeuser?: number[] | null;
                 iban_voll?: boolean;
+                /** @description Tabelle 1 je Erwerb statt je Einheit/Haus; Tabellen 2 und 3 mit Spalte Erwerb */
+                je_erwerb?: boolean;
             };
             header?: never;
             path?: never;
@@ -19391,6 +19406,8 @@ export interface operations {
                 /** @description Objekte, die in Tabelle 1 als ein Haus erscheinen */
                 haeuser?: number[] | null;
                 iban_voll?: boolean;
+                /** @description Tabelle 1 je Erwerb statt je Einheit/Haus; Tabellen 2 und 3 mit Spalte Erwerb */
+                je_erwerb?: boolean;
             };
             header?: never;
             path?: never;
@@ -19529,6 +19546,8 @@ export interface operations {
                 /** @description Objekte, die in Tabelle 1 als ein Haus erscheinen */
                 haeuser?: number[] | null;
                 iban_voll?: boolean;
+                /** @description Tabelle 1 je Erwerb statt je Einheit/Haus; Tabellen 2 und 3 mit Spalte Erwerb */
+                je_erwerb?: boolean;
             };
             header?: never;
             path?: never;

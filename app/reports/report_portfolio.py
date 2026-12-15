@@ -1,8 +1,10 @@
 """Bankbericht (5.5): Portfolio-PDF und gemeinsame Bausteine für den Objektbericht.
 
-Inhalt: Objekte mit Anschaffungskosten, Wertbasis, Restschuld und Beleihung,
-Mieterträge und Cashflow des gewählten Jahres, Darlehen mit Zinsbindung und
-Restschuld zum Ende der Zinsbindung, Eigentümer.
+Aufbau seit 14.12.2026 (ohne Tabelle je Objekt):
+1. Kennzahlen des Portfolios (Anschaffungskosten, Wertbasis, Restschuld, LTV, Soll-Kaltmiete, Cashflow, DSCR, Nettorendite).
+2. Erwerbe: Wert und Finanzierung je Erwerb (Finanzierung und Beleihung hängen am Erwerb).
+3. Einheiten: Ertrag je Einheit (Status, Kaltmiete, €/m², Rückstand).
+4. Entwicklung (Diagramme), 5. Darlehen je Erwerb, 6. Banktabellen mit Tabelle 1 je Erwerb.
 """
 from __future__ import annotations
 
@@ -18,7 +20,7 @@ from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, Tabl
 from sqlalchemy.orm import Session
 
 from app.geld import auf_cent
-from app.models import Darlehen, Immobilie
+from app.models import Darlehen, Einheit, Erwerb
 from app.services import darlehensplan, kennzahlen
 from app.services.finanzierung import beleihung, ltv_fussnote, ltv_kuerzel
 from app.services.mietkonto import fmt_euro
@@ -87,8 +89,13 @@ STIL = TableStyle([
 
 
 def darlehen_tabelle(db: Session, immobilie_ids: list[int], stichtag: date, mit_objekt: bool = True,
-                     verfuegbar_mm: float = BREITE_QUER_MM) -> Table | None:
-    kopf = (["Objekt"] if mit_objekt else []) + ["Kreditgeber", "Ursprung", "Restschuld", "Zinssatz", "Rate", "Zinsbindung bis", "Rest Zinsbindungsende"]
+                     verfuegbar_mm: float = BREITE_QUER_MM, je_erwerb: bool = False) -> Table | None:
+    """Darlehen der Objekte; je_erwerb: erste Spalte „Erwerb“ statt „Objekt“, nach Erwerb geordnet.
+
+    Der Erwerb ergibt sich wie in Banktabelle 1 aus den Einheiten, die das Darlehen deckt (darlehen_einheiten),
+    nicht aus dem Feld erwerb_id; so stimmen Darlehensliste und Erwerbstabelle zeilenweise überein.
+    """
+    kopf = ((["Erwerb"] if je_erwerb else ["Objekt"]) if mit_objekt else []) + ["Kreditgeber", "Ursprung", "Restschuld", "Zinssatz", "Rate", "Zinsbindung bis", "Rest Zinsbindungsende"]
     # Spaltenbreiten so wählen, dass Kopf-Wörter und Beträge/Daten nicht mitten im Wort umbrechen;
     # der Rest des Satzspiegels geht an die umbrechende Textspalte (Objekt/Kreditgeber).
     geld, datum = _geld_mm(), _datum_mm()
@@ -98,7 +105,25 @@ def darlehen_tabelle(db: Session, immobilie_ids: list[int], stichtag: date, mit_
     text_mm = verfuegbar_mm - objekt_mm - sum(feste_mm)
     col_widths = ([objekt_mm * mm] if mit_objekt else []) + [text_mm * mm] + [w * mm for w in feste_mm]
     zeilen = [[_zelle(k, fett=True) for k in kopf]]
-    for d in db.query(Darlehen).filter(Darlehen.immobilie_id.in_(immobilie_ids)).order_by(Darlehen.immobilie_id, Darlehen.id):
+    darlehen = db.query(Darlehen).filter(Darlehen.immobilie_id.in_(immobilie_ids)).order_by(Darlehen.immobilie_id, Darlehen.id).all()
+    bezeichnung: dict[int, str] = {}
+    if je_erwerb:
+        from app.services.banktabellen import erwerb_namen
+        from app.services.finanzierung import darlehen_einheiten
+
+        gedeckt = {d.id: darlehen_einheiten(db, d) for d in darlehen}
+        erwerbe = {e.erwerb.id: e.erwerb for es in gedeckt.values() for e in es if e.erwerb is not None}
+        namen = erwerb_namen(list(erwerbe.values()))
+        erstes: dict[int, date] = {}
+        for d in darlehen:
+            ids = sorted({e.erwerb_id for e in gedeckt[d.id] if e.erwerb_id is not None}, key=lambda i: (erwerbe[i].datum, i))
+            teile = [namen[i] for i in ids]
+            if any(e.erwerb_id is None for e in gedeckt[d.id]) or not gedeckt[d.id]:
+                teile.append(f"{d.immobilie.name} (ohne Erwerb)")
+            bezeichnung[d.id] = "; ".join(teile)
+            erstes[d.id] = erwerbe[ids[0]].datum if ids else date.max
+        darlehen.sort(key=lambda d: (erstes[d.id], bezeichnung[d.id], d.immobilie_id, d.id))
+    for d in darlehen:
         plan = darlehensplan.berechnen(d)
         rate_am_stichtag = (darlehensplan.berechnen(d, bis=stichtag).rate
                             if d.abgeloest_am is not None and stichtag < d.abgeloest_am else plan.rate)
@@ -110,7 +135,8 @@ def darlehen_tabelle(db: Session, immobilie_ids: list[int], stichtag: date, mit_
                    if bindung and (plan.quelle != "keiner" or (d.abgeloest_am is not None and bindung >= d.abgeloest_am))
                    else None)
         satz = next((z.zinssatz for z in reversed(plan.zeilen) if z.datum <= stichtag and z.zinssatz is not None), d.zinssatz)
-        zeile = ([_zelle(d.immobilie.name)] if mit_objekt else []) + [
+        erste = bezeichnung[d.id] if je_erwerb else d.immobilie.name
+        zeile = ([_zelle(erste)] if mit_objekt else []) + [
             _zelle(d.kreditgeber + (f"\nAbgelöst am {_d(d.abgeloest_am)}" if abgeloest else "")),
             _e(ursprung), _e(rest), f"{satz:.2f} %".replace(".", ",") if satz is not None else "—",
             _e(rate_am_stichtag), _d(bindung), _e(rest_zb)]
@@ -119,6 +145,108 @@ def darlehen_tabelle(db: Session, immobilie_ids: list[int], stichtag: date, mit_
         return None
     # splitInRow: extrem hohe Zellen dürfen zeilenweise auf Folgeseiten fortgesetzt werden.
     t = Table(zeilen, colWidths=col_widths, repeatRows=1, splitInRow=1)
+    t.setStyle(STIL)
+    return t
+
+
+def _kennzahlen(werte: list[tuple[str, str]]) -> Table:
+    """Kennzahlenblock: oben die Bezeichnungen, darunter die Werte, gleich breite Spalten."""
+    marke = ParagraphStyle("kennzahl_marke", fontName=berichtsstil.SCHRIFT, fontSize=7, leading=9, textColor=berichtsstil.TEXT)
+    wert = ParagraphStyle("kennzahl_wert", fontName=berichtsstil.SCHRIFT_FETT, fontSize=10, leading=12)
+    breite = BREITE_QUER_MM / len(werte) * mm
+    t = Table([[Paragraph(escape(m), marke) for m, _ in werte], [Paragraph(escape(w), wert) for _, w in werte]],
+              colWidths=[breite] * len(werte))
+    t.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, -1), berichtsstil.KOPF_HINTERGRUND),
+                           ("LINEAFTER", (0, 0), (-2, -1), berichtsstil.LINIE_DUENN, berichtsstil.WEISS),
+                           ("VALIGN", (0, 0), (-1, -1), "TOP"), ("TOPPADDING", (0, 0), (-1, 0), 4),
+                           ("BOTTOMPADDING", (0, -1), (-1, -1), 5)]))
+    return t
+
+
+def _erwerbe_tabelle(db: Session, bank, klein) -> list:
+    """Wert und Finanzierung je Erwerb aus Banktabelle 1 (je Erwerb), dazu die Anschaffungskosten."""
+    kopf = ["Erwerb", "Objekt", "Einheiten", "Anschaffungskosten", "Wertbasis (LTV)", "Restschuld", "LTV",
+            "Kapitaldienst p. a.", "Jahresnettokaltmiete"]
+    geld = _geld_mm()
+    feste = [_spaltenbreite_mm(k, m) for k, m in zip(kopf[3:], [geld, geld, geld, 24.0, geld, geld])]
+    text = (BREITE_QUER_MM - sum(feste)) / 3
+    zeilen = [[_zelle(k, fett=True) for k in kopf]]
+    summen = {"ak": Decimal(0), "wert": Decimal(0), "rest": Decimal(0), "rate": Decimal(0), "miete": Decimal(0)}
+    vollstaendig = {k: True for k in summen}
+    fussnoten: list[str] = []
+    for z in bank.finanzierung:
+        erwerb = db.get(Erwerb, z["erwerb_id"]) if z.get("erwerb_id") else None
+        einheiten = [db.get(Einheit, i) for i in z["einheit_ids"]]
+        if erwerb is not None:
+            ak, vorgaenger = kennzahlen.anschaffungskosten_erwerb(erwerb)
+            datum = f"{erwerb.datum:%d.%m.%Y}"
+            name = (z["kuerzel"] if datum in (z["kuerzel"] or "") else f"{z['kuerzel']}\n{datum}") + (" ¹" if vorgaenger else "")
+            if vorgaenger and "¹" not in "".join(fussnoten):
+                fussnoten.append("¹ Erbschaft oder Schenkung: Anschaffungskosten des Vorgängers (AfA-Basis).")
+        else:
+            ak, name = None, f"{z['kuerzel'] or '—'}\nohne Erwerb"
+        wert = (z.get("ltv_details") or {}).get("betrag")
+        wert = Decimal(str(wert)) if wert is not None else None
+        rate = z["monatsrate"] * 12 if z["monatsrate"] is not None else None
+        miete = z["jahresnettokaltmiete"]
+        for schluessel, betrag in (("ak", ak), ("wert", wert), ("rest", z["restschuld"]), ("rate", rate), ("miete", miete)):
+            if betrag is None:
+                vollstaendig[schluessel] = False
+            else:
+                summen[schluessel] += Decimal(betrag)
+        objekte = list(dict.fromkeys(e.immobilie for e in einheiten if e is not None))
+        objekt = "\n".join(f"{o.name}, {o.adresse}" if o.adresse else o.name for o in objekte)
+        zeilen.append([_zelle(name), _zelle(objekt), _zelle(", ".join(e.bezeichnung or e.typ for e in einheiten if e is not None)),
+                       _e(ak), _e(wert), _e(z["restschuld"]), _p_ltv(z["ltv"], z["ltv_quelle"]), _e(rate),
+                       _e(miete) + (" *" if z.get("miete_geschaetzt") else "")])
+    if len(zeilen) == 1:
+        return [Paragraph("Keine Einheiten erfasst.", klein)]
+    ltv = (summen["rest"] / summen["wert"]) if vollstaendig["rest"] and vollstaendig["wert"] and summen["wert"] > 0 else None
+    zeilen.append(["Summe", "", "", *(_e(summen[k] if vollstaendig[k] else None) for k in ("ak", "wert", "rest")),
+                   _p_ltv(ltv, None), *(_e(summen[k] if vollstaendig[k] else None) for k in ("rate", "miete"))])
+    t = Table(zeilen, colWidths=[text * mm] * 3 + [w * mm for w in feste], repeatRows=1, splitInRow=1)
+    t.setStyle(STIL)
+    t.setStyle(TableStyle([("FONTNAME", (0, -1), (-1, -1), berichtsstil.SCHRIFT_FETT)]))
+    teile: list = [t]
+    fussnoten.append("Grundlage der Wertbasis je Erwerb (Verkehrswert, Gutachten, Kaufpreis …): siehe Banktabelle 1 am Ende des Berichts.")
+    if any(z.get("miete_geschaetzt") for z in bank.finanzierung):
+        fussnoten.append("* Miete teils geschätzt (Leerstand).")
+    teile += [Paragraph(escape(f), klein) for f in fussnoten]
+    return teile
+
+
+def _einheiten_tabelle(db: Session, bank, stichtag: date) -> Table:
+    """Ertrag je Einheit (mitvermietete Einheiten bei der Haupteinheit), nach Erwerb geordnet."""
+    from app.services.banktabellen import _hauptvertrag
+    from app.services.mietaufstellung import offen_am
+
+    kopf = ["Einheit", "Objekt", "Erwerb", "Fläche m²", "Status", "Kaltmiete mtl.", "€/m²", "Rückstand"]
+    geld = _geld_mm()
+    feste = [_spaltenbreite_mm(k, m) for k, m in zip(kopf[3:], [16.0, 34.0, geld, 16.0, geld])]
+    text = (BREITE_QUER_MM - sum(feste)) / 3
+    zeilen = [[_zelle(k, fett=True) for k in kopf]]
+    for z in bank.eigentum:
+        e = db.get(Einheit, z["einheit_id"])
+        v = _hauptvertrag(db, e, stichtag)
+        if v is None:
+            status = "Leerstand" if (e.typ or "").casefold() not in ("stellplatz", "garage") else "ohne Vertrag"
+            rueckstand = None
+        else:
+            status = (f"gekündigt zum {v.kuendigung_zum:%d.%m.%Y}" if v.kuendigung_zum
+                      else f"vermietet seit {v.startdatum:%m/%Y}")
+            rueckstand = sum((max(Decimal(0), offen_am(f, stichtag)) for f in v.forderungen if f.faellig_am < stichtag), Decimal(0))
+        if z["kaltmiete"] is not None:
+            miete = z["kaltmiete"] + (z["stellplatz"] or 0)
+        else:
+            miete = z["warmmiete"]  # Inklusivmiete
+            if miete is not None:
+                status += ", Inklusivmiete"
+        flaeche = z["wohnflaeche"]
+        qm = (miete / flaeche) if miete is not None and flaeche else None
+        zeilen.append([_zelle(z["kuerzel"] or "—"), _zelle(e.immobilie.name), _zelle(z.get("erwerb") or "—"),
+                       f"{flaeche:.2f}".replace(".", ",") if flaeche else "—", _zelle(status), _e(miete),
+                       f"{qm:.2f}".replace(".", ",") if qm is not None else "—", _e(rueckstand) if rueckstand else "—"])
+    t = Table(zeilen, colWidths=[text * mm] * 3 + [w * mm for w in feste], repeatRows=1, splitInRow=1)
     t.setStyle(STIL)
     return t
 
@@ -133,46 +261,40 @@ def portfolio_pdf(db: Session, jahr: int, stichtag: date) -> bytes:
     teile = [Paragraph(escape(f"Portfoliobericht – Stand {stichtag:%d.%m.%Y}"), st["Title"]),
              Paragraph(escape(f"Mieterträge und Cashflow für {jahr}{'' if k['objekte'] and all(o['vollstaendiges_jahr'] for o in k['objekte']) else ' (bis heute)'}; Restschuld und Beleihung zum Stichtag."), klein),
              Spacer(1, 4 * mm)]
-    kopf_objekte = ["Objekt", "Anschaffungskosten", "Wertbasis (LTV)", "Restschuld", "LTV", "Soll-Kaltmiete", "Cashflow", "DSCR", "Nettorendite"]
-    zeilen = [[_zelle(k, fett=True) for k in kopf_objekte]]
-    geld = _geld_mm()
-    spalten_mm = [_spaltenbreite_mm(k, geld) for k in kopf_objekte]
-    spalten_mm[0] += BREITE_QUER_MM - sum(spalten_mm)  # Textspalte Objekt bekommt den Rest
+    # Restschuld und Wertbasis wie bisher je Objekt summiert (gleiche Menge wie das Diagramm „Restschuld“)
     rest_summe = ltv_summe_basis = Decimal(0)
     restschuld_vollstaendig = True
     ltv_quellen: set[str] = set()
-    grundlagen: list[tuple[str, str]] = []  # verwendete Faktoren/Grundlagen je Objekt aus ltv_details
     for o in k["objekte"]:
-        immo = db.get(Immobilie, o["immobilie_id"])
         b = beleihung(db, o["immobilie_id"], stichtag)
         rest_summe += b.restschuld
         restschuld_vollstaendig &= b.restschuld_vollstaendig
         ltv_summe_basis += b.ltv_basis or 0
         if b.ltv_quelle:
             ltv_quellen.add(b.ltv_quelle)
-        g = b.ltv_details.get("text") if isinstance(b.ltv_details, dict) else None
-        if g:
-            grundlagen.append((immo.name, g))
-        # neben dem LTV steht die LTV-Wertbasis (ltv_basis), nicht die alte wert_basis.
-        zeilen.append([Paragraph(escape(f"{immo.name}<br/>{immo.adresse}").replace("&lt;br/&gt;", "<br/>"), klein), _e(o["anschaffungskosten"]), _e(b.ltv_basis),
-                       _e(b.restschuld_anzeige), _p_ltv(b.ltv, b.ltv_quelle), _e(o["soll_kaltmiete"]), _e(o["cashflow"]), f"{o['dscr']:.2f}".replace(".", ",") if o["dscr"] is not None else "—", _p(o["nettorendite"])])
     s = k["summe"]
     ltv_summe = float(rest_summe / ltv_summe_basis) if ltv_summe_basis > 0 and restschuld_vollstaendig else None
     k_summe = ltv_quellen.pop() if len(ltv_quellen) == 1 else None
-    zeilen.append(["Summe", _e(s["anschaffungskosten"]), _e(ltv_summe_basis), _e(rest_summe if restschuld_vollstaendig else None), _p_ltv(ltv_summe, k_summe),
-                   _e(s["soll_kaltmiete"]), _e(s["cashflow"]), f"{s['dscr']:.2f}".replace(".", ",") if s["dscr"] is not None else "—", _p(s["nettorendite"])])
-    t = Table(zeilen, colWidths=[w * mm for w in spalten_mm], repeatRows=1, splitInRow=1)
-    t.setStyle(STIL)
-    t.setStyle(TableStyle([("FONTNAME", (0, -1), (-1, -1), berichtsstil.SCHRIFT_FETT)]))
     ueberschrift = st["Heading3"].clone("Heading3MitTabelle", keepWithNext=True)
-    teile += [Paragraph("Objekte", ueberschrift), t]
-    for name, g in grundlagen:
-        teile.append(Paragraph(escape(f"Grundlage {name}: {g}"), klein))
-    teile.append(Spacer(1, 5 * mm))
+    teile += [Paragraph("Kennzahlen", ueberschrift), _kennzahlen([
+        ("Anschaffungskosten", _e(s["anschaffungskosten"])), ("Wertbasis (LTV)", _e(ltv_summe_basis)),
+        ("Restschuld", _e(rest_summe if restschuld_vollstaendig else None)), ("LTV", _p_ltv(ltv_summe, k_summe)),
+        (f"Soll-Kaltmiete {jahr}", _e(s["soll_kaltmiete"])), (f"Cashflow {jahr}", _e(s["cashflow"])),
+        ("DSCR", f"{s['dscr']:.2f}".replace(".", ",") if s["dscr"] is not None else "—"), ("Nettorendite", _p(s["nettorendite"])),
+    ]), Spacer(1, 5 * mm)]
+
+    from app.services.banktabellen import berechnen as banktabellen
+
+    bank = banktabellen(db, stichtag, je_erwerb=True)
+    teile += [Paragraph("Erwerbe", ueberschrift), *_erwerbe_tabelle(db, bank, klein), Spacer(1, 5 * mm)]
+    teile += [Paragraph("Einheiten", ueberschrift), _einheiten_tabelle(db, bank, stichtag),
+              Paragraph(escape("Mitvermietete Stellplätze stehen bei ihrer Haupteinheit. Rückstand: fällige, am Stichtag offene "
+                               "Forderungen des laufenden Vertrags (Miete, Nachzahlungen, Titelkosten)."), klein),
+              Spacer(1, 5 * mm)]
     from app.reports import diagramme
 
     halb = (BREITE_QUER_MM - 8) / 2
-    # Dieselbe Objektmenge wie die Summenzeile „Restschuld“ und „Wertbasis“ der Tabelle
+    # Dieselbe Objektmenge wie Restschuld und Wertbasis in den Kennzahlen
     verlauf = diagramme.daten_restschuld(db, [o["immobilie_id"] for o in k["objekte"]], stichtag)
     bilder = [diagramme.ertrag_kapitaldienst(diagramme.daten_ertrag(db, None, jahr, stichtag, {jahr: k["summe"]}), halb),
               diagramme.restschuld_verlauf(verlauf, float(ltv_summe_basis) if ltv_summe_basis else None, halb)]
@@ -185,13 +307,12 @@ def portfolio_pdf(db: Session, jahr: int, stichtag: date) -> bytes:
         teile += [Paragraph("Entwicklung", ueberschrift), raster]
         teile += [Paragraph(escape(h), klein) for h in verlauf["hinweise"]]
         teile.append(Spacer(1, 5 * mm))
-    dt = darlehen_tabelle(db, [o["immobilie_id"] for o in k["objekte"]], stichtag)
+    dt = darlehen_tabelle(db, [o["immobilie_id"] for o in k["objekte"]], stichtag, je_erwerb=True)
     teile += [Paragraph("Darlehen", ueberschrift), dt if dt is not None else Paragraph("Keine Darlehen erfasst.", klein), Spacer(1, 4 * mm)]
-    # Banktabellen (30.11.2026): alle Einheiten, IBAN gekürzt, keine Hauszusammenfassung.
+    # Banktabellen (30.11.2026): alle Einheiten, IBAN gekürzt; Tabelle 1 je Erwerb (14.12.2026).
     from app.reports.banktabellen import pdf_teile
-    from app.services.banktabellen import berechnen as banktabellen
 
-    teile += pdf_teile(banktabellen(db, stichtag), st)
+    teile += pdf_teile(bank, st)
     teile.append(Paragraph(escape("DSCR = (Einnahmen − nicht umlagefähige Bewirtschaftungskosten) / (Zinsen + Tilgung). "
                                   "Nettorendite = (Soll-Kaltmiete − Bewirtschaftungskosten) / Anschaffungskosten inkl. Nebenkosten. "
                                   "Erstellt mit Vermetris; Angaben ohne Gewähr."), klein))
