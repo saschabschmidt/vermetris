@@ -49,7 +49,8 @@ test("Darlehensgruppe zusammenfassen, Bankrate und Ablösungsvorschau", async ({
   await vorschlag.getByRole("button", { name: "Vorschlag übernehmen" }).click();
   const zusammenfassen = page.getByRole("dialog", { name: "Darlehensgruppe zusammenfassen" });
   await zusammenfassen.getByLabel("Bezeichnung", { exact: true }).fill("TEST-DG-Renovierung");
-  await expect(zusammenfassen.getByRole("checkbox")).toHaveCount(2);
+  // In der gemeinsamen E2E-Datenbank stehen auch Darlehen anderer Tests; übernommen sind genau die zwei des Vorschlags.
+  await expect(zusammenfassen.getByRole("checkbox", { checked: true })).toHaveCount(2);
   await zusammenfassen.getByRole("button", { name: "Gruppe zusammenfassen" }).click();
   await expect(zusammenfassen).toBeHidden();
 
