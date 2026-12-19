@@ -16,6 +16,7 @@ def upgrade() -> None:
         sa.Column("bezeichnung", sa.String(200), nullable=False),
         sa.Column("kreditgeber", sa.String(), nullable=False),
         sa.Column("notiz", sa.Text()),
+        sa.Column("dokument_id", sa.Integer(), sa.ForeignKey("dokumente.id", name="fk_darlehensgruppe_dokument", ondelete="SET NULL")),
         sa.Column("erstellt_am", sa.DateTime(), nullable=False),
     )
     op.create_table(
@@ -29,10 +30,12 @@ def upgrade() -> None:
         sa.CheckConstraint("mittelverwendung > 0", name="ck_dgm_mittelverwendung_positiv"),
         sa.UniqueConstraint("darlehen_id", name="uq_dgm_darlehen"),
     )
+    op.create_index("ix_darlehensgruppen_dokument_id", "darlehensgruppen", ["dokument_id"])
     op.create_index("ix_darlehensgruppe_mitglieder_gruppe_id", "darlehensgruppe_mitglieder", ["gruppe_id"])
 
 
 def downgrade() -> None:
     op.drop_index("ix_darlehensgruppe_mitglieder_gruppe_id", table_name="darlehensgruppe_mitglieder")
     op.drop_table("darlehensgruppe_mitglieder")
+    op.drop_index("ix_darlehensgruppen_dokument_id", table_name="darlehensgruppen")
     op.drop_table("darlehensgruppen")

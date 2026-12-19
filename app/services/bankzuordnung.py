@@ -185,8 +185,10 @@ def _darlehensgruppe_zuordnen(db: Session, u: BankUmsatz, a, anteil: Decimal, pr
     from app.models_extensions import DarlehensZahlung
     from app.services import darlehensgruppen
 
+    if u.waehrung != "EUR":
+        raise HTTPException(422, "Eine Gruppenrate braucht einen Umsatz in EUR.")
     gruppe = darlehensgruppen.lesen(db, a.darlehensgruppe_id, sperren=True)
-    aufteilung = darlehensgruppen.rate_aufteilen(gruppe, anteil, u.buchungstag)
+    aufteilung = darlehensgruppen.rate_aufteilen(gruppe, anteil, u.buchungstag, a.ratenmonat)
     buchung = uuid4().hex
     neu = []
     for darlehen_id, teil in aufteilung.teile.items():

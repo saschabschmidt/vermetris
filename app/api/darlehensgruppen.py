@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from datetime import date
 from decimal import Decimal
+from typing import Optional
 
 from fastapi import APIRouter, Depends, Query, Request
 from sqlalchemy import select
@@ -48,7 +49,7 @@ def vorschlaege(db: Session = Depends(get_db)):
 def zusammenfassen(payload: DarlehensgruppeZusammenfassen, request: Request, db: Session = Depends(get_db)):
     admin_aenderung(db, request)
     gruppe = dg.zusammenfassen(db, bezeichnung=payload.bezeichnung, kreditgeber=payload.kreditgeber, notiz=payload.notiz,
-                               mitglieder=_mitglieder(payload.mitglieder))
+                               mitglieder=_mitglieder(payload.mitglieder), dokument_id=payload.dokument_id)
     db.commit()
     return dg.uebersicht(db, gruppe)
 
@@ -56,10 +57,11 @@ def zusammenfassen(payload: DarlehensgruppeZusammenfassen, request: Request, db:
 @router.post("/neu", dependencies=[nur_admin], response_model=DarlehensgruppeRead, status_code=201)
 def neu_anlegen(payload: GruppendarlehenCreate, request: Request, db: Session = Depends(get_db)):
     admin_aenderung(db, request)
-    basis = payload.model_dump(exclude={"bezeichnung", "notiz", "verwendungen"})
+    basis = payload.model_dump(exclude={"bezeichnung", "notiz", "verwendungen", "dokument_id"})
     verwendungen = [dg.Verwendung(immobilie_id=v.immobilie_id, mittelverwendung=v.mittelverwendung, einheit_ids=v.einheit_ids,
                                   erwerb_id=v.erwerb_id) for v in payload.verwendungen]
-    gruppe = dg.neu_anlegen(db, bezeichnung=payload.bezeichnung, notiz=payload.notiz, basis=basis, verwendungen=verwendungen)
+    gruppe = dg.neu_anlegen(db, bezeichnung=payload.bezeichnung, notiz=payload.notiz, basis=basis, verwendungen=verwendungen,
+                            dokument_id=payload.dokument_id)
     db.commit()
     return dg.uebersicht(db, gruppe)
 
@@ -76,7 +78,8 @@ def aendern(gruppe_id: int, payload: DarlehensgruppeUpdate, request: Request, db
     gesetzt = payload.model_fields_set
     dg.aendern(db, gruppe, bezeichnung=payload.bezeichnung, kreditgeber=payload.kreditgeber, notiz=payload.notiz,
                notiz_gesetzt="notiz" in gesetzt,
-               mitglieder=_mitglieder(payload.mitglieder) if payload.mitglieder is not None else None)
+               mitglieder=_mitglieder(payload.mitglieder) if payload.mitglieder is not None else None,
+               dokument_id=payload.dokument_id, dokument_gesetzt="dokument_id" in gesetzt)
     db.commit()
     return dg.uebersicht(db, gruppe)
 
@@ -103,9 +106,9 @@ def rate_erfassen(gruppe_id: int, payload: GruppenrateIn, request: Request, db: 
 
 @router.get("/{gruppe_id}/raten/vorschau", dependencies=[nur_admin], response_model=AufteilungRead)
 def rate_vorschau(gruppe_id: int, datum: date, betrag: Decimal = Query(gt=0, max_digits=12, decimal_places=2),
-                  db: Session = Depends(get_db)):
+                  ratenmonat: Optional[date] = None, db: Session = Depends(get_db)):
     """Aufteilung einer Rate zeigen, ohne zu speichern (auch für den Bankabgleich)."""
-    aufteilung = dg.rate_aufteilen(dg.lesen(db, gruppe_id), betrag, datum)
+    aufteilung = dg.rate_aufteilen(dg.lesen(db, gruppe_id), betrag, datum, ratenmonat)
     return {"grundlage": aufteilung.grundlage, "hinweise": aufteilung.hinweise,
             "teile": [{"darlehen_id": k, "betrag": float(v)} for k, v in aufteilung.teile.items()]}
 

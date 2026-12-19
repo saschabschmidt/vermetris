@@ -14,7 +14,7 @@ from typing import Iterable, Optional
 
 from fastapi import HTTPException
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, object_session
 
 from app import zeitbasis
 from app.db import sqlite_schreibsperre
@@ -22,7 +22,8 @@ from app.geld import auf_cent
 from app.models import Darlehen, Immobilie
 from app.models_darlehensgruppe import Darlehensgruppe, DarlehensgruppeMitglied
 from app.models_extensions import DarlehensZahlung, Sondertilgung
-from app.services import darlehensplan
+from app.services import darlehen_ist, darlehensplan
+from app.services.audit import protokollieren
 from app.services.q5.regeln import verteilen
 
 NULL = Decimal("0.00")
@@ -106,7 +107,29 @@ def hinweise(gruppe: Darlehensgruppe) -> list[str]:
         texte.append("Die Teildarlehen haben unterschiedliche Kreditgeber.")
     if any(d.abgeloest_am is not None for d in teile):
         texte.append("Mindestens ein Teildarlehen ist abgelöst; es erhält keine Anteile mehr.")
+    # Einzeländerungen an nur einem Teildarlehen lassen die Gruppe auseinanderlaufen; sie bleiben erlaubt, werden aber gezeigt.
+    for name, merkmal in (
+        ("Zinsperioden", lambda d: sorted((z.beginn, z.ende, z.zinssatz) for z in d.zinsperioden)),
+        ("Ratenänderungen", lambda d: sorted((r.art, r.ab, r.bis) for r in _ratenaenderungen(d))),
+        ("Sondertilgungen", lambda d: sorted(s.datum for s in d.sondertilgungen)),
+        ("Teilauszahlungen", lambda d: sorted(a.datum for a in d.auszahlungen)),
+    ):
+        if len({repr(merkmal(d)) for d in teile}) > 1:
+            texte.append(f"{name} sind nicht bei allen Teildarlehen gleich erfasst. Die Gruppe ist abweichend; "
+                         "Raten werden dann nur nach Plan aufgeteilt, wenn der Betrag zur Summe der Planraten passt.")
+    if gruppe.dokument_id is None:
+        texte.append("Für die Aufteilung ist kein Beleg hinterlegt (z. B. Kreditvertrag mit Verwendungsnachweis). "
+                     "Die Mittelverwendung gilt als unbelegt.")
     return texte
+
+
+def _ratenaenderungen(d: Darlehen) -> list:
+    from app.models_extensions import DarlehenRatenaenderung
+
+    db = object_session(d)
+    if db is None:
+        return []
+    return list(db.scalars(select(DarlehenRatenaenderung).where(DarlehenRatenaenderung.darlehen_id == d.id)))
 
 
 def uebersicht(db: Session, gruppe: Darlehensgruppe, heute: Optional[date] = None) -> dict:
@@ -131,7 +154,7 @@ def uebersicht(db: Session, gruppe: Darlehensgruppe, heute: Optional[date] = Non
         })
     return {
         "id": gruppe.id, "bezeichnung": gruppe.bezeichnung, "kreditgeber": gruppe.kreditgeber, "notiz": gruppe.notiz,
-        "erstellt_am": gruppe.erstellt_am, "teildarlehen": zeilen,
+        "dokument_id": gruppe.dokument_id, "erstellt_am": gruppe.erstellt_am, "teildarlehen": zeilen,
         "mittelverwendung_summe": float(sum((m.mittelverwendung for m in gruppe.mitglieder), NULL)),
         "ursprungsbetrag_summe": float(sum((_cent(d.ursprungsbetrag) for d in _teildarlehen(gruppe)), NULL)),
         "restschuld_aktuell": float(restschuld) if restschuld is not None else None,
@@ -167,8 +190,27 @@ def _text(wert: Optional[str]) -> Optional[str]:
     return (wert or "").strip() or None
 
 
+def _beleg_pruefen(db: Session, dokument_id: Optional[int], teile: Iterable[Darlehen]) -> Optional[int]:
+    """Der Beleg muss am Darlehen eines Teildarlehens oder an einem seiner Objekte liegen."""
+    if dokument_id is None:
+        return None
+    from app.models_extensions import Dokument
+
+    dok = db.get(Dokument, dokument_id)
+    erlaubt = {("darlehen", d.id) for d in teile} | {("immobilie", d.immobilie_id) for d in teile}
+    if dok is None or (dok.objekt_typ, dok.objekt_id) not in erlaubt:
+        raise HTTPException(422, "Der Beleg muss an einem der Teildarlehen oder an einem ihrer Objekte liegen.")
+    return dok.id
+
+
+def _protokoll(db: Session, gruppe: Darlehensgruppe, aktion: str, grund: str) -> None:
+    db.flush()
+    protokollieren(db, gruppe, aktion, grund, {"mitglieder": [
+        {"darlehen_id": m.darlehen_id, "mittelverwendung": str(m.mittelverwendung)} for m in gruppe.mitglieder]})
+
+
 def zusammenfassen(db: Session, *, bezeichnung: str, kreditgeber: Optional[str], notiz: Optional[str],
-                   mitglieder: list[tuple[int, Optional[Decimal]]]) -> Darlehensgruppe:
+                   mitglieder: list[tuple[int, Optional[Decimal]]], dokument_id: Optional[int] = None) -> Darlehensgruppe:
     """Vorhandene Teildarlehen zu einer Gruppe zusammenfassen (Bestandsumzug ohne Neueingabe).
 
     Ohne Angabe gilt als Mittelverwendung der Ursprungsbetrag des Teildarlehens.
@@ -179,21 +221,26 @@ def zusammenfassen(db: Session, *, bezeichnung: str, kreditgeber: Optional[str],
     if name is None:
         raise HTTPException(422, "Bitte eine Bezeichnung angeben.")
     gruppe = Darlehensgruppe(bezeichnung=name, kreditgeber=_text(kreditgeber) or teile[0].kreditgeber, notiz=_text(notiz),
-                             erstellt_am=zeitbasis.jetzt())
+                             dokument_id=_beleg_pruefen(db, dokument_id, teile), erstellt_am=zeitbasis.jetzt())
     for d, (_, angabe) in zip(teile, mitglieder):
         betrag = _cent(angabe if angabe is not None else d.ursprungsbetrag)
         if betrag <= 0:
             raise HTTPException(422, "Die Mittelverwendung muss größer als 0 sein.")
         gruppe.mitglieder.append(DarlehensgruppeMitglied(darlehen_id=d.id, mittelverwendung=betrag))
     db.add(gruppe)
-    db.flush()
+    _protokoll(db, gruppe, "angelegt", "Darlehensgruppe aus vorhandenen Teildarlehen zusammengefasst")
     return gruppe
 
 
 def aendern(db: Session, gruppe: Darlehensgruppe, *, bezeichnung: Optional[str] = None, kreditgeber: Optional[str] = None,
             notiz: Optional[str] = None, notiz_gesetzt: bool = False,
-            mitglieder: Optional[list[tuple[int, Optional[Decimal]]]] = None) -> Darlehensgruppe:
-    """Stammdaten und Mittelverwendung ändern. Gilt für künftige Aufteilungen; Gebuchtes bleibt."""
+            mitglieder: Optional[list[tuple[int, Optional[Decimal]]]] = None,
+            dokument_id: Optional[int] = None, dokument_gesetzt: bool = False) -> Darlehensgruppe:
+    """Stammdaten und Mittelverwendung ändern. Gilt für künftige Aufteilungen; Gebuchtes bleibt.
+
+    Der vorherige Stand steht im Änderungsprotokoll, damit frühere Aufteilungen nachvollziehbar bleiben.
+    """
+    protokollieren(db, gruppe, "korrigiert", "Darlehensgruppe geändert")
     if bezeichnung is not None:
         name = _text(bezeichnung)
         if name is None:
@@ -219,12 +266,19 @@ def aendern(db: Session, gruppe: Darlehensgruppe, *, bezeichnung: Optional[str] 
                 m.mittelverwendung = betrag
             neu.append(m)
         gruppe.mitglieder = neu
+    if dokument_gesetzt:
+        gruppe.dokument_id = _beleg_pruefen(db, dokument_id, _teildarlehen(gruppe))
     db.flush()
     return gruppe
 
 
 def aufloesen(db: Session, gruppe: Darlehensgruppe) -> None:
-    """Gruppe entfernen; Teildarlehen, Ist-Raten, Sondertilgungen und Bankzuordnungen bleiben."""
+    """Gruppe entfernen; Teildarlehen, Ist-Raten, Sondertilgungen und Bankzuordnungen bleiben.
+
+    Bezeichnung, Mitglieder und Mittelverwendung bleiben im Änderungsprotokoll erhalten; gebuchte
+    Gruppenraten lassen sich weiter gemeinsam stornieren (gemeinsame Gruppenbuchung).
+    """
+    protokollieren(db, gruppe, "geloescht", "Darlehensgruppe aufgelöst")
     db.delete(gruppe)
     db.flush()
 
@@ -237,7 +291,8 @@ class Verwendung:
     erwerb_id: Optional[int] = None
 
 
-def neu_anlegen(db: Session, *, bezeichnung: str, notiz: Optional[str], basis: dict, verwendungen: list[Verwendung]) -> Darlehensgruppe:
+def neu_anlegen(db: Session, *, bezeichnung: str, notiz: Optional[str], basis: dict, verwendungen: list[Verwendung],
+                dokument_id: Optional[int] = None) -> Darlehensgruppe:
     """Neues Gruppendarlehen: Teildarlehen je Objekt mit aufgeteiltem Ursprungsbetrag, Restschuld und Rate.
 
     `basis` sind die Vertragsdaten des Gesamtdarlehens im Format von DarlehenCreate ohne Objekt.
@@ -272,6 +327,7 @@ def neu_anlegen(db: Session, *, bezeichnung: str, notiz: Optional[str], basis: d
             betraege[feld] = aufteilen(Decimal(str(basis[feld])), gewichte)
     gruppe = Darlehensgruppe(bezeichnung=name, kreditgeber=basis["kreditgeber"].strip(), notiz=_text(notiz),
                              erstellt_am=zeitbasis.jetzt())
+    angelegt: list[Darlehen] = []
     for i, v in zip(schluessel, verwendungen):
         daten = dict(basis, immobilie_id=v.immobilie_id, einheit_ids=v.einheit_ids, erwerb_id=v.erwerb_id)
         for feld, teile in betraege.items():
@@ -280,9 +336,12 @@ def neu_anlegen(db: Session, *, bezeichnung: str, notiz: Optional[str], basis: d
             raise HTTPException(422, "Der Darlehensbetrag ist zu klein für diese Aufteilung.")
         d = darlehen_anlegen(db, DarlehenCreate(**daten))
         db.flush()
+        angelegt.append(d)
         gruppe.mitglieder.append(DarlehensgruppeMitglied(darlehen_id=d.id, mittelverwendung=gewichte[i]))
+    if dokument_id is not None:
+        gruppe.dokument_id = _beleg_pruefen(db, dokument_id, angelegt)
     db.add(gruppe)
-    db.flush()
+    _protokoll(db, gruppe, "angelegt", "Gruppendarlehen neu angelegt")
     return gruppe
 
 
@@ -291,9 +350,12 @@ def vorschlaege(db: Session) -> list[dict]:
     in_gruppe = set(db.scalars(select(DarlehensgruppeMitglied.darlehen_id)))
     buendel: dict[tuple, list[Darlehen]] = {}
     for d in db.scalars(select(Darlehen).order_by(Darlehen.id)):
-        if d.id in in_gruppe or d.abgeloest_am is not None or d.laufzeit_beginn is None:
+        if d.id in in_gruppe or d.abgeloest_am is not None or d.laufzeit_beginn is None or d.zinssatz is None:
             continue
-        buendel.setdefault(((d.kreditgeber or "").strip().casefold(), d.laufzeit_beginn, d.zinssatz), []).append(d)
+        bank = " ".join((d.kreditgeber or "").casefold().split())
+        if not bank:
+            continue
+        buendel.setdefault((bank, d.laufzeit_beginn, round(d.zinssatz, 4)), []).append(d)
     ergebnis = []
     for (_, beginn, zinssatz), teile in buendel.items():
         if len(teile) < MINDESTENS or len({d.immobilie_id for d in teile}) < MINDESTENS:
@@ -317,10 +379,11 @@ class Rataufteilung:
     hinweise: list[str] = field(default_factory=list)
 
 
-def rate_aufteilen(gruppe: Darlehensgruppe, betrag: Decimal, tag: date) -> Rataufteilung:
+def rate_aufteilen(gruppe: Darlehensgruppe, betrag: Decimal, tag: date, ratenmonat: Optional[date] = None) -> Rataufteilung:
     """Rate auf die Teildarlehen verteilen.
 
-    Entspricht der Betrag der Summe der Planraten am Tag, erhält jedes Teildarlehen genau seine Planrate,
+    Maßgeblich sind die im Ratenmonat (ohne Angabe: Monat des Tages) fälligen Planraten. Entspricht der
+    Betrag ihrer Summe, erhält jedes Teildarlehen genau seine Planrate,
     so stimmen Ist und Plan je Teildarlehen überein. Sonst gilt die Quote der Mittelverwendung.
     Abgelöste Teildarlehen erhalten nichts.
     """
@@ -331,10 +394,11 @@ def rate_aufteilen(gruppe: Darlehensgruppe, betrag: Decimal, tag: date) -> Ratau
     if not aktiv:
         raise HTTPException(409, "Alle Teildarlehen dieser Gruppe sind abgelöst.")
     planraten: dict[int, Decimal] = {}
+    monat = (ratenmonat or tag).replace(day=1)
     for m in aktiv:
-        r = darlehensplan.rate_am(m.darlehen, tag)
-        if r is not None:
-            planraten[m.darlehen_id] = _cent(r)
+        plan = darlehen_ist.plan_monat(m.darlehen, monat, tag=tag)
+        if plan is not None:
+            planraten[m.darlehen_id] = _cent(plan["rate"])
     vollstaendig = len(planraten) == len(aktiv)
     if vollstaendig and sum(planraten.values(), NULL) == betrag:
         return Rataufteilung({k: v for k, v in planraten.items() if v}, "plan")
@@ -351,7 +415,7 @@ def rate_erfassen(db: Session, gruppe: Darlehensgruppe, *, datum: date, betrag: 
     """Rate von Hand: je Teildarlehen eine Ist-Zahlung (Quelle manuell), Zins und Tilgung bleiben leer."""
     if ratenmonat is not None and ratenmonat.day != 1:
         raise HTTPException(422, "Bitte den Ratenmonat als Monatsersten angeben.")
-    aufteilung = rate_aufteilen(gruppe, betrag, datum)
+    aufteilung = rate_aufteilen(gruppe, betrag, datum, ratenmonat)
     jetzt = zeitbasis.jetzt()
     text = _text(notiz)
     zahlungen = []
@@ -440,6 +504,9 @@ def abloesung_buchen(db: Session, gruppe: Darlehensgruppe, *, datum: date, bankb
                      quelle: Optional[str] = None) -> tuple[list[Sondertilgung], dict]:
     """Ablösung: je Teildarlehen die Restschuld laut Plan als Sondertilgung zum Datum."""
     vorschau = abloesung_vorschau(gruppe, datum=datum, bankbetrag=bankbetrag)
+    if vorschau["differenz"] is not None and vorschau["differenz"] < 0:
+        raise HTTPException(422, "Der Betrag der Bank reicht nicht für die Restschuld laut Plan. "
+                                 "Bitte erst Plan und Ist-Raten prüfen; eine vollständige Ablösung wird nicht gebucht.")
     neu = []
     for zeile in vorschau["teildarlehen"]:
         betrag = _cent(zeile["restschuld"])

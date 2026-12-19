@@ -28,6 +28,9 @@ class Darlehensgruppe(Base):
     bezeichnung: Mapped[str] = mapped_column(String(200), nullable=False)
     kreditgeber: Mapped[str] = mapped_column(String, nullable=False)
     notiz: Mapped[str | None] = mapped_column(Text)
+    # Beleg der Aufteilung (z. B. Kreditvertrag mit Verwendungsnachweis); fehlt er, gilt die Aufteilung als unbelegt.
+    dokument_id: Mapped[int | None] = mapped_column(
+        Integer, ForeignKey("dokumente.id", name="fk_darlehensgruppe_dokument", ondelete="SET NULL"), index=True)
     erstellt_am: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=lambda: zeitbasis.jetzt())
 
     mitglieder: Mapped[list[DarlehensgruppeMitglied]] = relationship(

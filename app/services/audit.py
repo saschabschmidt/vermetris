@@ -69,6 +69,10 @@ def _snapshot(obj) -> dict:
         spalten = lambda o: {c.name: (str(w) if isinstance(w, (Decimal, date, datetime)) else w)  # noqa: E731
                              for c in o.__table__.columns if (w := getattr(o, c.name)) is not None}
         return {**spalten(obj), "positionen": [spalten(p) for p in obj.positionen]}
+    if obj.__tablename__ == "darlehensgruppen":
+        werte = lambda o: {c.name: (str(w) if isinstance(w, (Decimal, date, datetime)) else w)  # noqa: E731
+                           for c in o.__table__.columns if (w := getattr(o, c.name)) is not None}
+        return {**werte(obj), "mitglieder": [werte(m) for m in obj.mitglieder]}
     if obj.__tablename__ == "mahnposten_forderungen":
         return {"posten_id": obj.posten_id, "forderung_id": obj.forderung_id}
     if obj.__tablename__ in {

@@ -9971,6 +9971,8 @@ export interface components {
         DarlehensgruppeRead: {
             /** Bezeichnung */
             bezeichnung: string;
+            /** Dokument Id */
+            dokument_id?: number | null;
             /**
              * Erstellt Am
              * Format: date-time
@@ -10002,6 +10004,11 @@ export interface components {
         DarlehensgruppeUpdate: {
             /** Bezeichnung */
             bezeichnung?: string | null;
+            /**
+             * Dokument Id
+             * @description Beleg der Aufteilung
+             */
+            dokument_id?: number | null;
             /** Kreditgeber */
             kreditgeber?: string | null;
             /** Mitglieder */
@@ -10016,6 +10023,11 @@ export interface components {
         DarlehensgruppeZusammenfassen: {
             /** Bezeichnung */
             bezeichnung: string;
+            /**
+             * Dokument Id
+             * @description Beleg der Aufteilung
+             */
+            dokument_id?: number | null;
             /** Kreditgeber */
             kreditgeber?: string | null;
             /** Mitglieder */
@@ -12410,6 +12422,11 @@ export interface components {
             art?: ("annuitaet" | "endfaellig") | null;
             /** Bezeichnung */
             bezeichnung: string;
+            /**
+             * Dokument Id
+             * @description Beleg der Aufteilung
+             */
+            dokument_id?: number | null;
             /** End Zinsbindung */
             end_zinsbindung?: string | null;
             /** Erste Rate Am */
@@ -25340,6 +25357,7 @@ export interface operations {
             query: {
                 datum: string;
                 betrag: number | string;
+                ratenmonat?: string | null;
             };
             header?: never;
             path: {

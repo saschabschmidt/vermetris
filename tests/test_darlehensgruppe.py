@@ -61,7 +61,8 @@ def test_neuanlage_teilt_betrag_und_rate_nach_mittelverwendung(client, gruppe, o
     teile = {t["immobilie_id"]: t for t in gruppe["teildarlehen"]}
     assert teile[objekte[0]]["ursprungsbetrag"] == 30000 and teile[objekte[1]]["ursprungsbetrag"] == 70000
     assert teile[objekte[0]]["quote_prozent"] == 30 and teile[objekte[1]]["quote_prozent"] == 70
-    assert gruppe["ursprungsbetrag_summe"] == 100000 and gruppe["hinweise"] == []
+    assert gruppe["ursprungsbetrag_summe"] == 100000
+    assert len(gruppe["hinweise"]) == 1 and "unbelegt" in gruppe["hinweise"][0]
     d = client.get(f"/finanzierung/darlehen/{teile[objekte[1]]['darlehen_id']}").json()
     assert d["rate"] == 350 and d["zinssatz"] == 3.0 and d["immobilie_id"] == objekte[1]
 
@@ -99,14 +100,26 @@ def test_hinweis_bei_abweichenden_konditionen(client, objekte):
     assert any("Zinssatz" in h for h in g["hinweise"])
 
 
-def test_aufloesen_und_loeschen_lassen_teildarlehen_stehen(client, gruppe):
+def test_vorschlag_ohne_zinssatz_und_hinweis_bei_einzelaenderung(client, objekte, gruppe):
+    for o in objekte:
+        client.post("/finanzierung/darlehen", json={"immobilie_id": o, "kreditgeber": "TEST-Andere", "ursprungsbetrag": 1000,
+                                                    "laufzeit_beginn": "2026-01-01"})
+    assert client.get("/finanzierung/darlehensgruppen/vorschlaege").json() == []
+    a = gruppe["teildarlehen"][0]["darlehen_id"]
+    client.post(f"/finanzierung/darlehen/{a}/sondertilgungen", json={"darlehen_id": a, "datum": "2026-05-01", "betrag": 1000})
+    g = client.get(f"/finanzierung/darlehensgruppen/{gruppe['id']}").json()
+    assert any(h.startswith("Sondertilgungen") for h in g["hinweise"])
+
+
+def test_aufloesen_laesst_teildarlehen_stehen_und_protokolliert(client, gruppe):
     ids = [t["darlehen_id"] for t in gruppe["teildarlehen"]]
+    # Teildarlehen einer Gruppe lassen sich nicht einzeln löschen
+    assert client.delete(f"/finanzierung/darlehen/{ids[0]}").status_code == 409
     assert client.delete(f"/finanzierung/darlehensgruppen/{gruppe['id']}").status_code == 204
     assert all(client.get(f"/finanzierung/darlehen/{i}").status_code == 200 for i in ids)
-    neu = client.post("/finanzierung/darlehensgruppen", json={
-        "bezeichnung": "TEST-Wieder", "mitglieder": [{"darlehen_id": i} for i in ids]}).json()
+    audit = client.get("/audit/ereignisse", params={"quelle": "darlehensgruppen", "quelle_id": gruppe["id"]}).json()
+    assert {e["aktion"] for e in audit} == {"angelegt", "geloescht"}
     assert client.delete(f"/finanzierung/darlehen/{ids[0]}").status_code == 204
-    assert [t["darlehen_id"] for t in client.get(f"/finanzierung/darlehensgruppen/{neu['id']}").json()["teildarlehen"]] == [ids[1]]
 
 
 # --- Raten ---------------------------------------------------------------------
@@ -129,6 +142,7 @@ def test_bankrate_wird_aufgeteilt_und_gemeinsam_storniert(client, gruppe):
     # Betragstreffer auf die Summe der Raten
     v = client.get(f"/bankumsaetze/{umsaetze['G-1']}/vorschlaege").json()
     assert any(x.get("darlehensgruppe_id") == gruppe["id"] for x in v)
+    assert not any(x.get("darlehen_id") in (a, b) for x in v)  # Teildarlehen nur über die Gruppe
     falsch = client.post(f"/bankumsaetze/{umsaetze['G-1']}/zuordnungen", json={"anteile": [
         {"ziel": "darlehensrate", "darlehen_id": a, "darlehensgruppe_id": gruppe["id"]}]})
     assert falsch.status_code == 422
@@ -142,6 +156,7 @@ def test_bankrate_wird_aufgeteilt_und_gemeinsam_storniert(client, gruppe):
     assert [(z["betrag"], z["quelle"], z["ratenmonat"]) for z in _ist(client, a)] == [(150, "bank", "2026-02-01")]
     # Folgemonat: „wie zuletzt“ schlägt die Gruppe als Ganzes vor
     v = client.get(f"/bankumsaetze/{umsaetze['G-2']}/vorschlaege").json()
+    assert v[0]["sicher"]
     assert v[0]["anteile"] == [{**v[0]["anteile"][0], "ziel": "darlehensrate", "darlehensgruppe_id": gruppe["id"]}]
     # Storno eines Teils storniert alle Teile und entfernt die Ist-Raten
     s = client.post(f"/bankzuordnungen/{d['zuordnungen'][0]['id']}/stornieren", json={"grund": "TEST-Korrektur"})
@@ -179,6 +194,7 @@ def test_abloesung_tilgt_jedes_teildarlehen_vollstaendig(client, gruppe):
     assert v["restschuld_summe"] == pytest.approx(summe) and 95000 < summe < 100000
     assert v["differenz"] == pytest.approx(100000 - summe) and any("Vorfälligkeit" in h for h in v["hinweise"])
     assert client.post(f"{url}/vorschau", json={"datum": "2999-01-01"}).status_code == 422
+    assert client.post(url, json={"datum": "2026-06-15", "bankbetrag": 1000}).status_code == 422
     r = client.post(url, json={"datum": "2026-06-15"})
     assert r.status_code == 201 and r.json()["gebucht"]
     for t in v["teildarlehen"]:

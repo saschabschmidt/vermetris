@@ -23,6 +23,7 @@ class DarlehensgruppeZusammenfassen(BaseModel):
     bezeichnung: str = Field(min_length=1, max_length=200)
     kreditgeber: Optional[str] = Field(None, max_length=200)
     notiz: Optional[str] = Field(None, max_length=2000)
+    dokument_id: Optional[int] = Field(None, gt=0, description="Beleg der Aufteilung")
     mitglieder: list[MitgliedIn] = Field(min_length=2)
 
 
@@ -31,6 +32,7 @@ class DarlehensgruppeUpdate(BaseModel):
     bezeichnung: Optional[str] = Field(None, min_length=1, max_length=200)
     kreditgeber: Optional[str] = Field(None, max_length=200)
     notiz: Optional[str] = Field(None, max_length=2000)
+    dokument_id: Optional[int] = Field(None, gt=0, description="Beleg der Aufteilung")
     mitglieder: Optional[list[MitgliedIn]] = Field(None, min_length=2)
 
 
@@ -47,6 +49,7 @@ class GruppendarlehenCreate(BaseModel):
     model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
     bezeichnung: str = Field(min_length=1, max_length=200)
     notiz: Optional[str] = Field(None, max_length=2000)
+    dokument_id: Optional[int] = Field(None, gt=0, description="Beleg der Aufteilung")
     kreditgeber: str = Field(min_length=1)
     kreditgeber_art: KreditgeberArt = "bank"
     ursprungsbetrag: float = Field(gt=0)
@@ -84,6 +87,7 @@ class DarlehensgruppeRead(BaseModel):
     bezeichnung: str
     kreditgeber: str
     notiz: Optional[str] = None
+    dokument_id: Optional[int] = None
     erstellt_am: datetime
     teildarlehen: list[TeildarlehenRead]
     mittelverwendung_summe: float
