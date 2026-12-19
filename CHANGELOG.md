@@ -7,6 +7,18 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Ein Darlehen für mehrere Objekte (Darlehensgruppe):** Ein Bankvertrag, der mehrere Objekte finanziert, wird als Gruppe von Teildarlehen geführt, je Objekt ein Teildarlehen. Die Gruppe hält je Teildarlehen den Betrag der Mittelverwendung; Vermetris rechnet daraus die Prozente und verteilt Beträge centgenau. Vorhandene Teildarlehen lassen sich ohne Neueingabe zusammenfassen, Vermetris schlägt passende Darlehen vor. Ein neues Gruppendarlehen teilt Ursprungsbetrag, Restschuld und Rate auf die Objekte auf. Raten (von Hand und im Bankabgleich) erhalten die Planraten des Ratenmonats, wenn der Betrag zu ihrer Summe passt, sonst die Aufteilung nach Mittelverwendung; ein Storno nimmt alle Teile zurück. Sondertilgungen werden nach Mittelverwendung verteilt, die Ablösung bucht je Teildarlehen die Restschuld laut Plan; ein Mehrbetrag der Bank erscheint als Hinweis. Ein Beleg der Aufteilung kann hinterlegt werden; Einzeländerungen an nur einem Teildarlehen werden als „abweichend“ gekennzeichnet.
+
+### Hinweis zum Update
+
+- Die Datenbank erhält eine Migration (zwei neue Tabellen für Darlehensgruppen). Vorhandene Darlehen bleiben unverändert. Vor dem Update wie immer sichern.
+
+## [0.5.0] – 2026-12-19
+
+WEG-Jahresabrechnung, Wirtschaftsplan und Anlage V nach Vordruckzeilen.
+
+### Neu
+
 - **WEG-Jahresabrechnung an der Einheit:** Die Einzelabrechnung der WEG wird einmal je Wirtschaftsjahr erfasst, mit Positionen (Kostenart, Belegstelle, Gesamtkosten, Schlüssel mit Zähler und Nenner, Anteil der Einheit), Hausgeld-Vorschüssen, Zuführung und Entnahme der Erhaltungsrücklage. Vermetris zeigt Kosten der Einheit, den umlagefähigen Teil und die Abrechnungsspitze (Kosten − Entnahme für Erhaltung + Zuführung − Vorschüsse). Eine neue Abrechnung übernimmt Zeilen und Schlüssel der letzten. In der Betriebskostenabrechnung übernimmt **WEG-Zeilen aus der Jahresabrechnung übernehmen** die umlagefähigen Positionen samt Beleg, auch für mehrere Einheiten eines Vertrags.
 - **Wirtschaftsplan an der Einheit:** Der Plan der WEG ab einem Datum, vorbelegt aus der Jahresabrechnung mit Vergleichswerten. Vermetris teilt das monatliche Hausgeld in umlagefähig, nicht umlagefähig und Rücklage und schreibt die monatliche Hausgeld-Serie der Einheit fort: Die bisherige Serie endet, eine neue beginnt. Für Monate ab dem Gültigkeitsdatum, die schon zum alten Betrag erfasst sind, weist Vermetris den Ausgleich aus.
 - **Abrechnungsspitze und Ausgleich als Ausgabe:** Die Nachzahlung oder Erstattung laut WEG-Jahresabrechnung und der Ausgleich zum Wirtschaftsplan lassen sich als offene Ausgabe buchen, aufgeteilt in umlagefähiges Hausgeld, nicht umlagefähiges Hausgeld und Rücklage (nach den Vorschüssen laut Wirtschaftsplan).
