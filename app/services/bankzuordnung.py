@@ -179,6 +179,34 @@ def _gruppe_zuordnen(db: Session, u: BankUmsatz, gruppe_id: int, prototyp: BankZ
     return anteile
 
 
+def _darlehensgruppe_zuordnen(db: Session, u: BankUmsatz, a, anteil: Decimal, prototyp: BankZuordnung,
+                              text: str) -> list[BankZuordnung]:
+    """Rate eines Gruppendarlehens: je Teildarlehen eine Zuordnung und Ist-Rate mit gemeinsamer Gruppenbuchung."""
+    from app.models_extensions import DarlehensZahlung
+    from app.services import darlehensgruppen
+
+    if u.waehrung != "EUR":
+        raise HTTPException(422, "Eine Gruppenrate braucht einen Umsatz in EUR.")
+    gruppe = darlehensgruppen.lesen(db, a.darlehensgruppe_id, sperren=True)
+    aufteilung = darlehensgruppen.rate_aufteilen(gruppe, anteil, u.buchungstag, a.ratenmonat)
+    buchung = uuid4().hex
+    neu = []
+    for darlehen_id, teil in aufteilung.teile.items():
+        z = BankZuordnung(
+            bankumsatz_id=u.id, ziel="darlehensrate", darlehen_id=darlehen_id, gruppenbuchung=buchung, betrag=teil,
+            notiz=prototyp.notiz, status="bestaetigt", erstellt_am=prototyp.erstellt_am,
+            ausgabe_erstellt=False, ausgabe_bezahlt_gesetzt=False,
+        )
+        db.add(z)
+        db.flush()
+        notiz = f"Bankumsatz: {text}" if text else ""
+        notiz = f"{notiz} · Anteil aus Darlehensgruppe „{gruppe.bezeichnung}“" if notiz else f"Anteil aus Darlehensgruppe „{gruppe.bezeichnung}“"
+        db.add(DarlehensZahlung(darlehen_id=darlehen_id, datum=u.buchungstag, ratenmonat=a.ratenmonat, betrag=teil, quelle="bank",
+                                bank_zuordnung_id=z.id, notiz=notiz[:2000], erstellt_am=prototyp.erstellt_am))
+        neu.append(z)
+    return neu
+
+
 def entgelt_hinweise(db: Session, konto: Bankkonto, einheiten: list[Einheit], tag: date) -> list[str]:
     if not konto.inhaber or not einheiten:
         return []
@@ -284,6 +312,8 @@ def zuordnen(db: Session, u: BankUmsatz, anteile: list) -> list[BankZuordnung]:
             raise HTTPException(422, "Die Ausgabengruppe gehört zu einer Ausgabe.")
         if a.mietmonat is not None and a.ziel != "mietzahlung":
             raise HTTPException(status_code=422, detail="Der Mietmonat gehört zu einer Mietzahlung.")
+        if a.darlehensgruppe_id is not None and (a.ziel != "darlehensrate" or a.darlehen_id is not None):
+            raise HTTPException(422, "Die Darlehensgruppe gehört zu einer Darlehensrate ohne einzelnes Darlehen.")
         if a.ratenmonat is not None and a.ziel != "darlehensrate":
             raise HTTPException(status_code=422, detail="Der Ratenmonat gehört zu einer Darlehensrate.")
         if a.ratenmonat is not None and a.ratenmonat.day != 1:
@@ -479,6 +509,11 @@ def zuordnen(db: Session, u: BankUmsatz, anteile: list) -> list[BankZuordnung]:
             db.flush()
             status_setzen(bezug, db)
             z.bezug_umsatz_id = bezug.id
+        elif a.ziel == "darlehensrate" and a.darlehensgruppe_id is not None:
+            teil = rest if anteil is None else anteil
+            neu.extend(_darlehensgruppe_zuordnen(db, u, a, teil, z, text))
+            rest -= teil
+            continue
         elif a.ziel == "darlehensrate":
             if a.darlehen_id is None or db.get(Darlehen, a.darlehen_id) is None:
                 raise HTTPException(status_code=422, detail="Darlehensrate: bitte das Darlehen wählen.")
@@ -548,8 +583,9 @@ def stornieren(db: Session, z: BankZuordnung, grund: str, intern: bool = False) 
     if not grund:
         raise HTTPException(status_code=422, detail="Bitte einen Grund angeben.")
     if z.gruppenbuchung is not None:
-        ausgabe = db.get(Ausgabe, z.ausgabe_id)
-        ausgabengruppen.gruppe(db, ausgabe.gruppe_id, sperren=True)
+        if z.ziel != "darlehensrate":  # Darlehensgruppe: keine Ausgabengruppe zu sperren
+            ausgabe = db.get(Ausgabe, z.ausgabe_id)
+            ausgabengruppen.gruppe(db, ausgabe.gruppe_id, sperren=True)
         for anteil in db.query(BankZuordnung).filter_by(
             bankumsatz_id=z.bankumsatz_id, gruppenbuchung=z.gruppenbuchung, status="bestaetigt",
         ).order_by(BankZuordnung.id):

@@ -70,8 +70,8 @@ def _vorschlag(ziel: str, betrag: Decimal, gruende: list[str], muster: bool = Fa
     """Einzelziel-Vorschlag; `anteile` enthält genau einen Anteil, `sicher` erst bei Gesamtmuster oder hoch + >= 2 Gründen."""
     staerke = "hoch" if len(gruende) >= 2 or any(g.startswith("IBAN") for g in gruende) else "mittel"
     anteil: dict = {"ziel": ziel, "betrag": float(betrag)}
-    for k in ("mietvertrag_id", "darlehen_id", "ausgabe_id", "bezug_umsatz_id", "erwerb_id", "erwerb_nebenkosten_id",
-              "bankentgelt_art", "einheit_ids"):
+    for k in ("mietvertrag_id", "darlehen_id", "darlehensgruppe_id", "ausgabe_id", "bezug_umsatz_id", "erwerb_id",
+              "erwerb_nebenkosten_id", "bankentgelt_art", "einheit_ids"):
         if ids.get(k) is not None:
             anteil[k] = ids[k]
     if ids.get("erwerb_kaufpreis"):
@@ -246,6 +246,8 @@ def _muster_anteil(db: Session, z: BankZuordnung, u: BankUmsatz, eingang: bool) 
 
 def _gesamtmuster(db: Session, u: BankUmsatz, rest: Decimal, eingang: bool, quelle: str) -> Optional[dict]:
     """Die jüngste frühere Buchung derselben Gegenseite als Ganzes übernehmen, wenn der Gesamtbetrag zum Rest passt."""
+    from app.services import darlehensgruppen
+
     alt = _juengster_umsatz(db, u)
     if alt is None:
         return None
@@ -253,6 +255,7 @@ def _gesamtmuster(db: Session, u: BankUmsatz, rest: Decimal, eingang: bool, quel
     if not aktive or sum((auf_cent(z.betrag) for z in aktive), NULL) != rest:
         return None
     anteile: list[dict] = []
+    nur_einzeln = False  # Gruppenrate, die nicht genau den Planraten entspricht: nie „sicher“
     gesehene_gruppen: set[str] = set()
     for z in aktive:
         if z.gruppenbuchung:
@@ -261,6 +264,16 @@ def _gesamtmuster(db: Session, u: BankUmsatz, rest: Decimal, eingang: bool, quel
             gesehene_gruppen.add(z.gruppenbuchung)
             teile = [x for x in aktive if x.gruppenbuchung == z.gruppenbuchung]
             summe = sum((auf_cent(x.betrag) for x in teile), NULL)
+            if z.ziel == "darlehensrate":
+                darlehensgruppe = darlehensgruppen.gruppe_von(db, z.darlehen_id) if z.darlehen_id else None
+                if darlehensgruppe is None:
+                    return None
+                if u.waehrung != "EUR":
+                    return None
+                anteile.append({"ziel": "darlehensrate", "betrag": float(summe or NULL), "darlehensgruppe_id": darlehensgruppe.id})
+                if darlehensgruppen.rate_aufteilen(darlehensgruppe, summe or NULL, u.buchungstag).grundlage != "plan":
+                    nur_einzeln = True
+                continue
             if z.ziel == "bankentgelt":
                 anteil = _muster_anteil(db, z, u, eingang)
                 if anteil is None:
@@ -286,7 +299,7 @@ def _gesamtmuster(db: Session, u: BankUmsatz, rest: Decimal, eingang: bool, quel
     v = {"ziel": anteile[0]["ziel"], "betrag": float(rest), "gruende": [grund], "staerke": "hoch",
          "anteile": anteile, "sicher": True}
     if len(anteile) == 1:  # Top-Level-IDs übernehmen, damit hinzu() mit Einzelziel-Vorschlägen zusammenführt
-        for k in ("mietvertrag_id", "darlehen_id", "ausgabe_id", "ausgabe_gruppe_id", "bezug_umsatz_id",
+        for k in ("mietvertrag_id", "darlehen_id", "darlehensgruppe_id", "ausgabe_id", "ausgabe_gruppe_id", "bezug_umsatz_id",
                   "erwerb_id", "erwerb_nebenkosten_id", "bankentgelt_art", "einheit_ids"):
             if anteile[0].get(k) is not None:
                 v[k] = anteile[0][k]
@@ -296,7 +309,7 @@ def _gesamtmuster(db: Session, u: BankUmsatz, rest: Decimal, eingang: bool, quel
             v["ausgabe_neu"] = anteile[0]["ausgabe_neu"]
     # Sammelübernahme: Erwerb- und Darlehensauszahlungs-Vorschläge sind nie "sicher" (04.12.2026);
     # bankentgelt/kapitalertrag erst ab 2 früheren bestätigten Zuordnungen mit gleichem Muster auf demselben Konto
-    if any(a["ziel"] in ("erwerb", "darlehen_auszahlung") for a in anteile):
+    if nur_einzeln or any(a["ziel"] in ("erwerb", "darlehen_auszahlung") for a in anteile):
         v["sicher"] = False
     elif any(a["ziel"] in ("bankentgelt", "kapitalertrag") for a in anteile):
         v["sicher"] = all(
@@ -570,10 +583,14 @@ def vorschlaege(db: Session, u: BankUmsatz) -> list[dict]:
                 hinzu(_vorschlag("ausgabe", rest, ["Betrag und Zahlungsdatum passen zu Gerichts- und Vollstreckungskosten"],
                                  ausgabe_id=a.id))
         # 4. Darlehen: Kreditgeber im Namen, Rate
-        from app.services import darlehensplan
+        from app.services import darlehensgruppen, darlehensplan
 
+        from app.models_darlehensgruppe import Darlehensgruppe, DarlehensgruppeMitglied
+
+        # Teildarlehen einer Gruppe nur über die Gruppe vorschlagen (eine Abbuchung für den ganzen Vertrag)
+        gruppiert = {m for (m,) in db.query(DarlehensgruppeMitglied.darlehen_id)}
         for d in db.query(Darlehen).all():
-            if d.abgeloest_am is not None and d.abgeloest_am < u.buchungstag:
+            if d.id in gruppiert or (d.abgeloest_am is not None and d.abgeloest_am < u.buchungstag):
                 continue
             gruende = []
             if _enthaelt(name, d.kreditgeber) or _enthaelt(_norm(d.kreditgeber), u.gegenpartei):
@@ -585,6 +602,21 @@ def vorschlaege(db: Session, u: BankUmsatz) -> list[dict]:
                 gruende.append("Betrag entspricht der Rate laut Plan")
             if gruende and (len(gruende) == 2 or gruende[0].startswith("Gegenseite")):
                 hinzu(_vorschlag("darlehensrate", rest, gruende, darlehen_id=d.id))
+        # 4b. Darlehensgruppe: Betrag entspricht der Summe der Planraten aller Teildarlehen
+        for dgruppe in db.query(Darlehensgruppe).order_by(Darlehensgruppe.id):
+            aktiv = [m.darlehen for m in dgruppe.mitglieder
+                     if m.darlehen.abgeloest_am is None or m.darlehen.abgeloest_am > u.buchungstag]
+            if not aktiv:
+                continue
+            gruppen_gruende: list[str] = []
+            if _enthaelt(name, dgruppe.kreditgeber) or _enthaelt(_norm(dgruppe.kreditgeber), u.gegenpartei):
+                gruppen_gruende.append("Gegenseite entspricht dem Kreditgeber der Darlehensgruppe")
+            if u.waehrung != "EUR":
+                continue
+            if darlehensgruppen.rate_aufteilen(dgruppe, rest, u.buchungstag).grundlage == "plan":
+                gruppen_gruende.append("Betrag entspricht der Summe der Raten aller Teildarlehen")
+            if len(gruppen_gruende) == 2 or (gruppen_gruende and not gruppen_gruende[0].startswith("Gegenseite")):
+                hinzu(_vorschlag("darlehensrate", rest, gruppen_gruende, darlehensgruppe_id=dgruppe.id))
         # 4a. Erwerb (04.12.2026): Ausgang im Fenster Vertragsdatum-30 bis Erwerbsdatum+180, betragsgleich mit
         #     noch nicht bezahlter Käuferposition oder dem Kaufpreis; nie "sicher" (nur einzeln bestätigbar)
         from app.models import Erwerb
