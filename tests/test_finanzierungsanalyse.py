@@ -103,7 +103,7 @@ def test_einheitenbewertung_ohne_doppelzaehlung(db_session):
     db.flush()
     darlehen(db, i, restschuld=60000)
     wert(db, i, 90000, e=a)
-    # Ab 03.12.2026 nutzt die Uebersicht ltv_wert(): Teilsumme der Einheitenwerte wie in beleihung().
+    # Die Uebersicht nutzt ltv_wert(): Teilsumme der Einheitenwerte wie in beleihung().
     r = berechnen(db, heute=date(2026, 6, 1))
     assert r["gesamt"]["wert"] == 90000 and r["gesamt"]["ltv"] == Decimal(60000) / Decimal(90000)
     assert r["gesamt"]["ltv_quelle"] == "bewertung"
@@ -307,7 +307,7 @@ def test_bankplanluecke_unbekannter_saldo_von_null_unterschieden(db_session):
 
 
 def test_bezeichnung_mit_finanziertem_erwerb(db_session):
-    """06.12.2026: „Kreditgeber · Zweck“ statt laufender Nummer; Gleichstände mit Betrag, dann Nummer."""
+    """„Kreditgeber · Zweck“ statt laufender Nummer; Gleichstände mit Betrag, dann Nummer."""
     from app.models import Erwerb
     db = db_session
     i = objekt(db, "Haus Ost")

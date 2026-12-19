@@ -1,4 +1,4 @@
-"""Exakte Geldbeträge (Entscheidung 3.6)."""
+"""Exakte Geldbeträge."""
 from datetime import date
 from decimal import Decimal
 

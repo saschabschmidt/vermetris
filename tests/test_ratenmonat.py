@@ -1,4 +1,4 @@
-"""Ratenmonat einer Darlehensrate (06.12.2026): optionaler Monatserster auf DarlehensZahlung.
+"""Ratenmonat einer Darlehensrate: optionaler Monatserster auf DarlehensZahlung.
 
 Abnahme: Dezemberrate wird am 02.01. abgebucht. Nach Wahl "Dezember" ist im Dezember die
 erwartete Rate gedeckt, im Januar der Abfluss (Zahlungsdatum) sichtbar; Bankreferenz, Betrag
@@ -127,7 +127,7 @@ def test_dscr_ratenabdeckung_nach_ratenmonat(db_session):
 
 
 def test_zahlung_am_abloesetag_hat_keine_planrate_auch_mit_rate_im_selben_monat(db_session):
-    """07.12.2026: Ohne gewählten Ratenmonat gilt für die Ablösung das Zahlungsdatum. Vorher fiel eine Zahlung am
+    """Ohne gewählten Ratenmonat gilt für die Ablösung das Zahlungsdatum. Vorher fiel eine Zahlung am
     Ablösetag auf die Planrate vom Monatsersten zurück (datumsabhängiger Fehler in test_objektaenderungen)."""
     from datetime import date
     from app.models import Darlehen, Immobilie

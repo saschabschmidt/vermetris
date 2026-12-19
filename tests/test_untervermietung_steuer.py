@@ -1,4 +1,4 @@
-"""Punkt 11, Teil 2 (07.12.2026): Aufstellung Untervermietung (Anlage V-Sonstige), Phasentrennung in der
+"""Aufstellung Untervermietung (Anlage V-Sonstige), Phasentrennung in der
 Anlage V, AfA-Beginn-Hinweis und Kennzahlen ohne rein angemietete Objekte. Nur synthetische TEST-Daten."""
 
 

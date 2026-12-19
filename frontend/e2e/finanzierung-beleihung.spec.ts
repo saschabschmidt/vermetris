@@ -1,4 +1,4 @@
-// Beleihung je Einheit auf der Finanzierungsseite (28.11.2026): Umschalter Objekt/Einheit im Panel „Beleihung“.
+// Beleihung je Einheit auf der Finanzierungsseite: Umschalter Objekt/Einheit im Panel „Beleihung“.
 import { expect, test } from "./fixtures";
 
 test("Finanzierung: Beleihung je Objekt und je Einheit umschalten", async ({ page, request }) => {

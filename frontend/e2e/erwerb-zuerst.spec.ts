@@ -1,4 +1,4 @@
-// Ablauf „vom Erwerb her“, wie beim Pi-Test (22.11.2026): Objekt, dann Erwerb,
+// Ablauf „vom Erwerb her“, wie beim Pi-Test: Objekt, dann Erwerb,
 // dann die erste Einheit mit Zuordnung zum Erwerb. Danach Neuladen und alle
 // Hauptseiten aufrufen. Die Fixture meldet jeden Fehler in der Oberfläche.
 import { expect, test } from "./fixtures";

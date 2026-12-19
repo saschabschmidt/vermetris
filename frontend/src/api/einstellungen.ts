@@ -1,4 +1,4 @@
-// Einstellungen: Datensicherung und System (23.11.2026).
+// Einstellungen: Datensicherung und System.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiFehler, api, auspacken, csrfLesen, fehlertext, sitzungsFetch } from "./client";
 import type { Schemas } from "./client";
@@ -11,7 +11,7 @@ export type KennzahlEinstellungen = Schemas["KennzahlEinstellungenRead"];
 
 const k = { status: ["sicherung"] as const, system: ["system"] as const, kennzahlen: ["einstellungen", "kennzahlen"] as const };
 
-/** Kennzahl-Einstellungen (03.12.2026): Wertbasis für den LTV. */
+/** Kennzahl-Einstellungen: Wertbasis für den LTV. */
 export function useKennzahlEinstellungen() {
   return useQuery({ queryKey: k.kennzahlen, queryFn: () => auspacken(api.GET("/einstellungen/kennzahlen")) });
 }

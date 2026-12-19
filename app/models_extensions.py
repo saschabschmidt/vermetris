@@ -93,7 +93,7 @@ class MietwertOrt(Base):
     namensschluessel: Mapped[str] = mapped_column(String, nullable=False, unique=True)
     art: Mapped[str] = mapped_column(String(10), nullable=False)
     wert: Mapped[Decimal] = mapped_column(Numeric(12, 6), nullable=False)
-    # Geschätzte Marktmiete in EUR je m² Wohnfläche und Monat für Leerstand (30.11.2026)
+    # Geschätzte Marktmiete in EUR je m² Wohnfläche und Monat für Leerstand
     marktmiete_qm: Mapped[Decimal | None] = mapped_column(Numeric(10, 2))
 
     @validates("name")
@@ -114,7 +114,7 @@ class MietwertObjekt(Base):
 
 
 class EinheitBankangaben(Base):
-    """Bank- und Bewertungsangaben einer Einheit (30.11.2026).
+    """Bank- und Bewertungsangaben einer Einheit.
 
     Abweichender Bewertungsansatz und Marktmiete (sonst gilt Objekt, dann Ort) sowie der Freitext
     „Besonderheit“ für die Banktabellen.
@@ -132,7 +132,7 @@ class EinheitBankangaben(Base):
 
 
 class MietvertragEmpfangskonto(Base):
-    """Vertraglich vorgesehenes Empfangskonto der Miete mit Gültigkeit (Banktabelle 2, 30.11.2026)."""
+    """Vertraglich vorgesehenes Empfangskonto der Miete mit Gültigkeit (Banktabelle 2)."""
     __tablename__ = "mietvertrag_empfangskonten"
     __table_args__ = (UniqueConstraint("mietvertrag_id", "gueltig_ab", name="uq_empfangskonto_vertrag_ab"),)
 
@@ -201,7 +201,7 @@ class Sondertilgung(Base):
 
 
 class DarlehensBelastung(Base):
-    """Belastung am Darlehenskonto, z. B. Bereitstellungszinsen oder Gebühr (30.11.2026).
+    """Belastung am Darlehenskonto, z. B. Bereitstellungszinsen oder Gebühr.
 
     Erhöht die Restschuld zum Datum und wird ab dem Folgetag mitverzinst. Steuerlich als
     Finanzierungskosten über die verknüpfte Ausgabe (nicht zahlungswirksam).
@@ -230,7 +230,7 @@ class Auszahlung(Base):
     darlehen: Mapped["Darlehen"] = relationship('Darlehen', back_populates='auszahlungen')
 
 class DarlehenRatenaenderung(Base):
-    """Ratenänderung eines Darlehens (05.12.2026): neue Rate, Tilgungsaussetzung oder Ratenaussetzung.
+    """Ratenänderung eines Darlehens: neue Rate, Tilgungsaussetzung oder Ratenaussetzung.
 
     `ab` muss kein Ratentermin sein; es gilt der erste Ratentermin >= ab (bzw. der letzte <= bis).
     """
@@ -275,7 +275,7 @@ class Mietkondition(Base):
 # Lokal exportierte Kontoumsätze; keine Bankzugangsdaten. Umsätze sind beobachteter Zahlungsfluss,
 # keine Buchungen: Zuordnungen zu Mieten, Ausgaben usw. entstehen erst nach Bestätigung.
 
-# Kontoinhaber (23.11.2026): meist die Eigentümer der Einheiten, aber nicht zwingend; auch Gemeinschaftskonten.
+# Kontoinhaber: meist die Eigentümer der Einheiten, aber nicht zwingend; auch Gemeinschaftskonten.
 bankkonto_inhaber = Table(
     "bankkonto_inhaber",
     Base.metadata,
@@ -365,13 +365,13 @@ class BankZuordnung(Base):
     gruppenbuchung: Mapped[str | None] = mapped_column(String(32), index=True)
     ausgabe_erstellt: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)  # Ausgabe wurde aus dem Umsatz angelegt
     ausgabe_bezahlt_gesetzt: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)  # „bezahlt am“ wurde durch die Zuordnung gesetzt
-    skonto_uebernehmen_gesetzt: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)  # Zuordnung hat ein Skonto auf die Ausgabe gesetzt (02.12.2026)
+    skonto_uebernehmen_gesetzt: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)  # Zuordnung hat ein Skonto auf die Ausgabe gesetzt
     darlehen_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("darlehen.id", name="fk_bank_zuordnungen_darlehen"))
-    # Erwerb / Erwerbsnebenkosten (04.12.2026): Ziel "erwerb" (beide Richtungen: Zahlung = Ausgang, Erstattung = Eingang)
+    # Erwerb / Erwerbsnebenkosten: Ziel "erwerb" (beide Richtungen: Zahlung = Ausgang, Erstattung = Eingang)
     erwerb_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("erwerbe.id", name="fk_bank_zuordnungen_erwerb"), index=True)
     erwerb_nebenkosten_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("erwerb_nebenkosten.id", name="fk_bank_zuordnungen_nk"), index=True)
     erwerb_bezahlt_gesetzt: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)  # "bezahlt am" wurde durch die Zuordnung gesetzt
-    bankentgelt_art: Mapped[str | None] = mapped_column(String)  # Ziel "bankentgelt": kontofuehrung | sollzinsen | sonstiges_entgelt (04.12.2026)
+    bankentgelt_art: Mapped[str | None] = mapped_column(String)  # Ziel "bankentgelt": kontofuehrung | sollzinsen | sonstiges_entgelt
     # Rücklastschrift: Verweis zwischen Rücklastschrift und zurückgebuchter Gutschrift
     bezug_umsatz_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("bank_umsaetze.id", name="fk_bank_zuordnungen_bezug"))
     notiz: Mapped[str | None] = mapped_column(Text)
@@ -392,7 +392,7 @@ class DarlehensZahlung(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     darlehen_id: Mapped[int] = mapped_column(Integer, ForeignKey("darlehen.id", name="fk_dz_darlehen"), nullable=False, index=True)
     datum: Mapped[date] = mapped_column(Date, nullable=False)
-    ratenmonat: Mapped[date | None] = mapped_column(Date)  # Monatserster, optional (06.12.2026); leer = Monat von datum
+    ratenmonat: Mapped[date | None] = mapped_column(Date)  # Monatserster, optional; leer = Monat von datum
     betrag: Mapped[Decimal] = mapped_column(Geld(), nullable=False)  # immer positiv
     zinsen: Mapped[Decimal | None] = mapped_column(Geld())
     tilgung: Mapped[Decimal | None] = mapped_column(Geld())
@@ -404,7 +404,7 @@ class DarlehensZahlung(Base):
 
 
 class Verbraucherpreisindex(Base):
-    """Verbraucherpreisindex für Deutschland (Destatis, Tabelle 61111-0002), je Monat und Basisjahr (23.11.2026)."""
+    """Verbraucherpreisindex für Deutschland (Destatis, Tabelle 61111-0002), je Monat und Basisjahr."""
     __tablename__ = "verbraucherpreisindex"
     __table_args__ = (UniqueConstraint("monat", "basisjahr", name="uq_vpi_monat_basis"),)
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
@@ -489,7 +489,7 @@ class SicherungLauf(Base):
     bytes: Mapped[int | None] = mapped_column(Integer)
 
 
-# --- Kennzahl-Einstellungen (03.12.2026): Wertbasis f\u00fcr den LTV ---
+# --- Kennzahl-Einstellungen: Wertbasis f\u00fcr den LTV ---
 
 class KennzahlEinstellung(Base):
     """Wertbasis f\u00fcr die Beleihung (LTV); genau eine Zeile (id = 1)."""

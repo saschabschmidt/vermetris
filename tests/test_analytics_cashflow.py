@@ -431,7 +431,7 @@ def test_bestaetigte_abloesung_ohne_plan_beendet_ratenprognose(db_session, besta
 
 
 def test_belastung_am_darlehenskonto_weder_tilgung_noch_ausgabe_im_cashflow(db_session, bestand):
-    """Belastung (30.11.2026): erhöht die Restschuld, ist aber kein Kapitaldienst und kein Kontoabfluss."""
+    """Belastung: erhöht die Restschuld, ist aber kein Kapitaldienst und kein Kontoabfluss."""
     from app.models_extensions import DarlehensBelastung
 
     db = db_session

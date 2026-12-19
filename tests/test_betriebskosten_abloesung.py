@@ -1,4 +1,4 @@
-"""Wirksame Ablösung (06.12.2026): Zahlungszuordnung unabhängig von der Erfassungsreihenfolge.
+"""Wirksame Ablösung: Zahlungszuordnung unabhängig von der Erfassungsreihenfolge.
 
 Abgelöst wird nur, was bis zum Wirksamwerden der Abrechnung (Zugang) tatsächlich nicht
 gezahlt war; eine Zahlung mit Datum ≤ wirksam_am ist eine echte Vorauszahlung, egal wann
@@ -196,7 +196,7 @@ def test_reihenfolgeunabhaengig_zwei_jahre(client):
     assert zustand(v_chrono) == zustand(v_nach)
 
 
-# --- Nachpflegen in der Mietübersicht und erfasste Abrechnungen (09.12.2026) ---
+# --- Nachpflegen in der Mietübersicht und erfasste Abrechnungen ---
 
 def _zeile(client, vid, jahr, monat):
     zeilen = _daten(client.get("/miete/uebersicht", params={"jahr": jahr, "monat": monat}))["zeilen"]

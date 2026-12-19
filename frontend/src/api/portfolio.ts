@@ -15,7 +15,7 @@ export function usePortfolioKpis() {
 
 export type EinheitBeleihung = Schemas["EinheitBeleihungRead"];
 
-/** Restschuld und Beleihung je Einheit (23.11.2026); Schlüssel unter „portfolio-kpis“, damit Änderungen ihn mit auffrischen. */
+/** Restschuld und Beleihung je Einheit; Schlüssel unter „portfolio-kpis“, damit Änderungen ihn mit auffrischen. */
 export function useEinheitenKpis() {
   return useQuery({
     queryKey: ["portfolio-kpis", "einheiten"],

@@ -1,4 +1,4 @@
-// Mietguthaben (06.12.2026): Mieteingang deckt den Zielmonat, Überschuss bleibt standardmäßig
+// Mietguthaben: Mieteingang deckt den Zielmonat, Überschuss bleibt standardmäßig
 // als Guthaben; Verrechnung nur auf ausdrückliche Wahl nach Vorschau. Nur synthetische TEST-Daten.
 import { expect, sammelpruefungSchliessen, test } from "./fixtures";
 

@@ -1,4 +1,4 @@
-// Ratenmonat (06.12.2026): Darlehensrate einem anderen Ratenmonat zuordnen – im Bankdialog
+// Ratenmonat: Darlehensrate einem anderen Ratenmonat zuordnen – im Bankdialog
 // und nachträglich bei den Ist-Zahlungen des Darlehens. Nur synthetische TEST-Daten.
 import { expect, test } from "./fixtures";
 

@@ -345,7 +345,7 @@ function ErwerbAssistentFormular({ stand }: { stand?: AssistentStand }) {
     if (s === 0) {
       if (!DATUM.test(v.datum)) return "Bitte den Übergang von Nutzen und Lasten eintragen.";
       if (kaufpreis === null || kaufpreis < 0) return "Bitte einen Kaufpreis eintragen (bei Erbschaft oder Schenkung 0).";
-      // Ungültige Angaben nicht still verwerfen (11.12.2026)
+      // Ungültige Angaben nicht still verwerfen
       if (unentgeltlich && !betragGueltig(v.vorgaenger_afa_basis)) return "AfA-Bemessungsgrundlage des Rechtsvorgängers: Bitte einen Betrag eingeben, z. B. 150.000,00.";
       if (unentgeltlich && !betragGueltig(v.vorgaenger_afa_bisher)) return "Bisher abgeschrieben: Bitte einen Betrag eingeben, z. B. 12.000,00.";
     }
@@ -354,7 +354,7 @@ function ErwerbAssistentFormular({ stand }: { stand?: AssistentStand }) {
       for (const [i, o] of objekte.entries()) {
         if (!o.id && (!o.name.trim() || !o.adresse.trim())) return `Objekt ${i + 1}: Name und Adresse sind nötig.`;
         if (o.einheiten.length === 0) return `${objektName(o)}: Bitte mindestens eine Einheit wählen oder anlegen.`;
-        // Ungültige Eingaben nicht still verwerfen (11.12.2026)
+        // Ungültige Eingaben nicht still verwerfen
         for (const e of o.einheiten.filter((x) => !x.id)) {
           const name = `${objektName(o)}, ${e.bezeichnung.trim() || e.typ}`;
           if (e.flaeche.trim() && (parseBetrag(e.flaeche) ?? -1) < 0) return `${name}: Fläche als Zahl, z. B. 62,5.`;

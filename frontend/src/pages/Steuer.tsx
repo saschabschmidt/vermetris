@@ -212,7 +212,7 @@ export default function Steuer() {
   );
 }
 
-// Punkt 11 (07.12.2026): erscheint nur in Jahren mit Anmietung zur Untervermietung.
+// Erscheint nur in Jahren mit Anmietung zur Untervermietung.
 function UntervermietungPanel({ daten }: { daten: NonNullable<ReturnType<typeof useUntervermietung>["data"]> }) {
   return (
     <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">

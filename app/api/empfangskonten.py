@@ -1,4 +1,4 @@
-"""Vertraglich vorgesehenes Empfangskonto der Miete mit Gültigkeit (Banktabelle 2, 30.11.2026).
+"""Vertraglich vorgesehenes Empfangskonto der Miete mit Gültigkeit (Banktabelle 2).
 
 Die Banktabelle nimmt ausschließlich dieses Konto. Vermetris leitet es nicht aus Bankumsätzen,
 Kontoinhabern oder dem zuletzt genutzten Konto ab.

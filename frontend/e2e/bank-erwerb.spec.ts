@@ -1,4 +1,4 @@
-// Kauf über das Bankkonto verbuchen (04.12.2026): Erwerb mit Grunderwerbsteuer (Schätzung) und
+// Kauf über das Bankkonto verbuchen: Erwerb mit Grunderwerbsteuer (Schätzung) und
 // Notar Grundschuld; zwei TEST-Bankumsätze; Zuordnung mit „Betrag laut Bank übernehmen“;
 // Erwerbsansicht zeigt „bezahlt am“; Steueransicht zeigt die Notarkosten im Zahlungsjahr.
 import { expect, sammelpruefungSchliessen, test } from "./fixtures";

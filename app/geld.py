@@ -1,4 +1,4 @@
-"""Geldbeträge exakt speichern (Entscheidung 3.6).
+"""Geldbeträge exakt speichern.
 
 `Geld` speichert Beträge als Numeric(12, 2) und liefert sie als Decimal mit genau
 zwei Nachkommastellen. Eingehende Werte (auch float aus der API) werden vorher

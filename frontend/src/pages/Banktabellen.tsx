@@ -37,7 +37,7 @@ function finanzierungsspalten(v: Bankvorschau): Spalte<FinanzierungZeile>[] {
   ];
 }
 
-// Je Erwerb (14.12.2026): Tabellen 2 und 3 bleiben je Einheit und nennen den Erwerb.
+// Je Erwerb: Tabellen 2 und 3 bleiben je Einheit und nennen den Erwerb.
 function mitErwerb<T extends { erwerb?: string | null }>(spalten: Spalte<T>[], jeErwerb: boolean): Spalte<T>[] {
   if (!jeErwerb) return spalten;
   return [spalten[0], { kopf: "Erwerb", breite: "minmax(130px, 1fr)", zelle: (z) => text(z.erwerb) }, ...spalten.slice(1)];

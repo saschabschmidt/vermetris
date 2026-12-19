@@ -243,7 +243,7 @@ def generate_bank_report(db: Session, immobilie_id: int) -> bytes:
             story.append(Paragraph(escape(h), styles["Italic"]))
     story.append(Spacer(1, 6 * mm))
 
-    # Mieterträge und Cashflow (5.5): letztes volles Jahr
+    # Mieterträge und Cashflow: letztes volles Jahr
     from app.reports.report_portfolio import BREITE_HOCH_MM, darlehen_tabelle
     from app.services.kennzahlen import objekt_kennzahlen
 
@@ -269,7 +269,7 @@ def generate_bank_report(db: Session, immobilie_id: int) -> bytes:
         story.append(bild)
     story.append(Spacer(1, 6 * mm))
 
-    # Darlehen mit Zinsbindung (5.5)
+    # Darlehen mit Zinsbindung
     story.append(Paragraph("Darlehen", styles["Heading2"]))
     dt = darlehen_tabelle(db, [immo.id], zeitbasis.heute(), mit_objekt=False, verfuegbar_mm=BREITE_HOCH_MM)
     story.append(dt if dt is not None else Paragraph("Keine Darlehen erfasst.", styles["Italic"]))
@@ -281,7 +281,7 @@ def generate_bank_report(db: Session, immobilie_id: int) -> bytes:
         for h in verlauf["hinweise"]:
             story.append(Paragraph(escape(h), styles["Italic"]))
 
-    # Einheiten mit Foto und Grundriss (23.11.2026); keine Mieterdaten
+    # Einheiten mit Foto und Grundriss; keine Mieterdaten
     from app.models import Einheit
 
     einheiten = db.query(Einheit).filter(Einheit.immobilie_id == immo.id).order_by(Einheit.bezeichnung, Einheit.id).all()

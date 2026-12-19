@@ -1,4 +1,4 @@
-"""Rendite-Kennzahlen (5.4) und Bankbericht (5.5)."""
+"""Rendite-Kennzahlen und Bankbericht."""
 import pytest
 
 

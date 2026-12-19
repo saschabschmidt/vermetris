@@ -71,7 +71,7 @@ KATEGORIEN = {
     "sonstiges": "Sonstiges",
 }
 
-# Erlaubte Dateitypen (Entscheidung 21.11.2026: PDF und Bilder), erkannt am Inhalt.
+# Erlaubte Dateitypen (PDF und Bilder), erkannt am Inhalt.
 DATEITYPEN = {
     "application/pdf": (b"%PDF-", ".pdf"),
     "image/jpeg": (b"\xff\xd8\xff", ".jpg"),
@@ -339,7 +339,7 @@ def in_papierkorb(db: Session, dok: Dokument) -> None:
     db.commit()
 
 
-# --- Bilder und Grundrisse (23.11.2026) ---
+# --- Bilder und Grundrisse ---
 
 def titelbild_loesen(db: Session, dokument_id: int) -> None:
     """Ein Dokument im Papierkorb ist kein Titelbild mehr."""

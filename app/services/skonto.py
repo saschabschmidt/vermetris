@@ -1,4 +1,4 @@
-"""Skonto mindert die Positionen (Entscheidung 02.12.2026).
+"""Skonto mindert die Positionen.
 
 Positionen enthalten immer den tatsächlich gezahlten Betrag; `rechnungsbetrag` hält den Betrag
 laut Rechnung. Nebenkosten, Steuer und Berichte summieren weiter `AusgabePosition.betrag`.

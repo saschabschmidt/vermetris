@@ -12,7 +12,7 @@ export type BerechnungsErgebnis = Schemas["BerechnungRead"];
 
 export type BerechnungsEntwurf = Schemas["BerechnungsEntwurf"];
 
-// Vorbelegung für „Abrechnung erstellen“: Zeitraum, Mietzeit, Anschriften, Zeilen der Vorjahresabrechnung (07.12.2026).
+// Vorbelegung für „Abrechnung erstellen“: Zeitraum, Mietzeit, Anschriften, Zeilen der Vorjahresabrechnung.
 export function useBetriebskostenEntwurf(vertragId: number, aktiv = true) {
   return useQuery({
     queryKey: ["betriebskosten-entwurf", vertragId],

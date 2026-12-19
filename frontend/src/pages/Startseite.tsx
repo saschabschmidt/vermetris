@@ -47,7 +47,7 @@ function vorTagen(iso: string | null | undefined): string | null {
   return tage <= 0 ? "heute" : tage === 1 ? "gestern" : `vor ${tage} Tagen`;
 }
 
-/** Kennzahl Datensicherung: letzte erfolgreiche Sicherung und Prüfung (23.11.2026). */
+/** Kennzahl Datensicherung: letzte erfolgreiche Sicherung und Prüfung. */
 function SicherungKachel() {
   const st = useSicherung();
   const d = st.data;

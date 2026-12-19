@@ -1,4 +1,4 @@
-"""Kautionskonto je Mietvertrag (Entscheidung 3.5), getrennt vom Mietkonto.
+"""Kautionskonto je Mietvertrag, getrennt vom Mietkonto.
 
 § 551 BGB: höchstens drei Monatsmieten ohne Betriebskostenvorauszahlungen;
 Zahlung in drei gleichen Monatsraten möglich, die erste zu Beginn des

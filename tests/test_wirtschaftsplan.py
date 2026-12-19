@@ -1,4 +1,4 @@
-"""Wirtschaftsplan der WEG und Fortschreibung der Hausgeld-Serie (15.12.2026)."""
+"""Wirtschaftsplan der WEG und Fortschreibung der Hausgeld-Serie."""
 from decimal import Decimal
 
 PFAD = "/wirtschaftsplaene"

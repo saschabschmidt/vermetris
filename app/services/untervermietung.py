@@ -1,4 +1,4 @@
-"""Aufstellung Untervermietung (Anlage V-Sonstige) je Hauptmietvertrag und Jahr (Punkt 11, 07.12.2026).
+"""Aufstellung Untervermietung (Anlage V-Sonstige) je Hauptmietvertrag und Jahr.
 
 Gegenstück zur Anlage V (steuer.aufstellung): Dieselbe Anteilsrechnung (anmietung.Phasen) entscheidet,
 welcher Teil einer Zahlung in die Anmietungsphase fällt; so erscheint jede Zahlung genau einmal.

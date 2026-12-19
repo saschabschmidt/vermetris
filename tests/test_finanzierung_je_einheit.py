@@ -1,4 +1,4 @@
-"""Restschuld und Beleihung je Einheit (Wunsch vom 23.11.2026)."""
+"""Restschuld und Beleihung je Einheit."""
 
 
 def _objekt(client, name="MFH"):

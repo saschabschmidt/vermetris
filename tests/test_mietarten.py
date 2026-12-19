@@ -1,4 +1,4 @@
-"""Mietarten (23.11.2026): Indexmiete (§ 557b BGB), Staffelmiete (§ 557a BGB), Nebenkostenart, Indexwerte."""
+"""Mietarten: Indexmiete (§ 557b BGB), Staffelmiete (§ 557a BGB), Nebenkostenart, Indexwerte."""
 from datetime import date, timedelta
 
 import pytest

@@ -1,4 +1,4 @@
-// Finanzierung (5.1/5.2): Beleihung je Objekt, Darlehen mit berechnetem Plan, Bankplan-Abgleich und Zinsübernahme.
+// Finanzierung: Beleihung je Objekt, Darlehen mit berechnetem Plan, Bankplan-Abgleich und Zinsübernahme.
 // Ersetzt die bisherige Ansicht; alle Funktionen von dort sind enthalten (Funktionsinventar 6–8).
 import { FinanzierungsvorschlagLink, VorschlagLink } from "../components/VorschlagLink";
 import { useMemo, useState } from "react";
@@ -518,7 +518,7 @@ function PlanTabelle({ plan }: { plan: Darlehensplan }) {
               ? plan.zeilen.map((z, i) => {
                 const auszahlung = z.art === "auszahlung";
                 const belastung = z.art === "belastung";
-                const aussetzung = z.art === "aussetzung" || z.aussetzung != null;  // Ratenaussetzung (05.12.2026)
+                const aussetzung = z.art === "aussetzung" || z.aussetzung != null;  // Ratenaussetzung
                 const ohneRate = auszahlung || belastung;
                 return <tr key={`${z.datum}-${i}`} className={`border-t border-line-soft ${ohneRate || z.art === "sondertilgung" || aussetzung ? "text-accent-text" : ""}`}>
                   <td className="px-3 py-1"><Datum iso={z.datum} />{auszahlung ? " Auszahlung" : belastung ? " Belastung" : z.art === "sondertilgung" ? " ST" : z.art === "aussetzung" ? " Ratenaussetzung" : z.aussetzung === "tilgungsaussetzung" ? " Tilgungsaussetzung" : ""}</td>

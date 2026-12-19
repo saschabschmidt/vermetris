@@ -1,4 +1,4 @@
-"""Wählbare Wertbasis für den LTV (Entscheidung 03.12.2026): Einstellung, ltv_wert(),
+"""Wählbare Wertbasis für den LTV: Einstellung, ltv_wert(),
 API-Felder und Fußnote im Bankbericht. Nur der LTV ändert sich; Rendite und
 Kaufpreisfaktor (app/services/kennzahlen.py) bleiben in beiden Varianten unverändert.
 """

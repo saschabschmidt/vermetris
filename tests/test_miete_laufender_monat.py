@@ -1,4 +1,4 @@
-"""Laufender Monat bei der Mietzahlungs-Zuordnung (03.12.2026, § 366 Abs. 1 BGB vor Abs. 2 BGB)."""
+"""Laufender Monat bei der Mietzahlungs-Zuordnung (§ 366 Abs. 1 BGB vor Abs. 2 BGB)."""
 from datetime import date, datetime
 from decimal import Decimal
 

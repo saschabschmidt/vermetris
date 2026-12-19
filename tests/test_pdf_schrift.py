@@ -1,4 +1,4 @@
-"""PDF-Berichte mit Unicode-Schrift: Zeichen außerhalb von Windows-1252 erscheinen nicht als Kästchen (14.12.2026).
+"""PDF-Berichte mit Unicode-Schrift: Zeichen außerhalb von Windows-1252 erscheinen nicht als Kästchen.
 
 Die übrigen Tests laufen mit Helvetica (conftest: VERMETRIS_PDF_UNICODE=aus), weil sie Text im Inhaltsstrom der
 PDFs suchen. Hier wird die Schriftfamilie ausdrücklich registriert und benutzt. Dass sie im Docker-Image die

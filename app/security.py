@@ -236,7 +236,7 @@ def origin_gueltig(request: Request) -> bool:
     return True
 
 
-# --- Eng begrenzter Zugang für Automatisierung (23.11.2026) ---
+# --- Eng begrenzter Zugang für Automatisierung ---
 # Nur zum Eintragen des Verbraucherpreisindex (z. B. per n8n), nur wenn VERMETRIS_INDEX_TOKEN gesetzt ist
 # (mindestens 32 Zeichen). Der Token öffnet keine anderen Endpunkte und keine Lesezugriffe.
 INDEX_TOKEN_MIN = 32

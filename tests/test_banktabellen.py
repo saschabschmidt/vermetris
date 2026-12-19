@@ -1,4 +1,4 @@
-"""Banktabellen (30.11.2026) mit synthetischen TEST-Werten (siehe tests/TESTDATEN.md)."""
+"""Banktabellen mit synthetischen TEST-Werten (siehe tests/TESTDATEN.md)."""
 import io
 from datetime import date
 from decimal import Decimal
@@ -160,7 +160,7 @@ def test_haus_position_mit_teilauswahl_rechnet_ltv_aus_gewaehlten_einheiten(clie
 
 
 def test_tabelle_1_je_erwerb_und_portfoliobericht(client, monkeypatch):
-    """14.12.2026: Tabelle 1 je Erwerb; Einheiten ohne Erwerb bleiben einzeln, Tabellen 2/3 nennen den Erwerb."""
+    """Tabelle 1 je Erwerb; Einheiten ohne Erwerb bleiben einzeln, Tabellen 2/3 nennen den Erwerb."""
     from reportlab import rl_config
 
     o = _post(client, "/immobilien/", {"name": "TEST-Erwerbshaus", "adresse": "TEST-Weg 7"})

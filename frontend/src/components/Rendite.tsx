@@ -1,4 +1,4 @@
-// Rendite-Kennzahlen (5.4): bezogen auf die Anschaffungskosten inkl. Nebenkosten.
+// Rendite-Kennzahlen: bezogen auf die Anschaffungskosten inkl. Nebenkosten.
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Auswahl, Betrag, FehlerAnzeige, Hinweis, Laden, Panel } from "../design";

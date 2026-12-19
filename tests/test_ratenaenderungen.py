@@ -1,4 +1,4 @@
-"""Ratenänderungen bei Darlehen (05.12.2026): neue Rate, Tilgungsaussetzung, Ratenaussetzung.
+"""Ratenänderungen bei Darlehen: neue Rate, Tilgungsaussetzung, Ratenaussetzung.
 
 Nur synthetische TEST-Daten.
 """

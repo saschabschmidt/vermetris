@@ -1,4 +1,4 @@
-"""GENESIS-Abruf (Verbraucherpreisindex), Veröffentlichungsstand und Basisjahr-Umstellung (23.11.2026)."""
+"""GENESIS-Abruf (Verbraucherpreisindex), Veröffentlichungsstand und Basisjahr-Umstellung."""
 from datetime import date, datetime
 from decimal import Decimal
 
@@ -214,7 +214,7 @@ def test_wert_beim_vertragsschluss_noch_nicht_veroeffentlicht(client, wohnung):
 
 
 def test_anfrage_ohne_compress_und_transpose(monkeypatch):
-    """Mit compress/transpose meldete GENESIS Code 7000 (24.11.2026); die Anfrage enthält beide Felder nicht mehr."""
+    """Mit compress/transpose meldete GENESIS Code 7000; die Anfrage enthält beide Felder nicht mehr."""
     import urllib.parse
     gesendet = {}
 

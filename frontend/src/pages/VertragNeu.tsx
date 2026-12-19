@@ -35,7 +35,7 @@ const schema = z
     konto_ab: z.string(),
     anfangssaldo: z.string(),
     anfangssaldo_kommentar: z.string().max(500, "Höchstens 500 Zeichen"),
-    // Mietart und Nebenkostenart (23.11.2026)
+    // Mietart und Nebenkostenart
     mietart: z.enum(["standard", "index", "staffel"]),
     nebenkosten_art: z.enum(["vorauszahlung", "pauschale", "inklusiv"]),
     index_monat: z.string(),

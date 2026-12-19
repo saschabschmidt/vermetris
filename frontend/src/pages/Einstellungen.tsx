@@ -1,4 +1,4 @@
-// Einstellungen (23.11.2026): Datensicherung, Darstellung, System. Bisherige Bedienorte bleiben erhalten.
+// Einstellungen: Datensicherung, Darstellung, System. Bisherige Bedienorte bleiben erhalten.
 import { Fragment, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Auswahl, Button, Dialog, Eingabe, FehlerAnzeige, Feld, Hinweis, Laden, Panel, SeitenKopf, Tabelle, formatZeitpunkt, useDarstellung } from "../design";
