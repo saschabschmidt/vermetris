@@ -8,6 +8,7 @@ import type { BankAnteilIn, BankSammelEintrag, BankSammelErgebnis } from "../api
 import { useAusgaben } from "../api/ausgaben";
 import { useAusgabengruppen } from "../api/ausgabengruppen";
 import { useDarlehen } from "../api/finanzierung";
+import { useDarlehensgruppen } from "../api/darlehensgruppen";
 import { monatText } from "../api/mietkonto";
 import { einheitName, parteienTextVertrag, useEinheiten, useMieter, useVertraege } from "../api/stammdaten";
 import { betragAlsText, heute } from "../lib/zahlen";
@@ -22,6 +23,7 @@ function anteilText(a: BankAnteilIn, kontext: {
   vertraege: ReturnType<typeof useVertraege>["data"]; mieter: ReturnType<typeof useMieter>["data"];
   einheiten: ReturnType<typeof useEinheiten>["data"]; ausgaben: ReturnType<typeof useAusgaben>["data"];
   gruppen: ReturnType<typeof useAusgabengruppen>["data"]; darlehen: ReturnType<typeof useDarlehen>["data"];
+  darlehensgruppen: ReturnType<typeof useDarlehensgruppen>["data"];
 }): string {
   const basis = zielText(a.ziel);
   let ziel = "";
@@ -37,6 +39,8 @@ function anteilText(a: BankAnteilIn, kontext: {
     ziel = g ? `Gruppe: ${g.bezeichnung}` : `Gruppe ${a.ausgabe_gruppe_id}`;
   } else if (a.ausgabe_neu) {
     ziel = `neue Ausgabe (${a.ausgabe_neu.kategorie})`;
+  } else if (a.darlehensgruppe_id) {
+    ziel = `Darlehensgruppe ${kontext.darlehensgruppen?.find((g) => g.id === a.darlehensgruppe_id)?.bezeichnung ?? a.darlehensgruppe_id}`;
   } else if (a.darlehen_id) {
     ziel = kontext.darlehen?.find((d) => d.id === a.darlehen_id)?.kreditgeber ?? `Darlehen ${a.darlehen_id}`;
   } else if (a.bezug_umsatz_id) {
@@ -59,6 +63,7 @@ export function BankSammelpruefung({ kontoId, importlaufId, offen, schliessen, o
   const ausgaben = useAusgaben();
   const gruppen = useAusgabengruppen();
   const darlehen = useDarlehen();
+  const darlehensgruppen = useDarlehensgruppen();
   const [markiert, setMarkiert] = useState<Set<number>>(new Set());
   const [ergebnisse, setErgebnisse] = useState<BankSammelErgebnis[] | null>(null);
   const eintraege = sammel.data ?? [];
@@ -70,7 +75,7 @@ export function BankSammelpruefung({ kontoId, importlaufId, offen, schliessen, o
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sammel.data, importlaufId]);
 
-  const kontext = { vertraege: vertraege.data, mieter: mieter.data, einheiten: einheiten.data, ausgaben: ausgaben.data, gruppen: gruppen.data, darlehen: darlehen.data };
+  const kontext = { vertraege: vertraege.data, mieter: mieter.data, einheiten: einheiten.data, ausgaben: ausgaben.data, gruppen: gruppen.data, darlehen: darlehen.data, darlehensgruppen: darlehensgruppen.data };
   const vorschlagText = (e: BankSammelEintrag) =>
     (e.vorschlag?.anteile ?? []).map((a) => anteilText(a, kontext)).join(" + ");
 

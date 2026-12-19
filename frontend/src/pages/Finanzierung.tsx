@@ -16,6 +16,7 @@ import { useEinheitenKpis, usePortfolioKpis } from "../api/portfolio";
 import type { EinheitBeleihung, PortfolioKpis } from "../api/portfolio";
 import { einheitName, useEinheiten, useImmobilien } from "../api/stammdaten";
 import { DokumenteBereich } from "../components/Dokumente";
+import { DarlehensgruppeVerweis, DarlehensgruppenBereich } from "../components/Darlehensgruppen";
 import { LtvLegende, LtvWert } from "../components/LtvWert";
 import { DarlehenAuszahlungen } from "../components/DarlehenAuszahlungen";
 import { Konditionen } from "../components/DarlehenKonditionen";
@@ -169,6 +170,9 @@ export default function Finanzierung() {
         )}
       </Panel>
       </Block>
+      <Block id="darlehensgruppen" titel="Darlehensgruppen">
+        <DarlehensgruppenBereich />
+      </Block>
       {gewaehlt ? <DarlehenDetail key={gewaehlt.id} d={gewaehlt} objektName={objektName(gewaehlt.immobilie_id)} schliessen={() => setAuswahl(null)} /> : null}
       {neu ? <NeuesDarlehen vorbelegt={filter} schliessen={(id) => { setNeu(false); if (id) setAuswahl(id); }} /> : null}
       </BlockListe>
@@ -219,6 +223,7 @@ function DarlehenDetail({ d, objektName, schliessen }: { d: Darlehen; objektName
         </div>
         {pl?.hinweise.map((h) => <Hinweis key={h} art="warnung">{h}</Hinweis>)}
         {d.hinweise?.map((h) => <Hinweis key={h} art="warnung">{h}</Hinweis>)}
+        {!loeschen.isError ? <DarlehensgruppeVerweis darlehenId={d.id} schliessen={schliessen} /> : null}
 
         <section aria-label="Konditionen" className="flex flex-col gap-3">
           <h3 className="m-0 text-[13px] font-semibold">Konditionen</h3>
@@ -240,7 +245,7 @@ function DarlehenDetail({ d, objektName, schliessen }: { d: Darlehen; objektName
         {d.kreditgeber_art === "privat" ? <ZinsbescheinigungBlock id={d.id} /> : null}
         {pl ? <PlanTabelle plan={pl} /> : null}
         <DokumenteBereich typ="darlehen" id={d.id} titel="Dokumente zum Darlehen" vorschlagKategorie="darlehensvertrag" />
-        {loeschen.isError ? <Hinweis art="fehler">{loeschen.error.message}</Hinweis> : null}
+        {loeschen.isError ? <div className="flex flex-col gap-2"><Hinweis art="fehler" titel="Darlehen nicht löschbar">{loeschen.error.message}</Hinweis><DarlehensgruppeVerweis darlehenId={d.id} schliessen={schliessen} /></div> : null}
         <Button variante="gefahr" className="self-start" onClick={() => loeschen.mutateAsync(d.id).then(schliessen).catch(() => undefined)}>Darlehen löschen</Button>
       </div>
     </Panel>
