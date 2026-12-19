@@ -51,19 +51,10 @@ jobs:
         # Regeln in pyproject.toml: Syntax, Pyflakes und die einheitliche Zeitbasis (app/zeitbasis.py).
         run: python -m ruff check --output-format github .
 
-      - name: Typprüfung (mypy, vorerst nur Bericht)
-        # Der Altbestand hat noch viele Befunde (u. a. Modelle ohne Mapped[...]). Bis zur Bereinigung
-        # bricht dieser Schritt die CI nicht ab; die Anzahl steht in der Zusammenfassung des Laufs.
-        continue-on-error: true
-        run: |
-          set -o pipefail
-          python -m mypy app 2>&1 | tee "$RUNNER_TEMP/mypy.txt"
-      - name: Typprüfung zusammenfassen
-        if: always()
-        run: |
-          if [ -f "$RUNNER_TEMP/mypy.txt" ]; then
-            { echo "### mypy"; echo; tail -n 1 "$RUNNER_TEMP/mypy.txt"; } >> "$GITHUB_STEP_SUMMARY"
-          fi
+      - name: Typprüfung (mypy mit Baseline)
+        # Der Altbestand hat noch Befunde; sie stehen je Datei und Fehlercode in mypy-baseline.txt.
+        # Neue Befunde brechen die CI ab, behobene verkleinern die Baseline (siehe scripts/mypy_baseline.py).
+        run: python scripts/mypy_baseline.py
 
       - name: restic und rclone für die Tests der Datensicherung
         # apt-get ohne update: spart ~17 s, die Pakete sind im Runner-Image auffindbar.

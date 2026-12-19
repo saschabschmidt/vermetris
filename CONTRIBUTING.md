@@ -61,9 +61,13 @@ Beim Beitragen entstehen personenbezogene Daten (öffentliche Git-Metadaten wie 
 3. Tests ergänzen bzw. anpassen (`python -m pytest -n auto`; ohne Parallelität: `python -m pytest`)
 4. Pull Request öffnen und das Template vollständig ausfüllen
 
+### Typprüfung
+
+Die CI prüft das Backend mit mypy gegen die Baseline `mypy-baseline.txt` (bekannte Befunde des Altbestands je Datei und Fehlercode). Neue Befunde brechen die CI ab; neue Dateien sind damit von Anfang an frei von Befunden. Wer Befunde behebt, verkleinert die Baseline mit `python scripts/mypy_baseline.py --aktualisieren` im selben Pull Request. Die Baseline wird nicht vergrößert, um neue Befunde durchzulassen.
+
 ### Tests und CI-Minuten
 
-Vor jedem Push lokal grün: `python -m pytest -n auto` (alle Kerne parallel, wie in der CI; ohne Parallelität: `python -m pytest`), im Ordner `frontend` `npm run lint` und `npm run build`, nach Möglichkeit auch die betroffenen Browsertests (`npx playwright test e2e/<datei>.spec.ts`; einmalig `npx playwright install --with-deps chromium`).
+Vor jedem Push lokal grün: `python -m pytest -n auto` (alle Kerne parallel, wie in der CI; ohne Parallelität: `python -m pytest`), `python -m ruff check .`, `python scripts/mypy_baseline.py` (Typprüfung, siehe unten), im Ordner `frontend` `npm run lint` und `npm run build`, nach Möglichkeit auch die betroffenen Browsertests (`npx playwright test e2e/<datei>.spec.ts`; einmalig `npx playwright install --with-deps chromium`).
 
 Wer Chromium lokal nicht starten kann, prüft Browsertests gezielt mit dem Workflow „E2E einzeln“ statt mit der vollständigen CI. Jeder Push auf einen Branch mit offenem Pull Request startet die volle CI; den zu prüfenden Stand deshalb zuerst auf einen temporären Branch ohne Pull Request pushen, für jeden Lauf einen eigenen (z. B. mit fortlaufender Nummer):
 
