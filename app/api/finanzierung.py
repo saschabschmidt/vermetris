@@ -244,6 +244,10 @@ def delete_darlehen(darlehen_id: int, request: Request, db: Session = Depends(ge
     obj = crud.get_darlehen(db, darlehen_id)
     if obj is not None and objektaenderungen.darlehen_bestaetigung_noetig(db, obj):
         raise HTTPException(409, "Gemeinsame Darlehen mit erfasstem Eigentum können hier nicht gelöscht werden.")
+    from app.services.darlehensgruppen import gruppe_von
+    if (gruppe := gruppe_von(db, darlehen_id)) is not None:
+        raise HTTPException(409, f"Das Darlehen gehört zur Darlehensgruppe „{gruppe.bezeichnung}“. "
+                                 "Bitte es zuerst aus der Gruppe nehmen oder die Gruppe auflösen.")
     dokumente_service.loeschen_verhindern_wenn_dokumente(db, "darlehen", darlehen_id)
     from app.models import Ausgabe, Tilgungsplan
     if db.query(Tilgungsplan).filter(Tilgungsplan.darlehen_id == darlehen_id).first():

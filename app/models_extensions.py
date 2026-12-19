@@ -367,6 +367,9 @@ class BankZuordnung(Base):
     ausgabe_bezahlt_gesetzt: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)  # „bezahlt am“ wurde durch die Zuordnung gesetzt
     skonto_uebernehmen_gesetzt: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)  # Zuordnung hat ein Skonto auf die Ausgabe gesetzt
     darlehen_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("darlehen.id", name="fk_bank_zuordnungen_darlehen"))
+    # Darlehensrate einer Darlehensgruppe: Gruppe zum Zeitpunkt der Buchung (für „wie zuletzt“)
+    darlehensgruppe_id: Mapped[int | None] = mapped_column(
+        Integer, ForeignKey("darlehensgruppen.id", name="fk_bank_zuordnungen_darlehensgruppe", ondelete="SET NULL"), index=True)
     # Erwerb / Erwerbsnebenkosten: Ziel "erwerb" (beide Richtungen: Zahlung = Ausgang, Erstattung = Eingang)
     erwerb_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("erwerbe.id", name="fk_bank_zuordnungen_erwerb"), index=True)
     erwerb_nebenkosten_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("erwerb_nebenkosten.id", name="fk_bank_zuordnungen_nk"), index=True)
@@ -399,6 +402,8 @@ class DarlehensZahlung(Base):
     aufteilung: Mapped[str | None] = mapped_column(String)  # manuell | plan (aus dem Plan übernommen) | leer
     quelle: Mapped[str] = mapped_column(String, nullable=False)  # bank | manuell
     bank_zuordnung_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("bank_zuordnungen.id", name="fk_dz_bankzuordnung"))
+    # Gemeinsame Kennung der Teile einer von Hand erfassten Gruppenrate (Darlehensgruppe); Löschen nur gemeinsam
+    gruppenbuchung: Mapped[str | None] = mapped_column(String(32), index=True)
     notiz: Mapped[str | None] = mapped_column(Text)
     erstellt_am: Mapped[datetime] = mapped_column(DateTime, nullable=False)
 
@@ -517,3 +522,4 @@ import app.models_betriebskosten  # noqa: E402,F401
 import app.models_weg  # noqa: E402,F401
 import app.models_anschaffungspruefung  # noqa: E402,F401
 import app.models_mahnwesen  # noqa: E402,F401
+import app.models_darlehensgruppe  # noqa: E402,F401

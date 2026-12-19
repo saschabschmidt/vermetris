@@ -2763,6 +2763,177 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/finanzierung/darlehensgruppen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Liste */
+        get: operations["liste_finanzierung_darlehensgruppen_get"];
+        put?: never;
+        /** Zusammenfassen */
+        post: operations["zusammenfassen_finanzierung_darlehensgruppen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/finanzierung/darlehensgruppen/neu": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Neu Anlegen */
+        post: operations["neu_anlegen_finanzierung_darlehensgruppen_neu_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/finanzierung/darlehensgruppen/vorschlaege": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Vorschlaege
+         * @description Vorhandene Darlehen, die vermutlich zu einem Vertrag gehören (Bestandsumzug ohne Neueingabe).
+         */
+        get: operations["vorschlaege_finanzierung_darlehensgruppen_vorschlaege_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/finanzierung/darlehensgruppen/{gruppe_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lesen */
+        get: operations["lesen_finanzierung_darlehensgruppen__gruppe_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Aufloesen
+         * @description Gruppe auflösen; Teildarlehen und alle Buchungen bleiben erhalten.
+         */
+        delete: operations["aufloesen_finanzierung_darlehensgruppen__gruppe_id__delete"];
+        options?: never;
+        head?: never;
+        /** Aendern */
+        patch: operations["aendern_finanzierung_darlehensgruppen__gruppe_id__patch"];
+        trace?: never;
+    };
+    "/finanzierung/darlehensgruppen/{gruppe_id}/abloesung": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Abloesung Buchen
+         * @description Ablösung: je Teildarlehen die Restschuld laut Plan als Sondertilgung zum Datum.
+         */
+        post: operations["abloesung_buchen_finanzierung_darlehensgruppen__gruppe_id__abloesung_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/finanzierung/darlehensgruppen/{gruppe_id}/abloesung/vorschau": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Abloesung Vorschau */
+        post: operations["abloesung_vorschau_finanzierung_darlehensgruppen__gruppe_id__abloesung_vorschau_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/finanzierung/darlehensgruppen/{gruppe_id}/raten": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rate Erfassen
+         * @description Rate von Hand erfassen; Vermetris legt je Teildarlehen eine Ist-Zahlung an.
+         */
+        post: operations["rate_erfassen_finanzierung_darlehensgruppen__gruppe_id__raten_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/finanzierung/darlehensgruppen/{gruppe_id}/raten/vorschau": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Rate Vorschau
+         * @description Aufteilung einer Rate zeigen, ohne zu speichern (auch für den Bankabgleich).
+         */
+        get: operations["rate_vorschau_finanzierung_darlehensgruppen__gruppe_id__raten_vorschau_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/finanzierung/darlehensgruppen/{gruppe_id}/sondertilgungen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sondertilgung Erfassen */
+        post: operations["sondertilgung_erfassen_finanzierung_darlehensgruppen__gruppe_id__sondertilgungen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/finanzierung/eigene-darlehen": {
         parameters: {
             query?: never;
@@ -6743,6 +6914,15 @@ export interface components {
              */
             wirksam_am: string;
         };
+        /** AbloesungsteilRead */
+        AbloesungsteilRead: {
+            /** Darlehen Id */
+            darlehen_id: number;
+            /** Immobilie Id */
+            immobilie_id: number;
+            /** Restschuld */
+            restschuld: number;
+        };
         /** AbrechnungEigentuemer */
         AbrechnungEigentuemer: {
             /** Ausgaben */
@@ -7417,6 +7597,27 @@ export interface components {
              */
             zinsmethode: "30/360" | "30/360 US" | "act/365" | "act/act";
         };
+        /** AufteilungRead */
+        AufteilungRead: {
+            /** Grundlage */
+            grundlage: string;
+            /**
+             * Hinweise
+             * @default []
+             */
+            hinweise: string[];
+            /** Teile */
+            teile: components["schemas"]["AufteilungsteilRead"][];
+        };
+        /** AufteilungsteilRead */
+        AufteilungsteilRead: {
+            /** Betrag */
+            betrag: number;
+            /** Darlehen Id */
+            darlehen_id: number;
+            /** Id */
+            id?: number | null;
+        };
         /**
          * AusgabeBankvorschlagIn
          * @description Bankumsätze, die zu einer (gerade erfassten) Ausgabe passen könnten.
@@ -7950,6 +8151,8 @@ export interface components {
             bezug_umsatz_id?: number | null;
             /** Darlehen Id */
             darlehen_id?: number | null;
+            /** Darlehensgruppe Id */
+            darlehensgruppe_id?: number | null;
             /** Einheit Ids */
             einheit_ids?: number[] | null;
             /**
@@ -8326,6 +8529,8 @@ export interface components {
             bezug_umsatz_id?: number | null;
             /** Darlehen Id */
             darlehen_id?: number | null;
+            /** Darlehensgruppe Id */
+            darlehensgruppe_id?: number | null;
             /** Einheit Ids */
             einheit_ids?: number[] | null;
             /** Erwerb Id */
@@ -8377,6 +8582,8 @@ export interface components {
             bezug_umsatz_id?: number | null;
             /** Darlehen Id */
             darlehen_id?: number | null;
+            /** Darlehensgruppe Id */
+            darlehensgruppe_id?: number | null;
             /**
              * Erstellt Am
              * Format: date-time
@@ -9702,6 +9909,8 @@ export interface components {
              * Format: date
              */
             datum: string;
+            /** Gruppenbuchung */
+            gruppenbuchung?: string | null;
             /** Hinweis */
             hinweis?: string | null;
             /** Id */
@@ -9761,6 +9970,74 @@ export interface components {
             rate_basis: string | null;
             /** Zinssatz Basis */
             zinssatz_basis: number | null;
+        };
+        /** DarlehensgruppeRead */
+        DarlehensgruppeRead: {
+            /** Bezeichnung */
+            bezeichnung: string;
+            /** Dokument Id */
+            dokument_id?: number | null;
+            /**
+             * Erstellt Am
+             * Format: date-time
+             */
+            erstellt_am: string;
+            /**
+             * Hinweise
+             * @default []
+             */
+            hinweise: string[];
+            /** Id */
+            id: number;
+            /** Kreditgeber */
+            kreditgeber: string;
+            /** Mittelverwendung Summe */
+            mittelverwendung_summe: number;
+            /** Notiz */
+            notiz?: string | null;
+            /** Rate Aktuell */
+            rate_aktuell?: number | null;
+            /** Restschuld Aktuell */
+            restschuld_aktuell?: number | null;
+            /** Teildarlehen */
+            teildarlehen: components["schemas"]["TeildarlehenRead"][];
+            /** Ursprungsbetrag Summe */
+            ursprungsbetrag_summe: number;
+        };
+        /** DarlehensgruppeUpdate */
+        DarlehensgruppeUpdate: {
+            /** Bezeichnung */
+            bezeichnung?: string | null;
+            /**
+             * Dokument Id
+             * @description Beleg der Aufteilung
+             */
+            dokument_id?: number | null;
+            /** Kreditgeber */
+            kreditgeber?: string | null;
+            /** Mitglieder */
+            mitglieder?: components["schemas"]["MitgliedIn"][] | null;
+            /** Notiz */
+            notiz?: string | null;
+        };
+        /**
+         * DarlehensgruppeZusammenfassen
+         * @description Vorhandene Teildarlehen zu einer Gruppe zusammenfassen.
+         */
+        DarlehensgruppeZusammenfassen: {
+            /** Bezeichnung */
+            bezeichnung: string;
+            /**
+             * Dokument Id
+             * @description Beleg der Aufteilung
+             */
+            dokument_id?: number | null;
+            /** Kreditgeber */
+            kreditgeber?: string | null;
+            /** Mitglieder */
+            mitglieder: components["schemas"]["MitgliedIn"][];
+            /** Notiz */
+            notiz?: string | null;
         };
         /** DarlehensplanRead */
         DarlehensplanRead: {
@@ -12099,6 +12376,145 @@ export interface components {
             text?: string | null;
             /** Umlagefaehig */
             umlagefaehig: boolean;
+        };
+        /** GruppenabloesungIn */
+        GruppenabloesungIn: {
+            /** Bankbetrag */
+            bankbetrag?: number | string | null;
+            /**
+             * Datum
+             * Format: date
+             */
+            datum: string;
+            /** Quelle */
+            quelle?: string | null;
+        };
+        /** GruppenabloesungRead */
+        GruppenabloesungRead: {
+            /** Bankbetrag */
+            bankbetrag?: number | null;
+            /**
+             * Datum
+             * Format: date
+             */
+            datum: string;
+            /** Differenz */
+            differenz?: number | null;
+            /**
+             * Gebucht
+             * @default false
+             */
+            gebucht: boolean;
+            /**
+             * Hinweise
+             * @default []
+             */
+            hinweise: string[];
+            /** Restschuld Summe */
+            restschuld_summe: number;
+            /** Teildarlehen */
+            teildarlehen: components["schemas"]["AbloesungsteilRead"][];
+        };
+        /**
+         * GruppendarlehenCreate
+         * @description Neues Bankdarlehen für mehrere Objekte: Vertragsdaten des Gesamtdarlehens plus Mittelverwendung je Objekt.
+         */
+        GruppendarlehenCreate: {
+            /** Anfaengliche Tilgung */
+            anfaengliche_tilgung?: number | null;
+            /** Art */
+            art?: ("annuitaet" | "endfaellig") | null;
+            /** Bezeichnung */
+            bezeichnung: string;
+            /**
+             * Dokument Id
+             * @description Beleg der Aufteilung
+             */
+            dokument_id?: number | null;
+            /** End Zinsbindung */
+            end_zinsbindung?: string | null;
+            /** Erste Rate Am */
+            erste_rate_am?: string | null;
+            /** Glaeubiger Anschrift */
+            glaeubiger_anschrift?: string | null;
+            /** Kreditgeber */
+            kreditgeber: string;
+            /**
+             * Kreditgeber Art
+             * @default bank
+             * @enum {string}
+             */
+            kreditgeber_art: "bank" | "privat";
+            /** Laufzeit Beginn */
+            laufzeit_beginn?: string | null;
+            /** Laufzeitende */
+            laufzeitende?: string | null;
+            /** Notiz */
+            notiz?: string | null;
+            /** Rate */
+            rate?: number | null;
+            /** Ratentag */
+            ratentag?: ("erste_rate" | "monatsende") | null;
+            /** Restschuld */
+            restschuld?: number | null;
+            /** Tilgungsfreie Monate */
+            tilgungsfreie_monate?: number | null;
+            /** Tilgungsmodalitaet */
+            tilgungsmodalitaet?: string | null;
+            /** Ursprungsbetrag */
+            ursprungsbetrag: number;
+            /** Vertragsdatum */
+            vertragsdatum?: string | null;
+            /** Verwendungen */
+            verwendungen: components["schemas"]["VerwendungIn"][];
+            /** Zinsbelastung */
+            zinsbelastung?: ("ratentermin" | "monatsende") | null;
+            /** Zinsmethode */
+            zinsmethode?: ("30/360" | "act/365" | "act/360" | "act/act") | null;
+            /** Zinssatz */
+            zinssatz?: number | null;
+        };
+        /** GruppenrateIn */
+        GruppenrateIn: {
+            /** Betrag */
+            betrag: number | string;
+            /**
+             * Datum
+             * Format: date
+             */
+            datum: string;
+            /** Notiz */
+            notiz?: string | null;
+            /** Ratenmonat */
+            ratenmonat?: string | null;
+        };
+        /** GruppensondertilgungIn */
+        GruppensondertilgungIn: {
+            /** Betrag */
+            betrag: number | string;
+            /**
+             * Datum
+             * Format: date
+             */
+            datum: string;
+            /** Quelle */
+            quelle?: string | null;
+        };
+        /** GruppenvorschlagRead */
+        GruppenvorschlagRead: {
+            /** Darlehen Ids */
+            darlehen_ids: number[];
+            /** Grund */
+            grund: string;
+            /** Kreditgeber */
+            kreditgeber: string;
+            /**
+             * Laufzeit Beginn
+             * Format: date
+             */
+            laufzeit_beginn: string;
+            /** Zinssatz */
+            zinssatz?: number | null;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -14519,6 +14935,16 @@ export interface components {
             /** Typ */
             typ: string;
         };
+        /** MitgliedIn */
+        MitgliedIn: {
+            /** Darlehen Id */
+            darlehen_id: number;
+            /**
+             * Mittelverwendung
+             * @description Betrag der Mittelverwendung; leer = Ursprungsbetrag des Teildarlehens
+             */
+            mittelverwendung?: number | string | null;
+        };
         /** NachlaufIn */
         NachlaufIn: {
             /** Beleg Id */
@@ -16193,6 +16619,27 @@ export interface components {
                 [key: string]: string | null;
             };
         };
+        /** TeildarlehenRead */
+        TeildarlehenRead: {
+            /** Abgeloest Am */
+            abgeloest_am?: string | null;
+            /** Darlehen Id */
+            darlehen_id: number;
+            /** Immobilie Id */
+            immobilie_id: number;
+            /** Mittelverwendung */
+            mittelverwendung: number;
+            /** Objekt */
+            objekt?: string | null;
+            /** Quote Prozent */
+            quote_prozent: number;
+            /** Rate Aktuell */
+            rate_aktuell?: number | null;
+            /** Restschuld Aktuell */
+            restschuld_aktuell?: number | null;
+            /** Ursprungsbetrag */
+            ursprungsbetrag: number;
+        };
         /** TelekommunikationIn */
         "TelekommunikationIn-Input": {
             /** Betrag Gesamt */
@@ -16907,6 +17354,17 @@ export interface components {
              * Format: date
              */
             von: string;
+        };
+        /** VerwendungIn */
+        VerwendungIn: {
+            /** Einheit Ids */
+            einheit_ids?: number[] | null;
+            /** Erwerb Id */
+            erwerb_id?: number | null;
+            /** Immobilie Id */
+            immobilie_id: number;
+            /** Mittelverwendung */
+            mittelverwendung: number | string;
         };
         /** VollstreckungskostenAnsicht */
         VollstreckungskostenAnsicht: {
@@ -24583,6 +25041,382 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Zinsperiode"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    liste_finanzierung_darlehensgruppen_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DarlehensgruppeRead"][];
+                };
+            };
+        };
+    };
+    zusammenfassen_finanzierung_darlehensgruppen_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DarlehensgruppeZusammenfassen"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DarlehensgruppeRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    neu_anlegen_finanzierung_darlehensgruppen_neu_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GruppendarlehenCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DarlehensgruppeRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    vorschlaege_finanzierung_darlehensgruppen_vorschlaege_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GruppenvorschlagRead"][];
+                };
+            };
+        };
+    };
+    lesen_finanzierung_darlehensgruppen__gruppe_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                gruppe_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DarlehensgruppeRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    aufloesen_finanzierung_darlehensgruppen__gruppe_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                gruppe_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    aendern_finanzierung_darlehensgruppen__gruppe_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                gruppe_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DarlehensgruppeUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DarlehensgruppeRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    abloesung_buchen_finanzierung_darlehensgruppen__gruppe_id__abloesung_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                gruppe_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GruppenabloesungIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GruppenabloesungRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    abloesung_vorschau_finanzierung_darlehensgruppen__gruppe_id__abloesung_vorschau_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                gruppe_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GruppenabloesungIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GruppenabloesungRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rate_erfassen_finanzierung_darlehensgruppen__gruppe_id__raten_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                gruppe_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GruppenrateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AufteilungRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rate_vorschau_finanzierung_darlehensgruppen__gruppe_id__raten_vorschau_get: {
+        parameters: {
+            query: {
+                datum: string;
+                betrag: number | string;
+                ratenmonat?: string | null;
+            };
+            header?: never;
+            path: {
+                gruppe_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AufteilungRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sondertilgung_erfassen_finanzierung_darlehensgruppen__gruppe_id__sondertilgungen_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                gruppe_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GruppensondertilgungIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AufteilungRead"];
                 };
             };
             /** @description Validation Error */

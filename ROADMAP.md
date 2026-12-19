@@ -2,10 +2,6 @@
 
 Dieser Plan zeigt, woran nach der ersten Version gearbeitet wird. Er ist eine Absicht, keine Zusage: Reihenfolge und Umfang können sich ändern. Einzelne Aufgaben werden als Issues geführt; Vorschläge und Fehlermeldungen sind dort willkommen. Was erledigt ist, steht im [CHANGELOG](CHANGELOG.md).
 
-## Als Nächstes: Fachliche Funktionen
-
-- **Ein Darlehen für mehrere Objekte.** Ein Bankvertrag wird einmal erfasst und nach der Mittelverwendung als Betrag je Objekt aufgeteilt. Vermetris legt daraus Teildarlehen je Objekt an, verteilt Raten, Sondertilgungen und Ablösungen und teilt Abbuchungen im Bankabgleich automatisch auf. Bis dahin beschreibt das [Handbuch](docs/anwenderhandbuch.md) den Weg mit einem Darlehen je Objekt.
-
 ## Steuer und Zusammenarbeit mit der Steuerberatung
 
 - **Steuerjahr abschließen.** Ein Jahr wird nach der Übergabe festgeschrieben. Spätere Änderungen bleiben möglich, werden aber sichtbar gekennzeichnet und als Nachtrag ausgewiesen.
