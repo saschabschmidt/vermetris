@@ -8582,6 +8582,8 @@ export interface components {
             bezug_umsatz_id?: number | null;
             /** Darlehen Id */
             darlehen_id?: number | null;
+            /** Darlehensgruppe Id */
+            darlehensgruppe_id?: number | null;
             /**
              * Erstellt Am
              * Format: date-time
@@ -9907,6 +9909,8 @@ export interface components {
              * Format: date
              */
             datum: string;
+            /** Gruppenbuchung */
+            gruppenbuchung?: string | null;
             /** Hinweis */
             hinweis?: string | null;
             /** Id */
@@ -12431,6 +12435,8 @@ export interface components {
             end_zinsbindung?: string | null;
             /** Erste Rate Am */
             erste_rate_am?: string | null;
+            /** Glaeubiger Anschrift */
+            glaeubiger_anschrift?: string | null;
             /** Kreditgeber */
             kreditgeber: string;
             /**
@@ -12457,6 +12463,8 @@ export interface components {
             tilgungsmodalitaet?: string | null;
             /** Ursprungsbetrag */
             ursprungsbetrag: number;
+            /** Vertragsdatum */
+            vertragsdatum?: string | null;
             /** Verwendungen */
             verwendungen: components["schemas"]["VerwendungIn"][];
             /** Zinsbelastung */

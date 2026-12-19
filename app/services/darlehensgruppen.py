@@ -11,6 +11,7 @@ from datetime import date
 from decimal import Decimal
 from fractions import Fraction
 from typing import Iterable, Optional
+from uuid import uuid4
 
 from fastapi import HTTPException
 from sqlalchemy import select
@@ -22,7 +23,7 @@ from app.geld import auf_cent
 from app.models import Darlehen, Immobilie
 from app.models_darlehensgruppe import Darlehensgruppe, DarlehensgruppeMitglied
 from app.models_extensions import DarlehensZahlung, Sondertilgung
-from app.services import darlehen_ist, darlehensplan
+from app.services import darlehensplan
 from app.services.audit import protokollieren
 from app.services.q5.regeln import verteilen
 
@@ -62,10 +63,6 @@ def gruppen_quoten(gruppe: Darlehensgruppe) -> dict[int, Fraction]:
     return quoten({m.darlehen_id: m.mittelverwendung for m in gruppe.mitglieder})
 
 
-def nach_quote(gruppe: Darlehensgruppe, betrag: Decimal) -> dict[int, Decimal]:
-    return aufteilen(betrag, {m.darlehen_id: m.mittelverwendung for m in gruppe.mitglieder})
-
-
 # ---------------------------------------------------------------------------
 # Lesen
 # ---------------------------------------------------------------------------
@@ -79,6 +76,10 @@ def lesen(db: Session, gruppe_id: int, *, sperren: bool = False) -> Darlehensgru
     gruppe = db.scalar(q)
     if gruppe is None:
         raise HTTPException(404, "Darlehensgruppe nicht gefunden.")
+    if sperren:
+        # Feste Reihenfolge: Gruppe, dann Teildarlehen nach ID
+        ids = sorted(m.darlehen_id for m in gruppe.mitglieder)
+        list(db.scalars(select(Darlehen.id).where(Darlehen.id.in_(ids)).order_by(Darlehen.id).with_for_update()))
     return gruppe
 
 
@@ -183,6 +184,8 @@ def _mitglieder_pruefen(db: Session, darlehen_ids: list[int], gruppe: Optional[D
         if d.abgeloest_am is not None and (gruppe is None or d.id not in {m.darlehen_id for m in gruppe.mitglieder}):
             raise HTTPException(409, "Ein abgelöstes Darlehen kann keiner Gruppe mehr beitreten.")
         teile.append(d)
+    if len({d.immobilie_id for d in teile}) != len(teile):
+        raise HTTPException(422, "Je Objekt ist nur ein Teildarlehen in der Gruppe zugelassen.")
     return teile
 
 
@@ -198,7 +201,7 @@ def _beleg_pruefen(db: Session, dokument_id: Optional[int], teile: Iterable[Darl
 
     dok = db.get(Dokument, dokument_id)
     erlaubt = {("darlehen", d.id) for d in teile} | {("immobilie", d.immobilie_id) for d in teile}
-    if dok is None or (dok.objekt_typ, dok.objekt_id) not in erlaubt:
+    if dok is None or dok.geloescht_am is not None or (dok.objekt_typ, dok.objekt_id) not in erlaubt:
         raise HTTPException(422, "Der Beleg muss an einem der Teildarlehen oder an einem ihrer Objekte liegen.")
     return dok.id
 
@@ -325,15 +328,21 @@ def neu_anlegen(db: Session, *, bezeichnung: str, notiz: Optional[str], basis: d
     for feld in ("restschuld", "rate"):
         if basis.get(feld) is not None:
             betraege[feld] = aufteilen(Decimal(str(basis[feld])), gewichte)
-    gruppe = Darlehensgruppe(bezeichnung=name, kreditgeber=basis["kreditgeber"].strip(), notiz=_text(notiz),
+    namen = {"ursprungsbetrag": "Der Darlehensbetrag", "restschuld": "Die Restschuld", "rate": "Die Rate"}
+    for feld, teile in betraege.items():
+        if _cent(basis[feld]) > 0 and any(wert <= 0 for wert in teile.values()):
+            raise HTTPException(422, f"{namen[feld]} ist zu klein für diese Aufteilung.")
+    bank = _text(basis.get("kreditgeber"))
+    if bank is None:
+        raise HTTPException(422, "Bitte den Kreditgeber angeben.")
+    basis = dict(basis, kreditgeber=bank)
+    gruppe = Darlehensgruppe(bezeichnung=name, kreditgeber=bank, notiz=_text(notiz),
                              erstellt_am=zeitbasis.jetzt())
     angelegt: list[Darlehen] = []
     for i, v in zip(schluessel, verwendungen):
         daten = dict(basis, immobilie_id=v.immobilie_id, einheit_ids=v.einheit_ids, erwerb_id=v.erwerb_id)
         for feld, teile in betraege.items():
             daten[feld] = float(teile[i])
-        if daten["ursprungsbetrag"] <= 0:
-            raise HTTPException(422, "Der Darlehensbetrag ist zu klein für diese Aufteilung.")
         d = darlehen_anlegen(db, DarlehenCreate(**daten))
         db.flush()
         angelegt.append(d)
@@ -379,30 +388,59 @@ class Rataufteilung:
     hinweise: list[str] = field(default_factory=list)
 
 
+def _planrate_monat(d: Darlehen, monat: date) -> Optional[Decimal]:
+    """Im Monat fällige Planrate; eine Ratenaussetzung zählt als 0. None ohne berechneten Plan oder ohne Ratentermin."""
+    import calendar
+
+    plan = darlehensplan.berechnen(d, bis=date(monat.year, monat.month, calendar.monthrange(monat.year, monat.month)[1]))
+    if plan.quelle == "keiner":
+        return None
+    zeilen = [z for z in plan.zeilen if z.art in ("rate", "bank", "aussetzung")
+              and z.datum.year == monat.year and z.datum.month == monat.month]
+    if not zeilen:
+        return None
+    return _cent(sum((z.zahlung for z in zeilen), NULL))
+
+
+def _getilgt(d: Darlehen, tag: date) -> bool:
+    """Abgelöst oder vollständig getilgt (Restschuld 0 nach Beginn und ohne spätere Auszahlung)."""
+    if _abgeloest(d, tag):
+        return True
+    if d.laufzeit_beginn is None or tag < d.laufzeit_beginn:
+        return False
+    if any(a.datum > tag for a in darlehensplan.auszahlungen_von(d)):
+        return False
+    rest = darlehensplan.stichtagssaldo(d, tag, darlehensplan.berechnen(d))
+    return rest is not None and _cent(rest) <= 0
+
+
 def rate_aufteilen(gruppe: Darlehensgruppe, betrag: Decimal, tag: date, ratenmonat: Optional[date] = None) -> Rataufteilung:
     """Rate auf die Teildarlehen verteilen.
 
-    Maßgeblich sind die im Ratenmonat (ohne Angabe: Monat des Tages) fälligen Planraten. Entspricht der
-    Betrag ihrer Summe, erhält jedes Teildarlehen genau seine Planrate,
-    so stimmen Ist und Plan je Teildarlehen überein. Sonst gilt die Quote der Mittelverwendung.
-    Abgelöste Teildarlehen erhalten nichts.
+    Maßgeblich sind die im Ratenmonat (ohne Angabe: Monat des Tages) fälligen Planraten, eine
+    Ratenaussetzung zählt als 0. Entspricht der Betrag ihrer Summe, erhält jedes Teildarlehen genau
+    seine Planrate, so stimmen Ist und Plan je Teildarlehen überein. Sonst gilt die Quote der
+    Mittelverwendung, ohne Teildarlehen mit Planrate 0. Abgelöste oder getilgte Teildarlehen erhalten nichts.
     """
     betrag = _cent(betrag)
     if betrag <= 0:
         raise HTTPException(422, "Der Betrag muss größer als 0 sein.")
-    aktiv = [m for m in gruppe.mitglieder if not _abgeloest(m.darlehen, tag)]
+    aktiv = [m for m in gruppe.mitglieder if not _getilgt(m.darlehen, tag)]
     if not aktiv:
-        raise HTTPException(409, "Alle Teildarlehen dieser Gruppe sind abgelöst.")
-    planraten: dict[int, Decimal] = {}
+        raise HTTPException(409, "Alle Teildarlehen dieser Gruppe sind abgelöst oder getilgt.")
     monat = (ratenmonat or tag).replace(day=1)
+    planraten: dict[int, Decimal] = {}
     for m in aktiv:
-        plan = darlehen_ist.plan_monat(m.darlehen, monat, tag=tag)
-        if plan is not None:
-            planraten[m.darlehen_id] = _cent(plan["rate"])
+        r = _planrate_monat(m.darlehen, monat)
+        if r is not None:
+            planraten[m.darlehen_id] = r
     vollstaendig = len(planraten) == len(aktiv)
     if vollstaendig and sum(planraten.values(), NULL) == betrag:
         return Rataufteilung({k: v for k, v in planraten.items() if v}, "plan")
-    teile = aufteilen(betrag, {m.darlehen_id: m.mittelverwendung for m in aktiv})
+    basis = [m for m in aktiv if not (vollstaendig and planraten[m.darlehen_id] == 0)]
+    if not basis:
+        raise HTTPException(422, "Im Ratenmonat ist für alle Teildarlehen keine Rate fällig (Ratenaussetzung).")
+    teile = aufteilen(betrag, {m.darlehen_id: m.mittelverwendung for m in basis})
     hinweis = []
     if vollstaendig:
         hinweis.append(f"Der Betrag weicht von der Summe der Planraten ({_euro(sum(planraten.values(), NULL))}) ab; "
@@ -412,16 +450,20 @@ def rate_aufteilen(gruppe: Darlehensgruppe, betrag: Decimal, tag: date, ratenmon
 
 def rate_erfassen(db: Session, gruppe: Darlehensgruppe, *, datum: date, betrag: Decimal, ratenmonat: Optional[date],
                   notiz: Optional[str]) -> tuple[list[DarlehensZahlung], Rataufteilung]:
-    """Rate von Hand: je Teildarlehen eine Ist-Zahlung (Quelle manuell), Zins und Tilgung bleiben leer."""
+    """Rate von Hand: je Teildarlehen eine Ist-Zahlung (Quelle manuell) mit gemeinsamer Kennung.
+
+    Zins und Tilgung bleiben leer. Die Teile lassen sich nur gemeinsam löschen.
+    """
     if ratenmonat is not None and ratenmonat.day != 1:
         raise HTTPException(422, "Bitte den Ratenmonat als Monatsersten angeben.")
     aufteilung = rate_aufteilen(gruppe, betrag, datum, ratenmonat)
     jetzt = zeitbasis.jetzt()
     text = _text(notiz)
+    kennung = uuid4().hex
     zahlungen = []
     for darlehen_id, teil in aufteilung.teile.items():
         z = DarlehensZahlung(darlehen_id=darlehen_id, datum=datum, ratenmonat=ratenmonat, betrag=teil, quelle="manuell",
-                             notiz=_mit_gruppe(text, gruppe), erstellt_am=jetzt)
+                             gruppenbuchung=kennung, notiz=_mit_gruppe(text, gruppe), erstellt_am=jetzt)
         db.add(z)
         zahlungen.append(z)
     db.flush()
@@ -437,19 +479,32 @@ def _mit_gruppe(text: Optional[str], gruppe: Darlehensgruppe) -> str:
     return f"{text} · {zusatz}"[:2000] if text else zusatz
 
 
+def _saldo_mit_plan(d: Darlehen, datum: date) -> Decimal:
+    """Restschuld laut berechnetem Plan. Sondertilgungen wirken nur dort; Bankpläne und gepflegte Restschulden nicht."""
+    # Ohne bis: ein auf das Datum begrenzter Plan endet am letzten Ratentermin davor und übersähe
+    # Sondertilgungen zwischen diesem Termin und dem Datum (etwa eine bereits gebuchte Ablösung).
+    plan = darlehensplan.berechnen(d)
+    if plan.quelle != "plan":
+        raise HTTPException(422, "Sondertilgung und Ablösung der Gruppe brauchen für jedes Teildarlehen einen "
+                                 "berechneten Plan (Konditionen statt importiertem Bankplan oder gepflegter Restschuld).")
+    rest = darlehensplan.stichtagssaldo(d, datum, plan)
+    if rest is None:
+        raise HTTPException(422, "Für mindestens ein Teildarlehen ist die Restschuld zum Datum unbekannt.")
+    return _cent(rest)
+
+
 def sondertilgung_erfassen(db: Session, gruppe: Darlehensgruppe, *, datum: date, betrag: Decimal,
                            quelle: Optional[str]) -> list[Sondertilgung]:
     """Sondertilgung des Gesamtdarlehens nach Quote der Mittelverwendung auf die Teildarlehen verteilen."""
     betrag = _cent(betrag)
     if betrag <= 0:
         raise HTTPException(422, "Der Betrag muss größer als 0 sein.")
-    aktiv = [m for m in gruppe.mitglieder if not _abgeloest(m.darlehen, datum)]
+    aktiv = [m for m in gruppe.mitglieder if not _getilgt(m.darlehen, datum)]
     if not aktiv:
-        raise HTTPException(409, "Alle Teildarlehen dieser Gruppe sind abgelöst.")
+        raise HTTPException(409, "Alle Teildarlehen dieser Gruppe sind abgelöst oder getilgt.")
     teile = aufteilen(betrag, {m.darlehen_id: m.mittelverwendung for m in aktiv})
     for m in aktiv:
-        rest = darlehensplan.stichtagssaldo(m.darlehen, datum)
-        if rest is not None and teile.get(m.darlehen_id, NULL) > _cent(rest):
+        if teile.get(m.darlehen_id, NULL) > _saldo_mit_plan(m.darlehen, datum):
             raise HTTPException(422, "Der Anteil eines Teildarlehens übersteigt dessen Restschuld. "
                                      "Für die vollständige Rückzahlung bitte die Ablösung verwenden.")
     neu = []
@@ -460,11 +515,21 @@ def sondertilgung_erfassen(db: Session, gruppe: Darlehensgruppe, *, datum: date,
         db.add(s)
         neu.append(s)
     db.flush()
+    _sondertilgungen_neu_laden(db, gruppe)
     return neu
 
 
+def _sondertilgungen_neu_laden(db: Session, gruppe: Darlehensgruppe) -> None:
+    """Geladene Sondertilgungen der Teildarlehen verwerfen, damit Plan und Folgeprüfungen sie sehen."""
+    for m in gruppe.mitglieder:
+        db.expire(m.darlehen, ["sondertilgungen"])
+
+
 def abloesung_vorschau(gruppe: Darlehensgruppe, *, datum: date, bankbetrag: Optional[Decimal] = None) -> dict:
-    """Restschuld je Teildarlehen laut Plan zum Ablösedatum; Differenz zum Betrag der Bank nur als Hinweis."""
+    """Restschuld je Teildarlehen laut Plan zum Ablösedatum (nach einer Rate am selben Tag).
+
+    Die Differenz zum Betrag der Bank erscheint nur als Hinweis.
+    """
     if datum > zeitbasis.heute():
         raise HTTPException(422, "Das Ablösedatum darf nicht in der Zukunft liegen.")
     zeilen = []
@@ -476,15 +541,13 @@ def abloesung_vorschau(gruppe: Darlehensgruppe, *, datum: date, bankbetrag: Opti
             continue
         if d.laufzeit_beginn is not None and datum < d.laufzeit_beginn:
             raise HTTPException(422, "Das Ablösedatum liegt vor dem Beginn eines Teildarlehens.")
-        rest = darlehensplan.stichtagssaldo(d, datum)
-        if rest is None:
-            raise HTTPException(422, "Für mindestens ein Teildarlehen ist die Restschuld zum Ablösedatum unbekannt. "
-                                     "Bitte Plan oder Restschuld pflegen.")
-        betrag = _cent(rest)
+        betrag = _saldo_mit_plan(d, datum)
+        if betrag <= 0:
+            continue
         summe += betrag
         zeilen.append({"darlehen_id": d.id, "immobilie_id": d.immobilie_id, "restschuld": float(betrag)})
     if not zeilen:
-        raise HTTPException(409, "Alle Teildarlehen dieser Gruppe sind abgelöst.")
+        raise HTTPException(409, "Alle Teildarlehen dieser Gruppe sind bereits abgelöst oder getilgt.")
     differenz = None
     if bankbetrag is not None:
         differenz = _cent(bankbetrag) - summe
@@ -502,30 +565,20 @@ def abloesung_vorschau(gruppe: Darlehensgruppe, *, datum: date, bankbetrag: Opti
 
 def abloesung_buchen(db: Session, gruppe: Darlehensgruppe, *, datum: date, bankbetrag: Optional[Decimal] = None,
                      quelle: Optional[str] = None) -> tuple[list[Sondertilgung], dict]:
-    """Ablösung: je Teildarlehen die Restschuld laut Plan als Sondertilgung zum Datum."""
+    """Ablösung: je Teildarlehen die Restschuld laut Plan als Sondertilgung zum Datum.
+
+    Danach ist die Restschuld 0; eine zweite Ablösung wird abgelehnt, weitere Gruppenraten ebenso.
+    """
     vorschau = abloesung_vorschau(gruppe, datum=datum, bankbetrag=bankbetrag)
     if vorschau["differenz"] is not None and vorschau["differenz"] < 0:
         raise HTTPException(422, "Der Betrag der Bank reicht nicht für die Restschuld laut Plan. "
                                  "Bitte erst Plan und Ist-Raten prüfen; eine vollständige Ablösung wird nicht gebucht.")
     neu = []
     for zeile in vorschau["teildarlehen"]:
-        betrag = _cent(zeile["restschuld"])
-        if betrag <= 0:
-            continue
-        s = Sondertilgung(darlehen_id=zeile["darlehen_id"], datum=datum, betrag=betrag, quelle=_text(quelle) or "Ablösung")
+        s = Sondertilgung(darlehen_id=zeile["darlehen_id"], datum=datum, betrag=_cent(zeile["restschuld"]),
+                          quelle=_text(quelle) or "Ablösung")
         db.add(s)
         neu.append(s)
     db.flush()
+    _sondertilgungen_neu_laden(db, gruppe)
     return neu, vorschau
-
-
-def teildarlehen_ids(gruppe: Darlehensgruppe) -> list[int]:
-    return [m.darlehen_id for m in gruppe.mitglieder]
-
-
-def gruppen_ids_je_darlehen(db: Session, darlehen_ids: Iterable[int]) -> dict[int, int]:
-    ids = list(set(darlehen_ids))
-    if not ids:
-        return {}
-    return dict(db.execute(select(DarlehensgruppeMitglied.darlehen_id, DarlehensgruppeMitglied.gruppe_id)
-                           .where(DarlehensgruppeMitglied.darlehen_id.in_(ids))).all())

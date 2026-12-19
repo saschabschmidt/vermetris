@@ -52,6 +52,8 @@ class GruppendarlehenCreate(BaseModel):
     dokument_id: Optional[int] = Field(None, gt=0, description="Beleg der Aufteilung")
     kreditgeber: str = Field(min_length=1)
     kreditgeber_art: KreditgeberArt = "bank"
+    glaeubiger_anschrift: Optional[str] = None  # nur bei privat
+    vertragsdatum: Optional[date] = None  # nur bei privat
     ursprungsbetrag: float = Field(gt=0)
     restschuld: Optional[float] = Field(None, ge=0)
     zinssatz: Optional[float] = None

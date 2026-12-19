@@ -193,7 +193,8 @@ def _darlehensgruppe_zuordnen(db: Session, u: BankUmsatz, a, anteil: Decimal, pr
     neu = []
     for darlehen_id, teil in aufteilung.teile.items():
         z = BankZuordnung(
-            bankumsatz_id=u.id, ziel="darlehensrate", darlehen_id=darlehen_id, gruppenbuchung=buchung, betrag=teil,
+            bankumsatz_id=u.id, ziel="darlehensrate", darlehen_id=darlehen_id, darlehensgruppe_id=gruppe.id,
+            gruppenbuchung=buchung, betrag=teil,
             notiz=prototyp.notiz, status="bestaetigt", erstellt_am=prototyp.erstellt_am,
             ausgabe_erstellt=False, ausgabe_bezahlt_gesetzt=False,
         )
