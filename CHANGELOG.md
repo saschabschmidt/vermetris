@@ -5,6 +5,14 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ## [Unveröffentlicht]
 
+### Neu
+
+- **Ein Darlehen für mehrere Objekte (Darlehensgruppe):** Ein Bankvertrag, der mehrere Objekte finanziert, wird als Gruppe von Teildarlehen geführt, je Objekt ein Teildarlehen. Die Gruppe hält je Teildarlehen den Betrag der Mittelverwendung; Vermetris rechnet daraus die Prozente und verteilt Beträge centgenau. Vorhandene Teildarlehen lassen sich ohne Neueingabe zusammenfassen, Vermetris schlägt passende Darlehen vor. Ein neues Gruppendarlehen teilt Ursprungsbetrag, Restschuld und Rate auf die Objekte auf. Raten (von Hand und im Bankabgleich) erhalten die Planraten des Ratenmonats, wenn der Betrag zu ihrer Summe passt, sonst die Aufteilung nach Mittelverwendung; ein Storno nimmt alle Teile zurück. Sondertilgungen werden nach Mittelverwendung verteilt, die Ablösung bucht je Teildarlehen die Restschuld laut Plan; ein Mehrbetrag der Bank erscheint als Hinweis. Ein Beleg der Aufteilung kann hinterlegt werden; Einzeländerungen an nur einem Teildarlehen werden als „abweichend“ gekennzeichnet.
+
+### Hinweis zum Update
+
+- Die Datenbank erhält eine Migration (zwei neue Tabellen für Darlehensgruppen). Vorhandene Darlehen bleiben unverändert. Vor dem Update wie immer sichern.
+
 ## [0.5.0] – 2026-12-19
 
 WEG-Jahresabrechnung, Wirtschaftsplan und Anlage V nach Vordruckzeilen.
