@@ -13,6 +13,8 @@ import { AusgabeDialog } from "./AusgabeDialog";
 import { AusgabengruppeDialog } from "./AusgabengruppeDialog";
 import { GrundsteuerbescheidDialog } from "./Grundsteuerbescheid";
 import { useDarlehen } from "../api/finanzierung";
+import { useDarlehensgruppen } from "../api/darlehensgruppen";
+import { GruppenrateVorschau } from "./Darlehensgruppen";
 import { einheitName, parteienAm, parteienTextVertrag, useEinheiten, useImmobilien, useMieter, useVertraege } from "../api/stammdaten";
 import type { Einheit, Immobilie } from "../api/stammdaten";
 import { WeitereEinheitenAuswahl } from "./WeitereEinheiten";
@@ -41,6 +43,7 @@ type Entwurf = {
   einheit: string;
   kategorie: string;
   darlehen: string;
+  darlehensgruppe: string;
   bezug: string;
   notiz: string;
   abrechnung: string;
@@ -58,7 +61,7 @@ type Entwurf = {
 };
 
 let zaehler = 0;
-const leer = (betrag: string): Entwurf => ({ schluessel: ++zaehler, ziel: "", betrag, vertrag: "", mietmonat: "", ratenmonat: "", ausgabe: "", objekt: "", einheit: "", kategorie: "", darlehen: "", bezug: "", notiz: "", abrechnung: "", zahlungsdatum: "", vorhandeneZahlung: "", kautionsanteil: "", skontoUebernehmen: false, erwerb: "", nkPosition: "", betragUebernehmen: false, bankentgeltArt: "kontofuehrung", entgeltEinheiten: [], kontoEinheitenMerken: false, verrechnungModus: "guthaben" });
+const leer = (betrag: string): Entwurf => ({ schluessel: ++zaehler, ziel: "", betrag, vertrag: "", mietmonat: "", ratenmonat: "", ausgabe: "", objekt: "", einheit: "", kategorie: "", darlehen: "", darlehensgruppe: "", bezug: "", notiz: "", abrechnung: "", zahlungsdatum: "", vorhandeneZahlung: "", kautionsanteil: "", skontoUebernehmen: false, erwerb: "", nkPosition: "", betragUebernehmen: false, bankentgeltArt: "kontofuehrung", entgeltEinheiten: [], kontoEinheitenMerken: false, verrechnungModus: "guthaben" });
 
 const kautionZiele = ["kaution", "kaution_rueckzahlung"];
 
@@ -118,7 +121,8 @@ function ausAnteil(a: BankAnteilIn): Entwurf {
     ...leer(a.betrag != null ? betragAlsText(a.betrag) : ""), ziel: a.ziel, vertrag: a.mietvertrag_id ? String(a.mietvertrag_id) : "",
     ausgabe: a.ausgabe_id ? String(a.ausgabe_id) : a.ausgabe_gruppe_id ? `gruppe-${a.ausgabe_gruppe_id}` : a.ausgabe_neu ? "neu" : "",
     objekt: a.ausgabe_neu ? String(a.ausgabe_neu.immobilie_id) : "", einheit: a.ausgabe_neu?.einheit_id ? String(a.ausgabe_neu.einheit_id) : "",
-    kategorie: a.ausgabe_neu?.kategorie ?? "", darlehen: a.darlehen_id ? String(a.darlehen_id) : "", bezug: a.bezug_umsatz_id ? String(a.bezug_umsatz_id) : "",
+    kategorie: a.ausgabe_neu?.kategorie ?? "", darlehen: a.darlehensgruppe_id ? "" : a.darlehen_id ? String(a.darlehen_id) : "",
+    darlehensgruppe: a.darlehensgruppe_id ? String(a.darlehensgruppe_id) : "", bezug: a.bezug_umsatz_id ? String(a.bezug_umsatz_id) : "",
     kautionsanteil: a.kautionsanteil_id ? String(a.kautionsanteil_id) : "",
     mietmonat: a.ziel === "mietzahlung" && a.mietmonat ? a.mietmonat.slice(0, 7) : "",
     ratenmonat: a.ziel === "darlehensrate" && a.ratenmonat ? a.ratenmonat.slice(0, 7) : "",
@@ -135,7 +139,7 @@ function ausVorschlag(v: BankVorschlag): Entwurf[] {
   if (v.anteile.length > 1) return v.anteile.map(ausAnteil);
   return [ausAnteil(v.anteile[0] ?? { ziel: v.ziel as BankZiel, betrag: v.betrag, mietvertrag_id: v.mietvertrag_id, ausgabe_id: v.ausgabe_id,
     ausgabe_neu: v.ausgabe_neu ? { immobilie_id: v.ausgabe_neu.immobilie_id, einheit_id: v.ausgabe_neu.einheit_id, kategorie: v.ausgabe_neu.kategorie } : null,
-    darlehen_id: v.darlehen_id, bezug_umsatz_id: v.bezug_umsatz_id, einheit_ids: v.einheit_ids,
+    darlehen_id: v.darlehen_id, darlehensgruppe_id: v.darlehensgruppe_id, bezug_umsatz_id: v.bezug_umsatz_id, einheit_ids: v.einheit_ids,
     bankentgelt_art: v.bankentgelt_art as BankAnteilIn["bankentgelt_art"] })];
 }
 
@@ -317,6 +321,7 @@ function Inhalt({ u, schliessen, weiter }: {
   const ausgabengruppen = useAusgabengruppen();
   const kategorien = useKategorien();
   const darlehen = useDarlehen();
+  const darlehensgruppen = useDarlehensgruppen();
   const konten = useBankkonten();
   const konto = konten.data?.find((k) => k.id === u.bankkonto_id);
   const erwerbeQuery = useQuery({
@@ -325,13 +330,27 @@ function Inhalt({ u, schliessen, weiter }: {
   });
   const erwerbe = erwerbeQuery.data ?? [];
   const vorschlaege = useBankVorschlaege(u.rest > 0 ? u.id : null);
-  const rueckKandidaten = (vorschlaege.data ?? []).filter((v) => v.ziel === "ruecklastschrift" && v.bezug_umsatz_id);
+  const gruppeFuerDarlehen = (id: number | null | undefined) => darlehensgruppen.data?.find((g) => g.teildarlehen.some((t) => t.darlehen_id === id));
+  const gruppenrateErlaubt = u.waehrung === "EUR";
+  const sichtbareVorschlaege = (vorschlaege.data ?? []).filter((v) => {
+    const gruppeEnthalten = !!v.darlehensgruppe_id || v.anteile.some((a) => !!a.darlehensgruppe_id);
+    const einzelnesTeildarlehen = !!(v.darlehen_id && gruppeFuerDarlehen(v.darlehen_id))
+      || v.anteile.some((a) => a.ziel === "darlehensrate" && !!(a.darlehen_id && gruppeFuerDarlehen(a.darlehen_id)));
+    return !einzelnesTeildarlehen && (gruppenrateErlaubt || !gruppeEnthalten);
+  });
+  const rueckKandidaten = sichtbareVorschlaege.filter((v) => v.ziel === "ruecklastschrift" && v.bezug_umsatz_id);
   const vorschlagZiel = (v: BankVorschlag): string => {
-    if (v.anteile.length > 1) return v.anteile.map((a) => `${zielText(a.ziel)}${a.ziel === "mietzahlung" && a.mietmonat ? ` ${monatText(a.mietmonat)}` : ""} · ${betragAlsText(a.betrag ?? 0)} €`).join(" + ");
+    if (v.anteile.length > 1) return v.anteile.map((a) => {
+      const gruppe = darlehensgruppen.data?.find((g) => g.id === a.darlehensgruppe_id);
+      const darlehenName = darlehen.data?.find((d) => d.id === a.darlehen_id)?.kreditgeber;
+      const ziel = gruppe ? `Darlehensgruppe ${gruppe.bezeichnung}` : darlehenName ? darlehenName : "";
+      return `${zielText(a.ziel)}${ziel ? ` ${ziel}` : ""}${a.ziel === "mietzahlung" && a.mietmonat ? ` ${monatText(a.mietmonat)}` : ""} · ${betragAlsText(a.betrag ?? 0)} €`;
+    }).join(" + ");
     if (v.mietvertrag_id) return (vertragOptionen.find((o) => o.id === v.mietvertrag_id)?.text.replace(/ – Name passt$/, "") ?? `Vertrag ${v.mietvertrag_id}`)
       + (v.ziel === "mietzahlung" && v.mietmonat ? ` · ${monatText(v.mietmonat)}` : "");
     if (v.ausgabe_id) return ausgabeOptionen.find((o) => o.id === v.ausgabe_id)?.text ?? `Ausgabe ${v.ausgabe_id}`;
     if (v.ausgabe_neu) return `neue Ausgabe (${katName(v.ausgabe_neu.kategorie)}) · ${zielVon(v.ausgabe_neu.immobilie_id, v.ausgabe_neu.einheit_id)}`;
+    if (v.darlehensgruppe_id) return `Darlehensgruppe ${darlehensgruppen.data?.find((g) => g.id === v.darlehensgruppe_id)?.bezeichnung ?? v.darlehensgruppe_id}`;
     if (v.darlehen_id) return darlehen.data?.find((d) => d.id === v.darlehen_id)?.kreditgeber ?? `Darlehen ${v.darlehen_id}`;
     if (v.bezug_text) return v.bezug_text;
     return `${betragAlsText(v.betrag)} €`;
@@ -417,7 +436,10 @@ function Inhalt({ u, schliessen, weiter }: {
       fehler.push(`${n}Kautionsanteil wählen`);
     if (a.ziel === "ausgabe" && !a.ausgabe) fehler.push(eingang ? `${n}Gutschrift wählen` : `${n}Ausgabe wählen oder neu anlegen`);
     if (a.ziel === "ausgabe" && a.ausgabe === "neu" && (!a.objekt || !a.kategorie)) fehler.push(`${n}Objekt und Kategorie wählen`);
-    if (a.ziel === "darlehensrate" && !a.darlehen) fehler.push(`${n}Darlehen wählen`);
+    if (a.ziel === "darlehensrate" && !a.darlehen && !a.darlehensgruppe) fehler.push(`${n}Darlehen oder Darlehensgruppe wählen`);
+    if (a.ziel === "darlehensrate" && a.darlehen && a.darlehensgruppe) fehler.push(`${n}nur Darlehen oder Darlehensgruppe wählen`);
+    if (a.ziel === "darlehensrate" && a.darlehensgruppe && !gruppenrateErlaubt) fehler.push(`${n}Gruppenraten nur für EUR-Umsätze`);
+    if (a.ziel === "darlehensrate" && a.darlehen && gruppeFuerDarlehen(Number(a.darlehen))) fehler.push(`${n}Teildarlehen nur über ihre Darlehensgruppe zuordnen`);
     if (betriebskostenZiele.includes(a.ziel) && !a.abrechnung) fehler.push(`${n}Betriebskostenabrechnung wählen`);
     if (betriebskostenZiele.includes(a.ziel) && a.zahlungsdatum && a.zahlungsdatum !== u.buchungstag && !a.notiz.trim()) fehler.push(`${n}abweichendes Zahlungsdatum begründen`);
     if (["ruecklastschrift", "nk_ruecklastschrift"].includes(a.ziel) && !a.bezug) fehler.push(`${n}zurückgebuchte Gutschrift wählen`);
@@ -455,6 +477,7 @@ function Inhalt({ u, schliessen, weiter }: {
     erwerb_nebenkosten_id: a.ziel === "erwerb" && a.nkPosition && a.nkPosition !== "kaufpreis" ? Number(a.nkPosition) : null,
     erwerb_betrag_uebernehmen: a.ziel === "erwerb" ? a.betragUebernehmen : false,
     darlehen_id: ["darlehensrate", "darlehen_auszahlung"].includes(a.ziel) && a.darlehen ? Number(a.darlehen) : null,
+    darlehensgruppe_id: a.ziel === "darlehensrate" && a.darlehensgruppe ? Number(a.darlehensgruppe) : null,
     bankentgelt_art: a.ziel === "bankentgelt" ? (a.bankentgeltArt as BankAnteilIn["bankentgelt_art"]) : null,
     einheit_ids: a.ziel === "bankentgelt" && a.entgeltEinheiten.length ? a.entgeltEinheiten : null,
     bankentgelt_einheiten_merken: a.ziel === "bankentgelt" && a.kontoEinheitenMerken,
@@ -485,7 +508,7 @@ function Inhalt({ u, schliessen, weiter }: {
             <li key={z.id} className={`flex flex-col gap-1 border-t border-line-soft pt-1 ${z.status === "storniert" ? "opacity-60" : ""}`}>
               <span className="flex justify-between gap-3">
                 <span>
-                  {z.gruppenbuchung ? "Anteil einer Ausgabengruppe" : zielText(z.ziel)}{z.ausgabe_erstellt ? " (neu angelegt)" : ""}{z.notiz ? ` · ${z.notiz}` : ""}{z.status === "storniert" ? ` · storniert: ${z.storno_grund}` : ""}
+                  {z.gruppenbuchung ? (gruppeFuerDarlehen(z.darlehen_id) ? `Anteil aus Darlehensgruppe „${gruppeFuerDarlehen(z.darlehen_id)?.bezeichnung}“` : "Anteil einer Ausgabengruppe") : zielText(z.ziel)}{z.ausgabe_erstellt ? " (neu angelegt)" : ""}{z.notiz ? ` · ${z.notiz}` : ""}{z.status === "storniert" ? ` · storniert: ${z.storno_grund}` : ""}
                   {z.mietmonate?.length ? ` · ${z.mietmonate.map(monatText).join(", ")}` : ""}
                   {z.mietguthaben ? ` · ${betragAlsText(z.mietguthaben)} € Guthaben` : ""}
                 </span>
@@ -530,10 +553,10 @@ function Inhalt({ u, schliessen, weiter }: {
       ) : null}
       {stornieren.isError ? <Hinweis art="fehler">{stornieren.error.message}</Hinweis> : null}
 
-      {u.rest > 0 && vorschlaege.data?.length ? (
+      {u.rest > 0 && sichtbareVorschlaege.length ? (
         <div className="flex flex-col gap-1" role="group" aria-label="Vorschläge">
           <span className="text-[12.5px] text-muted">Vorschläge – werden erst mit „Zuordnung bestätigen“ gebucht</span>
-          {vorschlaege.data.map((v, i) => (
+          {sichtbareVorschlaege.map((v, i) => (
             <div key={i} className="flex items-start justify-between gap-3 rounded-lg border border-line px-3 py-2">
               <span className="flex flex-col">
                 <span className="font-medium">{zielText(v.ziel)}{v.staerke === "hoch" ? "" : " (schwächer)"}: {vorschlagZiel(v)}</span>
@@ -639,12 +662,24 @@ function Inhalt({ u, schliessen, weiter }: {
               ) : null}
               {a.ziel === "darlehensrate" ? (
                 <>
-                  <Feld label="Darlehen" hinweis="Zins und Tilgung werden nicht aufgeteilt">
-                    <Auswahl value={a.darlehen} onChange={(e) => setze(i, { darlehen: e.target.value })}>
+                  <Feld label="Darlehen" hinweis="Zins und Tilgung werden nicht aufgeteilt; Teildarlehen einer Gruppe nur über die Gruppe">
+                    <Auswahl value={a.darlehen} onChange={(e) => setze(i, { darlehen: e.target.value, darlehensgruppe: "" })}>
                       <option value="">Bitte wählen</option>
-                      {darlehen.data?.map((d) => <option key={d.id} value={d.id}>{d.kreditgeber} · {betragAlsText(d.ursprungsbetrag)} €</option>)}
+                      {darlehen.data?.filter((d) => !gruppeFuerDarlehen(d.id)).map((d) => <option key={d.id} value={d.id}>{d.kreditgeber} · {betragAlsText(d.ursprungsbetrag)} €</option>)}
                     </Auswahl>
                   </Feld>
+                  {gruppenrateErlaubt ? (
+                    <Feld label="Darlehensgruppe" hinweis="statt eines einzelnen Darlehens; Vermetris teilt den Betrag auf">
+                      <Auswahl value={a.darlehensgruppe} onChange={(e) => setze(i, { darlehensgruppe: e.target.value, darlehen: "" })}>
+                        <option value="">Bitte wählen</option>
+                        {darlehensgruppen.data?.map((g) => <option key={g.id} value={g.id}>{g.bezeichnung} · {g.kreditgeber} · Rate {betragAlsText(g.rate_aktuell)} €</option>)}
+                      </Auswahl>
+                    </Feld>
+                  ) : <Hinweis art="info">Gruppenraten sind nur für Umsätze in EUR möglich.</Hinweis>}
+                  {a.darlehensgruppe && gruppenrateErlaubt ? (() => {
+                    const gruppe = darlehensgruppen.data?.find((g) => g.id === Number(a.darlehensgruppe));
+                    return gruppe ? <GruppenrateVorschau gruppe={gruppe} datum={u.buchungstag} betrag={parseBetrag(a.betrag) ?? u.rest} ratenmonat={a.ratenmonat ? monatAlsDatum(a.ratenmonat) : null} /> : null;
+                  })() : null}
                   <RatenmonatEingabe buchungstag={u.buchungstag} monat={a.ratenmonat} setzen={(ratenmonat) => setze(i, { ratenmonat })} />
                 </>
               ) : null}
