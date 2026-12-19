@@ -670,7 +670,7 @@ def test_auszahlung_patch_cent_und_null(client):
 # --- Korrekturen nach Fachentscheidung zu 77646bc (2. Runde) ---
 
 def test_bestandsmodus_unveraendert_ohne_tranchen(client, db_session):
-    """Ohne Tranchen bit-identische Pläne – kein Post-Loop-Ereignis, kein Nullzins ohne Zinssatz."""
+    """Ohne Tranchen: Ereignisse bis zum Stichtag zählen, kein Nullzins ohne Zinssatz."""
     from app.models import Darlehen
     from app.services import darlehensplan as dp
 
@@ -678,8 +678,12 @@ def test_bestandsmodus_unveraendert_ohne_tranchen(client, db_session):
     d = _darlehen(client, o, ursprungsbetrag=120000, zinssatz=4.0, laufzeit_beginn="2026-01-15", rate=800)
     client.post(f"/finanzierung/darlehen/{d['id']}/sondertilgungen", json={"darlehen_id": d["id"], "datum": "2026-03-01", "betrag": 10000})
     obj = db_session.query(Darlehen).get(d["id"])
-    # Stichtag 02.03.: Sondertilgung nach letzter Rate im Ausschnitt wird NICHT nachgetragen (Altverhalten)
-    assert dp.restschuld_zum(obj, date(2026, 3, 2)) == Decimal("119600.00")
+    # Stichtag 02.03.: die Sondertilgung nach der letzten Rate im Ausschnitt zählt sofort, nicht erst mit der
+    # nächsten Rate; der begrenzte Plan stimmt mit dem vollständigen überein
+    assert dp.restschuld_zum(obj, date(2026, 3, 2)) == Decimal("109600.00")
+    voll = dp.berechnen(obj)
+    for tag in (date(2026, 3, 1), date(2026, 3, 2), date(2026, 3, 14), date(2026, 3, 15), date(2026, 4, 20)):
+        assert dp.restschuld_zum(obj, tag) == dp.stichtagssaldo(obj, tag, voll)
     # Fehlender Zinssatz an der ersten Rate (erste_rate_am == beginn): Plan bricht mit Hinweis ab, keine 800-€-Tilgung
     d2 = client.post("/finanzierung/darlehen", json={"immobilie_id": o, "kreditgeber": "Bank", "ursprungsbetrag": 50000,
                                                      "laufzeit_beginn": "2024-01-01", "erste_rate_am": "2024-01-01",
