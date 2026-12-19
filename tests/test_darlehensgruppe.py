@@ -202,3 +202,95 @@ def test_abloesung_tilgt_jedes_teildarlehen_vollstaendig(client, gruppe):
         assert [s["betrag"] for s in st] == [t["restschuld"]] and st[0]["quelle"] == "Ablösung"
     plan = client.get(f"/finanzierung/darlehensgruppen/{gruppe['id']}").json()
     assert plan["restschuld_aktuell"] == 0
+
+
+# --- Gegenprüfung: Grenzfälle ----------------------------------------------------
+
+def test_ablosung_ist_endzustand_und_sperrt_weitere_raten(client, gruppe):
+    url = f"/finanzierung/darlehensgruppen/{gruppe['id']}"
+    assert client.post(f"{url}/abloesung", json={"datum": "2026-06-15"}).status_code == 201
+    assert client.post(f"{url}/abloesung", json={"datum": "2026-06-15"}).status_code == 409
+    assert client.post(f"{url}/raten", json={"datum": "2026-07-01", "betrag": 200}).status_code == 409
+    assert client.post(f"{url}/sondertilgungen", json={"datum": "2026-07-01", "betrag": 100}).status_code == 409
+
+
+def test_ablosung_nur_mit_berechnetem_plan(client, objekte):
+    ids = [client.post("/finanzierung/darlehen", json={"immobilie_id": o, "kreditgeber": "TEST-Bank", "ursprungsbetrag": 1000,
+                                                       "restschuld": 900}).json()["id"] for o in objekte]
+    g = client.post("/finanzierung/darlehensgruppen", json={
+        "bezeichnung": "TEST-Ohne-Plan", "mitglieder": [{"darlehen_id": i} for i in ids]}).json()
+    url = f"/finanzierung/darlehensgruppen/{g['id']}"
+    assert client.post(f"{url}/abloesung", json={"datum": "2026-06-15"}).status_code == 422
+    assert client.post(f"{url}/sondertilgungen", json={"datum": "2026-06-15", "betrag": 100}).status_code == 422
+    assert all(client.get(f"/finanzierung/darlehen/{i}/sondertilgungen").json() == [] for i in ids)
+
+
+def test_ratenaussetzung_eines_teildarlehens(client, gruppe):
+    a, b = (t["darlehen_id"] for t in gruppe["teildarlehen"])
+    r = client.post(f"/finanzierung/darlehen/{a}/ratenaenderungen", json={
+        "darlehen_id": a, "art": "ratenaussetzung", "ab": "2026-05-01", "bis": "2026-05-31"})
+    assert r.status_code == 201, r.text
+    url = f"/finanzierung/darlehensgruppen/{gruppe['id']}/raten/vorschau"
+    genau = client.get(url, params={"datum": "2026-05-02", "betrag": 350}).json()
+    assert genau["grundlage"] == "plan" and {t["darlehen_id"]: t["betrag"] for t in genau["teile"]} == {b: 350}
+    abweichend = client.get(url, params={"datum": "2026-05-02", "betrag": 300}).json()
+    assert abweichend["grundlage"] == "quote" and {t["darlehen_id"]: t["betrag"] for t in abweichend["teile"]} == {b: 300}
+
+
+def test_wie_zuletzt_mit_anderem_betrag_schlaegt_nur_die_gruppe_vor(client, gruppe):
+    a, b = (t["darlehen_id"] for t in gruppe["teildarlehen"])
+    umsaetze = _bank(client)
+    client.post(f"/bankumsaetze/{umsaetze['G-1']}/zuordnungen", json={"anteile": [
+        {"ziel": "darlehensrate", "darlehensgruppe_id": gruppe["id"]}]})
+    v = client.get(f"/bankumsaetze/{umsaetze['G-3']}/vorschlaege").json()
+    gruppenvorschlaege = [x for x in v if x.get("darlehensgruppe_id") == gruppe["id"]]
+    assert len(gruppenvorschlaege) == 1 and not gruppenvorschlaege[0]["sicher"]
+    assert not any(x.get("darlehen_id") in (a, b) for x in v)
+    # nach dem Auflösen kein Gruppenvorschlag mehr aus der alten Buchung
+    assert client.delete(f"/finanzierung/darlehensgruppen/{gruppe['id']}").status_code == 204
+    v = client.get(f"/bankumsaetze/{umsaetze['G-2']}/vorschlaege").json()
+    assert not any(x.get("darlehensgruppe_id") for x in v)
+
+
+def test_sammelhash_veraltet_bei_geaenderter_mittelverwendung(client, gruppe, db_session):
+    from app.models_extensions import BankUmsatz
+    from app.services import bankvorschlag
+
+    a, b = (t["darlehen_id"] for t in gruppe["teildarlehen"])
+    umsaetze = _bank(client)
+    u = db_session.get(BankUmsatz, umsaetze["G-3"])
+    v = {"anteile": [{"ziel": "darlehensrate", "betrag": 480.0, "darlehensgruppe_id": gruppe["id"]}]}
+    vorher = bankvorschlag.vorschlag_hash(u, v, db_session)
+    client.patch(f"/finanzierung/darlehensgruppen/{gruppe['id']}", json={
+        "mitglieder": [{"darlehen_id": a, "mittelverwendung": 50000}, {"darlehen_id": b, "mittelverwendung": 50000}]})
+    db_session.expire_all()
+    assert bankvorschlag.vorschlag_hash(u, v, db_session) != vorher
+
+
+def test_manuelle_gruppenrate_nur_gemeinsam_loeschen(client, gruppe):
+    a, b = (t["darlehen_id"] for t in gruppe["teildarlehen"])
+    r = client.post(f"/finanzierung/darlehensgruppen/{gruppe['id']}/raten", json={"datum": "2026-02-01", "betrag": 500}).json()
+    assert len({z["gruppenbuchung"] for z in _ist(client, a) + _ist(client, b)}) == 1
+    assert client.delete(f"/finanzierung/ist-zahlungen/{r['teile'][0]['id']}").status_code == 204
+    assert _ist(client, a) == [] and _ist(client, b) == []
+
+
+def test_neuanlage_lehnt_zu_kleine_anteile_ab_ohne_reste(client, objekte):
+    anzahl = len(client.get("/finanzierung/darlehen").json())
+    r = client.post("/finanzierung/darlehensgruppen/neu", json={
+        **BASIS, "bezeichnung": "TEST-Klein", "ursprungsbetrag": 100000, "rate": 0.01,
+        "verwendungen": [{"immobilie_id": objekte[0], "mittelverwendung": 1}, {"immobilie_id": objekte[1], "mittelverwendung": 1}]})
+    assert r.status_code == 422 and "Rate" in r.json()["detail"]
+    assert len(client.get("/finanzierung/darlehen").json()) == anzahl
+    leer = client.post("/finanzierung/darlehensgruppen/neu", json={
+        **BASIS, "kreditgeber": "  ", "bezeichnung": "TEST-Leer", "ursprungsbetrag": 1000,
+        "verwendungen": [{"immobilie_id": objekte[0], "mittelverwendung": 1}, {"immobilie_id": objekte[1], "mittelverwendung": 1}]})
+    assert leer.status_code == 422
+
+
+def test_ein_teildarlehen_je_objekt(client, objekte):
+    ids = [client.post("/finanzierung/darlehen", json={**BASIS, "immobilie_id": objekte[0], "ursprungsbetrag": 1000}).json()["id"]
+           for _ in range(2)]
+    r = client.post("/finanzierung/darlehensgruppen", json={
+        "bezeichnung": "TEST-Gleiches-Objekt", "mitglieder": [{"darlehen_id": i} for i in ids]})
+    assert r.status_code == 422

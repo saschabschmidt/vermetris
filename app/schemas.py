@@ -2507,6 +2507,7 @@ class BankZuordnungRead(BaseModel):
     ausgabe_erstellt: bool
     gruppenbuchung: Optional[str] = None
     darlehen_id: Optional[int] = None
+    darlehensgruppe_id: Optional[int] = None
     bezug_umsatz_id: Optional[int] = None
     erwerb_id: Optional[int] = None
     erwerb_nebenkosten_id: Optional[int] = None
@@ -2680,6 +2681,7 @@ class DarlehensZahlungRead(BaseModel):
     aufteilung: Optional[str] = None  # manuell | plan
     quelle: str  # bank | manuell
     bank_zuordnung_id: Optional[int] = None
+    gruppenbuchung: Optional[str] = None  # Teil einer von Hand erfassten Gruppenrate (Darlehensgruppe)
     notiz: Optional[str] = None
     plan_rate: Optional[float] = None
     plan_zinsen: Optional[float] = None

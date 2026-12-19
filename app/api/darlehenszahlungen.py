@@ -212,8 +212,15 @@ def loeschen(zahlung_id: int, db: Session = Depends(get_db)):
     z = _zahlung(db, zahlung_id)
     if z.quelle == "bank":
         raise HTTPException(status_code=409, detail="Diese Zahlung stammt aus einem Bankumsatz. Bitte unter „Bankumsätze“ die Zuordnung stornieren.")
-    protokollieren(db, z, "geloescht", "Ist-Zahlung von Hand entfernt")
-    db.delete(z)
+    if z.gruppenbuchung is not None:
+        # Teil einer Gruppenrate: alle Teile gemeinsam entfernen
+        teile = db.query(DarlehensZahlung).filter(DarlehensZahlung.gruppenbuchung == z.gruppenbuchung).order_by(DarlehensZahlung.id).all()
+        for teil in teile:
+            protokollieren(db, teil, "geloescht", "Gruppenrate von Hand entfernt (alle Teile)")
+            db.delete(teil)
+    else:
+        protokollieren(db, z, "geloescht", "Ist-Zahlung von Hand entfernt")
+        db.delete(z)
     db.commit()
 
 
