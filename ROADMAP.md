@@ -5,14 +5,11 @@ Dieser Plan zeigt, woran nach der ersten Version gearbeitet wird. Er ist eine Ab
 ## Als Nächstes: Fachliche Funktionen
 
 - **Ein Darlehen für mehrere Objekte.** Ein Bankvertrag wird einmal erfasst und nach der Mittelverwendung als Betrag je Objekt aufgeteilt. Vermetris legt daraus Teildarlehen je Objekt an, verteilt Raten, Sondertilgungen und Ablösungen und teilt Abbuchungen im Bankabgleich automatisch auf. Bis dahin beschreibt das [Handbuch](docs/anwenderhandbuch.md) den Weg mit einem Darlehen je Objekt.
-- **Wirtschaftsplan aus der Betriebskostenabrechnung.** Beim Erstellen der Abrechnung lassen sich die Zeilen als Vorschlag für den neuen Wirtschaftsplan der WEG übernehmen. Daraus entstehen das Hausgeld als wiederkehrende Ausgabe (umlegbar, nicht umlegbar, Rücklagenzuführung) und ein Vorschlag für angepasste Nebenkostenvorauszahlungen, getrennt nach dem Ergebnis der Abrechnung und den erwarteten Änderungen laut Wirtschaftsplan.
-- **WEG-Jahresabrechnung mit Einzelpositionen** (in Prüfung). Positionen aus dem Jahresabschluss der WEG erfassen, statt nur die Summen des Wirtschaftsplans.
 
 ## Steuer und Zusammenarbeit mit der Steuerberatung
 
 - **Steuerjahr abschließen.** Ein Jahr wird nach der Übergabe festgeschrieben. Spätere Änderungen bleiben möglich, werden aber sichtbar gekennzeichnet und als Nachtrag ausgewiesen.
 - **Übergabepaket ergänzen:** Einzelposten auch als Excel-Datei, AfA-Verzeichnis als PDF, auf Wunsch Mieternamen und eine Abschlussversion, sobald es den Jahresabschluss gibt. Bescheinigungen und Abrechnungen des Jahres sind seit Version 0.4 enthalten.
-- **Anlage V nach Zeilen des aktuellen Vordrucks**, damit die Werte ohne Umrechnung übernommen werden können.
 - **Weitere Hinweise** neben der Prüfung der 15-%-Grenze: verbilligte Vermietung unter 66 % der ortsüblichen Miete (dafür eine Vergleichsmiete je Einheit). Es bleiben Hinweise; die Bewertung trifft die Steuerberatung.
 - **Zugang für die Steuerberatung.** Eine eigene Rolle mit anpassbaren Rechten: Steuerdaten und freigegebene Dokumente einsehen, Übergabepakete selbst herunterladen und auf Wunsch Buchungen erfassen oder korrigieren. Änderungen durch die Kanzlei werden protokolliert und kenntlich gemacht, abgeschlossene Jahre bleiben geschützt. Der Eigentümer legt fest, welche Objekte und Jahre sichtbar sind.
 
