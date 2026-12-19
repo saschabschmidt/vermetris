@@ -1,4 +1,4 @@
-"""WEG-Jahresabrechnung je Einheit und Wirtschaftsjahr (15.12.2026)."""
+"""WEG-Jahresabrechnung je Einheit und Wirtschaftsjahr."""
 from decimal import Decimal
 
 PFAD = "/weg-abrechnungen"

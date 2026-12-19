@@ -251,7 +251,7 @@ def update_mietvertrag(vertrag_id: int, payload: MietvertragUpdate, db: Session 
 
 
 def _weitere_einheiten(db: Session, haupt_id: int, ids: list[int]) -> list[EinheitModel]:
-    """Weitere Einheiten eines Vertrags (3.4); die Haupteinheit zählt nicht doppelt."""
+    """Weitere Einheiten eines Vertrags; die Haupteinheit zählt nicht doppelt."""
     ids = [i for i in dict.fromkeys(ids) if i != haupt_id]
     if not ids:
         return []
@@ -402,7 +402,7 @@ def list_zahlungen(mietvertrag_id: int | None = None, db: Session = Depends(get_
 
 @router.post("/zahlungen", dependencies=[nur_admin], response_model=ZahlungSchema, status_code=201)
 def create_zahlung(payload: ZahlungCreate, db: Session = Depends(get_db)):
-    """Zahlung buchen; mit `zuordnungen` wird sie gleich Forderungen zugeordnet (3.3)."""
+    """Zahlung buchen; mit `zuordnungen` wird sie gleich Forderungen zugeordnet."""
     if payload.art == mietkonto.ANFANGSGUTHABEN:
         raise HTTPException(status_code=422, detail="Ein Anfangsguthaben wird über den Anfangssaldo des Vertrags gepflegt.")
     if sum((bool(payload.zuordnungen), payload.nach_vorschlag_zuordnen, payload.mietmonat is not None)) > 1:
@@ -426,7 +426,7 @@ def create_zahlung(payload: ZahlungCreate, db: Session = Depends(get_db)):
         elif payload.mietmonat is not None:
             mietkonto.zielmonat_zuordnen(db, zahlung, payload.mietmonat)
         elif payload.nach_vorschlag_zuordnen and (zahlung.art or "miete") == "miete":
-            # 06.12.2026 (Mietguthaben): nur den Zielmonat zuordnen (genannter Monat im Kommentar,
+            # Mietguthaben: nur den Zielmonat zuordnen (genannter Monat im Kommentar,
             # sonst laufender Monat, sofern dort offen); ein Überschuss bleibt als Guthaben.
             ziel = mietkonto.zielmonat_fuer(zahlung.mietvertrag, zahlung.datum, None, zahlung.kommentar)
             if ziel is not None:
@@ -556,7 +556,7 @@ def _einheit_text(e) -> str:
 
 @router.get("/beendete-salden", dependencies=[nur_admin], response_model=list[BeendeterSaldo])
 def beendete_salden(db: Session = Depends(get_db)):
-    """Beendete Verträge (Vertragsende vor heute) mit offenem Rückstand oder Guthaben (14.12.2026).
+    """Beendete Verträge (Vertragsende vor heute) mit offenem Rückstand oder Guthaben.
 
     Übersicht und Einheitenliste zeigen sonst nur laufende Verträge; ein Rest nach dem Auszug wäre unsichtbar.
     """
@@ -703,7 +703,7 @@ def vertrag_soll_aktualisieren(vertrag_id: int, bis_monat: date | None = None,
     return {"mietvertrag_id": vertrag_id, "bis_monat": bis, "hinweise": hinweise}
 
 
-# --- Mietkonto (3.1 bis 3.3) ---
+# --- Mietkonto ---
 def _zuordnung_lesen(z: ZuordnungModel) -> dict:
     return {"id": z.id, "zahlung_id": z.zahlung_id, "forderung_id": z.forderung_id, "betrag": float(z.betrag),
             "methode": z.methode, "monat": z.forderung.monat, "typ": z.forderung.typ}
@@ -826,7 +826,7 @@ def _kontoauszug(db: Session, vertrag_id: int, von: date | None, bis: date | Non
 
 @router.get("/vertraege/{vertrag_id}/kontoauszug", dependencies=[nur_admin], response_model=Kontoauszug)
 def kontoauszug_lesen(vertrag_id: int, von: date | None = None, bis: date | None = None, db: Session = Depends(get_db)):
-    """Alle Forderungen und Zahlungen in zeitlicher Reihenfolge mit laufendem Saldo (11.12.2026)."""
+    """Alle Forderungen und Zahlungen in zeitlicher Reihenfolge mit laufendem Saldo."""
     return _kontoauszug(db, vertrag_id, von, bis)
 
 
@@ -856,7 +856,7 @@ def kontoauszug_pdf(vertrag_id: int, von: date | None = None, bis: date | None =
 
 @router.post("/forderungen/{forderung_id}/an-kondition-angleichen", dependencies=[nur_admin], status_code=204)
 def forderung_an_kondition_angleichen(forderung_id: int, db: Session = Depends(get_db)):
-    """Betrag einer bezahlten Forderung auf den Betrag laut Kondition setzen (12.12.2026)."""
+    """Betrag einer bezahlten Forderung auf den Betrag laut Kondition setzen."""
     try:
         mietkonto.an_kondition_angleichen(db, forderung_id)
         db.commit()
@@ -972,7 +972,7 @@ def zuordnung_loesen(zuordnung_id: int, db: Session = Depends(get_db)):
     db.commit()
 
 
-# --- Kautionskonto (3.5) ---
+# --- Kautionskonto ---
 def _kaution_ein_anteil(vertrag: MietvertragModel) -> None:
     """Alte Kautionsrouten wirken nur bei genau einem Anteil; bei mehreren 422 mit Hinweis."""
     if len(vertrag.kautionsanteile) > 1:

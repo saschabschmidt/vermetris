@@ -1,4 +1,4 @@
-// Bankumsaetze (Admin) umblaettern, suchen, Zeitraum (04.12.2026): 230 TEST-Umsaetze per API,
+// Bankumsaetze (Admin) umblaettern, suchen, Zeitraum: 230 TEST-Umsaetze per API,
 // Seite 1 zeigt 100, Weiter bis Seite 3 mit 30, Suche findet genau einen, "Bestätigen und weiter"
 // im Dialog oeffnet den naechsten offenen Umsatz, Neuladen behaelt Seite und Filter.
 import { expect, test } from "./fixtures";

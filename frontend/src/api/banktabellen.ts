@@ -12,7 +12,7 @@ export type BankAuswahl = {
   einheit_ids: number[] | null;
   haeuser: number[];
   iban_voll: boolean;
-  je_erwerb: boolean;  // Tabelle 1 je Erwerb (14.12.2026)
+  je_erwerb: boolean;  // Tabelle 1 je Erwerb
 };
 
 function abfrage(a: BankAuswahl) {

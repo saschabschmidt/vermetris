@@ -5,7 +5,7 @@ Zuordnung der Zeilen der steuerlichen Aufstellung zu Zeile und Kennzahl des amtl
 
 Quelle: amtliche Vordrucke auf dem Formular-Management-System der Bundesfinanzverwaltung
 (formulare-bfinv.de), Formular 034032_24 („2024AnlV101NET“ bis „…104NET“, Stand September 2024) und
-034032_25 („2025AnlV101NET“ bis „…104NET“, Stand September 2025). Abgeglichen am 15.12.2026.
+034032_25 („2025AnlV101NET“ bis „…104NET“, Stand September 2025).
 
 Die Vordrucke ändern sich fast jedes Jahr. Ein neues Formularjahr wird hier ergänzt und in
 tests/test_anlage_v.py gegen den Vordruck geprüft. Für Jahre ohne Eintrag gibt es keine Zuordnung,

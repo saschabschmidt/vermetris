@@ -1,4 +1,4 @@
-// BlockSeite/BlockListe/Block (03.12.2026, Fachentscheidung): Blöcke einer Seite je Benutzer
+// BlockSeite/BlockListe/Block (Fachentscheidung): Blöcke einer Seite je Benutzer
 // anordnen und einklappen. BlockSeite stellt Kontext und Speicherung bereit, BlockListe ist
 // der sortierbare Container (entpackt auch Fragmente), Block ist ein schlichter Wrapper -
 // das äußere Panel zeichnet Rahmen und Kopf (siehe Panel in Struktur.tsx).

@@ -16,7 +16,7 @@ from app.services import analytics, darlehensplan as dp, finanzierung as fin, ka
 from app.services.mietkonto import TITELFORDERUNGEN, fmt_euro, mietzufluss
 
 NULL = Decimal("0.00")
-# Abgestimmt mit dem Eigentümer am 24.11.2026: zwei umschaltbare Sichten, Sondertilgungen herausgerechnet.
+# Zwei umschaltbare Sichten, Sondertilgungen herausgerechnet.
 KAPITALDIENST_TEXT = ("Kapitaldienst: erfasste Darlehenszahlungen (Ist), ohne Zahlungen, die einer erfassten Sondertilgung "
                       "nach Datum und Betrag entsprechen; nur, wenn jede erwartete Rate des Jahres erfasst ist. Keine Planersatzwerte.")
 DSCR_ZAHLUNGSFLUSS = ("DSCR Zahlungsfluss = (alle erfassten Mietzahlungen und sonstigen Zahlungen der Mieter, einschließlich "
@@ -60,7 +60,7 @@ class _PlanIndex:
     def __init__(self, d, plan):
         self.d, self.plan = d, plan
         self.daten = [z.datum for z in plan.zeilen]
-        raten = [z for z in plan.zeilen if z.art in ("rate", "aussetzung")]  # Aussetzungstermine sind Ratentermine (05.12.2026)
+        raten = [z for z in plan.zeilen if z.art in ("rate", "aussetzung")]  # Aussetzungstermine sind Ratentermine
         self.raten = [z.datum for z in raten]
         beginn = dp.effektiver_beginn(d)
         self.erste = d.erste_rate_am or (dp.plus_monate(beginn, 1) if beginn else None)
@@ -106,7 +106,7 @@ def _planstand(ix: _PlanIndex, tag):
     if naechste is None or naechste <= tag:
         return None
     # Wie Plan.restschuld_zum: letzte Planzeile bis zum Stichtag, sonst Anfangssaldo (0 bei Tranchen);
-    # bei Zinsen zum Monatsende einschließlich der Zuschläge (10.12.2026)
+    # bei Zinsen zum Monatsende einschließlich der Zuschläge
     if plan.zuschlaege:
         return plan.restschuld_zum(tag, dp.anfangssaldo(d), None)
     return letzte.restschuld if letzte else dp.anfangssaldo(d)
@@ -170,7 +170,7 @@ ERWERBSART = {"kauf": "Kauf", "erbschaft": "Erbschaft", "schenkung": "Schenkung"
 
 
 def _zweck(db: Session, d: Darlehen, erwerbe: dict[int, Erwerb]) -> str:
-    """Wofür das Darlehen ist (06.12.2026): der finanzierte Erwerb (Bezeichnung, sonst Art und Einheiten),
+    """Wofür das Darlehen ist: der finanzierte Erwerb (Bezeichnung, sonst Art und Einheiten),
     ohne Erwerb das Objekt mit ausdrücklich zugeordneten Einheiten. Ersetzt die laufende Nummer."""
     erwerb_id = d.erwerb_id
     if erwerb_id is None and d.einheiten and len({e.erwerb_id for e in d.einheiten}) == 1:
@@ -212,7 +212,7 @@ def _bewertung(b, heute):
 
 def _objekt(db, immo, darlehen, heute):
     # Objektbewertung hat Vorrang; alternativ ausschließlich vollständige Einheitenbewertungen
-    # (Kennzeichen „veraltet“ bleibt). Der LTV verwendet die zentrale ltv_wert() (03.12.2026)
+    # (Kennzeichen „veraltet“ bleibt). Der LTV verwendet die zentrale ltv_wert()
     # mit der eingestellten Wertbasis, inklusive Kaufpreisersatz.
     b = fin.neueste_bewertung(db, immo.id, heute)
     einheiten = db.query(Einheit).filter(Einheit.immobilie_id == immo.id).all()
@@ -249,7 +249,7 @@ def _kapitaldienst(ix: _PlanIndex, raten, sonder, von, bis):
     beginn = dp.effektiver_beginn(d)
     if beginn and beginn > bis:
         return NULL, NULL
-    # 06.12.2026: Ratenabdeckung nach Ratenmonat (leer = Monat des Zahlungsdatums); der Geldfluss
+    # Ratenabdeckung nach Ratenmonat (leer = Monat des Zahlungsdatums); der Geldfluss
     # selbst bleibt in _dscr nach Zahlungsdatum.
     rmonat = lambda r: _monat(r.ratenmonat) if r.ratenmonat is not None else _monat(r.datum)  # noqa: E731
     aktuell = [r for r in raten if von <= rmonat(r) <= bis]

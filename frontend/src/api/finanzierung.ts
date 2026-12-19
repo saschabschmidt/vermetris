@@ -81,7 +81,7 @@ export function useZinsperiodeLoeschen() {
   return useMutation({ mutationFn: (id: number) => auspacken(api.DELETE("/finanzierung/zinsperioden/{zinsperiode_id}", { params: { path: { zinsperiode_id: id } } })), onSuccess: () => neu(qc) });
 }
 
-// Ratenänderungen (05.12.2026): neue Rate, Tilgungsaussetzung, Ratenaussetzung.
+// Ratenänderungen: neue Rate, Tilgungsaussetzung, Ratenaussetzung.
 export function useRatenaenderungen(id: number) {
   return useQuery({ queryKey: ["ratenaenderungen", id], queryFn: () => auspacken(api.GET("/finanzierung/darlehen/{darlehen_id}/ratenaenderungen", { params: { path: { darlehen_id: id } } })) });
 }
@@ -122,7 +122,7 @@ export function useSondertilgungLoeschen() {
   return useMutation({ mutationFn: (id: number) => auspacken(api.DELETE("/finanzierung/sondertilgungen/{sondertilgung_id}", { params: { path: { sondertilgung_id: id } } })), onSuccess: () => neu(qc) });
 }
 
-// Belastungen am Darlehenskonto (30.11.2026): erhöhen die Restschuld, Finanzierungskosten als Ausgabe.
+// Belastungen am Darlehenskonto: erhöhen die Restschuld, Finanzierungskosten als Ausgabe.
 export function useBelastungen(id: number) {
   return useQuery({ queryKey: ["belastungen", id], queryFn: () => auspacken(api.GET("/finanzierung/darlehen/{darlehen_id}/belastungen", { params: { path: { darlehen_id: id } } })) });
 }
@@ -221,7 +221,7 @@ export function useZinsenUebernehmen() {
 
 export const ARTEN: [string, string][] = [["annuitaet", "Annuitätendarlehen"], ["endfaellig", "Endfällig / Tilgungsaussetzung"]];
 export const ZINSMETHODEN: [string, string][] = [["30/360", "30/360 (üblich)"], ["act/365", "act/365"], ["act/360", "act/360"], ["act/act", "act/act (taggenau, 365/366)"]];
-// Wann die Bank die Zinsen abrechnet (09.12.2026); der Ratentag ergibt sich aus „Erste Rate“
+// Wann die Bank die Zinsen abrechnet; der Ratentag ergibt sich aus „Erste Rate“
 export const ZINSBELASTUNGEN: [string, string][] = [["monatsende", "zum Monatsende (dem Darlehen belastet)"], ["ratentermin", "mit jeder Rate"]];
 export const RATENTAGE: [string, string][] = [["erste_rate", "Tag der ersten Rate (z. B. 1. oder 15.)"], ["monatsende", "Monatsletzter"]];
 
@@ -262,7 +262,7 @@ export function useIstZahlungLoeschen() {
   });
 }
 
-// Zinsbescheinigung für private Darlehen (04.12.2026)
+// Zinsbescheinigung für private Darlehen
 export type Zinsbescheinigung = Schemas["ZinsbescheinigungRead"];
 
 export function useZinsbescheinigung(id: number, jahr: number) {

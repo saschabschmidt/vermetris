@@ -5,7 +5,7 @@ import type { Schemas } from "./client";
 export type Kennzahlen = Schemas["Kennzahlen"];
 export type KennzahlWerte = Schemas["KennzahlWerte"];
 
-/** Basis der Renditen: Anschaffungskosten (Entscheidung 5.4); "wert" ist vorbereitet. */
+/** Basis der Renditen: Anschaffungskosten; "wert" ist vorbereitet. */
 export type RenditeBasis = "anschaffung" | "wert";
 
 export function useKennzahlen(jahr: number, basis: RenditeBasis = "anschaffung") {

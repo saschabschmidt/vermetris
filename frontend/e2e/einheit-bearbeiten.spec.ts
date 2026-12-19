@@ -1,4 +1,4 @@
-// Einheit bearbeiten (24.11.2026): Speichern im Dialog, auch mit MEA wie 4,888/1000 und 4888/1000000.
+// Einheit bearbeiten: Speichern im Dialog, auch mit MEA wie 4,888/1000 und 4888/1000000.
 import { expect, test } from "./fixtures";
 
 test("Einheit bearbeiten speichert MEA mit und ohne Nachkommastellen", async ({ page, request }) => {

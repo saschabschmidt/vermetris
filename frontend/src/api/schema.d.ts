@@ -552,7 +552,7 @@ export interface paths {
         put?: never;
         /**
          * Mietzahlung Vorschau
-         * @description Vorschau einer Mietzahlung (06.12.2026): Zielmonat, Deckung je Forderung, Überschuss und
+         * @description Vorschau einer Mietzahlung: Zielmonat, Deckung je Forderung, Überschuss und
          *     Verrechnungsvorschlag nach § 366 Abs. 2 BGB. Rein lesend – schreibt nichts, bucht nichts.
          */
         post: operations["mietzahlung_vorschau_bank_mietzahlung_vorschau_post"];
@@ -1261,7 +1261,7 @@ export interface paths {
         };
         /**
          * Entwurf
-         * @description Vorbelegung für „Abrechnung erstellen“ (07.12.2026).
+         * @description Vorbelegung für „Abrechnung erstellen“.
          *
          *     - Zeitraum: Folgejahr der letzten Abrechnung der Einheit, sonst das Vorjahr. Der Abrechnungszeitraum bleibt
          *       der Kostenzeitraum (meist das Kalenderjahr); die Mietzeit darin (nutzung_von/bis) kürzt den Mieteranteil.
@@ -1963,7 +1963,7 @@ export interface paths {
         };
         /**
          * Kennzahlen Lesen
-         * @description Kennzahl-Einstellungen (03.12.2026): Wertbasis für den LTV; lesbar für alle angemeldeten Nutzer.
+         * @description Kennzahl-Einstellungen: Wertbasis für den LTV; lesbar für alle angemeldeten Nutzer.
          */
         get: operations["kennzahlen_lesen_einstellungen_kennzahlen_get"];
         /** Kennzahlen Speichern */
@@ -3019,7 +3019,7 @@ export interface paths {
         /**
          * Aufteilen
          * @description Zins und Tilgung eintragen (beide leer = Aufteilung entfernen), mit `aus_plan` die Aufteilung des Plans
-         *     übernehmen oder den Ratenmonat nachträglich ändern (06.12.2026).
+         *     übernehmen oder den Ratenmonat nachträglich ändern.
          */
         patch: operations["aufteilen_finanzierung_ist_zahlungen__zahlung_id__patch"];
         trace?: never;
@@ -3067,7 +3067,7 @@ export interface paths {
         };
         /**
          * Einheiten Kpis
-         * @description Restschuld und Beleihung je Einheit (Wunsch vom 23.11.2026).
+         * @description Restschuld und Beleihung je Einheit.
          */
         get: operations["einheiten_kpis_finanzierung_kpis_einheiten_get"];
         put?: never;
@@ -3087,7 +3087,7 @@ export interface paths {
         };
         /**
          * Portfolio Kpis
-         * @description Beleihung gesamt und je Objekt (5.1, gemeinsame Funktion mit dem Bankbericht).
+         * @description Beleihung gesamt und je Objekt (gemeinsame Funktion mit dem Bankbericht).
          *
          *     Wertbasis: neueste Bewertung bis heute, sonst Kaufpreis aus den Erwerben.
          */
@@ -3109,7 +3109,7 @@ export interface paths {
         };
         /**
          * Kreditgeber
-         * @description Bisher verwendete Kreditgeber zur Auswahl (Wunsch vom 23.11.2026).
+         * @description Bisher verwendete Kreditgeber zur Auswahl.
          */
         get: operations["kreditgeber_finanzierung_kreditgeber_get"];
         put?: never;
@@ -4293,7 +4293,7 @@ export interface paths {
         };
         /**
          * Beendete Salden
-         * @description Beendete Verträge (Vertragsende vor heute) mit offenem Rückstand oder Guthaben (14.12.2026).
+         * @description Beendete Verträge (Vertragsende vor heute) mit offenem Rückstand oder Guthaben.
          *
          *     Übersicht und Einheitenliste zeigen sonst nur laufende Verträge; ein Rest nach dem Auszug wäre unsichtbar.
          */
@@ -4385,7 +4385,7 @@ export interface paths {
         put?: never;
         /**
          * Forderung An Kondition Angleichen
-         * @description Betrag einer bezahlten Forderung auf den Betrag laut Kondition setzen (12.12.2026).
+         * @description Betrag einer bezahlten Forderung auf den Betrag laut Kondition setzen.
          */
         post: operations["forderung_an_kondition_angleichen_miete_forderungen__forderung_id__an_kondition_angleichen_post"];
         delete?: never;
@@ -4941,7 +4941,7 @@ export interface paths {
         };
         /**
          * Kontoauszug Lesen
-         * @description Alle Forderungen und Zahlungen in zeitlicher Reihenfolge mit laufendem Saldo (11.12.2026).
+         * @description Alle Forderungen und Zahlungen in zeitlicher Reihenfolge mit laufendem Saldo.
          */
         get: operations["kontoauszug_lesen_miete_vertraege__vertrag_id__kontoauszug_get"];
         put?: never;
@@ -5188,7 +5188,7 @@ export interface paths {
         put?: never;
         /**
          * Create Zahlung
-         * @description Zahlung buchen; mit `zuordnungen` wird sie gleich Forderungen zugeordnet (3.3).
+         * @description Zahlung buchen; mit `zuordnungen` wird sie gleich Forderungen zugeordnet.
          */
         post: operations["create_zahlung_miete_zahlungen_post"];
         delete?: never;
@@ -6535,7 +6535,7 @@ export interface paths {
         };
         /**
          * Untervermietung Lesen
-         * @description Aufstellung Untervermietung angemieteter Einheiten (Anlage V-Sonstige) je Hauptmietvertrag (Punkt 11).
+         * @description Aufstellung Untervermietung angemieteter Einheiten (Anlage V-Sonstige) je Hauptmietvertrag.
          */
         get: operations["untervermietung_lesen_steuer_untervermietung_get"];
         put?: never;
@@ -7620,7 +7620,7 @@ export interface components {
         };
         /**
          * AusgabeBankvorschlagIn
-         * @description Bankumsätze, die zu einer (gerade erfassten) Ausgabe passen könnten (02.12.2026).
+         * @description Bankumsätze, die zu einer (gerade erfassten) Ausgabe passen könnten.
          */
         AusgabeBankvorschlagIn: {
             /** Ausgabe Id */
@@ -8182,7 +8182,7 @@ export interface components {
             notiz?: string | null;
             /**
              * Ratenmonat
-             * @description Ratenmonat als Monatserster für eine Darlehensrate (06.12.2026).
+             * @description Ratenmonat als Monatserster für eine Darlehensrate.
              */
             ratenmonat?: string | null;
             /**
@@ -8263,7 +8263,7 @@ export interface components {
         };
         /**
          * BankNebenkostenZahlung
-         * @description Eine Bankzuordnung zu einer Erwerbsnebenkostenposition (04.12.2026).
+         * @description Eine Bankzuordnung zu einer Erwerbsnebenkostenposition.
          */
         BankNebenkostenZahlung: {
             /** Bankumsatz Id */
@@ -8328,7 +8328,7 @@ export interface components {
         };
         /**
          * BankSammelEintrag
-         * @description Ein offener Umsatz mit seinem besten Vorschlag und stabilem Hash (Sammelprüfung, 03.12.2026).
+         * @description Ein offener Umsatz mit seinem besten Vorschlag und stabilem Hash (Sammelprüfung).
          */
         BankSammelEintrag: {
             /** Rest */
@@ -8832,7 +8832,7 @@ export interface components {
         };
         /**
          * BeendeterSaldo
-         * @description Beendeter Vertrag mit offenem Saldo (14.12.2026): für Übersicht und Einheitenliste, abschaltbar.
+         * @description Beendeter Vertrag mit offenem Saldo: für Übersicht und Einheitenliste, abschaltbar.
          */
         BeendeterSaldo: {
             /** Einheit Ids */
@@ -8853,7 +8853,7 @@ export interface components {
         };
         /**
          * BelastungIn
-         * @description Belastung am Darlehenskonto (30.11.2026): erhöht die Restschuld, steuerlich Finanzierungskosten.
+         * @description Belastung am Darlehenskonto: erhöht die Restschuld, steuerlich Finanzierungskosten.
          */
         BelastungIn: {
             /**
@@ -9076,7 +9076,7 @@ export interface components {
         };
         /**
          * BerechnungsEntwurf
-         * @description Vorbelegung für „Abrechnung erstellen“ (07.12.2026): Zeitraum, Mietzeit darin, Anschriften, Vorjahreszeilen.
+         * @description Vorbelegung für „Abrechnung erstellen“: Zeitraum, Mietzeit darin, Anschriften, Vorjahreszeilen.
          */
         BerechnungsEntwurf: {
             /** Absender */
@@ -9595,7 +9595,7 @@ export interface components {
         };
         /**
          * DarlehenRead
-         * @description Darlehen mit Werten aus dem Plan (5.2).
+         * @description Darlehen mit Werten aus dem Plan.
          */
         DarlehenRead: {
             /** Abgeloest Am */
@@ -10665,7 +10665,7 @@ export interface components {
         };
         /**
          * EinheitBeleihungRead
-         * @description Restschuld und Beleihung je Einheit (23.11.2026); anteilig = aufgeteilt, als Vorschlag.
+         * @description Restschuld und Beleihung je Einheit; anteilig = aufgeteilt, als Vorschlag.
          */
         EinheitBeleihungRead: {
             /**
@@ -13108,7 +13108,7 @@ export interface components {
         };
         /**
          * KennzahlEinstellungenIn
-         * @description Wertbasis für den LTV (03.12.2026); Standard bleibt „bewertung“.
+         * @description Wertbasis für den LTV; Standard bleibt „bewertung“.
          */
         KennzahlEinstellungenIn: {
             /**
@@ -13345,7 +13345,7 @@ export interface components {
         };
         /**
          * Kontoauszug
-         * @description Kontoauszug zum Mietkonto: chronologisch, Soll/Haben, laufender Saldo (11.12.2026).
+         * @description Kontoauszug zum Mietkonto: chronologisch, Soll/Haben, laufender Saldo.
          */
         Kontoauszug: {
             /**
@@ -17245,7 +17245,7 @@ export interface components {
         };
         /**
          * VerrechnungIn
-         * @description Explizite Verrechnung des Überschusses auf eine offene Forderung (nur Ziel "mietzahlung", 06.12.2026).
+         * @description Explizite Verrechnung des Überschusses auf eine offene Forderung (nur Ziel "mietzahlung").
          */
         VerrechnungIn: {
             /** Betrag */

@@ -1,4 +1,4 @@
-"""Ein- und Ausgaben der WEG-Jahresabrechnung (15.12.2026)."""
+"""Ein- und Ausgaben der WEG-Jahresabrechnung."""
 
 from datetime import date, datetime
 from decimal import Decimal

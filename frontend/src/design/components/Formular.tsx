@@ -5,7 +5,7 @@ const feldGrund =
   "h-9 rounded-md border border-line bg-surface px-2.5 text-sm text-ink placeholder:text-faint aria-[invalid=true]:border-danger";
 const feldKlassen = `${feldGrund} focus:outline-none focus:ring-2 focus:ring-accent`;
 // Auswahlfelder mit Umriss statt Ring: Safari zeichnet keinen box-shadow (Ring) auf native
-// Auswahlfelder, ohne Umriss wäre der Fokus dort unsichtbar (11.12.2026).
+// Auswahlfelder, ohne Umriss wäre der Fokus dort unsichtbar.
 const auswahlKlassen = `${feldGrund} focus:outline-2 focus:outline-offset-0 focus:outline-accent`;
 
 // ComponentProps enthält in React 19 auch `ref`; so funktionieren die Felder mit react-hook-form.

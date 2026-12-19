@@ -1,4 +1,4 @@
-// Wirtschaftsplan der WEG je Einheit ab Datum (15.12.2026). Beim Speichern schreibt Vermetris die
+// Wirtschaftsplan der WEG je Einheit ab Datum. Beim Speichern schreibt Vermetris die
 // monatliche Hausgeld-Serie der Einheit fort (umlagefähig, nicht umlagefähig, Rücklage).
 import { useState } from "react";
 import type { FormEvent } from "react";

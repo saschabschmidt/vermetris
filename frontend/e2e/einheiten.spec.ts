@@ -1,4 +1,4 @@
-// Einheiten-Übersicht (23.11.2026): Einheiten mit Objekt, Mieter und Status, auch auf der Startseite.
+// Einheiten-Übersicht: Einheiten mit Objekt, Mieter und Status, auch auf der Startseite.
 import { expect, test } from "./fixtures";
 
 test("Einheiten zeigen Mieter, Status und Kündigung", async ({ page, request }) => {
@@ -18,7 +18,7 @@ test("Einheiten zeigen Mieter, Status und Kündigung", async ({ page, request })
   await expect(page.getByRole("row").filter({ hasText: "WE 9" })).toContainText("Erna Einheit");
   await expect(page.getByRole("row").filter({ hasText: "WE 9" })).toContainText("gekündigt zum 30.06.2027");
   await expect(page.getByRole("row").filter({ hasText: "SP 9" })).toContainText("frei");
-  // Restschuld je Einheit (23.11.2026): das Darlehen finanziert nur WE 9
+  // Restschuld je Einheit: das Darlehen finanziert nur WE 9
   await expect(page.getByRole("row").filter({ hasText: "WE 9" })).toContainText("300.000,00");
   await expect(page.getByRole("row").filter({ hasText: "WE 9" })).not.toContainText("anteilig");
   await page.getByLabel("Einheiten durchsuchen").fill("Weg 2");

@@ -1,12 +1,18 @@
 """Erfasste Mahnvorgänge und die Quellen ihrer Forderungsaufstellung."""
-from datetime import datetime
 
-from sqlalchemy import Boolean, CheckConstraint, Column, Date, DateTime, ForeignKey, Integer, Numeric, String, Text, UniqueConstraint, extract, false, true
-from sqlalchemy.orm import relationship
+from datetime import date, datetime
+from decimal import Decimal
+from typing import TYPE_CHECKING
+
+from sqlalchemy import Boolean, CheckConstraint, Date, DateTime, ForeignKey, Integer, Numeric, String, Text, UniqueConstraint, extract, false, true
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app import zeitbasis
 from app.geld import Geld
 from app.models import Base
+
+if TYPE_CHECKING:
+    from app.models import Ausgabe, Forderung, Mietvertrag, Zahlung
 
 
 # Erstattung: Betrag und Tag gehören zusammen; eine Gutschrift gibt es nur zu einer Erstattung.
@@ -23,16 +29,16 @@ def jetzt() -> datetime:
 
 class Basiszinssatz(Base):
     __tablename__ = "basiszinssaetze"
-    id = Column(Integer, primary_key=True)
-    gueltig_ab = Column(Date, nullable=False, unique=True)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    gueltig_ab: Mapped[date] = mapped_column(Date, nullable=False, unique=True)
     __table_args__ = (
         CheckConstraint((extract("day", gueltig_ab) == 1) & extract("month", gueltig_ab).in_((1, 7)),
                         name="ck_basiszins_halbjahr"),
         CheckConstraint("quelle IN ('mitgeliefert', 'bundesbank', 'manuell')", name="ck_basiszins_quelle"),
     )
-    satz = Column(Numeric(8, 4), nullable=False)
-    quelle = Column(String, nullable=False)
-    geaendert_am = Column(DateTime, nullable=False, default=jetzt, onupdate=jetzt)
+    satz: Mapped[Decimal] = mapped_column(Numeric(8, 4), nullable=False)
+    quelle: Mapped[str] = mapped_column(String, nullable=False)
+    geaendert_am: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=jetzt, onupdate=jetzt)
 
 
 class Mahnvorgang(Base):
@@ -42,22 +48,22 @@ class Mahnvorgang(Base):
         CheckConstraint("zinsmethode IN ('30/360', '30/360 US', 'act/365', 'act/act')", name="ck_mahnvorgang_zinsmethode"),
     )
 
-    id = Column(Integer, primary_key=True)
-    mietvertrag_id = Column(Integer, ForeignKey("mietvertraege.id"), nullable=False, index=True)
-    bezeichnung = Column(String, nullable=False)
-    status = Column(String, nullable=False, default="offen", server_default="offen")
-    zinsmethode = Column(String, nullable=False, default="30/360 US", server_default="30/360 US")
-    bemerkung = Column(Text)
-    erstellt_am = Column(DateTime, nullable=False, default=jetzt)
-    geaendert_am = Column(DateTime, nullable=False, default=jetzt, onupdate=jetzt)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    mietvertrag_id: Mapped[int] = mapped_column(Integer, ForeignKey("mietvertraege.id"), nullable=False, index=True)
+    bezeichnung: Mapped[str] = mapped_column(String, nullable=False)
+    status: Mapped[str] = mapped_column(String, nullable=False, default="offen", server_default="offen")
+    zinsmethode: Mapped[str] = mapped_column(String, nullable=False, default="30/360 US", server_default="30/360 US")
+    bemerkung: Mapped[str | None] = mapped_column(Text)
+    erstellt_am: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=jetzt)
+    geaendert_am: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=jetzt, onupdate=jetzt)
 
-    vollstreckungsmassnahmen = relationship(
+    vollstreckungsmassnahmen: Mapped[list["Vollstreckungsmassnahme"]] = relationship(
         "Vollstreckungsmassnahme", cascade="all, delete-orphan",
         order_by="(Vollstreckungsmassnahme.beantragt_am, Vollstreckungsmassnahme.id)",
     )
-    mietvertrag = relationship("Mietvertrag")
-    stufen = relationship("Mahnstufe", cascade="all, delete-orphan", order_by="(Mahnstufe.datum, Mahnstufe.id)")
-    zahlungen = relationship("Mahnzahlung", back_populates="vorgang", cascade="all, delete-orphan", order_by="(Mahnzahlung.datum, Mahnzahlung.id)")
+    mietvertrag: Mapped["Mietvertrag"] = relationship("Mietvertrag")
+    stufen: Mapped[list["Mahnstufe"]] = relationship("Mahnstufe", cascade="all, delete-orphan", order_by="(Mahnstufe.datum, Mahnstufe.id)")
+    zahlungen: Mapped[list["Mahnzahlung"]] = relationship("Mahnzahlung", back_populates="vorgang", cascade="all, delete-orphan", order_by="(Mahnzahlung.datum, Mahnzahlung.id)")
 
 
 class Mahnstufe(Base):
@@ -69,24 +75,24 @@ class Mahnstufe(Base):
         ),
     )
 
-    id = Column(Integer, primary_key=True)
-    vorgang_id = Column(Integer, ForeignKey("mahnvorgaenge.id", ondelete="CASCADE"), nullable=False, index=True)
-    art = Column(String, nullable=False)
-    datum = Column(Date, nullable=False)
-    zugestellt_am = Column(Date)
-    beantragt_am = Column(Date)
-    gericht_bundesland = Column(String(2))
-    aus_vorstufe = Column(Boolean, nullable=False, default=False, server_default=false())
-    gericht = Column(String)
-    aktenzeichen = Column(String)
-    zinsen_berechnet_bis = Column(Date)
-    dokument_id = Column(Integer, ForeignKey("dokumente.id", ondelete="SET NULL"), index=True)
-    bemerkung = Column(Text)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    vorgang_id: Mapped[int] = mapped_column(Integer, ForeignKey("mahnvorgaenge.id", ondelete="CASCADE"), nullable=False, index=True)
+    art: Mapped[str] = mapped_column(String, nullable=False)
+    datum: Mapped[date] = mapped_column(Date, nullable=False)
+    zugestellt_am: Mapped[date | None] = mapped_column(Date)
+    beantragt_am: Mapped[date | None] = mapped_column(Date)
+    gericht_bundesland: Mapped[str | None] = mapped_column(String(2))
+    aus_vorstufe: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=false())
+    gericht: Mapped[str | None] = mapped_column(String)
+    aktenzeichen: Mapped[str | None] = mapped_column(String)
+    zinsen_berechnet_bis: Mapped[date | None] = mapped_column(Date)
+    dokument_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("dokumente.id", ondelete="SET NULL"), index=True)
+    bemerkung: Mapped[str | None] = mapped_column(Text)
 
-    vollstreckungstilgungen = relationship(
+    vollstreckungstilgungen: Mapped[list["MahnstufeVollstreckungstilgung"]] = relationship(
         "MahnstufeVollstreckungstilgung", cascade="all, delete-orphan",
     )
-    posten = relationship("Mahnposten", cascade="all, delete-orphan", order_by="Mahnposten.id")
+    posten: Mapped[list["Mahnposten"]] = relationship("Mahnposten", cascade="all, delete-orphan", order_by="Mahnposten.id")
 
 
 class Mahnposten(Base):
@@ -114,39 +120,39 @@ class Mahnposten(Base):
                         name="ck_mahnposten_erstattung"),
     )
 
-    id = Column(Integer, primary_key=True)
-    stufe_id = Column(Integer, ForeignKey("mahnstufen.id", ondelete="CASCADE"), nullable=False, index=True)
-    art = Column(String, nullable=False)
-    bezeichnung = Column(String, nullable=False)
-    betrag = Column(Geld(), nullable=False)
-    rang = Column(Integer)
-    kostenart = Column(String)
-    zins_art = Column(String, nullable=False, default="keine", server_default="keine")
-    zins_wert = Column(Numeric(8, 4))
-    zinsen_ab = Column(Date)
-    berechtigt_betrag = Column(Geld())
-    berechtigt_begruendung = Column(Text)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    stufe_id: Mapped[int] = mapped_column(Integer, ForeignKey("mahnstufen.id", ondelete="CASCADE"), nullable=False, index=True)
+    art: Mapped[str] = mapped_column(String, nullable=False)
+    bezeichnung: Mapped[str] = mapped_column(String, nullable=False)
+    betrag: Mapped[Decimal] = mapped_column(Geld(), nullable=False)
+    rang: Mapped[int | None] = mapped_column(Integer)
+    kostenart: Mapped[str | None] = mapped_column(String)
+    zins_art: Mapped[str] = mapped_column(String, nullable=False, default="keine", server_default="keine")
+    zins_wert: Mapped[Decimal | None] = mapped_column(Numeric(8, 4))
+    zinsen_ab: Mapped[date | None] = mapped_column(Date)
+    berechtigt_betrag: Mapped[Decimal | None] = mapped_column(Geld())
+    berechtigt_begruendung: Mapped[str | None] = mapped_column(Text)
 
-    ausgabe_id = Column(Integer, ForeignKey("ausgaben.id", name="fk_mahnposten_ausgabe", ondelete="SET NULL"), index=True)
-    # Posten der Vorstufe, aus dem eine Folgestufe diesen Posten übernommen hat (14.12.2026)
-    vorgaenger_id = Column(Integer, ForeignKey("mahnposten.id", name="fk_mahnposten_vorgaenger", ondelete="SET NULL"),
+    ausgabe_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("ausgaben.id", name="fk_mahnposten_ausgabe", ondelete="SET NULL"), index=True)
+    # Posten der Vorstufe, aus dem eine Folgestufe diesen Posten übernommen hat
+    vorgaenger_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("mahnposten.id", name="fk_mahnposten_vorgaenger", ondelete="SET NULL"),
                            index=True)
-    # Später zurückerhaltener Teil der Kosten, z. B. von der Gerichtskasse (14.12.2026)
-    erstattet_betrag = Column(Geld())
-    erstattet_am = Column(Date)
-    erstattung_ausgabe_id = Column(Integer, ForeignKey("ausgaben.id", name="fk_mahnposten_erstattung_ausgabe",
+    # Später zurückerhaltener Teil der Kosten, z. B. von der Gerichtskasse
+    erstattet_betrag: Mapped[Decimal | None] = mapped_column(Geld())
+    erstattet_am: Mapped[date | None] = mapped_column(Date)
+    erstattung_ausgabe_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("ausgaben.id", name="fk_mahnposten_erstattung_ausgabe",
                                                        ondelete="SET NULL"), index=True)
 
-    ausgabe = relationship("Ausgabe", foreign_keys=[ausgabe_id])
-    erstattung_ausgabe = relationship("Ausgabe", foreign_keys=[erstattung_ausgabe_id])
-    forderungen = relationship("MahnpostenForderung", cascade="all, delete-orphan", order_by="MahnpostenForderung.forderung_id")
+    ausgabe: Mapped["Ausgabe | None"] = relationship("Ausgabe", foreign_keys=[ausgabe_id])
+    erstattung_ausgabe: Mapped["Ausgabe | None"] = relationship("Ausgabe", foreign_keys=[erstattung_ausgabe_id])
+    forderungen: Mapped[list["MahnpostenForderung"]] = relationship("MahnpostenForderung", cascade="all, delete-orphan", order_by="MahnpostenForderung.forderung_id")
 
 
 class MahnpostenForderung(Base):
     __tablename__ = "mahnposten_forderungen"
 
-    posten_id = Column(Integer, ForeignKey("mahnposten.id", ondelete="CASCADE"), primary_key=True)
-    forderung_id = Column(Integer, ForeignKey("forderungen.id", ondelete="CASCADE"), primary_key=True, index=True)
+    posten_id: Mapped[int] = mapped_column(Integer, ForeignKey("mahnposten.id", ondelete="CASCADE"), primary_key=True)
+    forderung_id: Mapped[int] = mapped_column(Integer, ForeignKey("forderungen.id", ondelete="CASCADE"), primary_key=True, index=True)
 
 
 class Mahnzahlung(Base):
@@ -159,27 +165,27 @@ class Mahnzahlung(Base):
         ),
     )
 
-    id = Column(Integer, primary_key=True)
-    vorgang_id = Column(Integer, ForeignKey("mahnvorgaenge.id", ondelete="CASCADE"), nullable=False, index=True)
-    datum = Column(Date, nullable=False)
-    betrag = Column(Geld(), nullable=False)
-    anrechnung = Column(String, nullable=False, default="gesetzlich", server_default="gesetzlich")
-    posten_id = Column(Integer, ForeignKey("mahnposten.id"), index=True)
-    zahlung_id = Column(Integer, ForeignKey("zahlungen.id"), index=True)
-    im_titel_beruecksichtigt = Column(Boolean(create_constraint=True, name="ck_mahnzahlung_beruecksichtigt"),
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    vorgang_id: Mapped[int] = mapped_column(Integer, ForeignKey("mahnvorgaenge.id", ondelete="CASCADE"), nullable=False, index=True)
+    datum: Mapped[date] = mapped_column(Date, nullable=False)
+    betrag: Mapped[Decimal] = mapped_column(Geld(), nullable=False)
+    anrechnung: Mapped[str] = mapped_column(String, nullable=False, default="gesetzlich", server_default="gesetzlich")
+    posten_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("mahnposten.id"), index=True)
+    zahlung_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("zahlungen.id"), index=True)
+    im_titel_beruecksichtigt: Mapped[bool] = mapped_column(Boolean(create_constraint=True, name="ck_mahnzahlung_beruecksichtigt"),
                                       nullable=False, default=True, server_default=true())
-    bemerkung = Column(Text)
+    bemerkung: Mapped[str | None] = mapped_column(Text)
 
-    gebucht_fingerabdruck = Column(String(64))
-    gebucht_am = Column(DateTime)
-    gebucht_rest = Column(Geld())
-    # Teil des Rests, der den Titel übersteigt (14.12.2026); der übrige Rest ist Hauptforderungsanteil ohne
+    gebucht_fingerabdruck: Mapped[str | None] = mapped_column(String(64))
+    gebucht_am: Mapped[datetime | None] = mapped_column(DateTime)
+    gebucht_rest: Mapped[Decimal | None] = mapped_column(Geld())
+    # Teil des Rests, der den Titel übersteigt; der übrige Rest ist Hauptforderungsanteil ohne
     # offene verknüpfte Mietkonto-Forderung.
-    gebucht_ueberzahlung = Column(Geld())
+    gebucht_ueberzahlung: Mapped[Decimal | None] = mapped_column(Geld())
 
-    zahlung = relationship("Zahlung", back_populates="mahnzahlungen")
-    vorgang = relationship("Mahnvorgang", back_populates="zahlungen")
-    aufrechnungen = relationship("MahnzahlungAufrechnung", back_populates="mahnzahlung",
+    zahlung: Mapped["Zahlung | None"] = relationship("Zahlung", back_populates="mahnzahlungen")
+    vorgang: Mapped["Mahnvorgang"] = relationship("Mahnvorgang", back_populates="zahlungen")
+    aufrechnungen: Mapped[list["MahnzahlungAufrechnung"]] = relationship("MahnzahlungAufrechnung", back_populates="mahnzahlung",
                                  cascade="all, delete-orphan", order_by="MahnzahlungAufrechnung.id")
 
 
@@ -191,15 +197,15 @@ class MahnzahlungAufrechnung(Base):
     __tablename__ = "mahnzahlung_aufrechnungen"
     __table_args__ = (CheckConstraint("betrag > 0", name="ck_mahnzahlung_aufrechnung_betrag"),)
 
-    id = Column(Integer, primary_key=True)
-    mahnzahlung_id = Column(Integer, ForeignKey("mahnzahlungen.id", ondelete="CASCADE"), nullable=False, index=True)
-    forderung_id = Column(Integer, ForeignKey("forderungen.id", ondelete="CASCADE"), nullable=False, index=True)
-    betrag = Column(Geld(), nullable=False)
-    erklaert_am = Column(Date, nullable=False)
-    erstellt_am = Column(DateTime, nullable=False, default=jetzt)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    mahnzahlung_id: Mapped[int] = mapped_column(Integer, ForeignKey("mahnzahlungen.id", ondelete="CASCADE"), nullable=False, index=True)
+    forderung_id: Mapped[int] = mapped_column(Integer, ForeignKey("forderungen.id", ondelete="CASCADE"), nullable=False, index=True)
+    betrag: Mapped[Decimal] = mapped_column(Geld(), nullable=False)
+    erklaert_am: Mapped[date] = mapped_column(Date, nullable=False)
+    erstellt_am: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=jetzt)
 
-    mahnzahlung = relationship("Mahnzahlung", back_populates="aufrechnungen")
-    forderung = relationship("Forderung")
+    mahnzahlung: Mapped["Mahnzahlung"] = relationship("Mahnzahlung", back_populates="aufrechnungen")
+    forderung: Mapped["Forderung"] = relationship("Forderung")
 
 
 class Vollstreckungsmassnahme(Base):
@@ -213,20 +219,20 @@ class Vollstreckungsmassnahme(Base):
                         name="ck_vollstreckungsmassnahme_erledigt"),
     )
 
-    id = Column(Integer, primary_key=True)
-    vorgang_id = Column(Integer, ForeignKey("mahnvorgaenge.id", ondelete="CASCADE"), nullable=False, index=True)
-    art = Column(String, nullable=False)
-    beantragt_am = Column(Date, nullable=False)
-    stelle = Column(String)
-    aktenzeichen = Column(String)
-    status = Column(String, nullable=False, default="beantragt", server_default="beantragt")
-    erledigt_am = Column(Date)
-    dokument_id = Column(Integer, ForeignKey("dokumente.id", ondelete="SET NULL"), index=True)
-    bemerkung = Column(Text)
-    erstellt_am = Column(DateTime, nullable=False, default=jetzt)
-    geaendert_am = Column(DateTime, nullable=False, default=jetzt, onupdate=jetzt)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    vorgang_id: Mapped[int] = mapped_column(Integer, ForeignKey("mahnvorgaenge.id", ondelete="CASCADE"), nullable=False, index=True)
+    art: Mapped[str] = mapped_column(String, nullable=False)
+    beantragt_am: Mapped[date] = mapped_column(Date, nullable=False)
+    stelle: Mapped[str | None] = mapped_column(String)
+    aktenzeichen: Mapped[str | None] = mapped_column(String)
+    status: Mapped[str] = mapped_column(String, nullable=False, default="beantragt", server_default="beantragt")
+    erledigt_am: Mapped[date | None] = mapped_column(Date)
+    dokument_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("dokumente.id", ondelete="SET NULL"), index=True)
+    bemerkung: Mapped[str | None] = mapped_column(Text)
+    erstellt_am: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=jetzt)
+    geaendert_am: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=jetzt, onupdate=jetzt)
 
-    kosten = relationship("Vollstreckungskosten", cascade="all, delete-orphan",
+    kosten: Mapped[list["Vollstreckungskosten"]] = relationship("Vollstreckungskosten", cascade="all, delete-orphan",
                           order_by="(Vollstreckungskosten.entstanden_am, Vollstreckungskosten.id)")
 
 
@@ -245,24 +251,24 @@ class Vollstreckungskosten(Base):
         CheckConstraint(ERSTATTUNG_PRUEFUNG.format(art=""), name="ck_vollstreckungskosten_erstattung"),
     )
 
-    id = Column(Integer, primary_key=True)
-    massnahme_id = Column(Integer, ForeignKey("vollstreckungsmassnahmen.id", ondelete="CASCADE"),
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    massnahme_id: Mapped[int] = mapped_column(Integer, ForeignKey("vollstreckungsmassnahmen.id", ondelete="CASCADE"),
                           nullable=False, index=True)
-    bezeichnung = Column(String, nullable=False)
-    betrag = Column(Geld(), nullable=False)
-    entstanden_am = Column(Date, nullable=False)
-    kostenart = Column(String)
-    ausgabe_id = Column(Integer, ForeignKey("ausgaben.id", ondelete="SET NULL"), index=True)
-    berechtigt_betrag = Column(Geld())
-    berechtigt_begruendung = Column(Text)
-    # Zurückerhaltener Teil, z. B. der Überschuss eines Gerichtsvollzieher-Vorschusses (14.12.2026)
-    erstattet_betrag = Column(Geld())
-    erstattet_am = Column(Date)
-    erstattung_ausgabe_id = Column(Integer, ForeignKey("ausgaben.id", name="fk_vollstreckungskosten_erstattung_ausgabe",
+    bezeichnung: Mapped[str] = mapped_column(String, nullable=False)
+    betrag: Mapped[Decimal] = mapped_column(Geld(), nullable=False)
+    entstanden_am: Mapped[date] = mapped_column(Date, nullable=False)
+    kostenart: Mapped[str | None] = mapped_column(String)
+    ausgabe_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("ausgaben.id", ondelete="SET NULL"), index=True)
+    berechtigt_betrag: Mapped[Decimal | None] = mapped_column(Geld())
+    berechtigt_begruendung: Mapped[str | None] = mapped_column(Text)
+    # Zurückerhaltener Teil, z. B. der Überschuss eines Gerichtsvollzieher-Vorschusses
+    erstattet_betrag: Mapped[Decimal | None] = mapped_column(Geld())
+    erstattet_am: Mapped[date | None] = mapped_column(Date)
+    erstattung_ausgabe_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("ausgaben.id", name="fk_vollstreckungskosten_erstattung_ausgabe",
                                                        ondelete="SET NULL"), index=True)
 
-    ausgabe = relationship("Ausgabe", foreign_keys=[ausgabe_id])
-    erstattung_ausgabe = relationship("Ausgabe", foreign_keys=[erstattung_ausgabe_id])
+    ausgabe: Mapped["Ausgabe | None"] = relationship("Ausgabe", foreign_keys=[ausgabe_id])
+    erstattung_ausgabe: Mapped["Ausgabe | None"] = relationship("Ausgabe", foreign_keys=[erstattung_ausgabe_id])
 
 
 class MahnstufeVollstreckungstilgung(Base):
@@ -274,8 +280,8 @@ class MahnstufeVollstreckungstilgung(Base):
         CheckConstraint("betrag > 0", name="ck_mahnstufen_vollstreckungstilgung_betrag"),
     )
 
-    id = Column(Integer, primary_key=True)
-    stufe_id = Column(Integer, ForeignKey("mahnstufen.id", ondelete="CASCADE"), nullable=False)
-    kosten_id = Column(Integer, ForeignKey("vollstreckungskosten.id", ondelete="CASCADE"), nullable=False, index=True)
-    zahlung_id = Column(Integer, ForeignKey("mahnzahlungen.id", ondelete="CASCADE"), nullable=False, index=True)
-    betrag = Column(Geld(), nullable=False)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    stufe_id: Mapped[int] = mapped_column(Integer, ForeignKey("mahnstufen.id", ondelete="CASCADE"), nullable=False)
+    kosten_id: Mapped[int] = mapped_column(Integer, ForeignKey("vollstreckungskosten.id", ondelete="CASCADE"), nullable=False, index=True)
+    zahlung_id: Mapped[int] = mapped_column(Integer, ForeignKey("mahnzahlungen.id", ondelete="CASCADE"), nullable=False, index=True)
+    betrag: Mapped[Decimal] = mapped_column(Geld(), nullable=False)

@@ -373,7 +373,7 @@ def dubletten_markieren(konto_id: int, zeilen: list[Zeile], vorhandene_ids: set[
       (überlappender Auszug); weitere gleiche Umsätze sind neu.
     - Gleiche Umsätze innerhalb der Datei bleiben alle erhalten und bekommen einen Prüfhinweis,
       außer ihr Saldo unterscheidet sie.
-    - Formatübergreifend (`vorhandene_kern`, 07.12.2026): CSV, MT940 und CAMT schreiben Namen und
+    - Formatübergreifend (`vorhandene_kern`): CSV, MT940 und CAMT schreiben Namen und
       Verwendungszweck unterschiedlich, dann greift der Fingerprint nicht. Gleicher Buchungstag, Betrag
       und Währung gelten deshalb als mögliche Dublette, so oft wie solche Umsätze vorhanden und noch
       nicht durch einen genauen Treffer belegt sind. Ein abweichender Saldo schließt das aus.

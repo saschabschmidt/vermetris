@@ -138,7 +138,7 @@ def lesen(a: Anmietung) -> dict:
             "einheiten": einheiten, "hinweise": hinweise}
 
 
-# --- Steuer und Kennzahlen (Punkt 11, Teil 2, 07.12.2026) ---
+# --- Steuer und Kennzahlen ---
 def _monatsende(m: date) -> date:
     return (date(m.year + (m.month == 12), m.month % 12 + 1, 1) - timedelta(days=1))
 

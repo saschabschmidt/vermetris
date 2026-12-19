@@ -1,4 +1,4 @@
-"""Gemeinsame Finanzkennzahlen (5.1): Wertbasis, Restschuld und Beleihung (LTV).
+"""Gemeinsame Finanzkennzahlen: Wertbasis, Restschuld und Beleihung (LTV).
 
 Eine Funktion für Startseite, Finanzierungsseite und Bankbericht, damit alle
 denselben Wert zeigen.
@@ -6,12 +6,12 @@ denselben Wert zeigen.
 Wertbasis zum Stichtag: neueste Bewertung bis zum Stichtag, sonst Kaufpreis aus
 den Erwerben (ohne Nebenkosten). LTV = Restschuld / Wertbasis.
 
-Je Einheit (Wunsch vom 23.11.2026): Eine ETW wird gekauft und beliehen, nicht das
+Je Einheit: Eine ETW wird gekauft und beliehen, nicht das
 Haus. Finanziert ein Darlehen mehrere Einheiten (nicht aufgeteiltes MFH,
 Paketkauf), wird die Restschuld nach Kaufpreisanteil aufgeteilt, ersatzweise nach
 Fläche, sonst zu gleichen Teilen – als Vorschlag gekennzeichnet.
 
-Wertbasis des LTV (03.12.2026): Die Einstellung kennzahl_einstellungen.ltv_wertbasis legt
+Wertbasis des LTV: Die Einstellung kennzahl_einstellungen.ltv_wertbasis legt
 fest, welche Wertbasis der LTV verwendet (Standard „bewertung“ = bisheriges Verhalten).
 Nur der LTV ändert sich; Beleihung.wert_basis/quelle bleiben unverändert, damit
 app/services/kennzahlen.py Renditen und Kaufpreisfaktor weiter korrekt rechnet (ein
@@ -70,7 +70,7 @@ def ltv_fussnote(db: Session) -> str:
 
 
 def restschuld_zum(d: Darlehen, stichtag: date) -> Optional[Decimal]:
-    """Restschuld zum Stichtag aus dem Darlehensplan (5.2), sonst der gepflegte Wert; None = unbekannt."""
+    """Restschuld zum Stichtag aus dem Darlehensplan, sonst der gepflegte Wert; None = unbekannt."""
     from app.services import darlehensplan
 
     return darlehensplan.restschuld_zum(d, stichtag)
@@ -89,7 +89,7 @@ class Beleihung:
     erstes_kaufdatum: Optional[date] = None
     hinweise: list[str] = field(default_factory=list)
     restschuld_vollstaendig: bool = True
-    # Wertbasis des LTV nach der eingestellten Wertbasis (03.12.2026); wert_basis/quelle bleiben unverändert.
+    # Wertbasis des LTV nach der eingestellten Wertbasis; wert_basis/quelle bleiben unverändert.
     ltv_basis: Optional[Decimal] = None
     ltv_quelle: Optional[str] = None  # ertragswert | gutachten | bewertung | kaufpreis | None
     ltv_details: dict = field(default_factory=dict)
@@ -172,7 +172,7 @@ def beleihung(db: Session, immobilie_id: int, stichtag: Optional[date] = None, k
     return b
 
 
-# --- je Einheit (Wunsch vom 23.11.2026) ---
+# --- je Einheit ---
 
 def kaufpreis_einheit(e: Einheit) -> Optional[Decimal]:
     """Kaufpreis der Einheit: Kaufpreisanteil, bei einem Erwerb mit nur dieser Einheit der Kaufpreis."""
@@ -242,7 +242,7 @@ class EinheitBeleihung:
     anteilig: bool = False
     darlehen: int = 0
     hinweise: list[str] = field(default_factory=list)
-    # Wertbasis des LTV nach der eingestellten Wertbasis (03.12.2026); wert_basis/quelle bleiben unverändert.
+    # Wertbasis des LTV nach der eingestellten Wertbasis; wert_basis/quelle bleiben unverändert.
     ltv_basis: Optional[Decimal] = None
     ltv_quelle: Optional[str] = None  # ertragswert | gutachten | bewertung | kaufpreis | None
     ltv_details: dict = field(default_factory=dict)
@@ -311,7 +311,7 @@ def darlehen_hinweise(db: Session, d: Darlehen) -> list[str]:
             "Einheit vergeben. Bitte die finanzierten Einheiten wählen; bis dahin wird die Restschuld nur als Vorschlag aufgeteilt."]
 
 
-# --- Wertbasis des LTV nach Einstellung (03.12.2026) ---
+# --- Wertbasis des LTV nach Einstellung ---
 
 @dataclass
 class LtvWert:
@@ -520,7 +520,7 @@ def _ltv_bewertung_kette(db: Session, stichtag: date, *, immobilie_id: Optional[
 
 def ltv_wert(db: Session, stichtag: date, *, immobilie_id: Optional[int] = None,
              einheit: Optional[Einheit] = None) -> LtvWert:
-    """Zentrale Wertbasis des LTV (03.12.2026) mit Quelle und Details.
+    """Zentrale Wertbasis des LTV mit Quelle und Details.
 
     Variante „bewertung“ (Standard): exakt die bisherige Kette (Objektbewertung → Summe
     der Einheitenwerte → Kaufpreis; je Einheit einheit_wert). Quelle „gutachten“, wenn

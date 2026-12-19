@@ -1,4 +1,4 @@
-// Zahlung Forderungen zuordnen (Entscheidung 3.3): Vorschlag prüfen, anpassen, bestätigen.
+// Zahlung Forderungen zuordnen: Vorschlag prüfen, anpassen, bestätigen.
 // Auch Forderungen anderer Verträge lassen sich hinzufügen (Sammelzahlung).
 import { useEffect, useMemo, useState } from "react";
 import { Auswahl, Betrag, BetragEingabe, Button, Datum, Dialog, Feld, Hinweis, Laden, formatEUR } from "../design";

@@ -313,7 +313,7 @@ def test_afa_vorschlag_nur_explizite_speicherung(client, db_session, baujahr, sa
 
 
 def _ohne_vordruck(a: dict) -> dict:
-    """Ohne die spätere Zuordnung zur Anlage V (15.12.2026); die Beträge und Zeilen bleiben unverändert."""
+    """Ohne die spätere Zuordnung zur Anlage V; die Beträge und Zeilen bleiben unverändert."""
     weg = ("vordruck", "art", "kategorie")
     a = {k: v for k, v in a.items() if k not in ("allgemein", "formularjahr")}
     a["einnahmen"] = [{k: v for k, v in x.items() if k not in weg} for x in a["einnahmen"]]

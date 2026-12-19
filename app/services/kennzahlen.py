@@ -1,6 +1,6 @@
-"""Rendite-Kennzahlen je Objekt und Portfolio (5.4).
+"""Rendite-Kennzahlen je Objekt und Portfolio.
 
-Entscheidung vom 21.11.2026: Bezug auf die Anschaffungskosten einschließlich
+Bezug auf die Anschaffungskosten einschließlich
 Nebenkosten; Eigenkapital = Anschaffungskosten minus Darlehen. Die Basis
 "wert" (neueste Bewertung, Eigenkapital = Wert minus Restschuld) ist schon
 eingebaut und lässt sich später zuschalten.
@@ -38,7 +38,7 @@ NULL = Decimal("0.00")
 
 def anschaffungskosten_erwerb(e) -> tuple[Optional[Decimal], bool]:
     """Anschaffungskosten eines Erwerbs: Kaufpreis und Nebenkosten; bei Erbschaft oder Schenkung ohne Kaufpreis die
-    AfA-Basis des Vorgängers (14.12.2026, wie im Portfoliobericht). Zweiter Wert: True, wenn die Vorgänger-Basis gilt."""
+    AfA-Basis des Vorgängers (wie im Portfoliobericht). Zweiter Wert: True, wenn die Vorgänger-Basis gilt."""
     if (e.art or "kauf") in ("erbschaft", "schenkung") and not e.kaufpreis:
         return (auf_cent(e.vorgaenger_afa_basis) if e.vorgaenger_afa_basis is not None else None), True
     return auf_cent(e.kaufpreis) + auf_cent(e.nebenkosten or 0), False
@@ -46,7 +46,7 @@ def anschaffungskosten_erwerb(e) -> tuple[Optional[Decimal], bool]:
 
 def anschaffungskosten(db: Session, immobilie: Immobilie, stichtag: Optional[date] = None) -> tuple[Optional[Decimal], list[str]]:
     hinweise: list[str] = []
-    # Erwerbe nach dem Stichtag zählen nicht (Punkt 11, 07.12.2026: historische Kennzahlen ohne späteren Kaufpreis)
+    # Erwerbe nach dem Stichtag zählen nicht (historische Kennzahlen ohne späteren Kaufpreis)
     erwerbe = {e.erwerb for e in db.query(Einheit).filter(Einheit.immobilie_id == immobilie.id)
                if e.erwerb is not None and (stichtag is None or e.erwerb.datum <= stichtag)}
     if not erwerbe:
@@ -136,10 +136,10 @@ SUMMEN = ("grundlage", "anschaffungskosten", "eigenkapital", "soll_kaltmiete", "
 
 def portfolio(db: Session, jahr: int, stichtag: date, basis: str = "anschaffung") -> dict:
     immobilien = db.query(Immobilie).order_by(Immobilie.name).all()
-    # 06.12.2026: Verträge und Ist-Daten einmal für alle Objekte laden, nicht je Objekt den ganzen Bestand.
+    # Verträge und Ist-Daten einmal für alle Objekte laden, nicht je Objekt den ganzen Bestand.
     vorladen = uebersicht.vorladen_fuer(db, [i.id for i in immobilien])
     objekte = [objekt_kennzahlen(db, i, jahr, stichtag, basis, vorladen=vorladen) for i in immobilien]
-    # Rein angemietete Objekte (Untervermietung) haben keine Eigentumsbasis und bleiben aus den Summen (Punkt 11).
+    # Rein angemietete Objekte (Untervermietung) haben keine Eigentumsbasis und bleiben aus den Summen.
     eigentum = [o for o in objekte if not o["nur_angemietet"]]
     s: dict = {}
     for f in SUMMEN:

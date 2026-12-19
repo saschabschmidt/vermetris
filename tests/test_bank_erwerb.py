@@ -1,4 +1,4 @@
-"""Bankzuordnung zu Erwerb, Darlehensauszahlung, Bankentgelten und Kapitalertrag (04.12.2026)."""
+"""Bankzuordnung zu Erwerb, Darlehensauszahlung, Bankentgelten und Kapitalertrag."""
 import json
 from decimal import Decimal
 

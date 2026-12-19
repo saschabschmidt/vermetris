@@ -1,5 +1,5 @@
 import { Mahnverweise } from "./Mahnvorgaenge";
-// Mietkonto eines Vertrags: Forderungen je Monat, Zahlungen mit Zuordnungen, Saldo (3.3).
+// Mietkonto eines Vertrags: Forderungen je Monat, Zahlungen mit Zuordnungen, Saldo.
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Betrag, BetragEingabe, Button, Datum, Dialog, Eingabe, FehlerAnzeige, Feld, Hinweis, Kennzahl, Laden, Panel, StatusAnzeige, formatEUR } from "../design";

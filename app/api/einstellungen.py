@@ -1,4 +1,4 @@
-"""Einstellungen: Datensicherung und Systeminformationen (23.11.2026).
+"""Einstellungen: Datensicherung und Systeminformationen.
 
 Zugangsdaten werden nur entgegengenommen, nie zurückgegeben. Das Notfallblatt (mit Sicherungspasswort)
 gibt es nur nach erneuter Eingabe des Anmeldepassworts.
@@ -35,7 +35,7 @@ router = APIRouter(prefix="/einstellungen", tags=["einstellungen"])
 
 @router.get("/kennzahlen", dependencies=[eigenes_konto], response_model=KennzahlEinstellungenRead)
 def kennzahlen_lesen(db: Session = Depends(get_db)):
-    """Kennzahl-Einstellungen (03.12.2026): Wertbasis für den LTV; lesbar für alle angemeldeten Nutzer."""
+    """Kennzahl-Einstellungen: Wertbasis für den LTV; lesbar für alle angemeldeten Nutzer."""
     e = db.get(KennzahlEinstellung, 1)
     if e is None:
         e = KennzahlEinstellung(id=1, ltv_wertbasis="bewertung")

@@ -1,4 +1,4 @@
-"""Unicode-Schrift für die PDF-Berichte (14.12.2026).
+"""Unicode-Schrift für die PDF-Berichte.
 
 Die eingebauten PDF-Schriften (Helvetica) kennen nur Windows-1252; Zeichen wie „−“, „→“, „≤“ oder Namen
 wie „Łukasz“ erschienen als Kästchen. Liberation Sans (SIL OFL 1.1) hat dieselben Laufweiten wie Helvetica,

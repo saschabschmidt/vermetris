@@ -14,7 +14,7 @@ export function useSteueraufstellung(immobilieId: number | undefined, jahr: numb
   });
 }
 
-// Aufstellung Untervermietung angemieteter Einheiten (Anlage V-Sonstige), Punkt 11 (07.12.2026).
+// Aufstellung Untervermietung angemieteter Einheiten (Anlage V-Sonstige).
 export function useUntervermietung(jahr: number) {
   return useQuery({
     queryKey: ["steuer-untervermietung", jahr],

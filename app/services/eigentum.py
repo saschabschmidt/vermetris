@@ -7,7 +7,7 @@
 - Objektwerte: Haben alle Einheiten eines Objekts dieselben Eigentümer mit
   denselben Anteilen, gilt dieser Anteil für das Objekt (taggenau zeitgewichtet).
   Bei unterschiedlichem Eigentum je Einheit gewichten die Miteigentumsanteile (MEA)
-  laut Teilungserklärung die Einheiten (Entscheidung 23.11.2026): Anteil am Objekt =
+  laut Teilungserklärung die Einheiten: Anteil am Objekt =
   Σ MEA der Einheit / Σ MEA aller Einheiten × Anteil an der Einheit. Fehlt bei einer
   Einheit die MEA, wird nichts verteilt und ein Hinweis ausgegeben.
 """

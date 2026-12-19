@@ -100,7 +100,7 @@ def test_fall_2_wg_ueber_parteien_routen(client, db_session):
     assert parteien[d.id]["reihenfolge"] == 4
     db_session.expire_all()
     vertrag = db_session.get(Mietvertrag, vid)
-    # namen_am liefert Vollnamen (Fachentscheidung 02.12.2026)
+    # namen_am liefert Vollnamen
     assert vertragsparteien.namen_am(vertrag, date(2026, 3, 31)) == "TEST-V TEST-A / TEST-V TEST-B / TEST-V TEST-C"
     assert vertragsparteien.namen_am(vertrag, date(2026, 7, 31)) == "TEST-V TEST-A / TEST-V TEST-B / TEST-V TEST-D"
 
@@ -120,7 +120,7 @@ def test_fall_3_austritt_letzter_partei_vor_vertragsende_422(client, db_session)
 
 
 def test_ohne_beleg_ohne_notiz_422_mit_notiz_ok_mit_beleg_ohne_notiz_ok(client, db_session):
-    """Vorläufige Regel (01.12.2026), je Ereignis getrennt: ohne Beleg nur mit Notiz (≥ 5 Zeichen)."""
+    """Vorläufige Regel, je Ereignis getrennt: ohne Beleg nur mit Notiz (≥ 5 Zeichen)."""
     einheit = _einheit(db_session)
     a = _mieter(db_session, "TEST-A", "TEST-A")
     b = _mieter(db_session, "TEST-B", "TEST-B")

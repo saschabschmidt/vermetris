@@ -1,10 +1,10 @@
-"""Drei Banktabellen je Position zu einem Stichtag (Entscheidungen vom 30.11.2026).
+"""Drei Banktabellen je Position zu einem Stichtag.
 
 1. Finanzierung und Marktwert, 2. Eigentum und Mietkonditionen, 3. Adressen und Mieter.
 Kürzel ist die Bezeichnung der Einheit. Fehlt sie oder ist sie doppelt, sperrt die Vorschau den Export.
 Ein mitvermieteter Stellplatz gehört zur Position seiner Haupteinheit. Ein ganz erworbenes Haus kann
 für Tabelle 1 ausdrücklich als eine Position gewählt werden; Tabellen 2 und 3 bleiben je Einheit.
-Je Erwerb (14.12.2026): Tabelle 1 fasst die Einheiten eines Erwerbs zu einer Position zusammen (Finanzierung
+Je Erwerb: Tabelle 1 fasst die Einheiten eines Erwerbs zu einer Position zusammen (Finanzierung
 und Wert hängen am Erwerb); Einheiten ohne Erwerb bleiben eigene Positionen. Tabellen 2 und 3 bleiben je
 Einheit, sind nach Erwerb geordnet und nennen ihn.
 Gemeinsame Darlehen werden nach dem bestehenden Aufteilungsvorschlag verteilt und als anteilig markiert.
@@ -61,7 +61,7 @@ class Ergebnis:
     hinweise: list[str] = field(default_factory=list)
     einheiten: list[dict] = field(default_factory=list)
     faktor_einheitlich: Decimal | None = None
-    ltv_fussnote: str = ""  # eingestellte LTV-Wertebasis und Rangfolge für Exporte/Bericht (03.12.2026)
+    ltv_fussnote: str = ""  # eingestellte LTV-Wertebasis und Rangfolge für Exporte/Bericht
     je_erwerb: bool = False
 
 
@@ -112,7 +112,7 @@ def _darlehenswerte(db: Session, tag: date, heute: date) -> list[Darlehenswerte]
         if (beginn and tag < beginn) or (d.abgeloest_am is not None and tag >= d.abgeloest_am):
             continue
         plan = darlehensplan.berechnen(d, bis=tag)
-        # Rate laut Plan zum Stichtag; in einer Aussetzung 0 bzw. nur der Zins (05.12.2026)
+        # Rate laut Plan zum Stichtag; in einer Aussetzung 0 bzw. nur der Zins
         rate = darlehensplan.rate_am(d, tag, plan) if plan.quelle == "plan" else (auf_cent(d.rate) if d.rate is not None else None)
         rest, hinweis = restschuld_zum(d, tag), None
         if plan.quelle == "keiner" and tag < heute and rest is not None:
@@ -286,7 +286,7 @@ def berechnen(db: Session, tag: date, auswahl: list[int] | None = None, haeuser:
             faktoren |= p_faktoren
         wert = None if offen or wert_offen else marktwert
         restschuld = rest if vollstaendig else None
-        # LTV nach der eingestellten Wertbasis (03.12.2026); Haus-Positionen objektweise,
+        # LTV nach der eingestellten Wertbasis; Haus-Positionen objektweise,
         # sonst Summe ueber die Einheiten der Position (z. B. mitvermieteter Stellplatz).
         # Fehlen in einer Haus-Position Einheiten des Objekts, gilt wie bei der Restschuld
         # nur der Wert der gewählten Einheiten, sonst stünde der Teilschuld der Wert des
@@ -306,7 +306,7 @@ def berechnen(db: Session, tag: date, auswahl: list[int] | None = None, haeuser:
         besonderheiten = [e.besonderheit for e in p.einheiten if e.besonderheit]
         if p.erwerb is not None:
             besonderheiten.insert(0, "Einheiten: " + ", ".join(_name(e) for e in p.einheiten))
-            # Mitvermietet mit einer Einheit eines anderen Erwerbs: Miete steht dort (14.12.2026, Review)
+            # Mitvermietet mit einer Einheit eines anderen Erwerbs: Miete steht dort (Review)
             haupt = {e["id"]: e["mitvermietet_bei"] for e in ergebnis.einheiten if e["mitvermietet_bei"]}
             namen_alle = {e["id"]: e["kuerzel"] for e in ergebnis.einheiten}
             ausserhalb = [(e, haupt[e.id]) for e in p.einheiten if e.id in haupt and haupt[e.id] not in ids]

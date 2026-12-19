@@ -1,12 +1,12 @@
 """Mietübersicht je Vertrag für einen Monat (auf Basis des Mietkontos).
 
-- Soll = gespeicherte Forderungen des Monats (taggenau bei Teilmonaten, 3.1).
-- Ist = den Forderungen dieses Monats zugeordnete Zahlungen (3.3). Eine Zahlung
+- Soll = gespeicherte Forderungen des Monats (taggenau bei Teilmonaten).
+- Ist = den Forderungen dieses Monats zugeordnete Zahlungen. Eine Zahlung
   zählt also für den Monat, dem sie zugeordnet ist, nicht für den Eingangsmonat.
-- Fälligkeit nach 3.2; danach Status „ueberfaellig“ (nur Hinweis, kein Verzug).
+- Fälligkeit am 3. Werktag bzw. am vertraglichen Tag; danach Status „ueberfaellig“ (nur Hinweis, kein Verzug).
 - Noch nicht zugeordnete Mietzahlungen des Monats erscheinen als Hinweis.
 - Rückstand: offene, fällige Forderungen aus Monaten vor dem angezeigten Monat.
-  Der Status bleibt monatsbezogen; der Rückstand steht daneben (Pi-Test 22.11.2026).
+  Der Status bleibt monatsbezogen; der Rückstand steht daneben.
 """
 from __future__ import annotations
 
@@ -45,7 +45,7 @@ class Zeile:
     rueckstand: Decimal = NULL
     rueckstand_monate: int = 0
     rueckstand_seit: Optional[date] = None
-    # Weitere fällige, offene Forderungen außerhalb der Monatsmiete (14.12.2026)
+    # Weitere fällige, offene Forderungen außerhalb der Monatsmiete
     rueckstand_nachzahlungen: Decimal = NULL  # Nachforderungen aus Betriebskostenabrechnungen
     rueckstand_titel: Decimal = NULL  # Zinsen und Kosten aus Titeln (Mahnwesen)
     faellig_am: Optional[date] = None
@@ -75,7 +75,7 @@ def berechne(db: Session, jahr: int, monat: int, immobilie_id: int | None = None
     q = (
         db.query(Mietvertrag)
         .options(joinedload(Mietvertrag.parteien).joinedload(MietvertragPartei.mieter), joinedload(Mietvertrag.einheit).joinedload(Einheit.immobilie), joinedload(Mietvertrag.konditionen),
-                 # 06.12.2026: Forderungen und Zahlungen samt Zuordnungen gebündelt laden (vorher je Vertrag und
+                 # Forderungen und Zahlungen samt Zuordnungen gebündelt laden (vorher je Vertrag und
                  # je Forderung eigene Abfragen; die Startseite brauchte im vollen E2E-Bestand rund 6 s).
                  selectinload(Mietvertrag.forderungen).selectinload(Forderung.zuordnungen).selectinload(ZahlungZuordnung.zahlung),
                  selectinload(Mietvertrag.forderungen).selectinload(Forderung.betriebskosten_abloesungen),

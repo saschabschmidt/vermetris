@@ -1,6 +1,6 @@
-"""Darlehensplan (5.2): monatlicher Plan aus den Konditionen eines Darlehens.
+"""Darlehensplan: monatlicher Plan aus den Konditionen eines Darlehens.
 
-Entscheidungen vom 21.11.2026:
+Grundsätze:
 - Darlehensarten: Annuität, tilgungsfreie Anlaufmonate, endfällig.
 - Zinsmethode 30/360 (Standard), je Darlehen act/365, act/360 oder act/act (taggenau, 365/366).
 - Sondertilgungen: Die Rate bleibt, die Laufzeit wird kürzer.
@@ -43,7 +43,7 @@ def monatsletzter(d: date) -> date:
 
 
 def ratentermin(d, erste: date, k: int) -> date:
-    """k-ter Ratentermin: am Tag der ersten Rate oder, bei ratentag = monatsende, am Monatsletzten (10.12.2026)."""
+    """k-ter Ratentermin: am Tag der ersten Rate oder, bei ratentag = monatsende, am Monatsletzten."""
     if getattr(d, "ratentag", None) == "monatsende":
         return monatsletzter(plus_monate(erste, k, 1))
     return plus_monate(erste, k, erste.day)
@@ -80,7 +80,7 @@ def tage_und_basis(von: date, bis: date, methode: str) -> tuple[int, int]:
         return (bis - von).days, 360
     if methode == "act/act":
         # Taggenau mit 365 bzw. 366 Tagen im Jahr von bis; Zeiträume über einen Jahreswechsel
-        # teilt die Zinsberechnung am 31.12. (10.12.2026)
+        # teilt die Zinsberechnung am 31.12.
         return (bis - von).days, 366 if calendar.isleap(bis.year) else 365
     return (bis.year - von.year) * 360 + (bis.month - von.month) * 30 + (_tag360(bis) - _tag360(von)), 360
 
@@ -114,13 +114,13 @@ def anfangssaldo(d: Darlehen) -> Decimal:
 @dataclass
 class PlanZeile:
     datum: date
-    art: str  # rate | sondertilgung | auszahlung | belastung | bank | aussetzung (Ratenaussetzung, 05.12.2026)
+    art: str  # rate | sondertilgung | auszahlung | belastung | bank | aussetzung (Ratenaussetzung)
     zinssatz: Optional[float]
     zinsen: Decimal
     tilgung: Decimal
     zahlung: Decimal
     restschuld: Optional[Decimal]  # None = unbekannt (Bankzeile ohne Restschuldwert)
-    aussetzung: Optional[str] = None  # tilgungsaussetzung | ratenaussetzung an diesem Termin (05.12.2026)
+    aussetzung: Optional[str] = None  # tilgungsaussetzung | ratenaussetzung an diesem Termin
 
 
 @dataclass
@@ -132,7 +132,7 @@ class Plan:
     hinweise: list[str] = field(default_factory=list)
     rate: Optional[Decimal] = None
     abgeloest_am: Optional[date] = None
-    # Zinsbelastung zum Monatsende (09.12.2026): Saldo nach jedem Zinszuschlag (Monatsletzter, Tagesende).
+    # Zinsbelastung zum Monatsende: Saldo nach jedem Zinszuschlag (Monatsletzter, Tagesende).
     # Keine Planzeilen, damit Zins- und Zahlungssummen der Verbraucher unverändert bleiben.
     zuschlaege: list[tuple[date, Decimal]] = field(default_factory=list)
 
@@ -206,7 +206,7 @@ def _berechnen(d: Darlehen, bis: Optional[date] = None, *, anschlusszins: Option
                          key=lambda r: (r.ab, r.id or 0))
     aussetzungen = [a for a in aenderungen if a.art in ("tilgungsaussetzung", "ratenaussetzung")]
     # Rate einer Ratenänderung gilt ab dem ersten Ratentermin >= ab; die Rate einer Aussetzung danach
-    # (erster Termin nach bis). Wirksamkeitsdatum für den Vorrang gegen Zinsperioden-Raten (05.12.2026).
+    # (erster Termin nach bis). Wirksamkeitsdatum für den Vorrang gegen Zinsperioden-Raten.
     rate_kandidaten = [(a.ab, 1, auf_cent(a.rate)) for a in aenderungen if a.art == "rate" and a.rate is not None]
     rate_kandidaten += [(a.bis + timedelta(days=1), 1, auf_cent(a.rate)) for a in aussetzungen
                          if a.bis is not None and a.rate is not None]
@@ -275,7 +275,7 @@ def _berechnen(d: Darlehen, bis: Optional[date] = None, *, anschlusszins: Option
     rate: Optional[Decimal] = auf_cent(d.rate) if d.rate is not None else None
     saldo = anfangssaldo(d)
     letzte, aufgelaufen = beginn, Decimal(0)
-    # Ereignisse chronologisch; am selben Tag Belastung vor Sondertilgung vor Auszahlung (T1a; Belastung 30.11.2026).
+    # Ereignisse chronologisch; am selben Tag Belastung vor Sondertilgung vor Auszahlung.
     # Am Ratentag stehen alle nach der Rate: Rate → Belastung → Sondertilgung → Auszahlung.
     ereignisse = sorted(
         [(b.datum, BELASTUNG, b) for b in belastungen] + [(s.datum, SONDERTILGUNG, s) for s in sondertilgungen]
@@ -285,11 +285,11 @@ def _berechnen(d: Darlehen, bis: Optional[date] = None, *, anschlusszins: Option
     ev_index = 0
     freie = d.tilgungsfreie_monate or 0
     rate_hinweis = False
-    # Zinsbelastung zum Monatsende (09.12.2026): Zinsen werden am Monatsletzten (bei 30/360 am 30.)
+    # Zinsbelastung zum Monatsende: Zinsen werden am Monatsletzten (bei 30/360 am 30.)
     # dem Saldo zugeschlagen und mit der nächsten Rate bezahlt; bis dahin verzinsen sie sich mit. Der
     # Ratentag zählt dadurch noch mit dem Saldo vor der Rate (Zeitraum letzte < Tag <= Termin). Fällt
     # die Rate auf den Zuschlagstag, wird zuerst zugeschlagen; die Rate bezahlt dann die Zinsen des
-    # laufenden Monats (wie ohne die Einstellung, 10.12.2026).
+    # laufenden Monats (wie ohne die Einstellung).
     zum_monatsende = d.zinsbelastung == "monatsende"
     zugeschlagen = Decimal(0)
     naechstes_monatsende = zuschlagstag(beginn, methode) if zum_monatsende and beginn else None
@@ -390,12 +390,12 @@ def _berechnen(d: Darlehen, bis: Optional[date] = None, *, anschlusszins: Option
             ev_index += 1
             if not verarbeite_ereignis(ev):
                 return plan
-        # T1a-Nullsaldo-Ausnahme (Fachentscheidung 28.11.2026): Ist der Saldo vor der Rate 0 und valutiert
+        # Nullsaldo-Ausnahme: Ist der Saldo vor der Rate 0 und valutiert
         # am selben Tag eine Auszahlung, steht die Auszahlung VOR der Rate, damit die Rate tilgen kann
         # (sonst waere die Rate am Valutatag wirkungslos). Zinsen laufen unveraendert auf dem Saldo der
         # abgelaufenen Periode (hier 0 Zinstage); die Tranche verzinst weiterhin ab Folgetag.
         # Sondertilgungen desselben Tages folgen wie an jedem Ratentag nach der Rate, also
-        # Auszahlung → Rate → Sondertilgung (Fachentscheidung 29.11.2026, Variante a). Vorher trafen sie
+        # Auszahlung → Rate → Sondertilgung (Variante a). Vorher trafen sie
         # auf den Saldo 0 und wurden auf 0 € begrenzt.
         if hat_tranchen and saldo == 0:
             tag_ende = ev_index
@@ -404,7 +404,7 @@ def _berechnen(d: Darlehen, bis: Optional[date] = None, *, anschlusszins: Option
             tagesereignisse = ereignisse[ev_index:tag_ende]
             tagesauszahlungen = [e for e in tagesereignisse if e[1] == AUSZAHLUNG]
             if tagesauszahlungen:
-                # Auszahlung → Rate → Belastung → Sondertilgung (30.11.2026)
+                # Auszahlung → Rate → Belastung → Sondertilgung
                 ereignisse[ev_index:tag_ende] = tagesauszahlungen + [e for e in tagesereignisse if e[1] != AUSZAHLUNG]
                 for _ in tagesauszahlungen:
                     ev = ereignisse[ev_index]
@@ -426,7 +426,7 @@ def _berechnen(d: Darlehen, bis: Optional[date] = None, *, anschlusszins: Option
             zins = _r(aufgelaufen)
             aufgelaufen = Decimal(0)
         # Neue Rate ab Beginn einer Zinsperiode oder ab einer Ratenänderung (erster Termin >= ab);
-        # bei gleichem Wirksamkeitsdatum gilt die Ratenänderung (05.12.2026).
+        # bei gleichem Wirksamkeitsdatum gilt die Ratenänderung.
         kand = [(p.beginn, 0, auf_cent(p.rate)) for p in perioden if p.rate is not None and p.beginn <= termin]
         kand += [(ab, prio, r) for (ab, prio, r) in rate_kandidaten if ab <= termin]
         if kand:
@@ -474,7 +474,7 @@ def _berechnen(d: Darlehen, bis: Optional[date] = None, *, anschlusszins: Option
         else:
             plan.zeilen.append(PlanZeile(termin, "rate", float(satz) if satz is not None else None, zins, tilgung, zins + tilgung, saldo,
                                          "tilgungsaussetzung" if tilg_auss else None))
-        # Am Ratentermin nach der Rate in Sortierfolge: Belastung, Sondertilgung, Auszahlung (T1a)
+        # Am Ratentermin nach der Rate in Sortierfolge: Belastung, Sondertilgung, Auszahlung
         while ev_index < len(ereignisse) and ereignisse[ev_index][0] == termin:
             ev = ereignisse[ev_index]
             ev_index += 1
@@ -493,16 +493,16 @@ def _berechnen(d: Darlehen, bis: Optional[date] = None, *, anschlusszins: Option
             if not verarbeite_ereignis(ev):
                 return plan
     if zum_monatsende and ende is not None and saldo > 0:
-        # Zuschläge bis einschließlich zum Ende des Ausschnitts (10.12.2026): Sonst fehlte bei
+        # Zuschläge bis einschließlich zum Ende des Ausschnitts: Sonst fehlte bei
         # berechnen(d, bis=stichtag) der Zuschlag am Stichtag selbst, z. B. zum 31.12.
         zuschlagen_vor(ende, einschliesslich=True)
     if saldo <= 0:
-        # Nach der Tilgung endet der Plan; eine spätere Belastung nicht still übergehen (30.11.2026).
+        # Nach der Tilgung endet der Plan; eine spätere Belastung nicht still übergehen.
         for datum, typ, _ in ereignisse[ev_index:]:
             if typ == BELASTUNG and (beginn is None or datum >= beginn) and (ende is None or datum <= ende):
                 plan.hinweise.append(f"Die Belastung am {datum:%d.%m.%Y} liegt nach der Tilgung des Darlehens "
                                      "und bleibt im Plan unberücksichtigt. Bitte Datum prüfen.")
-    for a in aussetzungen:  # Hinweise zu Aussetzungen im Plan (05.12.2026)
+    for a in aussetzungen:  # Hinweise zu Aussetzungen im Plan
         if a.bis is None:
             continue
         if a.art == "tilgungsaussetzung":
@@ -670,7 +670,7 @@ def restschuld_zum(d: Darlehen, stichtag: date) -> Optional[Decimal]:
 
 
 def rate_am(d: Darlehen, stichtag: date, plan: Optional[Plan] = None) -> Optional[Decimal]:
-    """Rate laut Plan zum Stichtag (05.12.2026): in einer Ratenaussetzung 0, in einer Tilgungsaussetzung nur der Zins."""
+    """Rate laut Plan zum Stichtag: in einer Ratenaussetzung 0, in einer Tilgungsaussetzung nur der Zins."""
     plan = plan or berechnen(d, bis=stichtag)
     if plan.quelle != "plan":
         return plan.rate
@@ -702,7 +702,7 @@ class Kapitaldienst:
 
 
 def kapitaldienst_darlehen(db, d: Darlehen, von: date, bis: date) -> Kapitaldienst:
-    """Zinsen und Tilgung eines einzelnen Darlehens mit Termin im Zeitraum (5.2)."""
+    """Zinsen und Tilgung eines einzelnen Darlehens mit Termin im Zeitraum."""
     from app.models import Ausgabe
 
     k = Kapitaldienst()
@@ -735,7 +735,7 @@ def kapitaldienst_darlehen(db, d: Darlehen, von: date, bis: date) -> Kapitaldien
 
 
 def kapitaldienst(db, immobilie_id: int, von: date, bis: date) -> Kapitaldienst:
-    """Zinsen und Tilgung aller Darlehen eines Objekts mit Termin im Zeitraum (5.2)."""
+    """Zinsen und Tilgung aller Darlehen eines Objekts mit Termin im Zeitraum."""
     gesamt = Kapitaldienst()
     for d in db.query(Darlehen).filter(Darlehen.immobilie_id == immobilie_id):
         k = kapitaldienst_darlehen(db, d, von, bis)

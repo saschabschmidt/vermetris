@@ -99,7 +99,7 @@ def lesen(immobilie_id: Optional[int] = None, jahr: Optional[int] = None, eigent
 
 @router.get("/untervermietung", dependencies=[nur_admin], response_model=UntervermietungAufstellung)
 def untervermietung_lesen(jahr: Optional[int] = None, db: Session = Depends(get_db)):
-    """Aufstellung Untervermietung angemieteter Einheiten (Anlage V-Sonstige) je Hauptmietvertrag (Punkt 11)."""
+    """Aufstellung Untervermietung angemieteter Einheiten (Anlage V-Sonstige) je Hauptmietvertrag."""
     from app.services import untervermietung
     return untervermietung.aufstellung(db, jahr or zeitbasis.heute().year - 1)
 

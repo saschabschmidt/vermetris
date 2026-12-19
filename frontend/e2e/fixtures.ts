@@ -1,6 +1,6 @@
 // Gemeinsame Test-Basis: Jeder Test schlägt fehl, wenn im Browser ein
 // JavaScript-Fehler auftritt oder eine Seite in der Fehlergrenze landet.
-// Hintergrund: Beim Pi-Test (22.11.2026) zeigte die Oberfläche nach dem
+// Hintergrund: Beim Pi-Test zeigte die Oberfläche nach dem
 // Anlegen einer Einheit eine weiße Seite, ohne dass das Backend etwas loggte.
 import { expect, test as basis } from "@playwright/test";
 import type { APIRequestContext, Locator } from "@playwright/test";
@@ -56,7 +56,7 @@ export const test = basis.extend<{ browserFehler: string[] }, { anmeldung: Anmel
 
 export { expect };
 
-/** Schließt die nach einem Bankimport automatisch geöffnete Sammelprüfung (03.12.2026). */
+/** Schließt die nach einem Bankimport automatisch geöffnete Sammelprüfung. */
 export async function sammelpruefungSchliessen(page: import("@playwright/test").Page) {
   const dialog = page.getByRole("dialog", { name: /Sammelpr\u00fcfung/ });
   await expect(dialog).toBeVisible();

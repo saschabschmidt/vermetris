@@ -1,4 +1,4 @@
-// Bilder und Grundrisse für Objekte und Einheiten (23.11.2026). Sie liegen als Dokumente (Kategorien „Foto“ und „Grundriss“)
+// Bilder und Grundrisse für Objekte und Einheiten. Sie liegen als Dokumente (Kategorien „Foto“ und „Grundriss“)
 // in der Ablage und sind damit automatisch Teil der Datensicherung. Das Titelbild erscheint im Bankbericht.
 import { useRef, useState } from "react";
 import { Auswahl, Button, Hinweis, Laden } from "../design";

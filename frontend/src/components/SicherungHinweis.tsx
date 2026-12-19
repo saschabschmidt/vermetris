@@ -1,4 +1,4 @@
-// Hinweis auf der Übersicht, solange die Datensicherung fehlt oder Probleme meldet (23.11.2026).
+// Hinweis auf der Übersicht, solange die Datensicherung fehlt oder Probleme meldet.
 import { Link } from "react-router-dom";
 import { Hinweis } from "../design";
 import { useSicherung } from "../api/einstellungen";

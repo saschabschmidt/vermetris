@@ -1,4 +1,4 @@
-"""Banktabellen: Vorschau und Download für die Verwaltung (30.11.2026)."""
+"""Banktabellen: Vorschau und Download für die Verwaltung."""
 from datetime import date
 from decimal import Decimal
 from typing import Annotated
@@ -26,7 +26,7 @@ class FinanzierungZeile(BaseModel):
     wohnflaeche: Decimal | None
     darlehen_gesamt: Decimal
     restschuld: Decimal | None
-    ltv: Decimal | None  # Verschuldungsgrad nach der eingestellten LTV-Wertbasis (03.12.2026)
+    ltv: Decimal | None  # Verschuldungsgrad nach der eingestellten LTV-Wertbasis
     ltv_quelle: str | None  # ertragswert | gutachten | bewertung | kaufpreis | None
     ltv_details: dict
     zinsbindung: list[str]

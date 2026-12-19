@@ -1,4 +1,4 @@
-"""Bilder und Grundrisse (23.11.2026): Titelbild für Objekt und Einheit, Vorschau, Bankbericht mit Bildern."""
+"""Bilder und Grundrisse: Titelbild für Objekt und Einheit, Vorschau, Bankbericht mit Bildern."""
 import io
 from pathlib import Path
 
