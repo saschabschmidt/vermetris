@@ -1,4 +1,4 @@
-"""Mietarten (23.11.2026): Indexmiete (§ 557b BGB), Staffelmiete (§ 557a BGB) und Nebenkostenart.
+"""Mietarten: Indexmiete (§ 557b BGB), Staffelmiete (§ 557a BGB) und Nebenkostenart.
 
 Regeln für Wohnraum (BGB, Stand November 2026):
 - Indexmiete: Die Miete muss – von Erhöhungen nach §§ 559 bis 560 abgesehen – jeweils mindestens ein Jahr

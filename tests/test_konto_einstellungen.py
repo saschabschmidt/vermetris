@@ -1,4 +1,4 @@
-"""Benutzer-Einstellungen unter /konto/einstellungen (03.12.2026): eigenes Konto, Validierung, Kaskade."""
+"""Benutzer-Einstellungen unter /konto/einstellungen: eigenes Konto, Validierung, Kaskade."""
 
 from fastapi.testclient import TestClient
 from sqlalchemy import delete, select

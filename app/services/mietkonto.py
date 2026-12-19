@@ -1,17 +1,17 @@
 """Mietkonto: Sollstellung, Fälligkeit und Zuordnung von Zahlungen.
 
-Beschlossen am 21.11.2026:
-- 3.1 Teilmonate taggenau nach Kalendertagen des Monats, Rundung je Position
+Regeln:
+- Teilmonate taggenau nach Kalendertagen des Monats, Rundung je Position
   auf den Cent; Konditionswechsel im Monat je Teilzeitraum.
-- 3.2 Fällig am 3. Werktag (Samstag zählt nicht, Feiertage nach Bundesland des
+- Fällig am 3. Werktag (Samstag zählt nicht, Feiertage nach Bundesland des
   Objekts) oder am vertraglich abweichenden Kalendertag.
-- 3.3 Forderungen werden gespeichert; Zahlungen werden ihnen zugeordnet. Vermetris
+- Forderungen werden gespeichert; Zahlungen werden ihnen zugeordnet. Vermetris
   schlägt eine Zuordnung vor (Verwendungszweck, sonst laufender Monat, sonst älteste
   offene Forderung, vgl. § 366 BGB), zugeordnet wird nur auf Bestätigung. Rest = Guthaben.
-  Änderung 03.12.2026: Eine regelmäßige Zahlung in Höhe der Monatsmiete gilt nach
+  Eine regelmäßige Zahlung in Höhe der Monatsmiete gilt nach
   verbreiteter Auffassung als stillschweigende Tilgungsbestimmung für den laufenden
   Monat (§ 366 Abs. 1 BGB); erst danach greift § 366 Abs. 2 BGB (älteste zuerst).
-  Änderung 06.12.2026 (Mietguthaben): Beim Buchen wird eine Zahlung nur dem Zielmonat
+  Mietguthaben: Beim Buchen wird eine Zahlung nur dem Zielmonat
   zugeordnet (gewählter Monat, sonst Monat im Verwendungszweck, sonst laufender Monat,
   sofern dort offen); ein Überschuss bleibt standardmäßig als offenes Guthaben. Mit
   offenen Rückständen wird nur verrechnet, wenn das ausdrücklich gewählt und nach einer
@@ -84,7 +84,7 @@ def fmt_euro(d: Decimal) -> str:
 
 
 def faelligkeit(vertrag: Mietvertrag, monat: date) -> date:
-    """Fälligkeit der Miete eines Monats (3.2); im ersten Monat frühestens zum Vertragsbeginn."""
+    """Fälligkeit der Miete eines Monats; im ersten Monat frühestens zum Vertragsbeginn."""
     if vertrag.faelligkeitstag:
         tag = date(monat.year, monat.month, min(vertrag.faelligkeitstag, calendar.monthrange(monat.year, monat.month)[1]))
     else:
@@ -94,7 +94,7 @@ def faelligkeit(vertrag: Mietvertrag, monat: date) -> date:
 
 
 def _einheit_fuer(vertrag: Mietvertrag, typ: str) -> Optional[int]:
-    """Zurechnung (3.4): Stellplatzmiete zum Stellplatz, alles andere zur Haupteinheit."""
+    """Zurechnung: Stellplatzmiete zum Stellplatz, alles andere zur Haupteinheit."""
     if typ == "stellplatzmiete":
         for e in [vertrag.einheit, *vertrag.weitere_einheiten]:
             if e is not None and (e.typ or "").lower() in STELLPLATZ_TYPEN:
@@ -179,7 +179,7 @@ def ohne_anteil(zuordnung, ausnehmen: Mapping[int, Decimal] | None) -> Decimal:
 
 def abgeloest_wirksam(abloesung, stichtag: date | None = None, *,
                        ausnehmen: Mapping[int, Decimal] | None = None) -> Decimal:
-    """Wirksamer Ablösungsbetrag (06.12.2026): Abgelöst wird nur, was bis zum Wirksamwerden
+    """Wirksamer Ablösungsbetrag: Abgelöst wird nur, was bis zum Wirksamwerden
     der Abrechnung (Zugang, `wirksam_am`) tatsächlich nicht gezahlt war. Eine Zahlung mit
     Datum ≤ wirksam_am ist eine echte Vorauszahlung – egal wann sie in Vermetris erfasst
     wurde. Spätere Zuordnungen zählen nicht in die Ablösung hinein."""
@@ -221,7 +221,7 @@ def offen_fuer_zahlung(forderung: Forderung, zahlungs_datum: date | None, sticht
 
 def abloesung_fuer_zahlung(forderung: Forderung, stichtag: date | None = None) -> tuple[Decimal, date | None]:
     """Wirksam abgelöster Betrag, den eine Zahlung bis zum Wirksamwerden der Ablösung noch
-    aufnehmen kann, und der späteste Zahlungstag dafür (09.12.2026, für den Betragsvorschlag
+    aufnehmen kann, und der späteste Zahlungstag dafür (für den Betragsvorschlag
     der Mietübersicht). Gleiche Regel wie `offen_fuer_zahlung`."""
     stichtag = stichtag or zeitbasis.heute()
     aktive = [a for a in forderung.betriebskosten_abloesungen
@@ -311,7 +311,7 @@ def sollstellung(db: Session, vertrag: Mietvertrag, bis_monat: date, *, ab_monat
         erwartet = {(p.monat, p.typ, p.kondition_id) for p in positionen}
         # Belegte Forderungen dieses Monats, die zu keiner Kondition mehr passen (z. B. weil der Beginn
         # einer Kondition verschoben wurde). Sie werden der passenden Position zugeordnet, statt eine
-        # zweite Forderung für denselben Monat anzulegen (12.12.2026).
+        # zweite Forderung für denselben Monat anzulegen.
         verwaist = [f for k, f in vorhanden.items() if k[0] == monat and k not in erwartet
                     and f.typ != ANFANGSSALDO and ist_belegt(f)]
         for p in positionen:
@@ -372,7 +372,7 @@ def sollstellung(db: Session, vertrag: Mietvertrag, bis_monat: date, *, ab_monat
 
 
 def laut_kondition(vertrag: Mietvertrag, forderung: Forderung, cache: dict | None = None) -> Optional[SollPosition]:
-    """Soll-Position, zu der die Forderung laut aktuellen Konditionen gehört (12.12.2026)."""
+    """Soll-Position, zu der die Forderung laut aktuellen Konditionen gehört."""
     if forderung.typ in KEINE_KONDITION:
         return None
     cache = {} if cache is None else cache
@@ -387,7 +387,7 @@ def belegt_summe(f: Forderung) -> Decimal:
 
 
 def an_kondition_angleichen(db: Session, forderung_id: int) -> Forderung:
-    """Betrag einer belegten Forderung auf den Betrag laut Kondition setzen (12.12.2026).
+    """Betrag einer belegten Forderung auf den Betrag laut Kondition setzen.
     Zahlungen, Erlasse und Ablösungen bleiben; der neue Betrag darf sie nicht unterschreiten."""
     sqlite_schreibsperre(db)
     f = forderungen_sperren(db, [forderung_id]).get(forderung_id)
@@ -436,7 +436,7 @@ def abgleich_lesen(vertrag: Mietvertrag, monat: date) -> list[str]:
 def alle_sollstellen(db: Session, bis_monat: date) -> None:
     """Sollstellung für alle Verträge. Läuft bei jedem Aufruf der Mietübersicht und der
     Mietanalysen; deshalb werden Forderungen samt Zuordnungen, Ablösungen, Konditionen und
-    Einheiten gebündelt geladen statt je Forderung einzeln (06.12.2026: mehrere Sekunden bei
+    Einheiten gebündelt geladen statt je Forderung einzeln (sonst mehrere Sekunden bei
     einigen tausend Forderungen)."""
     forderungen = selectinload(Mietvertrag.forderungen)
     vertraege = (
@@ -502,7 +502,7 @@ def laufender_monat(vertrag: Mietvertrag, tag: date) -> Optional[date]:
 
 def zielmonat_fuer(vertrag: Mietvertrag, tag: date, mietmonat: Optional[date] = None,
                    verwendungszweck: Optional[str] = None) -> Optional[date]:
-    """Zielmonat einer Mietzahlung (06.12.2026): 1. der gewählte Mietmonat, 2. ein im
+    """Zielmonat einer Mietzahlung: 1. der gewählte Mietmonat, 2. ein im
     Verwendungszweck genannter Monat, 3. der laufende Monat, sofern dort etwas offen ist,
     4. None – dann bleibt der ganze Betrag Guthaben."""
     if mietmonat is not None:
@@ -529,7 +529,7 @@ def verrechnung_faelliger(vertrag: Mietvertrag, rest: Decimal, tag: date, zielmo
                           stichtag: Optional[date] = None, nur_faellige: bool = False) -> list[tuple[Forderung, Decimal]]:
     """Verrechnungsvorschlag für einen Überschuss nach § 366 Abs. 2 BGB: fällige vor nicht
     fälligen Forderungen anderer Monate, jeweils älteste zuerst. Mit `nur_faellige` (Vorschau und
-    Buchung, 06.12.2026) nur bereits fällige Forderungen – ein Rest bleibt Guthaben."""
+    Buchung) nur bereits fällige Forderungen – ein Rest bleibt Guthaben."""
     stichtag = stichtag or zeitbasis.heute()
     kandidaten = [f for f in vertrag.forderungen
                   if f.typ not in (NK_NACHFORDERUNG, *TITELFORDERUNGEN) and f.monat != zielmonat and offen_fuer_zahlung(f, tag, stichtag) > 0
@@ -543,7 +543,7 @@ def vorschlag(db: Session, zahlung: Zahlung) -> list[tuple[Forderung, Decimal]]:
 
     Zielmonat zuerst (genannter Monat im Verwendungszweck, sonst laufender Monat, § 366 Abs. 1 BGB),
     dann der Rest nach § 366 Abs. 2 BGB (fällige vor nicht fälligen, älteste zuerst). Wird nur noch
-    zur Anzeige und ausdrücklichen Bestätigung genutzt; gebucht wird nur der Zielmonat (06.12.2026).
+    zur Anzeige und ausdrücklichen Bestätigung genutzt; gebucht wird nur der Zielmonat.
     """
     if not tilgt_forderungen(zahlung):
         return []
@@ -562,7 +562,7 @@ def vorschlag(db: Session, zahlung: Zahlung) -> list[tuple[Forderung, Decimal]]:
 
 def mietzahlung_vorschau(db: Session, vertrag: Mietvertrag, betrag: Decimal, buchungstag: date,
                          mietmonat: Optional[date] = None, verwendungszweck: Optional[str] = None) -> dict:
-    """Rein lesende Vorschau einer Mietzahlung (06.12.2026): Zielmonat, Deckung des Zielmonats je
+    """Rein lesende Vorschau einer Mietzahlung: Zielmonat, Deckung des Zielmonats je
     Forderung, Überschuss und Verrechnungsvorschlag nach § 366 Abs. 2 BGB. Schreibt nichts."""
     betrag = auf_cent(betrag)
     monat = zielmonat_fuer(vertrag, buchungstag, mietmonat, verwendungszweck)
@@ -716,7 +716,7 @@ def monat_zuordnen(db: Session, zahlung: Zahlung, monat: date, *, ersetzen: bool
 
 
 def zielmonat_zuordnen(db: Session, zahlung: Zahlung, monat: date) -> list[ZahlungZuordnung]:
-    """Ordnet die Zahlung ausschließlich dem Zielmonat zu (06.12.2026); ein Überschuss bleibt als
+    """Ordnet die Zahlung ausschließlich dem Zielmonat zu; ein Überschuss bleibt als
     offenes Guthaben. Hat der Zielmonat keine offene Forderung (z. B. zweite Zahlung für einen
     schon bezahlten Monat), bleibt der ganze Betrag Guthaben – kein Fehler."""
     if monat.day != 1:
@@ -742,7 +742,7 @@ def zielmonat_zuordnen(db: Session, zahlung: Zahlung, monat: date) -> list[Zahlu
 
 def verrechnung_buchen(db: Session, zahlung: Zahlung, positionen: Iterable[tuple[int, Decimal]]) -> list[ZahlungZuordnung]:
     """Explizite Verrechnung des Überschusses auf offene Forderungen anderer Monate – nur auf
-    ausdrückliche Wahl nach Vorschau (06.12.2026). Prüft unter Sperre: Jede Forderung muss zum
+    ausdrückliche Wahl nach Vorschau. Prüft unter Sperre: Jede Forderung muss zum
     Vertrag gehören, noch offen sein, und die Summe darf den Überschuss nicht übersteigen; sonst
     409 (z. B. Forderung inzwischen anderweitig bezahlt) und nichts wird gespeichert."""
     positionen = [(fid, auf_cent(betrag)) for fid, betrag in positionen]

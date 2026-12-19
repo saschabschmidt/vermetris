@@ -1,4 +1,4 @@
-"""Darlehensplan, Bankplan und Zinsübernahme (5.2, Entscheidungen vom 21.11.2026)."""
+"""Darlehensplan, Bankplan und Zinsübernahme."""
 from datetime import date
 from decimal import Decimal
 
@@ -176,7 +176,7 @@ def test_teilauszahlungen_sollwerte(client, db_session):
         assert (str(z.datum), float(z.zinsen), float(z.tilgung), float(z.restschuld)) == (tag, zins, tilg, rest)
     az = next(z for z in plan.zeilen if z.art == "auszahlung" and str(z.datum) == "2026-07-15")
     assert float(az.tilgung) == -80000 and float(az.restschuld) == 197579.92
-    # T1a: Auszahlung am Ratentermin steht nach der Rate
+    # Auszahlung am Ratentermin steht nach der Rate
     assert plan.zeilen.index(az) > plan.zeilen.index(next(z for z in plan.zeilen if z.art == "rate" and str(z.datum) == "2026-07-15"))
     aug = next(z for z in plan.zeilen if z.art == "rate" and str(z.datum) == "2026-08-15")
     assert (float(aug.zinsen), float(aug.tilgung), float(aug.restschuld)) == (658.60, 141.40, 197438.52)
@@ -234,7 +234,7 @@ def test_teilauszahlung_ohne_rate_und_wiederanstieg_nach_nullsaldo(client, db_se
     feb = next(z for z in plan.zeilen if z.art == "rate" and str(z.datum) == "2026-02-15")
     assert float(feb.tilgung) == 120000 and float(feb.restschuld) == 0  # Tranche 1 voll getilgt
     # Plan läuft über den Nullsaldo hinaus bis zur zweiten Valuta (keine endgültige Tilgung)
-    # T1a-Nullsaldo-Ausnahme (28.11.2026): Valuta am Ratentermin bei Saldo 0 -> Auszahlung vor der Rate,
+    # Nullsaldo-Ausnahme: Valuta am Ratentermin bei Saldo 0 -> Auszahlung vor der Rate,
     # die Rate tilgt die Tranche sofort (hier vollständig).
     mai = [z for z in plan.zeilen if str(z.datum) == "2026-05-15"]
     assert [z.art for z in mai] == ["auszahlung", "rate"]
@@ -246,7 +246,7 @@ def test_teilauszahlung_ohne_rate_und_wiederanstieg_nach_nullsaldo(client, db_se
 
 
 def test_gleicher_tag_rate_sondertilgung_auszahlung(client, db_session):
-    """T1a: am selben Tag erst Rate, dann Sondertilgung, dann Auszahlung."""
+    """Am selben Tag erst Rate, dann Sondertilgung, dann Auszahlung."""
     from app.models import Darlehen
     from app.services import darlehensplan as dp
 
@@ -264,9 +264,9 @@ def test_gleicher_tag_rate_sondertilgung_auszahlung(client, db_session):
 
 
 def test_nullsaldo_auszahlung_vor_rate_am_valutatag(client, db_session):
-    """T1a-Nullsaldo-Ausnahme (28.11.2026): Erste Auszahlung UND erste Rate am selben Tag, Saldo 0
+    """Nullsaldo-Ausnahme: Erste Auszahlung UND erste Rate am selben Tag, Saldo 0
     -> Auszahlung vor der Rate, damit die Rate tilgen kann. Tranche verzinst weiterhin ab Folgetag.
-    Zweite Tranche am Ratentermin mit positivem Saldo bleibt Rate-vor-Auszahlung (T1a unveraendert).
+    Zweite Tranche am Ratentermin mit positivem Saldo bleibt Rate-vor-Auszahlung (Reihenfolge unveraendert).
     Synthetische TEST-Werte; Sollwerte unabhaengig per Decimal/30/360 hergeleitet."""
     from app.models import Darlehen
     from app.services import darlehensplan as dp
@@ -286,7 +286,7 @@ def test_nullsaldo_auszahlung_vor_rate_am_valutatag(client, db_session):
     # Verzinsung ab Folgetag: Februar-Zins auf 39.500 (nicht auf 40.000): 39500*4%*30/360 = 131,67
     feb = next(z for z in plan.zeilen if str(z.datum) == "2026-02-15")
     assert (float(feb.zinsen), float(feb.tilgung), float(feb.restschuld)) == (131.67, 368.33, 39131.67)
-    # Positiver Saldo am 15.07.: T1a unveraendert (Rate zuerst), dann Auszahlung
+    # Positiver Saldo am 15.07.: Reihenfolge unveraendert (Rate zuerst), dann Auszahlung
     tag2 = [z for z in plan.zeilen if str(z.datum) == "2026-07-15"]
     assert [z.art for z in tag2] == ["rate", "auszahlung"]
     assert (float(tag2[0].zinsen), float(tag2[0].tilgung), float(tag2[0].restschuld)) == (125.49, 374.51, 37271.51)
@@ -324,7 +324,7 @@ def test_nullsaldo_mit_sondertilgung_und_auszahlung_am_ratentag(client, db_sessi
 
     plan = _plan(client, d)
     zeilen = [z for z in plan["zeilen"] if z["datum"] == termin]
-    # Variante a (Fachentscheidung 29.11.2026): Auszahlung → Rate → Sondertilgung. Die Sondertilgung
+    # Variante a: Auszahlung → Rate → Sondertilgung. Die Sondertilgung
     # trifft nicht mehr auf den Saldo 0 und bleibt mit vollem Betrag erhalten.
     assert [z["art"] for z in zeilen] == ["auszahlung"] * len(tranchen) + ["rate", "sondertilgung"]
     assert [z["tilgung"] for z in zeilen[:-2]] == [-betrag for betrag in tranchen]
@@ -338,7 +338,7 @@ def test_nullsaldo_mit_sondertilgung_und_auszahlung_am_ratentag(client, db_sessi
 
 
 def test_gekappte_sondertilgung_mit_hinweis(client, db_session):
-    """Eine Sondertilgung über die Restschuld hinaus wird begrenzt, aber nicht still (29.11.2026)."""
+    """Eine Sondertilgung über die Restschuld hinaus wird begrenzt, aber nicht still."""
     d = _darlehen(client, _objekt(client), kreditgeber="TEST-Kappung", ursprungsbetrag=10000, zinssatz=0,
                   zinsmethode="30/360", laufzeit_beginn="2026-01-15", erste_rate_am="2026-02-15", rate=500)
     r = client.post(f"/finanzierung/darlehen/{d['id']}/sondertilgungen", json={
@@ -439,7 +439,7 @@ def test_nullzins_und_zinssatzluecke(client, db_session):
     plan = dp.berechnen(obj)
     feb = next(z for z in plan.zeilen if z.art == "rate" and str(z.datum) == "2026-02-01")
     assert float(feb.zinsen) == 0 and float(feb.tilgung) == 0
-    # T1a-Nullsaldo-Ausnahme (28.11.2026): Valuta am 01.03. bei Saldo 0 -> Auszahlung vor der Rate
+    # Nullsaldo-Ausnahme: Valuta am 01.03. bei Saldo 0 -> Auszahlung vor der Rate
     maerz = [z for z in plan.zeilen if str(z.datum) == "2026-03-01"]
     assert [z.art for z in maerz] == ["auszahlung", "rate"]
     assert (float(maerz[1].zinsen), float(maerz[1].tilgung), float(maerz[1].restschuld)) == (0.00, 500.00, 99500.00)
@@ -1375,7 +1375,7 @@ def test_sondertilgung_vor_erster_valuta_ohne_laufzeitbeginn(client, db_session)
 
 
 def test_belastung_am_darlehenskonto_nach_der_rate(client, db_session):
-    """Belastung (30.11.2026): erhöht die Restschuld nach der Rate, wird ab Folgetag verzinst, erzeugt
+    """Belastung: erhöht die Restschuld nach der Rate, wird ab Folgetag verzinst, erzeugt
     eine nicht zahlungswirksame Finanzierungskosten-Ausgabe. Synthetische Werte, 30/360."""
     from app.models import Ausgabe
     from app.services import analytics
@@ -1424,7 +1424,7 @@ def test_belastung_am_darlehenskonto_nach_der_rate(client, db_session):
 
 
 def test_belastung_am_nullsaldo_valutatag(client, db_session):
-    """Valutatag bei Saldo 0: Auszahlung → Rate → Belastung → Sondertilgung (30.11.2026)."""
+    """Valutatag bei Saldo 0: Auszahlung → Rate → Belastung → Sondertilgung."""
     d = _nullsaldo_darlehen(client, "TEST-Belastung-Nullsaldo")
     _auszahlung(client, d, "2026-01-15", 40000)
     _sondertilgung(client, d, "2026-01-15", 1000)
@@ -1457,7 +1457,7 @@ def test_belastung_nach_tilgung_als_hinweis(client, db_session):
     assert any("Belastung am 01.06.2024 liegt nach der Tilgung" in h for h in plan["hinweise"])
 
 
-# --- Zinsbelastung zum Monatsende (09.12.2026) ---
+# --- Zinsbelastung zum Monatsende ---
 
 def test_zinsbelastung_monatsende_rate_am_ersten(client):
     p = _plan(client, _darlehen(client, _objekt(client), zinsbelastung="monatsende", erste_rate_am="2024-02-01"))
@@ -1502,7 +1502,7 @@ def test_zinsbelastung_monatsende_restschuld_am_monatsende_mit_zinsen():
     assert standard.zuschlaege == [] and standard.zeilen[1].zinsen == Decimal("250.00")
 
 
-# --- Ratentag Monatsletzter und act/act (10.12.2026) ---
+# --- Ratentag Monatsletzter und act/act ---
 
 def test_act_act_teilt_am_jahreswechsel():
     from app.services.darlehensplan import zinsfaktor
@@ -1534,7 +1534,7 @@ def test_rate_am_zuschlagstag_rechnet_wie_ohne_monatsende(client, extra):
     assert [[x[f] for f in felder] for x in mit["zeilen"]] == [[x[f] for f in felder] for x in ohne["zeilen"]]
 
 
-# --- Review PR #14 (10.12.2026) ---
+# --- Review PR #14 ---
 
 def _ns_darlehen(**kw):
     from types import SimpleNamespace as NS

@@ -1,4 +1,4 @@
-"""Skonto bei Ausgaben (Entscheidung 02.12.2026): Verteilung, Validierung, PATCH, Bankzuordnung."""
+"""Skonto bei Ausgaben: Verteilung, Validierung, PATCH, Bankzuordnung."""
 import json
 from datetime import date
 

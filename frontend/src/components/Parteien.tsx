@@ -14,7 +14,7 @@ import type { Einheit, Mieter, Mietvertrag, Vertragspartei } from "../api/stammd
 import type { Schemas } from "../api/client";
 import { datumOptional, datumPflicht } from "../lib/zahlen";
 
-// Vorläufige Regel (Fachentscheidung 01.12.2026), je Ereignis getrennt: app/api/miete.py _ereignis_beleg_oder_notiz
+// Vorläufige Regel, je Ereignis getrennt: app/api/miete.py _ereignis_beleg_oder_notiz
 const NOTIZ_REGEL = "Ohne Beleg ist eine Notiz mit mindestens 5 Zeichen erforderlich (vorläufige Regel).";
 
 function BelegNotiz({ dokumentId, notiz }: { dokumentId?: number | null; notiz?: string | null }) {

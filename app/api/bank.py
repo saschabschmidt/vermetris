@@ -435,7 +435,7 @@ def vorschlaege(umsatz_id: int, db: Session = Depends(get_db)):
 
 @router.post("/bank/mietzahlung/vorschau", dependencies=[nur_admin], response_model=MietzahlungVorschau)
 def mietzahlung_vorschau(payload: MietzahlungVorschauIn, db: Session = Depends(get_db)):
-    """Vorschau einer Mietzahlung (06.12.2026): Zielmonat, Deckung je Forderung, Überschuss und
+    """Vorschau einer Mietzahlung: Zielmonat, Deckung je Forderung, Überschuss und
     Verrechnungsvorschlag nach § 366 Abs. 2 BGB. Rein lesend – schreibt nichts, bucht nichts."""
     v = db.get(Mietvertrag, payload.mietvertrag_id)
     if v is None:
@@ -444,7 +444,7 @@ def mietzahlung_vorschau(payload: MietzahlungVorschauIn, db: Session = Depends(g
                                           payload.mietmonat, payload.verwendungszweck)
 
 
-# --- Sammelprüfung (03.12.2026): alle offenen Umsätze mit bestem Vorschlag, ein Klick bucht die markierten ---
+# --- Sammelprüfung: alle offenen Umsätze mit bestem Vorschlag, ein Klick bucht die markierten ---
 
 @router.get("/bankumsaetze/sammelvorschlaege", dependencies=[nur_admin], response_model=List[BankSammelEintrag])
 def sammelvorschlaege(bankkonto_id: int, importlauf_id: Optional[int] = None, db: Session = Depends(get_db)):

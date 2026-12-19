@@ -1,4 +1,4 @@
-// Kündigung eines Mietvertrags (23.11.2026): festhalten, als Erinnerung zeigen, Vertragsende auf Wunsch übernehmen.
+// Kündigung eines Mietvertrags: festhalten, als Erinnerung zeigen, Vertragsende auf Wunsch übernehmen.
 // Das PDF der Kündigung liegt bei den Dokumenten des Vertrags (Kategorie „Kündigung“).
 import { useState } from "react";
 import { Auswahl, Button, Datum, Dialog, Eingabe, Feld, Hinweis } from "../design";

@@ -1,4 +1,4 @@
-"""Gemeinsamer Stil der PDF-Berichte: Schrift, Farben, Linien (10.12.2026).
+"""Gemeinsamer Stil der PDF-Berichte: Schrift, Farben, Linien.
 
 Berichte und Diagramme verwenden nur diese Namen statt eigener Farbwerte. Fachliche
 Festlegungen eines Berichts (z. B. Zeiträume eines Diagramms) bleiben im jeweiligen Modul.

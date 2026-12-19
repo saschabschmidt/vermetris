@@ -1,4 +1,4 @@
-"""Bewertungen und gemeinsame Beleihung (5.1)."""
+"""Bewertungen und gemeinsame Beleihung."""
 from datetime import date
 
 from app.services.finanzierung import beleihung

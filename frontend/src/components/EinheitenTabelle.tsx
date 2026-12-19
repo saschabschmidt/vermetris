@@ -1,4 +1,4 @@
-// Einheiten mit Objekt, Mieter, Status und Miete des Monats (23.11.2026): Miete wird je Einheit fällig,
+// Einheiten mit Objekt, Mieter, Status und Miete des Monats: Miete wird je Einheit fällig,
 // deshalb stehen in Übersicht und Navigation die Einheiten vorn. Objekte bleiben in der Datenstruktur.
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
@@ -27,7 +27,7 @@ type Zeile = {
   offen: number | null;
   rueckstand: number;  // Gesamtrückstand: Miete aus Vormonaten, Nachzahlungen, Titelkosten
   rueckstandTeile: string;
-  guthaben: number;  // offenes Mietguthaben (nicht verrechnete Überzahlungen), 14.12.2026
+  guthaben: number;  // offenes Mietguthaben (nicht verrechnete Überzahlungen)
   vormieter: { mieter: string; ende: string; rueckstand: number; guthaben: number }[];  // beendete Verträge mit Saldo
   restschuld: number | null;
   ltv: number | null;
@@ -43,7 +43,7 @@ function datumText(iso: string): string {
   return iso.split("-").reverse().join(".");
 }
 
-// Beendete Verträge mit offenem Saldo anzeigen (14.12.2026): abschaltbar, z. B. wenn die Historie nicht
+// Beendete Verträge mit offenem Saldo anzeigen: abschaltbar, z. B. wenn die Historie nicht
 // vollständig nachgepflegt ist; im Browser gemerkt.
 const BEENDETE_KEY = "vermetris.einheiten.beendeteSalden";
 
@@ -192,7 +192,7 @@ export function EinheitenTabelle({ kompakt = false }: { kompakt?: boolean }) {
     },
     { kopf: "LTV", breite: "minmax(90px, 0.9fr)", rechts: true, zelle: (z) => <LtvWert ltv={z.ltv} quelle={z.ltvQuelle} details={z.ltvDetails} /> },
   ];
-  // Kompakt (Übersicht, 23.11.2026): ohne Mieterspalte, Offen und Rückstand in einer Spalte, Status verlinkt den Vertrag –
+  // Kompakt (Übersicht): ohne Mieterspalte, Offen und Rückstand in einer Spalte, Status verlinkt den Vertrag –
   // passt so ohne seitliches Scrollen neben die rechte Spalte.
   const kompaktSpalten: Spalte<Zeile>[] = [
     alleSpalten[0],

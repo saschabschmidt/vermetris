@@ -51,7 +51,7 @@ test("Grundsteuerbescheid erfassen und Rate ausdrücklich abgleichen", async ({ 
   await ersteRate.getByRole("button", { name: "Zahlung bestätigen" }).click();
   await expect(detail.getByText("Bezahlt", { exact: true })).toBeVisible();
   await expect(detail.getByText(/Insgesamt offen.*510,00/)).toBeVisible();
-  // Schließen ohne Esc (Rückmeldung 07.12.2026)
+  // Schließen ohne Esc
   await detail.getByRole("button", { name: "Schließen", exact: true }).click();
   await expect(detail).toBeHidden();
 
@@ -78,7 +78,7 @@ test("Grundsteuerbescheid erfassen und Rate ausdrücklich abgleichen", async ({ 
   await expect(zeilen).toHaveCount(2);
   await expect(zeilen.filter({ has: page.getByRole("button", { name: "Folgejahr übernehmen" }) })).toHaveCount(1);
 
-  // Falsch erfassten Termin korrigieren und den Bescheid danach löschen (15.12.2026)
+  // Falsch erfassten Termin korrigieren und den Bescheid danach löschen
   const folgezeile = zeilen.filter({ hasText: "01.01.2026" });
   await folgezeile.getByRole("button", { name: "Bearbeiten" }).click();
   const korrektur = page.getByRole("dialog", { name: "Grundsteuerbescheid bearbeiten" });

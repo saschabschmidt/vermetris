@@ -1,4 +1,4 @@
-// Wirksame Ablösung (06.12.2026): Abrechnung übernommen, danach Zahlung per „Monat ändern"
+// Wirksame Ablösung: Abrechnung übernommen, danach Zahlung per „Monat ändern"
 // zuordnen; „Saldo veraltet“-Hinweis erscheint und verschwindet nach Neu berechnen + Übernehmen.
 import { expect, test } from "./fixtures";
 

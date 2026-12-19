@@ -110,7 +110,7 @@ function Konten({ konten, gewaehlt, waehlen }: { konten: Bankkonto[]; gewaehlt: 
   );
 }
 
-// 14.12.2026: Einstellungen je Konto im Dialog statt zwischen den Konten der Liste.
+// Einstellungen je Konto im Dialog statt zwischen den Konten der Liste.
 function KontoEinstellungen({ konto: k, schliessen }: { konto: Bankkonto; schliessen: () => void }) {
   const aendern = useBankkontoAendern();
   const eigentuemer = useEigentuemer();
@@ -177,7 +177,7 @@ function KontoAnlegen({ schliessen, angelegt }: { schliessen: () => void; angele
   );
 }
 
-// Kontoinhaber (23.11.2026): meist die Eigentümer der Einheiten, aber frei wählbar; auch mehrere.
+// Kontoinhaber: meist die Eigentümer der Einheiten, aber frei wählbar; auch mehrere.
 function InhaberWahl({ eigentuemer, gewaehlt, setze, legende }: { eigentuemer: { id: number; name: string }[]; gewaehlt: number[]; setze: (ids: number[]) => void; legende: string }) {
   if (!eigentuemer.length) return <span className="text-[12.5px] text-muted">Kontoinhaber: zuerst Eigentümer anlegen (am Objekt).</span>;
   return (
@@ -254,7 +254,7 @@ function Import({ konto, nachImport }: { konto: Bankkonto; nachImport: (laufId: 
     }
     bankdatenAktualisieren();
     setPhase(null);
-    // Nach erfolgreichem Import die Sammelprüfung öffnen (03.12.2026): bei genau einem Lauf nur diesen,
+    // Nach erfolgreichem Import die Sammelprüfung öffnen: bei genau einem Lauf nur diesen,
     // bei mehreren Dateien alle offenen Umsätze des Kontos (ohne importlauf_id)
     if (laeufe.length === 1) nachImport(laeufe[0]);
     else if (laeufe.length > 1) nachImport(null);

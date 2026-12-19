@@ -1,4 +1,4 @@
-"""Bewertungen je Objekt oder Einheit (5.1, 23.11.2026): Grundlage für Wertbasis und Beleihung."""
+"""Bewertungen je Objekt oder Einheit: Grundlage für Wertbasis und Beleihung."""
 from datetime import date
 from decimal import Decimal
 from typing import List, Optional

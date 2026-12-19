@@ -1,4 +1,4 @@
-// Mietart eines Vertrags (23.11.2026): Standard, Indexmiete (§ 557b BGB) oder Staffelmiete (§ 557a BGB), dazu die Nebenkostenart.
+// Mietart eines Vertrags: Standard, Indexmiete (§ 557b BGB) oder Staffelmiete (§ 557a BGB), dazu die Nebenkostenart.
 // Vermetris rechnet und erinnert; die Erklärung an den Mieter verschickt der Vermieter. Keine Rechtsberatung.
 import { useState } from "react";
 import { Auswahl, Betrag, Button, Datum, Dialog, Eingabe, Feld, Hinweis, Laden, Panel, formatEUR } from "../design";

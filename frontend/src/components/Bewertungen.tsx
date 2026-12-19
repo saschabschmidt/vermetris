@@ -1,4 +1,4 @@
-// Bewertung und Beleihung je Objekt (5.1); Bewertungen auch je Einheit, z. B. für eine ETW (23.11.2026).
+// Bewertung und Beleihung je Objekt; Bewertungen auch je Einheit, z. B. für eine ETW.
 import { useState } from "react";
 import { Auswahl, Betrag, BetragEingabe, Button, Datum, Eingabe, Feld, Hinweis, Panel } from "../design";
 import { METHODEN, useBewertungAnlegen, useBewertungLoeschen, useBewertungen } from "../api/bewertungen";

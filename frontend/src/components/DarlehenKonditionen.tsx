@@ -1,4 +1,4 @@
-// Eingabefelder der Darlehenskonditionen; Kreditgeber mit Auswahl der bisher verwendeten (23.11.2026).
+// Eingabefelder der Darlehenskonditionen; Kreditgeber mit Auswahl der bisher verwendeten.
 import { Auswahl, BetragEingabe, Eingabe, Feld } from "../design";
 import { ARTEN, RATENTAGE, ZINSBELASTUNGEN, ZINSMETHODEN, useKreditgeber } from "../api/finanzierung";
 import { einheitName, erwerbName, useEinheiten, useErwerbe, useImmobilien } from "../api/stammdaten";
@@ -108,7 +108,7 @@ export function KonditionenFelder({ w, setW, objektWaehlbar, ohneErwerb = false,
   );
 }
 
-// Finanzierte Einheiten (23.11.2026): ohne Auswahl die Einheiten des Erwerbs, sonst alle des Objekts.
+// Finanzierte Einheiten: ohne Auswahl die Einheiten des Erwerbs, sonst alle des Objekts.
 function EinheitenWahl({ einheiten, gewaehlt, setze }: { einheiten: [number, string][]; gewaehlt: number[]; setze: (ids: number[]) => void }) {
   if (einheiten.length < 2) return null;
   const umschalten = (id: number) => setze(gewaehlt.includes(id) ? gewaehlt.filter((x) => x !== id) : [...gewaehlt, id].sort((a, b) => a - b));

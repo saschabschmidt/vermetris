@@ -1,4 +1,4 @@
-"""Zinsbescheinigung für private Darlehen als PDF (04.12.2026).
+"""Zinsbescheinigung für private Darlehen als PDF.
 
 Stil wie die vorhandenen PDFs (z. B. Betriebskostenabrechnung): A4, Ränder 19 mm, Seitenzahl.
 Die Bescheinigung bescheinigt Fakten; sie enthält keine Aussage zum anzuwendenden Steuersatz.

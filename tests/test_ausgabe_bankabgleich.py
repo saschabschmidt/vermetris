@@ -1,4 +1,4 @@
-"""Passende Bankumsätze schon beim Erfassen einer Ausgabe (02.12.2026): Vorschläge und Speichern mit Zuordnung."""
+"""Passende Bankumsätze schon beim Erfassen einer Ausgabe: Vorschläge und Speichern mit Zuordnung."""
 import json
 
 import pytest

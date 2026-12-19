@@ -1,4 +1,4 @@
-// Menü-Aufräumen (03.12.2026): Gruppen im Hauptmenü, Reiter statt Untermenüpunkten,
+// Menü-Aufräumen: Gruppen im Hauptmenü, Reiter statt Untermenüpunkten,
 // Darstellung in den Einstellungen, Einklapp-Griff auf der Trennlinie.
 import { expect, test } from "./fixtures";
 

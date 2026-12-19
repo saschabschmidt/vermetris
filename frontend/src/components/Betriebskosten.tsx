@@ -32,7 +32,7 @@ const periodenFelder = {
 
 function FassungFormular({ vertrag, einheiten, a, schliessen, korrektur = false, nachSpeichern }: {
   vertrag: Mietvertrag; einheiten: Einheit[]; a?: BetriebskostenAbrechnung; schliessen: () => void;
-  /** Korrektur nach nachgebuchten Vorauszahlungen: Betrag aus dem Mietkonto, Grund vorbelegt (09.12.2026). */
+  /** Korrektur nach nachgebuchten Vorauszahlungen: Betrag aus dem Mietkonto, Grund vorbelegt. */
   korrektur?: boolean; nachSpeichern?: (neu: BetriebskostenAbrechnung) => void;
 }) {
   const vorher = a?.fassungen.at(-1);
@@ -432,7 +432,7 @@ function AbrechnungsZeile({ a, vertrag, einheiten }: { a: BetriebskostenAbrechnu
       {dialog === "fassung" ? <FassungFormular vertrag={vertrag} einheiten={einheiten} a={a} schliessen={schliessen} /> : null}
       {dialog === "korrektur" ? <FassungFormular vertrag={vertrag} einheiten={einheiten} a={a} schliessen={schliessen}
         korrektur nachSpeichern={(neu) => {
-          // Korrektur in einem Schritt (10.12.2026): neue Fassung gleich übernehmen und dabei – wie die
+          // Korrektur in einem Schritt: neue Fassung gleich übernehmen und dabei – wie die
           // Vorbelegung des Übernahmedialogs – alle offenen Vorauszahlungen ablösen. Nur bei
           // Teilumfang oder Fehler bleibt der Dialog zur Auswahl.
           const fassung = neu.fassungen.at(-1)!;

@@ -286,7 +286,7 @@ function VertragDetail({ zeile, jahr, monat, mieterText, schliessen }: { zeile: 
   const [zuordnen, setZuordnen] = useState<ZuzuordnendeZahlung | null>(null);
   const [gebucht, setGebucht] = useState<string | null>(null);
 
-  // Abgelöste NK-Vorauszahlungen bleiben für Zahlungen bis zum Zugang der Abrechnung buchbar (09.12.2026)
+  // Abgelöste NK-Vorauszahlungen bleiben für Zahlungen bis zum Zugang der Abrechnung buchbar
   const abgeloest = zeile.soll_positionen.filter((p) => p.abgeloest > 0 && p.abgeloest_bis);
   const buchbar = (datum: string) => zeile.soll_positionen.reduce((summe, p) =>
     summe + p.offen + (p.abgeloest_bis && datum && datum <= p.abgeloest_bis ? p.abgeloest : 0), 0);
@@ -317,7 +317,7 @@ function VertragDetail({ zeile, jahr, monat, mieterText, schliessen }: { zeile: 
     setGebucht(null);
     const betrag = parseBetrag(werte.betrag) ?? 0;
     // Dem angezeigten Monat zuordnen: der Server verteilt auf dessen offene Forderungen und
-    // berücksichtigt dabei das Zahlungsdatum gegenüber abgelösten NK-Vorauszahlungen (09.12.2026)
+    // berücksichtigt dabei das Zahlungsdatum gegenüber abgelösten NK-Vorauszahlungen
     const imMonat = werte.art === "miete" && werte.ziel === "monat" && zeile.soll_positionen.length > 0;
     const zugeordnet = imMonat ? Math.min(betrag, buchbar(werte.datum)) : 0;
     if (werte.art === "kaution" && mehrereAnteile && !werte.kautionsanteil) {

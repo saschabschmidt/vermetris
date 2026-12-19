@@ -55,7 +55,7 @@ class BerechnungIn(BaseModel):
     einheit_id: int | None = None
     positionen: Annotated[list[KostenzeileIn], Field(min_length=1, max_length=200)]
     heizung: Literal["messdienst", "kein_vermieteraufwand"]
-    # Freiwilliger Prüfvermerk zu den Heizkosten (seit 07.12.2026 kein Pflichtfeld mehr)
+    # Freiwilliger Prüfvermerk zu den Heizkosten (kein Pflichtfeld)
     waerme_pruefung: Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)] = ""
     gezahlt_extern: Annotated[Betrag, Field(ge=0)] = Decimal("0.00")
     zahlungsnachweis_id: int | None = None
@@ -143,7 +143,7 @@ class EntwurfZeile(BaseModel):
 
 
 class BerechnungsEntwurf(BaseModel):
-    """Vorbelegung für „Abrechnung erstellen“ (07.12.2026): Zeitraum, Mietzeit darin, Anschriften, Vorjahreszeilen."""
+    """Vorbelegung für „Abrechnung erstellen“: Zeitraum, Mietzeit darin, Anschriften, Vorjahreszeilen."""
     von: date
     bis: date
     nutzung_von: date | None

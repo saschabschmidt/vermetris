@@ -1,4 +1,4 @@
-"""Darlehensplan, Tilgungsplan der Bank und Übernahme der Zinsen (5.2).
+"""Darlehensplan, Tilgungsplan der Bank und Übernahme der Zinsen.
 
 Bankplan und Zinsübernahme sind bewusst als JSON-API gebaut, damit später auch
 eine Bankanbindung (in der App oder über n8n) sie nutzen kann.

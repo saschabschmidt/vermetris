@@ -69,7 +69,7 @@ def grundkategorie(schluessel: str) -> Grundkategorie | None:
     return NACH_SCHLUESSEL.get(schluessel)
 
 
-# Grobe Ausgabengruppen für Diagramme (Punkt 9, 06.12.2026). Die feinen Kategorien bleiben
+# Grobe Ausgabengruppen für Diagramme (Punkt 9). Die feinen Kategorien bleiben
 # in Tabelle und Auswertungen; hier nur wenige, stabile Gruppen für gestapelte Balken.
 AUSGABENGRUPPEN: list[tuple[str, str]] = [
     ("laufend", "Laufende Kosten"),

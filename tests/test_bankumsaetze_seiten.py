@@ -1,4 +1,4 @@
-"""GET /bankumsaetze: Umblaettern (skip), Suche (Text und deutscher Betrag), Status offen_teilweise (04.12.2026)."""
+"""GET /bankumsaetze: Umblaettern (skip), Suche (Text und deutscher Betrag), Status offen_teilweise."""
 import json
 
 from app.models_extensions import BankUmsatz

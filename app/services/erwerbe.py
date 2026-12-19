@@ -1,4 +1,4 @@
-"""Erwerbe und Kaufpreise je Objekt (Entscheidung 3.7).
+"""Erwerbe und Kaufpreise je Objekt.
 
 Ein Erwerb hängt über seine Einheiten an Objekten. Liegen alle Einheiten in einem
 Objekt, zählt der volle Kaufpreis für dieses Objekt. Umfasst ein Erwerb mehrere

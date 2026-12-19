@@ -25,7 +25,7 @@ export function Grundsteuerbescheide({ objektId, oeffnen }: { objektId: number; 
   const [bearbeiten, setBearbeiten] = useState<number | null>(null);
   const [loeschen, setLoeschen] = useState<number | null>(null);
   const bescheide = liste.data?.filter((b) => !objektId || b.immobilie_id === objektId);
-  // Folgejahr nur anbieten, wenn für denselben Bezug noch kein späterer Bescheid erfasst ist (07.12.2026).
+  // Folgejahr nur anbieten, wenn für denselben Bezug noch kein späterer Bescheid erfasst ist.
   const hatNachfolger = (b: NonNullable<typeof bescheide>[number]) => liste.data?.some((x) => x.id !== b.id
     && x.immobilie_id === b.immobilie_id && x.einheit_id === b.einheit_id && x.leistung_von > b.leistung_bis) ?? false;
   return (
@@ -79,8 +79,8 @@ const plusJahr = (iso: string) => {
 };
 
 /**
- * Grundsteuer gilt fort, bis ein neuer Bescheid kommt: denselben Bescheid ein Jahr später vorbelegen (07.12.2026).
- * Mit „korrigieren“ öffnet derselbe Dialog den erfassten Bescheid zum Bearbeiten (15.12.2026).
+ * Grundsteuer gilt fort, bis ein neuer Bescheid kommt: denselben Bescheid ein Jahr später vorbelegen.
+ * Mit „korrigieren“ öffnet derselbe Dialog den erfassten Bescheid zum Bearbeiten.
  */
 function FolgejahrErfassen({ id, schliessen, fertig, korrigieren = false }: {
   id: number; schliessen: () => void; fertig: (id: number) => void; korrigieren?: boolean;

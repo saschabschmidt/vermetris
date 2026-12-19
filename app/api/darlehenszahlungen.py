@@ -149,7 +149,7 @@ def aufteilen(
     zahlung_id: int, payload: DarlehensZahlungAufteilung, request: Request, db: Session = Depends(get_db),
 ):
     """Zins und Tilgung eintragen (beide leer = Aufteilung entfernen), mit `aus_plan` die Aufteilung des Plans
-    übernehmen oder den Ratenmonat nachträglich ändern (06.12.2026)."""
+    übernehmen oder den Ratenmonat nachträglich ändern."""
     admin_aenderung(db, request)
     z = _zahlung(db, zahlung_id)
     vorher = {"zinsen": z.zinsen, "tilgung": z.tilgung, "ratenmonat": z.ratenmonat}
@@ -171,7 +171,7 @@ def aufteilen(
         z.ratenmonat = neuer_monat
         protokollieren(db, _Snapshot(z, vorher), "korrigiert", "Ratenmonat der Ist-Zahlung geändert",
                        {"ratenmonat": str(z.ratenmonat)})
-    # 06.12.2026: Ohne Aufteilungsfelder im Payload (z. B. nur Ratenmonat oder Notiz) bleibt die
+    # Ohne Aufteilungsfelder im Payload (z. B. nur Ratenmonat oder Notiz) bleibt die
     # Aufteilung unverändert; explicit null/null entfernt sie wie bisher.
     felder = payload.model_fields_set
     if payload.aus_plan or "zinsen" in felder or "tilgung" in felder:

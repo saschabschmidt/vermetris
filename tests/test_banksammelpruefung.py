@@ -1,4 +1,4 @@
-"""Sammelpruefung der Bankvorschlaege (03.12.2026): Gesamtmuster "wie zuletzt", Sammel-Endpunkte mit Savepoints."""
+"""Sammelpruefung der Bankvorschlaege: Gesamtmuster "wie zuletzt", Sammel-Endpunkte mit Savepoints."""
 import json
 from datetime import date, datetime
 from decimal import Decimal
@@ -128,7 +128,7 @@ def test_gesamtmuster_einzelanteil_miete_sicher(client, stamm):
 
 
 def test_bankvorschlag_mietmonat_laufender_monat(client, stamm):
-    """03.12.2026: Bankvorschlag/Sammelprüfung liefern mietmonat (laufender Monat) und buchen in diesen Monat."""
+    """Bankvorschlag/Sammelprüfung liefern mietmonat (laufender Monat) und buchen in diesen Monat."""
     v = _vertrag(client, stamm)
     client.get(f"/miete/vertraege/{v}/mietkonto")  # Sollstellung bis heute
     k = _konto(client)

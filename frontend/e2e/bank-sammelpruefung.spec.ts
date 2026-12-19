@@ -1,4 +1,4 @@
-// Sammelpruefung (03.12.2026): Datei importieren, Sammelpruefung oeffnet sich automatisch,
+// Sammelpruefung: Datei importieren, Sammelpruefung oeffnet sich automatisch,
 // sicherer Vorschlag ist vorab markiert, "Markierte uebernehmen" bucht, Umsatz ist zugeordnet.
 import { expect, test } from "./fixtures";
 

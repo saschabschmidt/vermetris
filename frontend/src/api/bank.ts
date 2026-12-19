@@ -159,7 +159,7 @@ export const ZIELE: { ziel: BankZiel; text: string; richtung: "eingang" | "ausga
   { ziel: "umbuchung", text: "Umbuchung zwischen eigenen Konten", richtung: "beide" },
   { ziel: "privat", text: "privat (nicht Immobilie)", richtung: "beide" },
   { ziel: "sonstiges", text: "sonstiges", richtung: "beide" },
-  // Neue Ziele (04.12.2026)
+  // Neue Ziele
   { ziel: "erwerb", text: "Kauf / Erwerbsnebenkosten", richtung: "beide" },
   { ziel: "darlehen_auszahlung", text: "Darlehensauszahlung", richtung: "eingang" },
   { ziel: "bankentgelt", text: "Bankentgelt (Kontoführung, Zinsen, ...)", richtung: "ausgang" },
@@ -209,7 +209,7 @@ export function useBankMietmonatAendern() {
   });
 }
 
-// --- Mietzahlung-Vorschau (06.12.2026): Zielmonat, Deckung, Überschuss, Verrechnungsvorschlag ---
+// --- Mietzahlung-Vorschau: Zielmonat, Deckung, Überschuss, Verrechnungsvorschlag ---
 export type MietzahlungVorschau = Schemas["MietzahlungVorschau"];
 export type MietzahlungVorschauIn = Schemas["MietzahlungVorschauIn"];
 
@@ -240,7 +240,7 @@ export function useBankAbgleichSetzen() {
   });
 }
 
-// --- Sammelpruefung (03.12.2026): alle offenen Umsaetze mit bestem Vorschlag, ein Klick bucht die markierten ---
+// --- Sammelpruefung: alle offenen Umsaetze mit bestem Vorschlag, ein Klick bucht die markierten ---
 export type BankSammelEintrag = Schemas["BankSammelEintrag"];
 export type BankSammelErgebnis = Schemas["BankSammelErgebnis"];
 

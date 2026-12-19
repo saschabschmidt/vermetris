@@ -1,4 +1,4 @@
-// Bilder und Grundrisse (23.11.2026): Foto zur Einheit hochladen, als Titelbild wählen, Bankbericht bleibt erreichbar.
+// Bilder und Grundrisse: Foto zur Einheit hochladen, als Titelbild wählen, Bankbericht bleibt erreichbar.
 import { expect, test } from "./fixtures";
 
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");

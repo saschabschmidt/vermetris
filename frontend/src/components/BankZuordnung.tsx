@@ -37,7 +37,7 @@ type Entwurf = {
   betrag: string;
   vertrag: string;
   mietmonat: string;
-  ratenmonat: string; // Ziel "darlehensrate" (06.12.2026): Monat als "JJJJ-MM", leer = Buchungsmonat
+  ratenmonat: string; // Ziel "darlehensrate": Monat als "JJJJ-MM", leer = Buchungsmonat
   ausgabe: string; // Ausgabe-ID oder "neu"
   objekt: string;
   einheit: string;
@@ -57,7 +57,7 @@ type Entwurf = {
   bankentgeltArt: string; // Ziel "bankentgelt": kontofuehrung | sollzinsen | sonstiges_entgelt
   entgeltEinheiten: number[];
   kontoEinheitenMerken: boolean;
-  verrechnungModus: "guthaben" | "verrechnen"; // Ziel "mietzahlung" (06.12.2026): Überschuss offen lassen (Standard) oder verrechnen
+  verrechnungModus: "guthaben" | "verrechnen"; // Ziel "mietzahlung": Überschuss offen lassen (Standard) oder verrechnen
 };
 
 let zaehler = 0;
@@ -135,7 +135,7 @@ function ausAnteil(a: BankAnteilIn): Entwurf {
 }
 
 function ausVorschlag(v: BankVorschlag): Entwurf[] {
-  // Sammelpruefung (03.12.2026): ein Vorschlag kann mehrere Anteile haben (vollstaendiges Muster)
+  // Sammelpruefung: ein Vorschlag kann mehrere Anteile haben (vollstaendiges Muster)
   if (v.anteile.length > 1) return v.anteile.map(ausAnteil);
   return [ausAnteil(v.anteile[0] ?? { ziel: v.ziel as BankZiel, betrag: v.betrag, mietvertrag_id: v.mietvertrag_id, ausgabe_id: v.ausgabe_id,
     ausgabe_neu: v.ausgabe_neu ? { immobilie_id: v.ausgabe_neu.immobilie_id, einheit_id: v.ausgabe_neu.einheit_id, kategorie: v.ausgabe_neu.kategorie } : null,
@@ -368,7 +368,7 @@ function Inhalt({ u, schliessen, weiter }: {
     return { id: v.id, passt, text: `${parteienTextVertrag(v, h, mieter.data)} · ${einheitName(einheiten.data?.find((e) => e.id === v.einheit_id))}${v.enddatum ? ` (bis ${v.enddatum.split("-").reverse().join(".")})` : ""}` };
   }).sort((a, b) => Number(b.passt) - Number(a.passt) || a.text.localeCompare(b.text));
   const betragAbs = Math.abs(u.betrag);
-  // Gebuchtes Ziel einer Ausgabe (06.12.2026): Objekt und Einheit bzw. „gesamtes Objekt“,
+  // Gebuchtes Ziel einer Ausgabe: Objekt und Einheit bzw. „gesamtes Objekt“,
   // damit gleich hohe Zahlungen desselben Empfängers für verschiedene Einheiten unterscheidbar sind.
   const zielVon = (immobilieId: number | null | undefined, einheitId: number | null | undefined) => {
     const objekt = immobilien.data?.find((o) => o.id === immobilieId)?.name ?? "Objekt ?";
@@ -405,7 +405,7 @@ function Inhalt({ u, schliessen, weiter }: {
     return `${partei?.name ?? "gemeinsam"} · ${betragAlsText(anteil.betrag ?? 0)} €`;
   };
 
-  // 06.12.2026 (Mietguthaben): Vorschau je Mietzahlungs-Anteil – Zielmonat, Deckung, Überschuss, Verrechnungsvorschlag
+  // Mietguthaben: Vorschau je Mietzahlungs-Anteil – Zielmonat, Deckung, Überschuss, Verrechnungsvorschlag
   const vorschauQueries = useQueries({
     queries: anteile.map((a) => ({
       queryKey: ["mietzahlung-vorschau", u.id, a.schluessel, a.vertrag, a.betrag, a.mietmonat, u.buchungstag, u.gegenpartei, u.verwendungszweck],

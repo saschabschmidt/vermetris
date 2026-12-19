@@ -129,7 +129,7 @@ def _einzelvorlage_pruefen(db: Session, a: Ausgabe) -> None:
 
 
 def _bankumsatz_zuordnen(db: Session, a: Ausgabe, umsatz_id: int) -> None:
-    """Ausgabe beim Speichern einem Bankumsatz zuordnen (02.12.2026).
+    """Ausgabe beim Speichern einem Bankumsatz zuordnen.
 
     Betrag = Rest des Umsatzes, höchstens der noch offene Betrag der Ausgabe. Fehler aus
     `zuordnen` (422/409) propagieren; ohne Commit wird nichts gespeichert.
@@ -147,7 +147,7 @@ def _bankumsatz_zuordnen(db: Session, a: Ausgabe, umsatz_id: int) -> None:
 
 
 def _belastung_sperren(db: Session, a: Ausgabe) -> None:
-    """Ausgaben einer Belastung am Darlehenskonto nur über die Belastung pflegen (30.11.2026)."""
+    """Ausgaben einer Belastung am Darlehenskonto nur über die Belastung pflegen."""
     from app.models_extensions import DarlehensBelastung
     if db.query(DarlehensBelastung.id).filter(DarlehensBelastung.ausgabe_id == a.id).first():
         raise HTTPException(status_code=409, detail=(
@@ -359,7 +359,7 @@ def _loeschen(db: Session, a: Ausgabe) -> None:
     db.delete(a)
 
 
-# --- Buchungsjournal (4.8) ---
+# --- Buchungsjournal ---
 @router.get("/buchungen", dependencies=[nur_admin], response_model=List[Buchung], tags=["buchungen"])
 def journal(von: date, bis: date, immobilie_id: Optional[int] = None, db: Session = Depends(get_db)):
     """Alle Geldbewegungen im Zeitraum nach Zahlungsdatum: Zahlungseingänge, Kautionsrückzahlungen,

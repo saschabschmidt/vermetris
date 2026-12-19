@@ -74,7 +74,7 @@ export function useForderungserlass() {
   });
 }
 
-/** Betrag einer bezahlten Forderung auf den Betrag laut Kondition setzen (12.12.2026). */
+/** Betrag einer bezahlten Forderung auf den Betrag laut Kondition setzen. */
 export function useAnKonditionAngleichen() {
   const qc = useQueryClient();
   return useMutation({
@@ -100,7 +100,7 @@ export function monatText(iso: string): string {
   return `${MONATE_KURZ[Number(m) - 1]} ${j}`;
 }
 
-// --- Kautionskonto (3.5) ---
+// --- Kautionskonto ---
 export type Kautionskonto = Schemas["Kautionskonto"];
 
 export function useKautionskonto(vertragId: number) {

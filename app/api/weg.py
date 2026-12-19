@@ -1,4 +1,4 @@
-"""WEG-Jahresabrechnung je Einheit (15.12.2026)."""
+"""WEG-Jahresabrechnung je Einheit."""
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query

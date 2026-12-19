@@ -16,7 +16,7 @@ export function startWerte(d?: Darlehen, objekt?: number): Werte {
     kreditgeber_art: d?.kreditgeber_art ?? "bank", glaeubiger_anschrift: d?.glaeubiger_anschrift ?? "", vertragsdatum: d?.vertragsdatum ?? "",
     ursprungsbetrag: t(d?.ursprungsbetrag), art: d?.art ?? "annuitaet", zinssatz: d?.zinssatz !== null && d?.zinssatz !== undefined ? String(d.zinssatz).replace(".", ",") : "",
     rate: t(d?.rate), anfaengliche_tilgung: t(d?.anfaengliche_tilgung), tilgungsfreie_monate: d?.tilgungsfreie_monate ? String(d.tilgungsfreie_monate) : "",
-    zinsmethode: d?.zinsmethode ?? "30/360", // Neue Darlehen: Zinsen zum Monatsende (übliche Bankpraxis, 10.12.2026); bestehende behalten ihre Einstellung
+    zinsmethode: d?.zinsmethode ?? "30/360", // Neue Darlehen: Zinsen zum Monatsende (übliche Bankpraxis); bestehende behalten ihre Einstellung
     zinsbelastung: d ? (d.zinsbelastung ?? "ratentermin") : "monatsende", ratentag: d?.ratentag ?? "erste_rate", laufzeit_beginn: d?.laufzeit_beginn ?? "", erste_rate_am: d?.erste_rate_am ?? "", end_zinsbindung: d?.end_zinsbindung ?? "",
     laufzeitende: d?.laufzeitende ?? "", restschuld: t(d?.restschuld), tilgungsmodalitaet: d?.tilgungsmodalitaet ?? "",
     einheit_ids: (d?.einheit_ids ?? []).join(","),

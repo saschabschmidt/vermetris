@@ -25,7 +25,7 @@ class Ansatz(BaseModel):
     wert: Annotated[Decimal, Field(gt=0, max_digits=12, decimal_places=6, allow_inf_nan=False)]
 
 
-# Geschätzte Marktmiete für Leerstand in EUR je m² Wohnfläche und Monat (30.11.2026)
+# Geschätzte Marktmiete für Leerstand in EUR je m² Wohnfläche und Monat
 Marktmiete = Annotated[Decimal, Field(gt=0, max_digits=10, decimal_places=2, allow_inf_nan=False)]
 
 

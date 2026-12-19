@@ -1,4 +1,4 @@
-// Indexmiete (23.11.2026): fällige Anpassungen und Werte des Verbraucherpreisindex.
+// Indexmiete: fällige Anpassungen und Werte des Verbraucherpreisindex.
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Betrag, Button, Datum, Eingabe, Feld, Hinweis, Laden, Panel } from "../design";
