@@ -1,4 +1,4 @@
-// Rücklagen: Zuführungsart „€ je m² und Jahr“ mit Live-Vorschau im Formular (04.12.2026).
+// Rücklagen: Zuführungsart „€ je m² und Jahr“ mit Live-Vorschau im Formular.
 import { expect, test } from "./fixtures";
 
 test("Instandhaltungsrücklage mit 12 €/m²/Jahr anlegen: Vorschau und Bestand stimmen", async ({ page, request }) => {

@@ -193,7 +193,7 @@ def test_kontoinhaber(client):
 
 
 def test_volksbank_saldo_unterscheidet_gleiche_umsaetze(client):
-    """TEST-Volksbank-Kopfzeile (Fachentscheidung vom 23.11.2026): ohne Transaktions-ID, aber mit „Saldo nach Buchung“."""
+    """TEST-Volksbank-Kopfzeile: ohne Transaktions-ID, aber mit „Saldo nach Buchung“."""
     k = _konto(client)
     kopf = (TESTDATEN / "bankumsatz-beispiel-kopfzeile.csv").read_text(encoding="utf-8").splitlines()[0]
     zeile = lambda saldo: f"Mietkonto;DE00;X;Bank;07.01.2026;07.01.2026;Mieter D;DE01;X;Gutschrift;Miete Januar;500,00;EUR;{saldo};;;;"

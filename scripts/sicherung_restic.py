@@ -1,4 +1,4 @@
-"""Wiederherstellung und Selbsttest der restic-Datensicherung (23.11.2026).
+"""Wiederherstellung und Selbsttest der restic-Datensicherung.
 
 Wiederherstellen (Vermetris gestoppt, Datenordner leer), siehe docs/backup-restore.md:
 

@@ -104,7 +104,7 @@ def test_mt940_saldo_unterscheidet_gleiche_umsaetze(client):
 
 
 def test_mt940_erkennt_dubletten_aus_csv_import(client):
-    """CSV und MT940 schreiben Namen und Zweck unterschiedlich: Buchungstag und Betrag reichen zur Erkennung (07.12.2026)."""
+    """CSV und MT940 schreiben Namen und Zweck unterschiedlich: Buchungstag und Betrag reichen zur Erkennung."""
     k = _konto(client)
     csv = "\n".join([
         "Buchungstag;Betrag;Name;Verwendungszweck",

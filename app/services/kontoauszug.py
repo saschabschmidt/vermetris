@@ -1,4 +1,4 @@
-"""Kontoauszug zum Mietkonto (11.12.2026).
+"""Kontoauszug zum Mietkonto.
 
 Alle Forderungen und Zahlungen eines Mietvertrags in zeitlicher Reihenfolge mit Soll, Haben
 und laufendem Saldo – für den Überblick in schwierigen Fällen und als Unterlage für Mahnung,
@@ -113,7 +113,7 @@ def _zeilen(db: Session, vertrag: Mietvertrag, bis: date) -> list[Zeile]:
         rest = mietkonto.offen(f, bis)
         if rest > 0:
             z.details.append(f"davon noch offen: {mietkonto.fmt_euro(rest)}")
-        # Abgleich mit den Konditionen (12.12.2026)
+        # Abgleich mit den Konditionen
         if f.typ not in mietkonto.KEINE_KONDITION:
             p = mietkonto.laut_kondition(vertrag, f, soll_cache)
             if p is None:

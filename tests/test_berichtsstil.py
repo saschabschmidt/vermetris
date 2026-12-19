@@ -1,4 +1,4 @@
-"""Berichte verwenden den gemeinsamen Stil aus app/reports/stil.py (10.12.2026)."""
+"""Berichte verwenden den gemeinsamen Stil aus app/reports/stil.py."""
 import re
 from pathlib import Path
 

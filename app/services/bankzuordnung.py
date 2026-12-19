@@ -33,7 +33,7 @@ NULL = Decimal("0.00")
 B7_ZIELE = {"nk_nachzahlung": "nachzahlung", "nk_erstattung": "erstattung", "nk_ruecklastschrift": "ruecklastschrift"}
 EINGANG = {"mietzahlung", "kaution", "mieter_sonstiges", "nk_nachzahlung", "darlehen_auszahlung", "kapitalertrag"}
 AUSGANG = {"mietrueckzahlung", "kaution_rueckzahlung", "ausgabe", "darlehensrate", "ruecklastschrift", "nk_erstattung", "nk_ruecklastschrift", "bankentgelt"}
-BEIDE = {"umbuchung", "privat", "sonstiges", "erwerb"}  # erwerb: Ausgang = Zahlung, Eingang = Erstattung (04.12.2026)
+BEIDE = {"umbuchung", "privat", "sonstiges", "erwerb"}  # erwerb: Ausgang = Zahlung, Eingang = Erstattung
 ZIEL_TEXT = {
     "mietrueckzahlung": "Rückzahlung an Mieter",
     "nk_nachzahlung": "Betriebskostennachzahlung", "nk_erstattung": "Betriebskostenerstattung",
@@ -121,7 +121,7 @@ def bank_zuordnungen_kaufpreis(db: Session, erwerb_id: int) -> list[dict]:
 
 
 def bank_summe_auszahlungen(db: Session, darlehen_id: int) -> Decimal:
-    """Summe der aktiven Darlehensauszahlungen laut Bank (Ziel "darlehen_auszahlung", 04.12.2026)."""
+    """Summe der aktiven Darlehensauszahlungen laut Bank (Ziel "darlehen_auszahlung")."""
     q = (db.query(BankZuordnung, BankUmsatz.betrag).join(BankUmsatz, BankZuordnung.bankumsatz_id == BankUmsatz.id)
          .filter(BankZuordnung.ziel == "darlehen_auszahlung", BankZuordnung.darlehen_id == darlehen_id,
                  BankZuordnung.status == "bestaetigt"))
@@ -137,7 +137,7 @@ def bank_zuordnungen_auszahlungen(db: Session, darlehen_id: int) -> list[dict]:
 
 
 def _erwerb_position_bezahlt_setzen(db: Session, p, anteil: Decimal, u: BankUmsatz, z: "BankZuordnung") -> None:
-    """Deckt die Bank die Position vollständig: bezahlt_am auf den Buchungstag des letzten Umsatzes setzen (04.12.2026)."""
+    """Deckt die Bank die Position vollständig: bezahlt_am auf den Buchungstag des letzten Umsatzes setzen."""
     if p.bezahlt_am is not None or p.betrag is None:
         return
     # Summe inklusive des neuen Anteils (z ist noch nicht bestätigt in der Abfrage, daher + anteil)
@@ -373,7 +373,7 @@ def zuordnen(db: Session, u: BankUmsatz, anteile: list) -> list[BankZuordnung]:
             db.add(zahlung)
             db.flush()
             if art == "miete":
-                # 06.12.2026 (Mietguthaben): nur den Zielmonat zuordnen (gewählter Monat, sonst Monat
+                # Mietguthaben: nur den Zielmonat zuordnen (gewählter Monat, sonst Monat
                 # im Verwendungszweck, sonst laufender Monat); ein Überschuss bleibt als offenes
                 # Guthaben. Verrechnung nur auf ausdrückliche Wahl (a.verrechnung), nie automatisch.
                 zielmonat = mietkonto.zielmonat_fuer(v, u.buchungstag, a.mietmonat,
@@ -640,7 +640,7 @@ def _storno(db: Session, z: BankZuordnung, grund: str, intern: bool) -> None:
 
         p = db.get(ErwerbNebenkosten, z.erwerb_nebenkosten_id)
         if p is not None and z.erwerb_bezahlt_gesetzt and p.bezahlt_am is not None:
-            # Nur zurücksetzen, wenn dieses Flag die Setzung verursacht hat (04.12.2026)
+            # Nur zurücksetzen, wenn dieses Flag die Setzung verursacht hat
             protokollieren(db, p, "korrigiert", f"bezahlt am zurückgesetzt (Bankzuordnung storniert): {grund}",
                            {"bezahlt_am": None})
             p.bezahlt_am = None

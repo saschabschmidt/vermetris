@@ -249,7 +249,7 @@ def berechnen(db: Session, von: date, ebene: str = "portfolio", immobilie_id: Op
     if ebene == "einheit":
         hinweise.add("Objektebene, nicht auf Einheiten verteilt: gemeinsame Kosten, nicht ausschließlich einer Einheit zugeordnete "
                      "Darlehen und Mietverträge über mehrere Einheiten (z. B. Wohnung mit Stellplatz), separat und nicht im Einheitsnetto.")
-    # Verträge über mehrere Einheiten (3.4): ohne Verteilungsschlüssel nicht vollständig der Haupteinheit zurechnen.
+    # Verträge über mehrere Einheiten: ohne Verteilungsschlüssel nicht vollständig der Haupteinheit zurechnen.
     mehrere_einheiten = {r[0] for r in db.query(mietvertrag_einheiten.c.mietvertrag_id).distinct()} if ebene == "einheit" else set()
 
     def vertrag_einheit(vertrag_id, haupteinheit_id):

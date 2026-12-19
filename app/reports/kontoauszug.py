@@ -1,4 +1,4 @@
-"""Kontoauszug zum Mietkonto als CSV und PDF (11.12.2026)."""
+"""Kontoauszug zum Mietkonto als CSV und PDF."""
 from __future__ import annotations
 
 import csv

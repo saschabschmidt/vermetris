@@ -1,4 +1,4 @@
-"""Gesetzliche Feiertage und Fälligkeit der Miete (Entscheidung 3.2).
+"""Gesetzliche Feiertage und Fälligkeit der Miete.
 
 Fällig ist die Miete nach § 556b Abs. 1 BGB spätestens am dritten Werktag des
 Monats. Der Samstag zählt dabei nicht als Werktag (BGH, VIII ZR 129/09), ebenso

@@ -1,4 +1,4 @@
-// Mietarten (23.11.2026): Index- und Staffelmiete, Verbraucherpreisindex.
+// Mietarten: Index- und Staffelmiete, Verbraucherpreisindex.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
 import { api, auspacken } from "./client";

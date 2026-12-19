@@ -11,7 +11,7 @@ type Darlehen = FinanzierungsAnalyse["darlehen"][number];
 type Punkt = Darlehen["punkte"][number];
 type Ltv = FinanzierungsAnalyse["gesamt"];
 type Dscr = FinanzierungsAnalyse["dscr"][number];
-// „Kreditgeber · finanzierter Erwerb“ vom Server (06.12.2026), statt der für Nutzer nichtssagenden Nummer.
+// „Kreditgeber · finanzierter Erwerb“ vom Server, statt der für Nutzer nichtssagenden Nummer.
 const name = (d: Darlehen) => d.bezeichnung || d.kreditgeber;
 // Fachlicher Beginn (beginn_fachlich = effektiver_beginn, bei Bankplänen inkl. frühester Valuta);
 // ohne Beginndaten ans Ende, Gleichstände nach Darlehens-ID.
@@ -53,7 +53,7 @@ function RestschuldGrafik({ daten }: { daten: FinanzierungsAnalyse }) {
   // sonst unbekannt (null). Endet der Plan mit einer Restschuld (Laufzeitende mit Restschuld,
   // endfälliges Darlehen ohne erfasste Rückzahlung, Planbegrenzung), bleibt sie danach bestehen,
   // bis eine Rückzahlung oder Anschlussfinanzierung erfasst ist: fortgeschrieben und als „offen“
-  // markiert. Ohne das brach die gestapelte Fläche am ersten solchen Laufzeitende ab (06.12.2026).
+  // markiert. Ohne das brach die gestapelte Fläche am ersten solchen Laufzeitende ab.
   const zeilen = Array.from({ length: ende - start + 1 }, (_, i) => {
     const m = start + i;
     const offen = plan.map(() => false);

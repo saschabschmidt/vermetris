@@ -165,7 +165,7 @@ class MietvertragBase(BaseModel):
     kuendigung_eingang: Optional[date] = None
     kuendigung_durch: Optional[Literal["mieter", "vermieter", "einvernehmlich"]] = None
     kuendigung_notiz: Optional[str] = None
-    # Mietart und Nebenkostenart (23.11.2026); leer beim Anlegen = standard bzw. vorauszahlung
+    # Mietart und Nebenkostenart; leer beim Anlegen = standard bzw. vorauszahlung
     mietart: Optional[Literal["standard", "index", "staffel"]] = None
     nebenkosten_art: Optional[Literal["vorauszahlung", "pauschale", "inklusiv"]] = None
     index_basis_monat: Optional[date] = None
@@ -193,7 +193,7 @@ class VertragsparteiIn(BaseModel):
 
 
 class MietvertragCreate(MietvertragBase):
-    # Weitere Einheiten neben der Haupteinheit, z. B. ein Stellplatz (3.4).
+    # Weitere Einheiten neben der Haupteinheit, z. B. ein Stellplatz.
     weitere_einheit_ids: list[int] = []
     # Optional: Vertrag und erste Kondition werden zusammen geprüft und gespeichert.
     erste_kondition: Optional[ErsteKondition] = None
@@ -356,10 +356,10 @@ class ZahlungCreate(ZahlungBase):
     # Optional sofort zuordnen (z. B. beim Buchen in der Mietübersicht für den angezeigten Monat)
     zuordnungen: list[ZuordnungIn] = []
     # Statt fester Zuordnung: nur den Zielmonat zuordnen (im Verwendungszweck genannter Monat,
-    # sonst laufender Monat, sofern dort offen); ein Überschuss bleibt Guthaben (06.12.2026).
+    # sonst laufender Monat, sofern dort offen); ein Überschuss bleibt Guthaben.
     nach_vorschlag_zuordnen: bool = False
     # Oder: diesem Mietmonat zuordnen (Monatserster), serverseitig wie „Mietmonat ändern“ – auch
-    # NK-Vorauszahlungen, die eine Abrechnung erst nach dem Zahlungsdatum abgelöst hat (09.12.2026).
+    # NK-Vorauszahlungen, die eine Abrechnung erst nach dem Zahlungsdatum abgelöst hat.
     mietmonat: Optional[date] = None
     if V2:
         model_config = ConfigDict(extra="forbid")
@@ -393,7 +393,7 @@ class EinheitBase(BaseModel):
     immobilie_id: int
     typ: str  # z.B. wohnung, garage, stellplatz
     bezeichnung: Optional[str] = None  # z. B. "WE 12"; eigene Nummerierung, nur intern
-    # Nummer der Hausverwaltung, an Klingel und Briefkasten; nur in Schreiben an Mieter und Verwaltung (11.12.2026)
+    # Nummer der Hausverwaltung, an Klingel und Briefkasten; nur in Schreiben an Mieter und Verwaltung
     nummer_im_haus: Optional[str] = Field(None, max_length=40)
     flaeche: Optional[float] = None  # bei Stellplätzen oft ohne Angabe
     erwerb_id: Optional[int] = None
@@ -404,7 +404,7 @@ class EinheitBase(BaseModel):
     mea_nenner: Optional[float] = Field(None, gt=0)  # MEA bzw. Bruchteil am Flurstück
     # Aktenzeichen laut Grundsteuermessbescheid (bisher Einheitswert-Aktenzeichen)
     grundsteuer_aktenzeichen: Optional[str] = None
-    # Freitext „Besonderheit“ für die Banktabellen (30.11.2026); nur in der Verwaltung sichtbar
+    # Freitext „Besonderheit“ für die Banktabellen; nur in der Verwaltung sichtbar
     besonderheit: Optional[str] = Field(None, max_length=500)
 
 class EinheitCreate(EinheitBase):
@@ -455,9 +455,9 @@ KreditgeberArt = Literal["bank", "privat"]
 
 class DarlehenBase(BaseModel):
     immobilie_id: int
-    erwerb_id: Optional[int] = None  # finanzierter Erwerb (3.7)
+    erwerb_id: Optional[int] = None  # finanzierter Erwerb
     kreditgeber: str
-    kreditgeber_art: KreditgeberArt = "bank"  # privat = Zinsbescheinigung möglich (04.12.2026)
+    kreditgeber_art: KreditgeberArt = "bank"  # privat = Zinsbescheinigung möglich
     glaeubiger_anschrift: Optional[str] = None  # nur bei privat
     vertragsdatum: Optional[date] = None  # nur bei privat
     ursprungsbetrag: float
@@ -467,18 +467,18 @@ class DarlehenBase(BaseModel):
     laufzeitende: Optional[date] = None
     end_zinsbindung: Optional[date] = None
     tilgungsmodalitaet: Optional[str] = None
-    # Darlehensplan (5.2)
+    # Darlehensplan
     art: Optional[DarlehenArt] = None
     rate: Optional[float] = Field(None, ge=0)
     anfaengliche_tilgung: Optional[float] = Field(None, ge=0, le=100)
     tilgungsfreie_monate: Optional[int] = Field(None, ge=0, le=600)
     zinsmethode: Optional[Zinsmethode] = None
-    # leer/ratentermin = Zinsen mit der Rate; monatsende = am Monatsletzten zugeschlagen (09.12.2026)
+    # leer/ratentermin = Zinsen mit der Rate; monatsende = am Monatsletzten zugeschlagen
     zinsbelastung: Optional[Zinsbelastung] = None
     erste_rate_am: Optional[date] = None
-    # leer/erste_rate = am Tag der ersten Rate; monatsende = jeweils am Monatsletzten (10.12.2026)
+    # leer/erste_rate = am Tag der ersten Rate; monatsende = jeweils am Monatsletzten
     ratentag: Optional[Ratentag] = None
-    # Finanzierte Einheiten (23.11.2026); leer = Einheiten des Erwerbs im Objekt, sonst alle des Objekts.
+    # Finanzierte Einheiten; leer = Einheiten des Erwerbs im Objekt, sonst alle des Objekts.
     einheit_ids: Optional[list[int]] = None
 
 class DarlehenCreate(DarlehenBase):
@@ -512,10 +512,10 @@ class DarlehenUpdate(BaseModel):
     anfaengliche_tilgung: Optional[float] = Field(None, ge=0, le=100)
     tilgungsfreie_monate: Optional[int] = Field(None, ge=0, le=600)
     zinsmethode: Optional[Zinsmethode] = None
-    # leer/ratentermin = Zinsen mit der Rate; monatsende = am Monatsletzten zugeschlagen (09.12.2026)
+    # leer/ratentermin = Zinsen mit der Rate; monatsende = am Monatsletzten zugeschlagen
     zinsbelastung: Optional[Zinsbelastung] = None
     erste_rate_am: Optional[date] = None
-    # leer/erste_rate = am Tag der ersten Rate; monatsende = jeweils am Monatsletzten (10.12.2026)
+    # leer/erste_rate = am Tag der ersten Rate; monatsende = jeweils am Monatsletzten
     ratentag: Optional[Ratentag] = None
     einheit_ids: Optional[list[int]] = None
     if V2:
@@ -594,13 +594,13 @@ class Darlehen(DarlehenBase):
 
 
 class DarlehenRead(Darlehen):
-    """Darlehen mit Werten aus dem Plan (5.2)."""
+    """Darlehen mit Werten aus dem Plan."""
     restschuld_aktuell: Optional[float] = None
     rate_aktuell: Optional[float] = None
     plan_quelle: str = "keiner"  # plan | bank | keiner
     auszahlungen_direkt_bearbeitbar: bool = False
     einheit_ids_wirksam: list[int] = []  # tatsächlich finanzierte Einheiten (ausdrücklich oder Standard)
-    ausgezahlt_laut_bank: float = 0.0  # Summe der Darlehensauszahlungen laut Bank (Ziel "darlehen_auszahlung", 04.12.2026)
+    ausgezahlt_laut_bank: float = 0.0  # Summe der Darlehensauszahlungen laut Bank (Ziel "darlehen_auszahlung")
     auszahlungen_laut_bank: list["BankNebenkostenZahlung"] = []
     hinweise: list[str] = []
 
@@ -654,7 +654,7 @@ BelastungArt = Literal["bereitstellungszinsen", "gebuehr", "sonstiges"]
 
 
 class BelastungIn(BaseModel):
-    """Belastung am Darlehenskonto (30.11.2026): erhöht die Restschuld, steuerlich Finanzierungskosten."""
+    """Belastung am Darlehenskonto: erhöht die Restschuld, steuerlich Finanzierungskosten."""
     model_config = ConfigDict(extra="forbid")
     datum: date
     betrag: Decimal = Field(gt=0, max_digits=12, decimal_places=2)
@@ -712,7 +712,7 @@ RatenaenderungArt = Literal["rate", "tilgungsaussetzung", "ratenaussetzung"]
 
 
 class RatenaenderungBase(BaseModel):
-    """Ratenänderung eines Darlehens (05.12.2026); ab muss kein Ratentermin sein."""
+    """Ratenänderung eines Darlehens; ab muss kein Ratentermin sein."""
     darlehen_id: int
     art: RatenaenderungArt
     ab: date  # erster betroffener Ratentermin (erster Termin >= ab)
@@ -819,7 +819,7 @@ class UebersichtPosition(BaseModel):
     tage: int
     tage_im_monat: int
     # Durch eine Betriebskostenabrechnung abgelöst, aber für Zahlungen bis `abgeloest_bis`
-    # (Zugang der Abrechnung) weiter buchbar (09.12.2026)
+    # (Zugang der Abrechnung) weiter buchbar
     abgeloest: float = 0.0
     abgeloest_bis: Optional[date] = None
 
@@ -878,13 +878,13 @@ class UebersichtSummen(BaseModel):
     rueckstand_gesamt: float = 0.0
     zufluss: float = 0.0
     rueckzahlungen: float = 0.0
-    guthaben: float = 0.0  # offenes Mietguthaben (nicht verrechnete Überzahlungen), Summe über alle Verträge (06.12.2026)
+    guthaben: float = 0.0  # offenes Mietguthaben (nicht verrechnete Überzahlungen), Summe über alle Verträge
     anzahl_vertraege: int
     anzahl_je_status: dict[str, int]
 
 
 class BeendeterSaldo(BaseModel):
-    """Beendeter Vertrag mit offenem Saldo (14.12.2026): für Übersicht und Einheitenliste, abschaltbar."""
+    """Beendeter Vertrag mit offenem Saldo: für Übersicht und Einheitenliste, abschaltbar."""
     mietvertrag_id: int
     einheit_ids: list[int]  # Haupteinheit zuerst
     mieter: str
@@ -972,7 +972,7 @@ class PortfolioObjekt(BaseModel):
 
 
 class EinheitBeleihungRead(BaseModel):
-    """Restschuld und Beleihung je Einheit (23.11.2026); anteilig = aufgeteilt, als Vorschlag."""
+    """Restschuld und Beleihung je Einheit; anteilig = aufgeteilt, als Vorschlag."""
     einheit_id: int
     immobilie_id: int
     summe_ursprungsdarlehen: float
@@ -994,7 +994,7 @@ class PortfolioKpis(BaseModel):
 
 
 # -------------------------
-# Erwerbe (Entscheidung 3.7)
+# Erwerbe
 # -------------------------
 class ArbeitshilfeEingaben(BaseModel):
     """Eingaben für die Arbeitshilfe des BMF zur Kaufpreisaufteilung."""
@@ -1032,7 +1032,7 @@ class NebenkostenPosition(BaseModel):
     darlehen_id: Optional[int] = None  # Finanzierungskosten eines Darlehens
     # Nur im Erwerbs-Assistenten: Index in darlehen_neu; wird vor dem Speichern auf darlehen_id aufgelöst
     darlehen_neu_index: Optional[int] = Field(None, ge=0)
-    bezahlt_am: Optional[date] = None  # Zahlungsdatum; auch von Hand pflegbar (04.12.2026)
+    bezahlt_am: Optional[date] = None  # Zahlungsdatum; auch von Hand pflegbar
     # Nur Lesefelder der Read-Antwort; beim Schreiben werden sie ignoriert (extra="forbid" bleibt aktiv)
     bank_bezahlt: Optional[float] = None
     bank_zuordnungen: Optional[list["BankNebenkostenZahlung"]] = None
@@ -1060,7 +1060,7 @@ class NebenkostenPositionRead(BaseModel):
 
 
 class BankNebenkostenZahlung(BaseModel):
-    """Eine Bankzuordnung zu einer Erwerbsnebenkostenposition (04.12.2026)."""
+    """Eine Bankzuordnung zu einer Erwerbsnebenkostenposition."""
     datum: date
     betrag: float  # positiv = Zahlung (Ausgang), negativ = Erstattung (Eingang)
     bankumsatz_id: int
@@ -1155,7 +1155,7 @@ class ErwerbRead(ErwerbBase):
     nebenkosten: Optional[float] = None
     nebenkosten_finanzierung: float = 0.0
     nebenkosten_positionen: list[NebenkostenPositionRead] = []
-    kaufpreis_bank_gezahlt: float = 0.0  # über Bankkonten gezahlter Anteil des Kaufpreises (04.12.2026)
+    kaufpreis_bank_gezahlt: float = 0.0  # über Bankkonten gezahlter Anteil des Kaufpreises
     kaufpreis_bank_zuordnungen: list[BankNebenkostenZahlung] = []
 
 
@@ -1207,10 +1207,10 @@ class AssistentDarlehen(BaseModel):
     anfaengliche_tilgung: Optional[float] = Field(None, ge=0, le=100)
     tilgungsfreie_monate: Optional[int] = Field(None, ge=0, le=600)
     zinsmethode: Optional[Zinsmethode] = None
-    # leer/ratentermin = Zinsen mit der Rate; monatsende = am Monatsletzten zugeschlagen (09.12.2026)
+    # leer/ratentermin = Zinsen mit der Rate; monatsende = am Monatsletzten zugeschlagen
     zinsbelastung: Optional[Zinsbelastung] = None
     erste_rate_am: Optional[date] = None
-    # leer/erste_rate = am Tag der ersten Rate; monatsende = jeweils am Monatsletzten (10.12.2026)
+    # leer/erste_rate = am Tag der ersten Rate; monatsende = jeweils am Monatsletzten
     ratentag: Optional[Ratentag] = None
     # Veraltet: Finanzierungskosten bitte als Nebenkostenposition des Assistenten mit darlehen_neu_index
     # erfassen (z. B. Notar und Grundbuch für die Grundschuld). Bleibt aus Kompatibilitätsgründen
@@ -1282,7 +1282,7 @@ class NebenkostenVorschlag(BaseModel):
 
 
 # -------------------------
-# Mietkonto (Entscheidungen 3.1 bis 3.3)
+# Mietkonto
 # -------------------------
 class KontoZuordnung(BaseModel):
     id: int
@@ -1327,7 +1327,7 @@ class KontoForderung(BaseModel):
     zuordnungen: list[KontoZuordnung]
     erlasse: list[ForderungserlassRead]
     abgeloest: float = 0
-    # Abgleich mit den Konditionen (12.12.2026): Betrag laut Kondition, wenn er abweicht;
+    # Abgleich mit den Konditionen: Betrag laut Kondition, wenn er abweicht;
     # passt_zur_kondition = False, wenn die Forderung zu keiner Kondition mehr gehört
     laut_kondition: Optional[float] = None
     passt_zur_kondition: bool = True
@@ -1374,7 +1374,7 @@ class SaldoVeraltet(BaseModel):
 class KontoauszugZeile(BaseModel):
     datum: date
     art: str  # vortrag | anfang | forderung | abloesung | guthaben | erlass | zahlung | ausgleich
-    # kondition = Forderung weicht von den Konditionen ab; abloesung = durch BK-Abrechnung abgelöst (12.12.2026)
+    # kondition = Forderung weicht von den Konditionen ab; abloesung = durch BK-Abrechnung abgelöst
     markierung: Optional[str] = None
     mahnvorgaenge: list[MahnvorgangVerweis] = Field(default_factory=list)
     text: str
@@ -1392,7 +1392,7 @@ class KontoauszugSummen(BaseModel):
 
 
 class Kontoauszug(BaseModel):
-    """Kontoauszug zum Mietkonto: chronologisch, Soll/Haben, laufender Saldo (11.12.2026)."""
+    """Kontoauszug zum Mietkonto: chronologisch, Soll/Haben, laufender Saldo."""
     mietvertrag_id: int
     mieter: Optional[str] = None
     objekt: Optional[str] = None
@@ -1444,7 +1444,7 @@ class ZuordnungVorschlag(BaseModel):
 
 
 # -------------------------
-# Kautionskonto (Entscheidung 3.5)
+# Kautionskonto
 # -------------------------
 class KautionsRate(BaseModel):
     faellig_am: date
@@ -1631,13 +1631,13 @@ class AusgabeBase(BaseModel):
     vorlage_id: Optional[int] = None
     vorlage_termin: Optional[date] = None
     massnahme_id: Optional[int] = None
-    darlehen_id: Optional[int] = None  # Schuldzinsen aus dem Darlehensplan (5.2)
-    skonto: Optional[float] = Field(None, ge=0)  # Skontobetrag gesamt; > 0 = Positionsbeträge sind Rechnungsbeträge (02.12.2026)
+    darlehen_id: Optional[int] = None  # Schuldzinsen aus dem Darlehensplan
+    skonto: Optional[float] = Field(None, ge=0)  # Skontobetrag gesamt; > 0 = Positionsbeträge sind Rechnungsbeträge
 
 
 class AusgabeCreate(AusgabeBase):
     positionen: list[AusgabePositionIn] = Field(..., min_length=1)
-    bankumsatz_id: Optional[int] = None  # beim Speichern diesem Bankumsatz zuordnen (kein Modellfeld, 02.12.2026)
+    bankumsatz_id: Optional[int] = None  # beim Speichern diesem Bankumsatz zuordnen (kein Modellfeld)
     if V2:
         model_config = ConfigDict(extra="forbid")
 
@@ -1657,9 +1657,9 @@ class AusgabeUpdate(BaseModel):
     vorlage_id: Optional[int] = None
     vorlage_termin: Optional[date] = None
     massnahme_id: Optional[int] = None
-    darlehen_id: Optional[int] = None  # Schuldzinsen aus dem Darlehensplan (5.2)
+    darlehen_id: Optional[int] = None  # Schuldzinsen aus dem Darlehensplan
     skonto: Optional[float] = Field(None, ge=0)  # leer = bestehendes Skonto behalten; 0 = Skonto entfernen
-    bankumsatz_id: Optional[int] = None  # beim Speichern diesem Bankumsatz zuordnen (kein Modellfeld, 02.12.2026)
+    bankumsatz_id: Optional[int] = None  # beim Speichern diesem Bankumsatz zuordnen (kein Modellfeld)
     positionen: Optional[list[AusgabePositionIn]] = None  # ersetzt alle Positionen
     if V2:
         model_config = ConfigDict(extra="forbid")
@@ -1676,7 +1676,7 @@ class AusgabeRead(AusgabeBase):
 
 
 class AusgabeBankvorschlagIn(BaseModel):
-    """Bankumsätze, die zu einer (gerade erfassten) Ausgabe passen könnten (02.12.2026)."""
+    """Bankumsätze, die zu einer (gerade erfassten) Ausgabe passen könnten."""
     datum: date
     zahlbetrag: float = Field(..., gt=0)  # Summe nach Skonto
     lieferant: Optional[str] = None
@@ -2101,7 +2101,7 @@ class SteueraufstellungAktenzeichen(Steueraufstellung):
     eigentuemer_ids: list[int]
 
 
-# --- Bewertungen (5.1) ---
+# --- Bewertungen ---
 BewertungMethode = Literal["kaufpreis", "gutachten", "bank", "portal", "schaetzung"]
 
 
@@ -2130,7 +2130,7 @@ class BewertungRead(BaseModel):
         model_config = ConfigDict(from_attributes=True)
 
 
-# --- Darlehensplan (5.2) ---
+# --- Darlehensplan ---
 class PlanZeileRead(BaseModel):
     datum: date
     art: str  # rate | sondertilgung | auszahlung | belastung | bank | aussetzung (Ratenaussetzung)
@@ -2139,7 +2139,7 @@ class PlanZeileRead(BaseModel):
     tilgung: float
     zahlung: float
     restschuld: Optional[float] = None  # None = unbekannt (Bankzeile ohne Restschuldwert)
-    aussetzung: Optional[str] = None  # tilgungsaussetzung | ratenaussetzung an diesem Termin (05.12.2026)
+    aussetzung: Optional[str] = None  # tilgungsaussetzung | ratenaussetzung an diesem Termin
 
 
 class AbweichungRead(BaseModel):
@@ -2202,7 +2202,7 @@ class ZinsenErgebnis(BaseModel):
     ausgabe_ids: list[int]
 
 
-# --- Auswertung je Eigentümer (5.3) ---
+# --- Auswertung je Eigentümer ---
 class EigentuemerObjekt(BaseModel):
     immobilie_id: int
     name: str
@@ -2258,7 +2258,7 @@ class EigentuemerAuswertung(BaseModel):
     hinweise: list[str]
 
 
-# --- Rendite-Kennzahlen (5.4) ---
+# --- Rendite-Kennzahlen ---
 class KennzahlWerte(BaseModel):
     grundlage: Optional[float] = None  # Anschaffungskosten oder Wert, je nach Basis
     anschaffungskosten: Optional[float] = None
@@ -2282,7 +2282,7 @@ class KennzahlObjekt(KennzahlWerte):
     name: str
     basis: str
     vollstaendiges_jahr: bool
-    nur_angemietet: bool = False  # nur angemietet zur Untervermietung: nicht in den Portfolio-Renditen (Punkt 11)
+    nur_angemietet: bool = False  # nur angemietet zur Untervermietung: nicht in den Portfolio-Renditen
     hinweise: list[str]
 
 
@@ -2430,7 +2430,7 @@ class BankUmsatzRead(BaseModel):
 # --- Bankumsatzimport: Zuordnung ---
 BankZiel = Literal["mietzahlung", "kaution", "mieter_sonstiges", "kaution_rueckzahlung", "ausgabe", "darlehensrate",
                    "umbuchung", "privat", "sonstiges", "ruecklastschrift", "nk_nachzahlung", "nk_erstattung", "nk_ruecklastschrift",
-                   "erwerb", "darlehen_auszahlung", "bankentgelt", "kapitalertrag", "mietrueckzahlung"]  # neue Ziele 04.12.2026
+                   "erwerb", "darlehen_auszahlung", "bankentgelt", "kapitalertrag", "mietrueckzahlung"]
 
 
 class BankAusgabeNeu(BaseModel):
@@ -2444,7 +2444,7 @@ class BankAusgabeNeu(BaseModel):
 
 
 class VerrechnungIn(BaseModel):
-    """Explizite Verrechnung des Überschusses auf eine offene Forderung (nur Ziel "mietzahlung", 06.12.2026)."""
+    """Explizite Verrechnung des Überschusses auf eine offene Forderung (nur Ziel "mietzahlung")."""
     forderung_id: int
     betrag: float = Field(gt=0)
 
@@ -2457,21 +2457,21 @@ class BankAnteilIn(BaseModel):
     betrag: Optional[float] = Field(None, gt=0)  # leer = verbleibender Rest
     mietvertrag_id: Optional[int] = None
     mietmonat: Optional[date] = Field(None, description="Zielmonat als Monatserster für eine Mietzahlung.")
-    ratenmonat: Optional[date] = Field(None, description="Ratenmonat als Monatserster für eine Darlehensrate (06.12.2026).")
-    verrechnung: Optional[list[VerrechnungIn]] = None  # Ziel "mietzahlung": Überschuss auf diese Forderungen verrechnen (06.12.2026)
+    ratenmonat: Optional[date] = Field(None, description="Ratenmonat als Monatserster für eine Darlehensrate.")
+    verrechnung: Optional[list[VerrechnungIn]] = None  # Ziel "mietzahlung": Überschuss auf diese Forderungen verrechnen
     ausgabe_id: Optional[int] = None
     ausgabe_neu: Optional[BankAusgabeNeu] = None
     ausgabe_gruppe_id: Optional[int] = None
     darlehen_id: Optional[int] = None
     bezug_umsatz_id: Optional[int] = None  # Rücklastschrift: zurückgebuchte Gutschrift
     kautionsanteil_id: Optional[int] = None  # Ziel „kaution“/„kaution_rueckzahlung“
-    skonto_uebernehmen: bool = False  # Ziel „ausgabe“ mit ausgabe_id: Differenz zur Positionssumme als Skonto buchen (02.12.2026)
-    # Ziel "erwerb" (04.12.2026): Pflicht erwerb_id und genau eines von erwerb_kaufpreis / erwerb_nebenkosten_id
+    skonto_uebernehmen: bool = False  # Ziel „ausgabe“ mit ausgabe_id: Differenz zur Positionssumme als Skonto buchen
+    # Ziel "erwerb": Pflicht erwerb_id und genau eines von erwerb_kaufpreis / erwerb_nebenkosten_id
     erwerb_id: Optional[int] = None
     erwerb_kaufpreis: bool = False  # True = Kaufpreis des Erwerbs (statt einer Nebenkostenposition)
     erwerb_nebenkosten_id: Optional[int] = None
     erwerb_betrag_uebernehmen: bool = False  # Schätzung/abweichenden Betrag: Betrag laut Bank als Rechnungsbetrag übernehmen
-    # Ziel "bankentgelt" (04.12.2026)
+    # Ziel "bankentgelt"
     bankentgelt_art: Optional[Literal["kontofuehrung", "sollzinsen", "sonstiges_entgelt"]] = None
     einheit_ids: Optional[list[int]] = None
     bankentgelt_einheiten_merken: bool = False
@@ -2538,9 +2538,9 @@ class BankVorschlag(BaseModel):
     betrag: float
     gruende: list[str]
     staerke: Literal["hoch", "mittel"]
-    anteile: list[BankAnteilIn] = []  # vollständiger Buchungsvorschlag; bei Einzelziel genau ein Anteil (03.12.2026)
+    anteile: list[BankAnteilIn] = []  # vollständiger Buchungsvorschlag; bei Einzelziel genau ein Anteil
     sicher: bool = False  # deckt den ganzen Rest ab und ist Gesamtmuster oder hoch mit mindestens zwei Gründen
-    mietmonat: Optional[date] = None  # Mietmonat bei Ziel „mietzahlung“: genannter Monat, sonst laufender Monat (03.12.2026)
+    mietmonat: Optional[date] = None  # Mietmonat bei Ziel „mietzahlung“: genannter Monat, sonst laufender Monat
     mietvertrag_id: Optional[int] = None
     ausgabe_id: Optional[int] = None
     ausgabe_neu: Optional[BankAusgabeVorlage] = None
@@ -2555,14 +2555,14 @@ class BankVorschlag(BaseModel):
 
 
 class BankSammelEintrag(BaseModel):
-    """Ein offener Umsatz mit seinem besten Vorschlag und stabilem Hash (Sammelprüfung, 03.12.2026)."""
+    """Ein offener Umsatz mit seinem besten Vorschlag und stabilem Hash (Sammelprüfung)."""
     umsatz: BankUmsatzRead
     rest: float
     vorschlag: Optional[BankVorschlag] = None
     vorschlag_hash: Optional[str] = None
 
 
-# --- Mietzahlung-Vorschau (06.12.2026): rein lesend, Verrechnung nur auf ausdrückliche Wahl ---
+# --- Mietzahlung-Vorschau: rein lesend, Verrechnung nur auf ausdrückliche Wahl ---
 class MietzahlungVorschauIn(BaseModel):
     mietvertrag_id: int
     betrag: float = Field(gt=0)
@@ -2650,7 +2650,7 @@ class BankAbgleichIn(BaseModel):
 # --- Tatsächlich gezahlte Darlehensraten ---
 class DarlehensZahlungIn(BaseModel):
     datum: date
-    ratenmonat: Optional[date] = None  # Monatserster; leer = Monat von datum (06.12.2026)
+    ratenmonat: Optional[date] = None  # Monatserster; leer = Monat von datum
     betrag: float = Field(..., gt=0)
     zinsen: Optional[float] = None
     tilgung: Optional[float] = None
@@ -2662,7 +2662,7 @@ class DarlehensZahlungAufteilung(BaseModel):
     zinsen: Optional[float] = None
     tilgung: Optional[float] = None
     aus_plan: Optional[bool] = None  # Aufteilung des Plans für diesen Monat übernehmen
-    ratenmonat: Optional[date] = None  # Ratenmonat nachträglich ändern (Monatserster, 06.12.2026)
+    ratenmonat: Optional[date] = None  # Ratenmonat nachträglich ändern (Monatserster)
     notiz: Optional[str] = None
     model_config = ConfigDict(extra="forbid")
 
@@ -2671,7 +2671,7 @@ class DarlehensZahlungRead(BaseModel):
     id: int
     darlehen_id: int
     datum: date
-    ratenmonat: Optional[date] = None  # leer = Monat von datum (06.12.2026)
+    ratenmonat: Optional[date] = None  # leer = Monat von datum
     betrag: float
     zinsen: Optional[float] = None
     tilgung: Optional[float] = None
@@ -2682,7 +2682,7 @@ class DarlehensZahlungRead(BaseModel):
     plan_rate: Optional[float] = None
     plan_zinsen: Optional[float] = None
     plan_tilgung: Optional[float] = None
-    hinweis: Optional[str] = None  # z. B. bei Ratenmonat-Änderung mit manueller Aufteilung (06.12.2026)
+    hinweis: Optional[str] = None  # z. B. bei Ratenmonat-Änderung mit manueller Aufteilung
 
 
 class DarlehensIstMonat(BaseModel):
@@ -2706,7 +2706,7 @@ class DarlehensIstPlan(BaseModel):
     hinweise: list[str]
 
 
-# Zinsbescheinigung für private Darlehen (04.12.2026)
+# Zinsbescheinigung für private Darlehen
 class ZinsbescheinigungPartei(BaseModel):
     name: str
     anschrift: Optional[str] = None
@@ -2757,7 +2757,7 @@ class ZinsbescheinigungRead(BaseModel):
 
 
 
-# --- Mietarten: Index- und Staffelmiete, Verbraucherpreisindex (23.11.2026) ---
+# --- Mietarten: Index- und Staffelmiete, Verbraucherpreisindex ---
 class VpiIn(BaseModel):
     wert: float = Field(..., gt=0, lt=10000)
     basisjahr: int = Field(2020, ge=1990, le=2100)
@@ -2913,7 +2913,7 @@ class IndexFaellig(BaseModel):
     fruehester_zugang: Optional[date] = None
 
 
-# --- Einstellungen: Datensicherung (23.11.2026) ---
+# --- Einstellungen: Datensicherung ---
 
 class SicherungEinstellungIn(BaseModel):
     aktiv: bool
@@ -2933,7 +2933,7 @@ class SicherungEinstellungRead(SicherungEinstellungIn):
 
 
 class KennzahlEinstellungenIn(BaseModel):
-    """Wertbasis f\u00fcr den LTV (03.12.2026); Standard bleibt \u201ebewertung\u201c."""
+    """Wertbasis f\u00fcr den LTV; Standard bleibt \u201ebewertung\u201c."""
     ltv_wertbasis: Literal["bewertung", "ertragswert"]
 
 
@@ -3036,7 +3036,7 @@ class SystemInfo(BaseModel):
     werkzeuge: dict[str, Optional[str]]
 
 
-# --- Verbraucherpreisindex: Abruf bei GENESIS-Online (23.11.2026) ---
+# --- Verbraucherpreisindex: Abruf bei GENESIS-Online ---
 
 class GenesisTokenIn(BaseModel):
     token: str = Field(min_length=8, max_length=200)
@@ -3258,7 +3258,7 @@ class FinanzierungsDarlehen(BaseModel):
     darlehen_id: int
     immobilie_id: int
     kreditgeber: str
-    bezeichnung: str  # „Kreditgeber · finanzierter Erwerb“ für Grafiken und Tabellen (06.12.2026)
+    bezeichnung: str  # „Kreditgeber · finanzierter Erwerb“ für Grafiken und Tabellen
     beginn: Optional[date]
     beginn_fachlich: Optional[date] = None  # effektiver_beginn: Laufzeitbeginn, sonst frueheste Valuta
     laufzeitende: Optional[date]
@@ -3295,7 +3295,7 @@ class FinanzierungsLtv(BaseModel):
     hinweise: list[str]
 
 
-# Zwei Sichten (24.11.2026 mit dem Eigentümer abgestimmt): Zahlungsfluss und Nettokaltmiete.
+# Zwei Sichten: Zahlungsfluss und Nettokaltmiete.
 class FinanzierungsDscr(BaseModel):
     jahr: int
     bis: date
@@ -3366,7 +3366,7 @@ class AnmietungRead(BaseModel):
     hinweise: list[str]
 
 
-# --- Aufstellung Untervermietung (Anlage V-Sonstige), Punkt 11 Teil 2, 07.12.2026 ---
+# --- Aufstellung Untervermietung (Anlage V-Sonstige) ---
 class UvZeile(BaseModel):
     zeile: str
     betrag: float

@@ -1,4 +1,4 @@
-"""E4 (30.11.2026): Stellplatz auf eigenem Flurstück, nur eine Einheit mit MEA 1/40 erfasst.
+"""E4: Stellplatz auf eigenem Flurstück, nur eine Einheit mit MEA 1/40 erfasst.
 
 Hält das heutige Verhalten fest (Befund im PR, keine Logikänderung): Sind die übrigen
 39/40 des Flurstücks nicht als Einheiten erfasst, normiert die MEA-Gewichtung die eine

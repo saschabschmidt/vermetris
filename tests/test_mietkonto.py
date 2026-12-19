@@ -1,4 +1,4 @@
-"""Mietkonto: Fälligkeit, Feiertage, Zuordnung, Sammelzahlung (Entscheidungen 3.1 bis 3.3)."""
+"""Mietkonto: Fälligkeit, Feiertage, Zuordnung, Sammelzahlung."""
 from datetime import date
 
 import pytest
@@ -57,7 +57,7 @@ def test_abweichender_faelligkeitstag(client):
 
 
 def test_vorschlag_laufender_monat_und_genannter_monat(client):
-    """03.12.2026: § 366 Abs. 1 BGB – laufender Monat vor ältestem Rückstand; Verwendungszweck schlägt alles."""
+    """§ 366 Abs. 1 BGB – laufender Monat vor ältestem Rückstand; Verwendungszweck schlägt alles."""
     vid = _stamm(client)
     zid = _zahlung(client, vid, "2026-03-04", 600)
     assert [x["monat"] for x in client.get(f"/miete/zahlungen/{zid}/vorschlag").json()] == ["2026-03-01"]
@@ -65,7 +65,7 @@ def test_vorschlag_laufender_monat_und_genannter_monat(client):
     assert [x["monat"] for x in client.get(f"/miete/zahlungen/{zid2}/vorschlag").json()] == ["2026-03-01"]
     zid3 = _zahlung(client, vid, "2026-03-04", 900, kommentar="02/2026 und Rest")
     v3 = client.get(f"/miete/zahlungen/{zid3}/vorschlag").json()
-    # 06.12.2026: Zielmonat ist der genannte Februar (600 €); der Rest geht als Verrechnungsvorschlag
+    # Zielmonat ist der genannte Februar (600 €); der Rest geht als Verrechnungsvorschlag
     # nach § 366 Abs. 2 BGB auf die fällige älteste Forderung (Januar, fällig 06.01.) – März ist am
     # 04.03. noch nicht fällig und käme erst danach.
     assert [(x["monat"], x["betrag"]) for x in v3][:2] == [("2026-02-01", 600.0), ("2026-01-01", 300.0)]
@@ -213,7 +213,7 @@ def test_offene_zahlungen_und_saldo(client):
 
 
 def test_sollstellung_aller_vertraege_laedt_gebuendelt(client, db_session):
-    """06.12.2026: POST /miete/sollstellungen läuft bei jeder Mietübersicht. Forderungen samt
+    """POST /miete/sollstellungen läuft bei jeder Mietübersicht. Forderungen samt
     Zuordnungen und Ablösungen werden gebündelt geladen, nicht je Forderung einzeln."""
     from sqlalchemy import event
 
@@ -243,7 +243,7 @@ def test_sollstellung_aller_vertraege_laedt_gebuendelt(client, db_session):
     assert zaehler["select"] < 40, (zaehler["select"], anzahl)
 
 
-# --- Kondition verschoben: keine doppelten Forderungen (12.12.2026) ---
+# --- Kondition verschoben: keine doppelten Forderungen ---
 
 def _kondition(client, vid, ab, kaltmiete):
     r = client.post("/miete/kondition", params={"vorherige_beenden": True},

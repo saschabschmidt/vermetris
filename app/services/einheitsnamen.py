@@ -1,4 +1,4 @@
-"""Namen einer Einheit je nach Empfänger (11.12.2026).
+"""Namen einer Einheit je nach Empfänger.
 
 Intern (App, eigene Berichte, Bank, Steuer) gilt die eigene Nummerierung (`bezeichnung`).
 In Schreiben an Mieter und Verwaltung erscheint sie nicht; dort steht die Nummer im Haus

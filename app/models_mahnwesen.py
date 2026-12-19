@@ -134,10 +134,10 @@ class Mahnposten(Base):
     berechtigt_begruendung: Mapped[str | None] = mapped_column(Text)
 
     ausgabe_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("ausgaben.id", name="fk_mahnposten_ausgabe", ondelete="SET NULL"), index=True)
-    # Posten der Vorstufe, aus dem eine Folgestufe diesen Posten übernommen hat (14.12.2026)
+    # Posten der Vorstufe, aus dem eine Folgestufe diesen Posten übernommen hat
     vorgaenger_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("mahnposten.id", name="fk_mahnposten_vorgaenger", ondelete="SET NULL"),
                            index=True)
-    # Später zurückerhaltener Teil der Kosten, z. B. von der Gerichtskasse (14.12.2026)
+    # Später zurückerhaltener Teil der Kosten, z. B. von der Gerichtskasse
     erstattet_betrag: Mapped[Decimal | None] = mapped_column(Geld())
     erstattet_am: Mapped[date | None] = mapped_column(Date)
     erstattung_ausgabe_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("ausgaben.id", name="fk_mahnposten_erstattung_ausgabe",
@@ -179,7 +179,7 @@ class Mahnzahlung(Base):
     gebucht_fingerabdruck: Mapped[str | None] = mapped_column(String(64))
     gebucht_am: Mapped[datetime | None] = mapped_column(DateTime)
     gebucht_rest: Mapped[Decimal | None] = mapped_column(Geld())
-    # Teil des Rests, der den Titel übersteigt (14.12.2026); der übrige Rest ist Hauptforderungsanteil ohne
+    # Teil des Rests, der den Titel übersteigt; der übrige Rest ist Hauptforderungsanteil ohne
     # offene verknüpfte Mietkonto-Forderung.
     gebucht_ueberzahlung: Mapped[Decimal | None] = mapped_column(Geld())
 
@@ -261,7 +261,7 @@ class Vollstreckungskosten(Base):
     ausgabe_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("ausgaben.id", ondelete="SET NULL"), index=True)
     berechtigt_betrag: Mapped[Decimal | None] = mapped_column(Geld())
     berechtigt_begruendung: Mapped[str | None] = mapped_column(Text)
-    # Zurückerhaltener Teil, z. B. der Überschuss eines Gerichtsvollzieher-Vorschusses (14.12.2026)
+    # Zurückerhaltener Teil, z. B. der Überschuss eines Gerichtsvollzieher-Vorschusses
     erstattet_betrag: Mapped[Decimal | None] = mapped_column(Geld())
     erstattet_am: Mapped[date | None] = mapped_column(Date)
     erstattung_ausgabe_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("ausgaben.id", name="fk_vollstreckungskosten_erstattung_ausgabe",

@@ -268,7 +268,7 @@ def anlegen(vertrag_id: int, payload: AbrechnungIn, db: Session = Depends(get_db
 
 @router.get("/vertraege/{vertrag_id}/entwurf", dependencies=[nur_admin], response_model=BerechnungsEntwurf)
 def entwurf(vertrag_id: int, db: Session = Depends(get_db)):
-    """Vorbelegung für „Abrechnung erstellen“ (07.12.2026).
+    """Vorbelegung für „Abrechnung erstellen“.
 
     - Zeitraum: Folgejahr der letzten Abrechnung der Einheit, sonst das Vorjahr. Der Abrechnungszeitraum bleibt
       der Kostenzeitraum (meist das Kalenderjahr); die Mietzeit darin (nutzung_von/bis) kürzt den Mieteranteil.
@@ -298,7 +298,7 @@ def entwurf(vertrag_id: int, db: Session = Depends(get_db)):
         nutzung_von = nutzung_bis = None
     e = v.einheit
     ort = e.immobilie.adresse if e and e.immobilie else ""
-    # Die Einheitsbezeichnung ist intern und gehört nicht in die Anschrift (Rückmeldung 07.12.2026).
+    # Die Einheitsbezeichnung ist intern und gehört nicht in die Anschrift.
     # "Straße 1, 12345 Ort" wird zweizeilig wie im Briefkopf.
     ort = re.sub(r",\s*(?=\d{5}\b)", "\n", ort)
     anschrift = "\n".join(x for x in [namen_vertrag(v, nutzung_bis or bis), ort] if x)
@@ -307,7 +307,7 @@ def entwurf(vertrag_id: int, db: Session = Depends(get_db)):
                      if (f.berechnung or {}).get("eingabe", {}).get("absender")), "")
     if not absender and e:
         # Ohne frühere Abrechnung: Name des Vermieters, d. h. der Eigentümer der Einheit am Ende des Zeitraums
-        # (Rückmeldung 07.12.2026). Anschrift ergänzt der Nutzer; Kontaktfelder sind freier Text.
+        #. Anschrift ergänzt der Nutzer; Kontaktfelder sind freier Text.
         stichtag = nutzung_bis or bis
         anteile = db.scalars(select(EigentumsAnteil).where(
             EigentumsAnteil.einheit_id == e.id, EigentumsAnteil.gueltig_ab <= stichtag,

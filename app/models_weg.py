@@ -1,4 +1,4 @@
-"""WEG-Jahresabrechnung: Einzelabrechnung einer Einheit je Wirtschaftsjahr (15.12.2026).
+"""WEG-Jahresabrechnung: Einzelabrechnung einer Einheit je Wirtschaftsjahr.
 
 Die Positionen tragen die Gesamtkosten der WEG mit Schlüssel und den Anteil der Einheit. Betriebskosten-
 abrechnungen der Mieter übernehmen die umlagefähigen Positionen als Kopie; der Wirtschaftsplan wird daraus
@@ -68,7 +68,7 @@ class WegAbrechnungPosition(Base):
 
 
 class Wirtschaftsplan(Base):
-    """Wirtschaftsplan der WEG für eine Einheit ab einem Datum (15.12.2026).
+    """Wirtschaftsplan der WEG für eine Einheit ab einem Datum.
 
     Beim Anlegen endet die bisherige monatliche Hausgeld-Serie der Einheit, eine neue Serie mit den drei
     Hausgeldanteilen (umlagefähig, nicht umlagefähig, Rücklage) beginnt. Die Monatsbeträge der alten Serie

@@ -26,15 +26,15 @@ NULL = Decimal("0.00")
 
 
 def monat_der(z: DarlehensZahlung) -> date:
-    """Ratenmonat der Zahlung als Monatserster; ohne Ratenmonat der Monat von datum (06.12.2026)."""
+    """Ratenmonat der Zahlung als Monatserster; ohne Ratenmonat der Monat von datum."""
     tag = z.ratenmonat or z.datum
     return date(tag.year, tag.month, 1)
 
 
 def stichtag(z: DarlehensZahlung) -> date:
-    """Tag für den Abgleich mit einer Ablösung: gewählter Ratenmonat, sonst das Zahlungsdatum (07.12.2026).
+    """Tag für den Abgleich mit einer Ablösung: gewählter Ratenmonat, sonst das Zahlungsdatum.
 
-    Ohne gewählten Ratenmonat zählt wie vor dem 06.12. das Zahlungsdatum: Eine Zahlung am Ablösetag hat
+    Ohne gewählten Ratenmonat zählt das Zahlungsdatum: Eine Zahlung am Ablösetag hat
     keine Planrate, auch wenn im selben Monat vorher noch eine Rate lag."""
     return z.ratenmonat or z.datum
 
@@ -73,7 +73,7 @@ def ist_plan(db: Session, d: Darlehen, jahr: int, heute: Optional[date] = None) 
     zahlungen = db.query(DarlehensZahlung).filter(DarlehensZahlung.darlehen_id == d.id).order_by(DarlehensZahlung.datum, DarlehensZahlung.id).all()
     je_monat: dict[int, list[DarlehensZahlung]] = defaultdict(list)
     for z in zahlungen:
-        # 06.12.2026: Soll/Ist gruppiert nach Ratenmonat (leer = Monat von datum), nicht nach Zahlungsdatum
+        # Soll/Ist gruppiert nach Ratenmonat (leer = Monat von datum), nicht nach Zahlungsdatum
         monat = monat_der(z)
         if monat.year == jahr:
             je_monat[monat.month].append(z)

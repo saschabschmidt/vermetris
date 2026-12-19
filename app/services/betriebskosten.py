@@ -385,7 +385,7 @@ def abloesbare_forderungen(a: Abrechnung) -> list[tuple[Forderung, Decimal]]:
 
 
 def saldo_veraltet(a: Abrechnung) -> Decimal | None:
-    """Nachträglich zugeordnete Vorauszahlungen seit der Übernahme (06.12.2026):
+    """Nachträglich zugeordnete Vorauszahlungen seit der Übernahme:
     Summe(Ablösung.betrag − wirksamer Ablösungsbetrag) der aktiven Ablösungen.
     > 0 heißt: Zahlungen mit Datum ≤ Zugang wurden nachträglich zugeordnet, der
     Saldo der wirksamen Fassung ist veraltet."""
@@ -397,7 +397,7 @@ def saldo_veraltet(a: Abrechnung) -> Decimal | None:
     if betrag <= 0:
         return None
     if f.berechnung is None and f.vorauszahlungen is not None:
-        # Erfasste Abrechnung (09.12.2026): Der Saldo stammt aus dem Dokument. Veraltet ist er nur,
+        # Erfasste Abrechnung: Der Saldo stammt aus dem Dokument. Veraltet ist er nur,
         # wenn im Mietkonto inzwischen mehr Vorauszahlungen gebucht sind, als die Fassung anrechnet.
         # Rechnet das Dokument mehr an, als gebucht ist, gilt das Dokument (die übrigen Vorauszahlungen
         # sind abgelöst) – kein Hinweis.

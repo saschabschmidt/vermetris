@@ -14,7 +14,7 @@ export const schluessel = {
 
 export type BeendeterSaldo = Schemas["BeendeterSaldo"];
 
-/** Beendete Verträge mit offenem Rückstand oder Guthaben (14.12.2026); nur laden, wenn die Anzeige eingeschaltet ist. */
+/** Beendete Verträge mit offenem Rückstand oder Guthaben; nur laden, wenn die Anzeige eingeschaltet ist. */
 export function useBeendeteSalden(aktiv: boolean) {
   return useQuery({
     queryKey: schluessel.beendeteSalden,

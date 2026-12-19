@@ -6,7 +6,7 @@ export const EINHEIT_TYPEN = ["Wohnung", "Stellplatz", "Garage", "Gewerbe", "Son
 
 export const ZIMMER_FEHLER = "Zimmer in ganzen oder halben, z. B. 3 oder 2,5";
 
-/** Zimmeranzahl aus dem Eingabefeld: leer → null, „2,5“ → 2.5, sonst "fehler" (11.12.2026). */
+/** Zimmeranzahl aus dem Eingabefeld: leer → null, „2,5“ → 2.5, sonst "fehler". */
 export function zimmerParsen(text: string): number | null | "fehler" {
   if (!text.trim()) return null;
   const wert = parseBetrag(text, { aufCentRunden: false });

@@ -26,7 +26,7 @@ for (const thema of ["hell", "dunkel"] as const) {
     await expect(panel.getByText(/DSCR .*Zahlungsfluss/).first()).toBeVisible();
     await panel.getByRole("group", { name: "DSCR-Sicht" }).getByRole("button", { name: "Nettokaltmiete" }).click();
     await expect(panel.getByText(/DSCR .*Nettokaltmiete/).first()).toBeVisible();
-    // Zeitstrahl nach Laufzeitbeginn, Name mit Zweck statt laufender Nummer (06.12.2026)
+    // Zeitstrahl nach Laufzeitbeginn, Name mit Zweck statt laufender Nummer
     const strahl = panel.getByRole("figure", { name: "Zinsbindungs-Zeitstrahl, nach Laufzeitbeginn sortiert" });
     await expect(strahl).toContainText("Testbank A · AN5 Test " + thema);
     await expect(strahl).not.toContainText("#");

@@ -34,7 +34,7 @@ def mietentwicklung(db: Session, von: date, bis: date, immobilie_id=None, einhei
     vertraege = defaultdict(list)
     for v in db.query(Mietvertrag).filter(Mietvertrag.einheit_id.in_(ids)).order_by(Mietvertrag.startdatum, Mietvertrag.id):
         vertraege[v.einheit_id].append(v)
-    # Verträge über mehrere Einheiten (3.4): Kaltmiete gilt für alle Einheiten des Vertrags, eine Aufteilung gibt es nicht.
+    # Verträge über mehrere Einheiten: Kaltmiete gilt für alle Einheiten des Vertrags, eine Aufteilung gibt es nicht.
     weitere = defaultdict(list)  # Einheit -> Verträge, in denen sie weitere Einheit ist
     mehrfach = set()
     for vid, eid in db.query(mietvertrag_einheiten.c.mietvertrag_id, mietvertrag_einheiten.c.einheit_id):

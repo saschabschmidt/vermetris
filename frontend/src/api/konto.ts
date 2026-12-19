@@ -36,7 +36,7 @@ export const totpEinrichtungBestaetigen = (code: string) =>
 export const totpCodesErneuern = (body: Schemas["TotpCodesIn"]) =>
   auspacken(api.POST("/auth/totp/wiederherstellungscodes", { body }));
 
-/** gespeicherte Block-Anordnung einer Seite: Reihenfolge und eingeklappte Blöcke (03.12.2026) */
+/** gespeicherte Block-Anordnung einer Seite: Reihenfolge und eingeklappte Blöcke */
 export type BlockEinstellung = { reihenfolge: string[]; eingeklappt: string[] };
 
 type EinstellungOut = { schluessel: string; wert: BlockEinstellung };

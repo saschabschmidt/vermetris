@@ -1,4 +1,4 @@
-// Abrechnungsspitze oder Ausgleich als Ausgabe anlegen (15.12.2026).
+// Abrechnungsspitze oder Ausgleich als Ausgabe anlegen.
 import { useState } from "react";
 import { anteileText, useWegBuchen } from "../api/weg";
 import type { Anteile } from "../api/weg";

@@ -1,4 +1,4 @@
-// Kautionskonto eines Vertrags (Entscheidung 3.5) mit Kautionsanteilen je Partei/gemeinsam
+// Kautionskonto eines Vertrags mit Kautionsanteilen je Partei/gemeinsam
 //: bei einem Anteil wie bisher, bei mehreren eine Anteilsliste mit Anlegen/Ändern/
 // Auflösen (Übernahme mit Beleg oder Notiz), Bewegungen je Anteil sowie Rückzahlungs- und
 // Verrechnungsvorschlag (nur Anzeige, keine automatische Buchung). Höchstgrenzen-Hinweis (§ 551)

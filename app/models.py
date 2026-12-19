@@ -18,7 +18,7 @@ class Base(DeclarativeBase):
     """Gemeinsame Basis aller Modelle; die Spalten sind mit Mapped[...] typisiert."""
 
 
-# Weitere Einheiten eines Mietvertrags (Entscheidung 3.4); die Haupteinheit steht in
+# Weitere Einheiten eines Mietvertrags; die Haupteinheit steht in
 # mietvertraege.einheit_id.
 mietvertrag_einheiten = Table(
     "mietvertrag_einheiten",
@@ -27,7 +27,7 @@ mietvertrag_einheiten = Table(
     Column("einheit_id", Integer, ForeignKey("einheiten.id", name="fk_mve_einheit"), primary_key=True),
 )
 
-# Einheiten, die ein Darlehen finanziert (Wunsch vom 23.11.2026: Restschuld und Beleihung je Einheit).
+# Einheiten, die ein Darlehen finanziert (für Restschuld und Beleihung je Einheit).
 # Leer = Standard: die Einheiten des finanzierten Erwerbs im Objekt, ohne Erwerb alle Einheiten des Objekts.
 darlehen_einheiten = Table(
     "darlehen_einheiten",
@@ -38,7 +38,7 @@ darlehen_einheiten = Table(
 
 
 class Erwerb(Base):
-    """Ein Kaufvorgang (Entscheidung 3.7); umfasst Einheiten aus einem oder mehreren Objekten."""
+    """Ein Kaufvorgang; umfasst Einheiten aus einem oder mehreren Objekten."""
     __tablename__ = "erwerbe"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     bezeichnung: Mapped[str | None] = mapped_column(String)
@@ -95,7 +95,7 @@ class ErwerbNebenkosten(Base):
     beleg_dokument_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("dokumente.id", name="fk_erwerb_nebenkosten_beleg", ondelete="SET NULL"))
     # Finanzierungskosten (z. B. Grundschuld) einem Darlehen zuordnen
     darlehen_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("darlehen.id", name="fk_erwerb_nebenkosten_darlehen", ondelete="SET NULL"))
-    bezahlt_am: Mapped[date | None] = mapped_column(Date)  # Zahlungsdatum; auch von Hand pflegbar, sonst aus Bankzuordnungen (04.12.2026)
+    bezahlt_am: Mapped[date | None] = mapped_column(Date)  # Zahlungsdatum; auch von Hand pflegbar, sonst aus Bankzuordnungen
     notiz: Mapped[str | None] = mapped_column(Text)
 
     erwerb: Mapped["Erwerb"] = relationship("Erwerb", back_populates="nebenkosten_positionen")
@@ -106,7 +106,7 @@ class Immobilie(Base):
     name: Mapped[str] = mapped_column(String, nullable=False)
     adresse: Mapped[str] = mapped_column(String, nullable=False)
     # Kaufdaten am Erwerb, Eigentum je Einheit, „finanziert“ ergibt sich aus den Darlehen.
-    bundesland: Mapped[str | None] = mapped_column(String(2))  # z. B. "NW"; bestimmt die Feiertage für die Fälligkeit (3.2)
+    bundesland: Mapped[str | None] = mapped_column(String(2))  # z. B. "NW"; bestimmt die Feiertage für die Fälligkeit
     flurstueck: Mapped[str | None] = mapped_column(Text)  # Gemarkung, Flur, Flurstück(e) – Freitext
     titelbild_dokument_id: Mapped[int | None] = mapped_column(Integer)  # Foto aus den Dokumenten des Objekts (z. B. für den Bankbericht)
    
@@ -122,20 +122,20 @@ class Einheit(Base):
     immobilie_id: Mapped[int] = mapped_column(Integer, ForeignKey('immobilien.id'), nullable=False)
     typ: Mapped[str] = mapped_column(String, nullable=False)  # Wohnung, Garage, Stellplatz
     bezeichnung: Mapped[str | None] = mapped_column(String)  # z. B. "WE 12" oder "TG 4"; eigene Nummerierung, nur intern
-    # Nummer der Hausverwaltung, an Klingel und Briefkasten (11.12.2026); nur in Schreiben an Mieter und Verwaltung
+    # Nummer der Hausverwaltung, an Klingel und Briefkasten; nur in Schreiben an Mieter und Verwaltung
     nummer_im_haus: Mapped[str | None] = mapped_column(String)
     flaeche: Mapped[float | None] = mapped_column(Float)
-    zimmeranzahl: Mapped[float | None] = mapped_column(Float)  # auch halbe Zimmer, z. B. 2,5 (11.12.2026)
+    zimmeranzahl: Mapped[float | None] = mapped_column(Float)  # auch halbe Zimmer, z. B. 2,5
     erwerb_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("erwerbe.id", name="fk_einheiten_erwerb_id"), index=True)
     # Anteil am Kaufpreis des Erwerbs; nötig, wenn ein Erwerb mehrere Objekte umfasst.
     kaufpreisanteil: Mapped[Decimal | None] = mapped_column(Geld())
     # Miteigentumsanteil (MEA) bzw. Bruchteil am Flurstück laut Teilungserklärung, z. B. 125/1000
-    mea_zaehler: Mapped[Decimal | None] = mapped_column(Numeric(18, 6))  # MEA laut Teilungserklärung bzw. Grundbuch; auch mit Nachkommastellen, z. B. 4,888/1000 (23.11.2026)
+    mea_zaehler: Mapped[Decimal | None] = mapped_column(Numeric(18, 6))  # MEA laut Teilungserklärung bzw. Grundbuch; auch mit Nachkommastellen, z. B. 4,888/1000
     mea_nenner: Mapped[Decimal | None] = mapped_column(Numeric(18, 6))  # MEA bzw. Bruchteil am Flurstück laut Teilungserklärung bzw. Grundbuch
     # Aktenzeichen laut Grundsteuermessbescheid (bisher Einheitswert-Aktenzeichen), Anlage V Zeile 6
     grundsteuer_aktenzeichen: Mapped[str | None] = mapped_column(String)
     titelbild_dokument_id: Mapped[int | None] = mapped_column(Integer)  # Foto aus den Dokumenten der Einheit
-    # Bank- und Bewertungsangaben in eigener Tabelle (30.11.2026), damit ältere Migrationsstände
+    # Bank- und Bewertungsangaben in eigener Tabelle, damit ältere Migrationsstände
     # die Einheitentabelle unverändert behalten.
     bankangaben: Mapped["EinheitBankangaben | None"] = relationship("EinheitBankangaben", uselist=False, cascade="all, delete-orphan", passive_deletes=True)
 
@@ -175,19 +175,19 @@ class Mietvertrag(Base):
     enddatum: Mapped[date | None] = mapped_column(Date)
     miete_brutto: Mapped[Decimal | None] = mapped_column(Geld(), nullable=True)  # veraltet, Soll kommt aus Mietkondition
     dokumente: Mapped[str | None] = mapped_column(Text)  # Pfade oder Referenzen zu PDFs
-    # Abweichender Fälligkeitstag (Kalendertag 1–28); leer = 3. Werktag (3.2)
+    # Abweichender Fälligkeitstag (Kalendertag 1–28); leer = 3. Werktag
     faelligkeitstag: Mapped[int | None] = mapped_column(Integer)
     # Mietkonto geführt ab (Monatserster, leer = ab Vertragsbeginn) und Saldo
     # zu diesem Stichtag (> 0 Rückstand, < 0 Guthaben). Vorverlegen trägt Historie nach.
     konto_ab: Mapped[date | None] = mapped_column(Date)
     anfangssaldo: Mapped[Decimal | None] = mapped_column(Geld())
     anfangssaldo_kommentar: Mapped[str | None] = mapped_column(Text)
-    # Kündigung (23.11.2026): Erinnerung in den Übersichten; setzt das Vertragsende nicht selbst
+    # Kündigung: Erinnerung in den Übersichten; setzt das Vertragsende nicht selbst
     kuendigung_zum: Mapped[date | None] = mapped_column(Date)
     kuendigung_eingang: Mapped[date | None] = mapped_column(Date)
     kuendigung_durch: Mapped[str | None] = mapped_column(String)  # mieter | vermieter | einvernehmlich
     kuendigung_notiz: Mapped[str | None] = mapped_column(Text)
-    # Mietart und Nebenkosten (23.11.2026): standard | index (§ 557b BGB) | staffel (§ 557a BGB)
+    # Mietart und Nebenkosten: standard | index (§ 557b BGB) | staffel (§ 557a BGB)
     mietart: Mapped[str] = mapped_column(String, nullable=False, default="standard", server_default="standard")
     # vorauszahlung (mit Abrechnung) | pauschale (Betriebskostenpauschale) | inklusiv (Bruttomiete)
     nebenkosten_art: Mapped[str] = mapped_column(String, nullable=False, default="vorauszahlung", server_default="vorauszahlung")
@@ -345,7 +345,7 @@ class Zahlung(Base):
 
 
 class Forderung(Base):
-    """Sollstellung eines Monats je Position (Mietkonto, Entscheidungen 3.1 bis 3.3).
+    """Sollstellung eines Monats je Position (Mietkonto).
 
     Wird aus den Konditionen erzeugt und abgeglichen; Zahlungen und Erlasse
     beziehen sich auf die gespeicherte Forderung.
@@ -391,7 +391,7 @@ class Forderungserlass(Base):
 
 
 class ZahlungZuordnung(Base):
-    """Welcher Teil einer Zahlung welche Forderung tilgt (3.3)."""
+    """Welcher Teil einer Zahlung welche Forderung tilgt."""
     __tablename__ = "zahlung_zuordnungen"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     zahlung_id: Mapped[int] = mapped_column(Integer, ForeignKey("zahlungen.id", name="fk_zuordnungen_zahlung"), nullable=False, index=True)
@@ -477,7 +477,7 @@ class Darlehen(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     immobilie_id: Mapped[int] = mapped_column(Integer, ForeignKey('immobilien.id'), nullable=False)
     kreditgeber: Mapped[str] = mapped_column(String, nullable=False)
-    kreditgeber_art: Mapped[str] = mapped_column(String, nullable=False, server_default='bank')  # bank | privat (Zinsbescheinigung, 04.12.2026); Python-Default bewusst nur serverseitig (historische Migrationstests)
+    kreditgeber_art: Mapped[str] = mapped_column(String, nullable=False, server_default='bank')  # bank | privat (Zinsbescheinigung); Python-Default bewusst nur serverseitig (historische Migrationstests)
     glaeubiger_anschrift: Mapped[str | None] = mapped_column(Text)  # nur bei privat
     vertragsdatum: Mapped[date | None] = mapped_column(Date)  # nur bei privat
     ursprungsbetrag: Mapped[Decimal] = mapped_column(Geld(), nullable=False)
@@ -490,15 +490,15 @@ class Darlehen(Base):
     laufzeitende: Mapped[date | None] = mapped_column(Date)
     end_zinsbindung: Mapped[date | None] = mapped_column(Date)
     tilgungsmodalitaet: Mapped[str | None] = mapped_column(String)
-    # Darlehensplan (5.2): leer = kein Plan, es gilt die gepflegte Restschuld
+    # Darlehensplan: leer = kein Plan, es gilt die gepflegte Restschuld
     art: Mapped[str | None] = mapped_column(String)  # annuitaet | endfaellig (tilgungsfreie Anlaufmonate über tilgungsfreie_monate)
     rate: Mapped[Decimal | None] = mapped_column(Geld())  # monatliche Rate aus Zins und Tilgung
     anfaengliche_tilgung: Mapped[Decimal | None] = mapped_column(Geld())  # Prozent p. a.; ergibt die Rate, wenn keine angegeben ist
     tilgungsfreie_monate: Mapped[int | None] = mapped_column(Integer)  # zu Beginn nur Zinsen (z. B. KfW)
     zinsmethode: Mapped[str | None] = mapped_column(String)  # 30/360 (Standard) | act/365 | act/360
     erste_rate_am: Mapped[date | None] = mapped_column(Date)  # leer = einen Monat nach Auszahlung (laufzeit_beginn)
-    zinsbelastung: Mapped[str | None] = mapped_column(String)  # leer = Zinsen mit der Rate | monatsende = am Monatsletzten zugeschlagen (09.12.2026)
-    ratentag: Mapped[str | None] = mapped_column(String)  # leer = Tag der ersten Rate | monatsende = jeweils am Monatsletzten (10.12.2026)
+    zinsbelastung: Mapped[str | None] = mapped_column(String)  # leer = Zinsen mit der Rate | monatsende = am Monatsletzten zugeschlagen
+    ratentag: Mapped[str | None] = mapped_column(String)  # leer = Tag der ersten Rate | monatsende = jeweils am Monatsletzten
 
     immobilie: Mapped["Immobilie"] = relationship('Immobilie', back_populates='darlehen')
     tilgungsplan: Mapped[list["Tilgungsplan"]] = relationship('Tilgungsplan', back_populates='darlehen')
@@ -530,7 +530,7 @@ class Tilgungsplan(Base):
 
 
 class Kautionsbewegung(Base):
-    """Bewegungen auf dem Kautionskonto außer Einzahlungen (3.5).
+    """Bewegungen auf dem Kautionskonto außer Einzahlungen.
 
     Einzahlungen sind Zahlungen mit Art „kaution“; hier stehen Zinsen,
     Rückzahlung und Einbehalt.
@@ -631,8 +631,8 @@ class Ausgabe(Base):
     vorlage_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("kosten_vorlagen.id", name="fk_ausgaben_vorlage"))
     vorlage_termin: Mapped[date | None] = mapped_column(Date)  # Termin der wiederkehrenden Kosten, den diese Ausgabe erfüllt
     massnahme_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("massnahmen.id", name="fk_ausgaben_massnahme"), index=True)
-    darlehen_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("darlehen.id", name="fk_ausgaben_darlehen"), index=True)  # Schuldzinsen aus dem Plan (5.2)
-    skonto: Mapped[Decimal | None] = mapped_column(Geld())  # Skontobetrag gesamt; leer = kein Skonto (02.12.2026)
+    darlehen_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("darlehen.id", name="fk_ausgaben_darlehen"), index=True)  # Schuldzinsen aus dem Plan
+    skonto: Mapped[Decimal | None] = mapped_column(Geld())  # Skontobetrag gesamt; leer = kein Skonto
 
     vorlage: Mapped["KostenVorlage | None"] = relationship("KostenVorlage", back_populates="ausgaben")
     positionen: Mapped[list["AusgabePosition"]] = relationship("AusgabePosition", back_populates="ausgabe", cascade="all, delete-orphan", order_by="AusgabePosition.id")
@@ -649,7 +649,7 @@ class AusgabePosition(Base):
     kategorie: Mapped[str] = mapped_column(String, nullable=False)  # Schlüssel der Grundkategorie
     eigene_kategorie_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("eigene_kategorien.id", name="fk_positionen_eigene_kategorie"))
     betrag: Mapped[Decimal] = mapped_column(Geld(), nullable=False)  # tatsächlich gezahlter Betrag (nach Skonto)
-    rechnungsbetrag: Mapped[Decimal | None] = mapped_column(Geld())  # Betrag laut Rechnung vor Skonto; nur gesetzt, wenn die Ausgabe Skonto hat (02.12.2026)
+    rechnungsbetrag: Mapped[Decimal | None] = mapped_column(Geld())  # Betrag laut Rechnung vor Skonto; nur gesetzt, wenn die Ausgabe Skonto hat
     umlagefaehig: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     text: Mapped[str | None] = mapped_column(String)
 

@@ -181,7 +181,7 @@ def objekt_uebersicht(db: Session, immobilie: Immobilie, jahr: int, stichtag: da
             if p.kategorie == "schuldzinsen" and a.darlehen_id is None:
                 schuldzinsen += auf_cent(p.betrag)
 
-    # Kapitaldienst aus dem Darlehensplan (5.2); übernommene Zinsen stecken schon in den Ausgaben.
+    # Kapitaldienst aus dem Darlehensplan; übernommene Zinsen stecken schon in den Ausgaben.
     # Bei eindeutiger wirksamer Darlehenszuordnung (ausdrücklich oder über den Erwerb) je
     # Einheit, sonst gemeinsam (einmal je Objekt).
     zinsen_offen_gesamt = NULL

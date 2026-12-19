@@ -53,8 +53,8 @@ export type PositionEntwurf = {
   schaetz_satz: string;
   beleg_dokument_id: number | null;
   darlehen_id: number | null;
-  bezahltAm: string; // Zahlungsdatum, auch von Hand pflegbar (04.12.2026)
-  bankBezahlt: number; // nur Anzeige: Summe der Bankzuordnungen (04.12.2026)
+  bezahltAm: string; // Zahlungsdatum, auch von Hand pflegbar
+  bankBezahlt: number; // nur Anzeige: Summe der Bankzuordnungen
   /** Nur im Erwerbs-Assistenten: Index in darlehen_neu; wird serverseitig auf darlehen_id aufgelöst */
   darlehen_neu_index: number | null;
   notiz: string;

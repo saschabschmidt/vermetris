@@ -82,7 +82,7 @@ export function Tabelle<T>({ spalten, zeilen, schluessel, hervorgehoben, leer, m
               style={raster}
             >
               {spalten.map((s, i) => (
-                // min-w-0 und overflow-wrap: lange Wörter (z. B. MT940-Verwendungszweck ohne Leerzeichen) bleiben in ihrer Spalte (07.12.2026)
+                // min-w-0 und overflow-wrap: lange Wörter (z. B. MT940-Verwendungszweck ohne Leerzeichen) bleiben in ihrer Spalte
                 <div key={s.kopf} role="cell" className={`min-w-0 px-2.5 py-[var(--vm-row-py)] [overflow-wrap:anywhere] ${i === 0 ? "pl-4" : ""} ${s.rechts ? "text-right" : ""}`}>
                   {s.zelle(zeile)}
                 </div>
@@ -133,7 +133,7 @@ export function Dialog({ offen, titel, beiSchliessen, schliessenGesperrt, breit,
         <h2 className="m-0 pr-8 text-base font-semibold">{titel}</h2>
         <div className="text-sm">{children}</div>
         {aktionen ? <div className="flex justify-end gap-2">{aktionen}</div> : null}
-        {/* 07.12.2026: jeder Dialog lässt sich auch ohne Esc schließen. Steht im DOM am Ende,
+        {/* Jeder Dialog lässt sich auch ohne Esc schließen. Steht im DOM am Ende,
             damit der Browser beim Öffnen weiterhin das erste Formularfeld fokussiert. */}
         <button type="button" aria-label="Dialog schließen" title="Schließen" disabled={schliessenGesperrt}
           onClick={() => ref.current?.close()}

@@ -1,4 +1,4 @@
-"""Datensicherung über die Oberfläche (23.11.2026): Geheimnisablage, Wartungstor, Zeitplan, restic lokal und WebDAV."""
+"""Datensicherung über die Oberfläche: Geheimnisablage, Wartungstor, Zeitplan, restic lokal und WebDAV."""
 import base64
 import json
 import os

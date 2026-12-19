@@ -1,6 +1,6 @@
 """Orientierende Bewertung aus der vertraglichen Monatsmiete am Bewertungsdatum.
 
-Seit 30.11.2026 je Einheit: Bewertungsansatz und geschätzte Marktmiete (EUR je m² und Monat)
+Je Einheit: Bewertungsansatz und geschätzte Marktmiete (EUR je m² und Monat)
 werden von der Einheit über das Objekt bis zum Bewertungsort vererbt. Bei Leerstand fließt die
 geschätzte Marktmiete × Wohnfläche ein und ist als geschätzt gekennzeichnet. Ein mitvermieteter
 Stellplatz zählt nur beim Vertrag seiner Haupteinheit.

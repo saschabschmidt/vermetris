@@ -1,4 +1,4 @@
-"""Index- und Staffelmiete, Verbraucherpreisindex (23.11.2026).
+"""Index- und Staffelmiete, Verbraucherpreisindex.
 
 Der Verbraucherpreisindex wird von Hand oder per API (z. B. n8n mit eigenem, eng begrenztem Token, siehe
 `VERMETRIS_INDEX_TOKEN`) eingetragen. Der automatische Abruf bei Destatis folgt, sobald ein GENESIS-Zugang vorliegt.

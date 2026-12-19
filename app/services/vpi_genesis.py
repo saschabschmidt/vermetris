@@ -1,4 +1,4 @@
-"""Abruf des Verbraucherpreisindex bei GENESIS-Online (Statistisches Bundesamt), Tabelle 61111-0002 (23.11.2026).
+"""Abruf des Verbraucherpreisindex bei GENESIS-Online (Statistisches Bundesamt), Tabelle 61111-0002.
 
 - Zugang: persönlicher API-Token des eigenen GENESIS-Kontos, verschlüsselt in der Geheimnisablage (nie im Repository).
 - Schnittstelle: RESTful/JSON, POST `data/tablefile`, Anmeldedaten im HTTP-Kopf (`username` = Token, `password` leer),
@@ -35,7 +35,7 @@ TABELLE = "61111-0002"
 QUELLE = "Statistisches Bundesamt (Destatis), GENESIS-Online, Tabelle 61111-0002; Datenlizenz Deutschland – Namensnennung – Version 2.0"
 MAX_BYTES = 20 * 1024 * 1024
 ABRUF_TAG = 16
-STARTJAHR_HAND = 2010  # Abruf von Hand: Standard ab 2010 (Wunsch 23.11.2026); automatisch genügen die letzten Jahre
+STARTJAHR_HAND = 2010  # Abruf von Hand: Standard ab 2010; automatisch genügen die letzten Jahre
 MONATE = {"januar": 1, "februar": 2, "märz": 3, "maerz": 3, "april": 4, "mai": 5, "juni": 6, "juli": 7, "august": 8,
           "september": 9, "oktober": 10, "november": 11, "dezember": 12}
 
@@ -53,7 +53,7 @@ def token() -> Optional[str]:
 def herunterladen(tok: str, startjahr: Optional[int], zeitlimit: int = 90, endjahr: Optional[int] = None,
                   zeitscheiben: Optional[int] = None, format: str = "ffcsv") -> bytes:
     """Tabelle als ffcsv (oder datencsv); Zeitraum über startyear/endyear, über timeslices (letzte n Jahre) oder gar nicht eingeschränkt."""
-    # Ohne „compress“/„transpose“ (GENESIS-Standardwerte). Am 23./24.11.2026 meldete GENESIS für Vermetris-Abrufe
+    # Ohne „compress“/„transpose“ (GENESIS-Standardwerte). Zeitweise meldete GENESIS für Vermetris-Abrufe
     # Code 7000 („kein Datenquader“); die Ursache ist offen – eine spätere Diagnose lieferte mit und ohne diese
     # Felder Daten, vermutlich war es eine vorübergehende Störung auf GENESIS-Seite.
     felder = {"name": TABELLE, "format": format, "language": "de"}
@@ -259,7 +259,7 @@ _uhr = time.monotonic
 
 
 def laden(tok: str, startjahr: int) -> tuple[Auswertung, list[int]]:
-    """Abruf ab `startjahr`. Meldet GENESIS „kein Datenquader“ (Code 7000, 23.11.2026 auf dem Pi beobachtet – auch für
+    """Abruf ab `startjahr`. Meldet GENESIS „kein Datenquader“ (Code 7000, auch für
     nur das laufende Jahr), werden der Reihe nach weitere Formen der Anfrage versucht: letzte n Jahre (timeslices),
     ohne Zeiteinschränkung (danach gefiltert), zuletzt Jahr für Jahr. Liefert die Auswertung und die Jahre ohne Daten."""
     heute = zeitbasis.heute().year

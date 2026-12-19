@@ -1,6 +1,6 @@
-"""Bankbericht (5.5): Portfolio-PDF und gemeinsame Bausteine für den Objektbericht.
+"""Bankbericht: Portfolio-PDF und gemeinsame Bausteine für den Objektbericht.
 
-Aufbau seit 14.12.2026 (ohne Tabelle je Objekt):
+Aufbau (ohne Tabelle je Objekt):
 1. Kennzahlen des Portfolios (Anschaffungskosten, Wertbasis, Restschuld, LTV, Soll-Kaltmiete, Cashflow, DSCR, Nettorendite).
 2. Erwerbe: Wert und Finanzierung je Erwerb (Finanzierung und Beleihung hängen am Erwerb).
 3. Einheiten: Ertrag je Einheit (Status, Kaltmiete, €/m², Rückstand).
@@ -309,7 +309,7 @@ def portfolio_pdf(db: Session, jahr: int, stichtag: date) -> bytes:
         teile.append(Spacer(1, 5 * mm))
     dt = darlehen_tabelle(db, [o["immobilie_id"] for o in k["objekte"]], stichtag, je_erwerb=True)
     teile += [Paragraph("Darlehen", ueberschrift), dt if dt is not None else Paragraph("Keine Darlehen erfasst.", klein), Spacer(1, 4 * mm)]
-    # Banktabellen (30.11.2026): alle Einheiten, IBAN gekürzt; Tabelle 1 je Erwerb (14.12.2026).
+    # Banktabellen: alle Einheiten, IBAN gekürzt; Tabelle 1 je Erwerb.
     from app.reports.banktabellen import pdf_teile
 
     teile += pdf_teile(bank, st)

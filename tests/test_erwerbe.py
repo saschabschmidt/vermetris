@@ -1,4 +1,4 @@
-"""Erwerbe (3.7) und mehrere Einheiten je Vertrag (3.4)."""
+"""Erwerbe und mehrere Einheiten je Vertrag."""
 
 
 

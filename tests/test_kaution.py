@@ -1,4 +1,4 @@
-"""Kautionskonto (Entscheidung 3.5)."""
+"""Kautionskonto."""
 
 
 def _vertrag(client, kaution=1800, raten=None, kaltmiete=600, start="2026-01-15", anlage=None):
