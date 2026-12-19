@@ -58,7 +58,7 @@ def _auszahlungen_bestaetigung_noetig(db: Session, darlehen: Darlehen) -> bool:
 
 
 def _mit_plan(d) -> dict:
-    """Darlehen mit aktueller Restschuld und Rate aus dem Plan (5.2)."""
+    """Darlehen mit aktueller Restschuld und Rate aus dem Plan."""
     from app.schemas import Darlehen as DarlehenBasis
     from app.services import darlehensplan
 
@@ -120,7 +120,7 @@ def eigenes_darlehen(darlehen_id: int, request: Request, db: Session = Depends(g
 
 @router.get("/kreditgeber", dependencies=[nur_admin], response_model=List[str])
 def kreditgeber(db: Session = Depends(get_db)):
-    """Bisher verwendete Kreditgeber zur Auswahl (Wunsch vom 23.11.2026)."""
+    """Bisher verwendete Kreditgeber zur Auswahl."""
     namen = {(d.kreditgeber or "").strip() for d in db.query(Darlehen).all()}
     return sorted((n for n in namen if n), key=str.casefold)
 
@@ -263,7 +263,7 @@ def delete_darlehen(darlehen_id: int, request: Request, db: Session = Depends(ge
 
 
 # -------------------------
-# Zinsbescheinigung (private Darlehen, 04.12.2026)
+# Zinsbescheinigung (private Darlehen)
 # -------------------------
 
 def _darlehen_oder_404(db: Session, darlehen_id: int) -> Darlehen:
@@ -390,7 +390,7 @@ def create_sondertilgung(darlehen_id: int, payload: SondertilgungCreate, db: Ses
 
 
 # -------------------------
-# Ratenänderungen (05.12.2026)
+# Ratenänderungen
 # -------------------------
 
 @router.get("/darlehen/{darlehen_id}/ratenaenderungen", dependencies=[nur_admin], response_model=List[RatenaenderungSchema])
@@ -467,7 +467,7 @@ def delete_ratenaenderung(ratenaenderung_id: int, request: Request, db: Session 
 
 
 # -------------------------
-# Belastungen am Darlehenskonto (30.11.2026)
+# Belastungen am Darlehenskonto
 # -------------------------
 
 @router.get("/darlehen/{darlehen_id}/belastungen", dependencies=[nur_admin], response_model=List[BelastungRead])
@@ -589,7 +589,7 @@ def delete_auszahlung(auszahlung_id: int, request: Request, db: Session = Depend
 
 @router.get("/kpis/einheiten", dependencies=[nur_admin], response_model=List[EinheitBeleihungRead])
 def einheiten_kpis(db: Session = Depends(get_db)):
-    """Restschuld und Beleihung je Einheit (Wunsch vom 23.11.2026)."""
+    """Restschuld und Beleihung je Einheit."""
     from app.services.finanzierung import beleihung_je_einheit
 
     return [{
@@ -611,7 +611,7 @@ def einheiten_kpis(db: Session = Depends(get_db)):
 
 @router.get("/kpis/portfolio", dependencies=[nur_admin], response_model=PortfolioKpis)
 def portfolio_kpis(db: Session = Depends(get_db)):
-    """Beleihung gesamt und je Objekt (5.1, gemeinsame Funktion mit dem Bankbericht).
+    """Beleihung gesamt und je Objekt (gemeinsame Funktion mit dem Bankbericht).
 
     Wertbasis: neueste Bewertung bis heute, sonst Kaufpreis aus den Erwerben.
     """

@@ -1,4 +1,4 @@
-"""Vorbelegung „Abrechnung erstellen“ (07.12.2026): Zeitraum, Mietzeit darin, Anschrift, Vorjahreszeilen."""
+"""Vorbelegung „Abrechnung erstellen“: Zeitraum, Mietzeit darin, Anschrift, Vorjahreszeilen."""
 from datetime import date
 
 

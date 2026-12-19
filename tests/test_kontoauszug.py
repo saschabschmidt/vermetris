@@ -1,4 +1,4 @@
-"""Kontoauszug zum Mietkonto: zeitliche Reihenfolge, laufender Saldo, gleicher Endsaldo wie das Mietkonto (11.12.2026)."""
+"""Kontoauszug zum Mietkonto: zeitliche Reihenfolge, laufender Saldo, gleicher Endsaldo wie das Mietkonto."""
 from test_betriebskosten import _ausgleich, _beleg, _daten, _entwurf, _konto, _uebernahme, stamm  # noqa: F401
 
 

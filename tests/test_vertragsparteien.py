@@ -93,7 +93,7 @@ def test_parteien_am_und_namen_am_wg_wechsel_fall_2(db_session):
         (d.id, date(2026, 7, 1), None),
     ], enddatum=date(2026, 12, 31))
     assert [p.mieter.nachname for p in vertragsparteien.parteien_am(vertrag, date(2026, 3, 31))] == ["TEST-A", "TEST-B", "TEST-C"]
-    # namen_am liefert Vollnamen (Fachentscheidung 02.12.2026)
+    # namen_am liefert Vollnamen
     assert vertragsparteien.namen_am(vertrag, date(2026, 3, 31)) == "TEST-Vorname TEST-A / TEST-Vorname TEST-B / TEST-Vorname TEST-C"
     assert [p.mieter.nachname for p in vertragsparteien.parteien_am(vertrag, date(2026, 6, 30))] == ["TEST-A", "TEST-B", "TEST-C"]
     assert [p.mieter.nachname for p in vertragsparteien.parteien_am(vertrag, date(2026, 7, 1))] == ["TEST-A", "TEST-B", "TEST-D"]

@@ -105,7 +105,7 @@ def test_rundungsfall_647_60_ist_bezahlt(client, db_session, objekt):
 
 
 def test_nachzahlung_zaehlt_fuer_den_zugeordneten_monat(client, db_session, objekt):
-    """Kernpunkt von 3.3: Eine Oktoberzahlung im November gehört zum Oktober."""
+    """Kernpunkt der Zuordnung: Eine Oktoberzahlung im November gehört zum Oktober."""
     v = _vertrag(db_session, objekt, start=date(2026, 10, 1), kond=[{"gueltig_ab": date(2026, 10, 1), "kaltmiete": 600.0}])
     _buchen(client, v, "2026-11-03", 1200.0)
     okt, nov = _zeile(_uebersicht(client, 2026, 10), v), _zeile(_uebersicht(client, 2026, 11), v)
@@ -145,7 +145,7 @@ def test_ohne_kondition_status_statt_soll_null(client, db_session, objekt):
 
 
 def test_teilmonat_taggenau(client, db_session, objekt):
-    """3.1: Einzug am 15.02.2026 → 14 von 28 Tagen."""
+    """Teilmonat: Einzug am 15.02.2026 → 14 von 28 Tagen."""
     v = _vertrag(db_session, objekt, start=date(2026, 2, 15), kond=[{"gueltig_ab": date(2026, 2, 15), "kaltmiete": 700.0, "nk_vorauszahlung": 150.0}])
     z = _zeile(_uebersicht(client), v)
     assert [p["betrag"] for p in z["soll_positionen"]] == [350.0, 75.0]
@@ -224,7 +224,7 @@ def test_abnahmeszenario_ueber_die_api(client):
     assert jan["ist"] == 0.0
 
 
-# --- Rückstand aus Vormonaten (Pi-Test 22.11.2026) ---
+# --- Rückstand aus Vormonaten ---
 
 def _monat_bezahlen(client, v, zeile, tag):
     """Wie die Monatszeile der Oberfläche: Zahlung fest dem angezeigten Monat zuordnen."""
@@ -249,7 +249,7 @@ def test_rueckstand_vormonate_trotz_bezahltem_monat(client, db_session, objekt):
 
 
 def test_gesamtrueckstand_mit_nachzahlung_und_titelkosten(client, db_session, objekt):
-    """14.12.2026: Offene, fällige Nachzahlungen und Titelkosten zählen zum Rückstand, auch wenn die Miete bezahlt ist."""
+    """Offene, fällige Nachzahlungen und Titelkosten zählen zum Rückstand, auch wenn die Miete bezahlt ist."""
     from datetime import timedelta
 
     from app.models import Forderung
@@ -285,7 +285,7 @@ def test_kein_rueckstand_im_ersten_monat(client, db_session, objekt):
 
 
 def test_buchen_nach_vorschlag_tilgt_laufenden_monat(client, db_session, objekt):
-    """03.12.2026: Zahlung am 02.02.2026 tilgt den laufenden Monat (Februar 2026), nicht den ältesten Rückstand (§ 366 Abs. 1 BGB)."""
+    """Zahlung am 02.02.2026 tilgt den laufenden Monat (Februar 2026), nicht den ältesten Rückstand (§ 366 Abs. 1 BGB)."""
     v = _vertrag(db_session, objekt, kond=[KOND_640])
     _uebersicht(client)
     r = client.post("/miete/zahlungen", json={"mietvertrag_id": v.id, "datum": "2026-02-02", "betrag": 640.0, "art": "miete", "nach_vorschlag_zuordnen": True})
@@ -316,7 +316,7 @@ def test_buchen_feste_und_vorschlag_zuordnung_zugleich_abgelehnt(client, db_sess
 
 
 def test_uebersicht_abfragen_unabhaengig_von_vertragszahl(client, db_session, objekt):
-    """06.12.2026: Die Mietübersicht lädt Forderungen, Zahlungen und Zuordnungen gebündelt.
+    """Die Mietübersicht lädt Forderungen, Zahlungen und Zuordnungen gebündelt.
     Mehr Verträge dürfen die Zahl der SELECTs nicht erhöhen (vorher je Vertrag und Forderung)."""
     from sqlalchemy import event
 
@@ -352,7 +352,7 @@ def test_uebersicht_abfragen_unabhaengig_von_vertragszahl(client, db_session, ob
 
 
 def test_beendete_salden(client, db_session, objekt):
-    """14.12.2026: Beendete Verträge mit offenem Rückstand oder Guthaben; laufende und ausgeglichene nicht."""
+    """Beendete Verträge mit offenem Rückstand oder Guthaben; laufende und ausgeglichene nicht."""
     offen = _vertrag(db_session, objekt, name="TEST-Alt", ende=date(2025, 2, 28), kond=[KOND_640])
     ueberzahlt = _vertrag(db_session, objekt, name="TEST-Ueber", ende=date(2025, 1, 31), kond=[KOND_640])
     laufend = _vertrag(db_session, objekt, name="TEST-Laufend", kond=[KOND_640])

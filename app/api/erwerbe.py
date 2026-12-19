@@ -1,4 +1,4 @@
-"""Erwerbe (Kaufvorgänge) anlegen, ändern, löschen (Entscheidung 3.7)."""
+"""Erwerbe (Kaufvorgänge) anlegen, ändern, löschen."""
 import dataclasses
 import json
 from typing import List

@@ -286,6 +286,6 @@ def zahlungsfluss_ausgaben(db: Session, immobilie_id: Optional[int] = None):
     from app.models_extensions import DarlehensBelastung
 
     q = db.query(Ausgabe, AusgabePosition).join(AusgabePosition, AusgabePosition.ausgabe_id == Ausgabe.id)
-    # Belastungen am Darlehenskonto erhöhen die Restschuld, fließen aber nicht vom Konto ab (30.11.2026).
+    # Belastungen am Darlehenskonto erhöhen die Restschuld, fließen aber nicht vom Konto ab.
     q = q.filter(~select(DarlehensBelastung.id).where(DarlehensBelastung.ausgabe_id == Ausgabe.id).exists())
     return q.filter(Ausgabe.immobilie_id == immobilie_id) if immobilie_id is not None else q

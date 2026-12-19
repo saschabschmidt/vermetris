@@ -1,4 +1,4 @@
-// Zinsbescheinigung für private Darlehen (04.12.2026): Jahr wählen, Vorschau der Werte und Hinweise,
+// Zinsbescheinigung für private Darlehen: Jahr wählen, Vorschau der Werte und Hinweise,
 // Darlehensnehmer prüfen bzw. ändern, PDF herunterladen oder als Dokument ablegen. Offene Hinweise
 // erscheinen nicht im PDF; vorher wird mit „Trotzdem erstellen?“ bestätigt.
 import { useState } from "react";

@@ -99,7 +99,7 @@ export function usePruefen() {
   });
 }
 
-/** Verkleinerte JPEG-Vorschau eines Bildes (Bilder und Grundrisse, 23.11.2026). */
+/** Verkleinerte JPEG-Vorschau eines Bildes (Bilder und Grundrisse). */
 export const vorschauUrl = (id: number, breite = 320) => `/api/dokumente/${id}/vorschau?breite=${breite}`;
 
 export function dateiUrl(id: number, download = false): string {

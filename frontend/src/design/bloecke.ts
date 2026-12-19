@@ -1,4 +1,4 @@
-// Logik für die Block-Anordnung der Seiten (03.12.2026), als eigene Datei für Fast Refresh.
+// Logik für die Block-Anordnung der Seiten, als eigene Datei für Fast Refresh.
 /**
  * Führt Standard- und gespeicherte Reihenfolge zusammen: Gespeicherte IDs, die es
  * noch gibt, in gespeicherter Reihenfolge; entfernte IDs werden ignoriert; neue

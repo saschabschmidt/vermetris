@@ -1,4 +1,4 @@
-// Sammelpruefung der Bankvorschlaege (03.12.2026): nach dem Import oeffnet sie sich automatisch,
+// Sammelpruefung der Bankvorschlaege: nach dem Import oeffnet sie sich automatisch,
 // sichere Vorschlaege sind vorab markiert, ein Klick bucht alle markierten ueber den Sammel-Endpunkt.
 import { useEffect, useState } from "react";
 import { Betrag, Button, Datum, Dialog, FehlerAnzeige, Hinweis, Laden, Tabelle } from "../design";

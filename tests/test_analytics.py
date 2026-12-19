@@ -24,7 +24,7 @@ def vertrag(client, db_session):
 
 def test_monate_und_alter(client, vertrag):
     vid = vertrag["id"]
-    # Januar pünktlich; die Zahlung am 10.03. geht auf den laufenden Monat März (03.12.2026, § 366 Abs. 1 BGB), Februar bleibt offen
+    # Januar pünktlich; die Zahlung am 10.03. geht auf den laufenden Monat März (§ 366 Abs. 1 BGB), Februar bleibt offen
     for datum, betrag in (("2026-01-01", 800), ("2026-03-10", 800)):
         r = client.post("/miete/zahlungen", json={"mietvertrag_id": vid, "datum": datum, "betrag": betrag, "art": "miete", "status": "bezahlt",
                                                   "kommentar": None, "zuordnungen": [], "nach_vorschlag_zuordnen": True})

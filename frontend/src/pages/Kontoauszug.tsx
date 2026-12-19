@@ -1,4 +1,4 @@
-// Kontoauszug zum Mietkonto: alle Forderungen und Zahlungen in zeitlicher Reihenfolge mit laufendem Saldo (11.12.2026).
+// Kontoauszug zum Mietkonto: alle Forderungen und Zahlungen in zeitlicher Reihenfolge mit laufendem Saldo.
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";

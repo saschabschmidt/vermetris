@@ -1,4 +1,4 @@
-"""Gemeinsamer Abgleich Bankumsatz ↔ Ausgabe (02.12.2026).
+"""Gemeinsamer Abgleich Bankumsatz ↔ Ausgabe.
 
 Wann passt ein Ausgangsumsatz zu einer Rechnung? dieselbe Prüfung wie im Bankabgleich
 (app/services/bankvorschlag.py, Block „Offene Ausgaben“), hier als gemeinsame Funktion,

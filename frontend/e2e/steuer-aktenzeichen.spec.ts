@@ -40,7 +40,7 @@ for (const thema of ["hell", "dunkel"] as const) {
       expect(url.searchParams.get("aktenzeichen")).toBe(zeichen);
       expect(url.searchParams.has("immobilie_id")).toBe(false);
     }
-    // Anlage V nach Vordruckzeilen (15.12.2026): Spalte „Zeile/Kz.“ und PDF „Werte für die Anlage V“
+    // Anlage V nach Vordruckzeilen: Spalte „Zeile/Kz.“ und PDF „Werte für die Anlage V“
     await expect(page.getByText(`Zeile/Kz. ${new Date().getFullYear() - 1}`, { exact: true })).toBeVisible();
     const werte = new URL((await page.getByRole("link", { name: "Werte für die Anlage V" }).getAttribute("href"))!, page.url());
     expect(werte.pathname).toBe("/api/steuer/anlage-v/pdf");

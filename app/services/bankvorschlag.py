@@ -29,7 +29,7 @@ from app.services import mietkonto as mk
 from app.services import vertragsparteien
 
 NULL = Decimal("0.00")
-# Stichworte für Erwerbsnebenkosten und Bankentgelte (04.12.2026)
+# Stichworte für Erwerbsnebenkosten und Bankentgelte
 NK_STICHWORT = [
     (("grunderwerbsteuer", "finanzamt"), {"grunderwerbsteuer"}),
     (("notar",), {"notar_kaufvertrag", "notar_grundschuld"}),
@@ -55,7 +55,7 @@ def _enthaelt(text: str, wort: Optional[str]) -> bool:
 
 
 def _mietmonat_fuer(db: Session, u: BankUmsatz, vertrag_id: int) -> Optional[date]:
-    """Mietmonat für einen Mietzahlungs-Vorschlag (03.12.2026): genannter Monat im Verwendungszweck,
+    """Mietmonat für einen Mietzahlungs-Vorschlag: genannter Monat im Verwendungszweck,
     sonst laufender Monat (§ 366 Abs. 1 BGB), sonst leer – nie der Monat der früheren Buchung."""
     v = db.get(Mietvertrag, vertrag_id)
     if v is None:
@@ -101,7 +101,7 @@ def _fruehere(db: Session, u: BankUmsatz) -> list[BankZuordnung]:
     return q.order_by(BankUmsatz.buchungstag.desc(), BankZuordnung.id.desc()).limit(20).all()
 
 
-# --- "Wie zuletzt" als vollständiges Muster (Sammelprüfung, 03.12.2026) ---
+# --- "Wie zuletzt" als vollständiges Muster (Sammelprüfung) ---
 
 VORLAGE_FENSTER_TAGE = 45
 
@@ -294,7 +294,7 @@ def _gesamtmuster(db: Session, u: BankUmsatz, rest: Decimal, eingang: bool, quel
             v["erwerb_kaufpreis"] = True
         if anteile[0].get("ausgabe_neu") is not None:
             v["ausgabe_neu"] = anteile[0]["ausgabe_neu"]
-    # Sammelübernahme: Erwerb- und Darlehensauszahlungs-Vorschläge sind nie "sicher" (04.12.2026);
+    # Sammelübernahme: Erwerb- und Darlehensauszahlungs-Vorschläge sind nie "sicher";
     # bankentgelt/kapitalertrag erst ab 2 früheren bestätigten Zuordnungen mit gleichem Muster auf demselben Konto
     if any(a["ziel"] in ("erwerb", "darlehen_auszahlung") for a in anteile):
         v["sicher"] = False
@@ -310,7 +310,7 @@ NIE_SICHER = ("erwerb", "darlehen_auszahlung")
 
 
 def _getroffenes_stichwort(text: str, ziel: str) -> Optional[str]:
-    """Das Stichwort, das beim aktuellen Umsatz zum Ziel geführt hat (für den Mustervergleich, 04.12.2026)."""
+    """Das Stichwort, das beim aktuellen Umsatz zum Ziel geführt hat (für den Mustervergleich)."""
     worte = HABENZINS if ziel == "kapitalertrag" else next((w for w, _ in ENTGELT_STICHWORT if any(x in text for x in w)), ())
     if ziel == "bankentgelt":
         for w, art in ENTGELT_STICHWORT:
@@ -418,7 +418,7 @@ def vorschlaege(db: Session, u: BankUmsatz) -> list[dict]:
 
     def hinzu(v: dict) -> None:
         # Mietzahlungs-Vorschläge (Einzelziel und Gesamtmuster) bekommen den neu ermittelten Mietmonat
-        # (genannter Monat, sonst laufender Monat – 03.12.2026); geht damit in vorschlag_hash ein
+        # (genannter Monat, sonst laufender Monat); geht damit in vorschlag_hash ein
         if v["ziel"] == "mietzahlung" and v.get("mietvertrag_id") and not v.get("mietmonat"):
             monat = _mietmonat_fuer(db, u, v["mietvertrag_id"])
             if monat is not None:
@@ -487,7 +487,7 @@ def vorschlaege(db: Session, u: BankUmsatz) -> list[dict]:
         hinzu(_vorschlag(alt.ziel, rest, [grund], mietvertrag_id=alt.mietvertrag_id, darlehen_id=alt.darlehen_id))
 
     if eingang:
-        # 1a. Darlehensauszahlung (04.12.2026): Eingang betragsgleich mit Darlehensbetrag oder geplanter
+        # 1a. Darlehensauszahlung: Eingang betragsgleich mit Darlehensbetrag oder geplanter
         #     Teilauszahlung, Gegenseite enthält den Kreditgeber; nie "sicher"
         for d in db.query(Darlehen).all():
             gruende = []
@@ -504,7 +504,7 @@ def vorschlaege(db: Session, u: BankUmsatz) -> list[dict]:
                 v = _vorschlag("darlehen_auszahlung", rest, gruende, darlehen_id=d.id)
                 v["sicher"] = False
                 hinzu(v)
-        # 1b. Kapitalertrag (04.12.2026): Habenzinsen/Prämien, reine Einordnung ohne Buchung
+        # 1b. Kapitalertrag: Habenzinsen/Prämien, reine Einordnung ohne Buchung
         if any(w in text for w in HABENZINS):
             gruende = ["Verwendungszweck nennt Habenzins/Prämie"]
             if not u.gegenpartei:
@@ -512,7 +512,7 @@ def vorschlaege(db: Session, u: BankUmsatz) -> list[dict]:
             v = _vorschlag("kapitalertrag", rest, gruende)
             v["sicher"] = _sicher_bankentgelt_oder_kapitalertrag(db, u, {"ziel": "kapitalertrag"})
             hinzu(v)
-        # 1c. Gutschriften (Ausgaben mit negativem Betrag), z. B. erstattete Vorschüsse (14.12.2026)
+        # 1c. Gutschriften (Ausgaben mit negativem Betrag), z. B. erstattete Vorschüsse
         verknuepft = {x.ausgabe_id for x in db.query(BankZuordnung).filter(BankZuordnung.status == "bestaetigt", BankZuordnung.ausgabe_id.isnot(None))}
         for a in db.query(Ausgabe).filter(
             Ausgabe.gruppe_id.is_(None),
@@ -552,7 +552,7 @@ def vorschlaege(db: Session, u: BankUmsatz) -> list[dict]:
             hinzu(_vorschlag(ziel, rest, gruende, mietvertrag_id=v.id))
     else:
         # 3. Offene Ausgaben mit gleichem Betrag, Lieferant oder Rechnungsnummer
-        # (gemeinsame Abgleichlogik aus app/services/ausgabe_abgleich.py, 02.12.2026)
+        # (gemeinsame Abgleichlogik aus app/services/ausgabe_abgleich.py)
         verknuepft = {x.ausgabe_id for x in db.query(BankZuordnung).filter(BankZuordnung.status == "bestaetigt", BankZuordnung.ausgabe_id.isnot(None))}
         for a in db.query(Ausgabe).filter(
             Ausgabe.gruppe_id.is_(None),
@@ -579,13 +579,13 @@ def vorschlaege(db: Session, u: BankUmsatz) -> list[dict]:
             if _enthaelt(name, d.kreditgeber) or _enthaelt(_norm(d.kreditgeber), u.gegenpartei):
                 gruende.append("Gegenseite entspricht dem Kreditgeber")
             plan = darlehensplan.berechnen(d, bis=u.buchungstag)
-            # Rate laut Plan zum Buchungstag; in einer Aussetzung 0 bzw. nur der Zins (05.12.2026)
+            # Rate laut Plan zum Buchungstag; in einer Aussetzung 0 bzw. nur der Zins
             rate_am = darlehensplan.rate_am(d, u.buchungstag, plan)
             if rate_am is not None and auf_cent(rate_am) == rest:
                 gruende.append("Betrag entspricht der Rate laut Plan")
             if gruende and (len(gruende) == 2 or gruende[0].startswith("Gegenseite")):
                 hinzu(_vorschlag("darlehensrate", rest, gruende, darlehen_id=d.id))
-        # 4a. Erwerb (04.12.2026): Ausgang im Fenster Vertragsdatum-30 bis Erwerbsdatum+180, betragsgleich mit
+        # 4a. Erwerb: Ausgang im Fenster Vertragsdatum-30 bis Erwerbsdatum+180, betragsgleich mit
         #     noch nicht bezahlter Käuferposition oder dem Kaufpreis; nie "sicher" (nur einzeln bestätigbar)
         from app.models import Erwerb
 
@@ -615,7 +615,7 @@ def vorschlaege(db: Session, u: BankUmsatz) -> list[dict]:
                 v = _vorschlag("erwerb", rest, gruende, erwerb_id=e.id, erwerb_nebenkosten_id=p.id)
                 v["sicher"] = False
                 hinzu(v)
-        # 4b. Bankentgelt (04.12.2026): Stichworte im Text; Betrag darf abweichen (Gebühren schwanken)
+        # 4b. Bankentgelt: Stichworte im Text; Betrag darf abweichen (Gebühren schwanken)
         for worte, art in ENTGELT_STICHWORT:
             if any(w in text for w in worte):
                 gruende = [f"Verwendungszweck nennt „{worte[0]}“"]

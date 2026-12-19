@@ -1,4 +1,4 @@
-// Punkt 5 (06.12.2026): Bei gleich hohen Zahlungen an denselben Empfänger für verschiedene
+// Punkt 5: Bei gleich hohen Zahlungen an denselben Empfänger für verschiedene
 // Einheiten zeigt der Bankdialog, welche Einheit tatsächlich gebucht ist; Korrektur über den Beleg.
 import { expect, sammelpruefungSchliessen, test } from "./fixtures";
 

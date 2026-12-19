@@ -1,4 +1,4 @@
-"""Zinsbescheinigung für private Darlehen (04.12.2026): Auswertung, Hinweise, PDF und Ablage.
+"""Zinsbescheinigung für private Darlehen: Auswertung, Hinweise, PDF und Ablage.
 
 Nur synthetische TEST-Daten.
 """

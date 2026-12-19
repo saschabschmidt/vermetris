@@ -1,4 +1,4 @@
-"""Diagnose des GENESIS-Abrufs (24.11.2026): probiert mehrere Anfrageformen und zeigt die Antworten.
+"""Diagnose des GENESIS-Abrufs: probiert mehrere Anfrageformen und zeigt die Antworten.
 
 Nutzt den in Vermetris gespeicherten Token (oder GENESIS_TOKEN aus der Umgebung). Der Token wird in der Ausgabe
 durch *** ersetzt; die Ausgabe kann also weitergegeben werden. Es wird nichts gespeichert.

@@ -200,7 +200,7 @@ def pruefe_sondertilgungen_ab(vorgaenge, beginn) -> None:
 
 
 # -------------------------
-# Belastungen am Darlehenskonto (30.11.2026)
+# Belastungen am Darlehenskonto
 # -------------------------
 
 BELASTUNG_KATEGORIE = {"bereitstellungszinsen": "schuldzinsen", "gebuehr": "geldbeschaffung", "sonstiges": "geldbeschaffung"}
@@ -468,7 +468,7 @@ def delete_auszahlung(db: Session, auszahlung_id: int) -> bool:
 
 
 # -------------------------
-# Ratenänderungen (05.12.2026)
+# Ratenänderungen
 # -------------------------
 
 AUSSETZUNG_ARTEN = ("tilgungsaussetzung", "ratenaussetzung")

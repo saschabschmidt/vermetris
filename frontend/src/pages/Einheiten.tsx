@@ -1,4 +1,4 @@
-// Alle Einheiten (23.11.2026): Miete wird je Einheit fällig; Objekte bleiben über die Objektseite erreichbar.
+// Alle Einheiten: Miete wird je Einheit fällig; Objekte bleiben über die Objektseite erreichbar.
 import { Link } from "react-router-dom";
 import { Panel, SeitenKopf } from "../design";
 import { useEinheiten } from "../api/stammdaten";

@@ -32,7 +32,7 @@ function speicherePut(page: Page, schluessel: string) {
 async function blockHochziehen(page: Page, schluessel: string, id: string) {
   // Erst wenn alle Abfragen geantwortet haben, ändern sich die Blockhöhen nicht mehr während
   // des Ziehens. Sonst kann dnd-kit nach dem Pfeil wieder den Block selbst als Ziel sehen,
-  // das Ablegen ändert nichts und es folgt kein PUT (Wackler vom 05.12.2026).
+  // das Ablegen ändert nichts und es folgt kein PUT.
   await page.waitForLoadState("networkidle");
   await page.getByRole("button", { name: "Anordnen", exact: true }).click();
   const griff = block(page, id).getByRole("button", { name: "Block verschieben" });

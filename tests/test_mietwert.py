@@ -43,7 +43,7 @@ def test_ortsfaktor_objektrendite_stellplatz_und_verschuldungsgrad(client):
     vergangen = client.get(pfad, params={"stichtag": "2024-02-15"}).json()
     assert Decimal(vergangen["marktwert"]) == Decimal("133560.00")
     assert vergangen["restschuld"] is None and vergangen["verschuldungsgrad"] is None
-    # Leerstand ohne hinterlegte Marktmiete: Miete und Wert bleiben offen statt 0 (30.11.2026).
+    # Leerstand ohne hinterlegte Marktmiete: Miete und Wert bleiben offen statt 0.
     vor_vertrag = client.get(pfad, params={"stichtag": "2024-02-14"}).json()
     assert vor_vertrag["jahresnettokaltmiete"] is None and vor_vertrag["marktwert"] is None
     assert any("keine geschätzte Marktmiete" in h for h in vor_vertrag["hinweise"])

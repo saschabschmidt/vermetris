@@ -87,7 +87,7 @@ test("WEG-Kosten berechnen und Anschreiben und Abrechnung als PDFs ablegen", asy
   const dialog = page.getByRole("dialog", { name: "Betriebskostenabrechnung erstellen" });
   await dialog.getByLabel("Abrechnungszeitraum von").fill("2025-01-01");
   await dialog.getByLabel("Abrechnungszeitraum bis").fill("2025-12-31");
-  // 07.12.2026: Mietzeit im Zeitraum wird angezeigt; Anschrift des Mieters ist vorbelegt
+  // Mietzeit im Zeitraum wird angezeigt; Anschrift des Mieters ist vorbelegt
   await expect(dialog.getByText("Mietzeit in diesem Zeitraum: 01.01.2025 bis 30.06.2025 (181 von 365 Tagen).", { exact: false })).toBeVisible();
   await expect(dialog.getByLabel("Anschrift des Mieters")).toHaveValue(/WEG Mieter/);
   await dialog.getByLabel("Absender mit Anschrift").fill("Verwaltung, Weg 2");

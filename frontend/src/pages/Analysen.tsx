@@ -226,7 +226,7 @@ function EinnahmenAusgabenPanel({ immobilieId }: { immobilieId: number | null })
   );
 }
 
-// Punkt 9 (06.12.2026): Einnahmen über, Ausgaben (fünf Gruppen) unter der Nulllinie, Saldo als Linie.
+// Punkt 9: Einnahmen über, Ausgaben (fünf Gruppen) unter der Nulllinie, Saldo als Linie.
 // Tilgung nur ergänzend (blass, nicht im Saldo); Mieteinnahmen wahlweise je Vertrag.
 const GRUPPENFARBE: Record<string, string> = {
   laufend: "var(--vm-reihe-2)", hausgeld: "var(--vm-reihe-5)", instandhaltung: "var(--vm-reihe-4)",

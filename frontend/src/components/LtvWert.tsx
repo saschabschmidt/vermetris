@@ -1,4 +1,4 @@
-// LTV-Wert mit Kürzel der verwendeten Grundlage (03.12.2026): E = Ertragswert, G = Gutachten,
+// LTV-Wert mit Kürzel der verwendeten Grundlage: E = Ertragswert, G = Gutachten,
 // B = Bewertung, K = Kaufpreis. Tooltip/Popover über title mit der Grundlage aus ltv_details.
 import { ltvKuerzel } from "../lib/ltv";
 

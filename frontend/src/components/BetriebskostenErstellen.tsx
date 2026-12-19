@@ -57,7 +57,7 @@ export function BerechnungErgebnis({ ergebnis }: { ergebnis: BerechnungsErgebnis
   </div>;
 }
 
-// 07.12.2026: Kostenzeilen als Tabelle (eine Zeile je Position, seltene Angaben unter „Details“),
+// Kostenzeilen als Tabelle (eine Zeile je Position, seltene Angaben unter „Details“),
 // Vorbelegung aus dem Entwurf (Zeitraum, Mietzeit, Anschriften, Zeilen der Vorjahresabrechnung).
 type Tk = { errichtet_am: string; erhebung_von: string; erhebung_bis: string; betrag_jahr: string; betrag_gesamt: string; anbieterwahl: boolean; modernisierung: boolean };
 type Zeile = {
@@ -141,7 +141,7 @@ function BerechnungsFormular({ vertrag, einheiten, a, schliessen, entwurf }: {
   const gesperrt = vorschau.isPending || speichern.isPending;
   const mehrereEinheiten = vertrag.einheit_ids.length > 1;
   const schluesselVorschlaege = [...new Set(zeilen.map((z) => z.schluessel.trim()).filter(Boolean))];
-  // WEG-Jahresabrechnungen der Vertragseinheiten, deren Wirtschaftsjahr im Abrechnungszeitraum liegt (15.12.2026)
+  // WEG-Jahresabrechnungen der Vertragseinheiten, deren Wirtschaftsjahr im Abrechnungszeitraum liegt
   const wegAbrechnungen = useWegAbrechnungen(vertrag.einheit_ids);
   const passendeWeg = (wegAbrechnungen.data ?? []).filter((w) => kopf.von && kopf.bis && w.von >= kopf.von && w.bis <= kopf.bis);
   const [wegMeldung, setWegMeldung] = useState("");
@@ -243,7 +243,7 @@ function BerechnungsFormular({ vertrag, einheiten, a, schliessen, entwurf }: {
       });
       const daten: BerechnungIn = {
         von: kopf.von, bis: kopf.bis, einheit_id: a?.einheit_id ?? (Number(kopf.einheit_id) || null), positionen,
-        // Heizkosten sind eine Kostenzeile mit Quelle Messdienst; ein eigener Block entfällt (07.12.2026).
+        // Heizkosten sind eine Kostenzeile mit Quelle Messdienst; ein eigener Block entfällt.
         heizung: zeilen.some((z) => z.quelle === "messdienst") ? "messdienst" : "kein_vermieteraufwand",
         waerme_pruefung: kopf.waerme_pruefung.trim(),
         gezahlt_extern: betrag(kopf.gezahlt_extern, "Vorauszahlungen") ?? 0, zahlungsnachweis_id: zahlungsbeleg,

@@ -96,7 +96,7 @@ def test_mieten_nach_leistungsmonat_und_mieten_ab(client):
 
 
 def test_mea_mit_nachkommastellen(client):
-    """23.11.2026: MEA wie 4,888/1000 aus einer Teilungserklärung."""
+    """MEA wie 4,888/1000 aus einer Teilungserklärung."""
     from decimal import Decimal
     from fractions import Fraction
     from types import SimpleNamespace

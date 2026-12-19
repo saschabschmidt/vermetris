@@ -1,4 +1,4 @@
-"""Zinsbescheinigung für private Darlehen (Auftrag 04.12.2026).
+"""Zinsbescheinigung für private Darlehen.
 
 Die Jahresbescheinigung stellt der Darlehensnehmer (Eigentümer in Vermetris) dem privaten
 Darlehensgeber für dessen Steuererklärung aus. Sie bescheinigt Fakten; sie trifft keine Aussage
@@ -90,7 +90,7 @@ def auswertung(db: Session, d: Darlehen, jahr: int, darlehensnehmer: Optional[st
     plan_zinsen = sum((z.zinsen for z in plan.zeilen if z.datum.year == jahr and z.art in ("rate", "bank")), NULL)
     zugeschlagen = sum((z.zinsen for z in plan.zeilen if z.datum.year == jahr and z.art == "aussetzung"), NULL)
     hinweise: list[str] = []
-    if zugeschlagen > 0:  # Ratenaussetzung (05.12.2026): UI-Hinweis, nicht im PDF
+    if zugeschlagen > 0:  # Ratenaussetzung: UI-Hinweis, nicht im PDF
         hinweise.append(f"{fmt_euro(zugeschlagen)} Zinsen wurden zugeschlagen, nicht gezahlt.")
     ohne_aufteilung = sum(1 for z in zahlungen if z.zinsen is None)
     if ohne_aufteilung:

@@ -196,7 +196,7 @@ def einnahme_einzelposten(vertrag: Mietvertrag, jahr: int):
                    "datum": z.datum, "art": art,
                    "betrag": auf_cent(zu.betrag), "mehrdeutig": f.einheit_id is None and len(vertrag.einheit_ids) > 1,
                    "jahreswechsel": jahreswechsel,
-                   # Leistungsmonat für die Phase (Untervermietung/Eigentum, 07.12.2026); Steuerjahr bleibt das Zahlungsjahr
+                   # Leistungsmonat für die Phase (Untervermietung/Eigentum); Steuerjahr bleibt das Zahlungsjahr
                    "leistung": z.datum if f.typ in TITELFORDERUNGEN else f.monat,
                    "monatlich": f.typ not in nicht_monatlich}
         yield {"quelle": "zahlung_rest", "quelle_id": z.id, "einheit_id": vertrag.einheit_id,
@@ -273,7 +273,7 @@ def aufstellung(db: Session, immobilie: Immobilie, jahr: int, aktenzeichen: Opti
     vertraege = [v for v in db.query(Mietvertrag).all() if einheiten.intersection(v.einheit_ids)]
     hinweise: list[str] = []
     pruefen_jahreswechsel: list[str] = []
-    # Untervermietung angemieteter Einheiten (Punkt 11, 07.12.2026): Leistungen in der Anmietungsphase gehören
+    # Untervermietung angemieteter Einheiten: Leistungen in der Anmietungsphase gehören
     # in die Aufstellung Untervermietung (Anlage V-Sonstige), nicht in die Anlage V. Gleiche Anteilsrechnung wie dort.
     phasen = anmietung.Phasen(db, [e.id for e in alle_einheiten])
     untervermietung = NULL
@@ -396,7 +396,7 @@ def aufstellung(db: Session, immobilie: Immobilie, jahr: int, aktenzeichen: Opti
             je_kategorie[(p["gruppe"], p["bezeichnung"])] += _r(p["betrag"] * f)
             kategorie_je_zeile.setdefault((p["gruppe"], p["bezeichnung"]), p["kategorie"])
             schuldzinsen_ohne_darlehen |= p["kategorie"] == "schuldzinsen" and a.darlehen_id is None
-    # Finanzierungs- und sofort abziehbare Erwerbsnebenkosten (04.12.2026): Käuferpositionen mit steuer
+    # Finanzierungs- und sofort abziehbare Erwerbsnebenkosten: Käuferpositionen mit steuer
     # "finanzierung"/"sofort" werden im Jahr von bezahlt_am als Werbungskosten ausgewiesen (anteilig wie die AfA).
     # Anschaffungsnebenkosten (steuer = "anschaffung") bleiben ausschließlich in der AfA-Bemessungsgrundlage.
     finanz_sofort = NULL
@@ -478,7 +478,7 @@ def aufstellung(db: Session, immobilie: Immobilie, jahr: int, aktenzeichen: Opti
     for d in db.query(Darlehen).filter(Darlehen.immobilie_id == immobilie.id):
         plan_d = darlehensplan.berechnen(d, bis=bis)
         zugeschlagen += sum((z.zinsen for z in plan_d.zeilen if z.art == "aussetzung" and von <= z.datum <= bis), NULL)
-    if zugeschlagen > 0:  # Ratenaussetzung (05.12.2026): Zuschlag ist erst bei Zahlung Werbungskosten
+    if zugeschlagen > 0:  # Ratenaussetzung: Zuschlag ist erst bei Zahlung Werbungskosten
         hinweise.append(f"Zugeschlagene Zinsen ({fmt_euro(zugeschlagen)}) sind erst bei Zahlung als Werbungskosten abziehbar.")
     # WEG-Jahresabrechnung: Entnahmen aus der Erhaltungsrücklage nur als Hinweis.
     from app.models_weg import WegAbrechnung
@@ -500,7 +500,7 @@ def aufstellung(db: Session, immobilie: Immobilie, jahr: int, aktenzeichen: Opti
         if e.datum_vorlaeufig and e.datum.year <= jahr:
             zeile["hinweise"].append(UEBERGANG_VORLAEUFIG)
         if e.afa_beginn and e.afa_beginn < e.datum and not fortfuehrung(e):
-            # Punkt 11 (07.12.2026): Die AfA beginnt mit der Anschaffung (Übergang von Nutzen und Lasten, § 39 AO).
+            # Die AfA beginnt mit der Anschaffung (Übergang von Nutzen und Lasten, § 39 AO).
             zeile["hinweise"].append(f"Der AfA-Beginn ({e.afa_beginn:%d.%m.%Y}) liegt vor dem Übergang ({e.datum:%d.%m.%Y}). "
                                      "Vor der Anschaffung gibt es keine AfA, etwa während einer Anmietung zur Untervermietung. "
                                      "Bitte prüfen.")

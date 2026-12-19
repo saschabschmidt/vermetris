@@ -1,4 +1,4 @@
-"""WEG-Jahresabrechnung erfassen und prüfen (15.12.2026).
+"""WEG-Jahresabrechnung erfassen und prüfen.
 
 Die Regeln für umlagefähige Positionen entsprechen denen der Betriebskostenabrechnung, damit die
 Übernahme in die Abrechnung des Mieters ohne Nacharbeit gelingt.

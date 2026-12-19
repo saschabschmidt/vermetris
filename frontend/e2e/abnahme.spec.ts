@@ -91,7 +91,7 @@ test("Abnahmeszenario Mietverwaltung", async ({ page }) => {
   await expect(zahlungenImMonat).not.toContainText("Fehlbuchung");
   await buchen.getByLabel("Kommentar").fill("");
 
-  // 6a. Weitere Zahlung ohne Zuordnung buchen, dann im Mietkonto per Vorschlag zuordnen (3.3)
+  // 6a. Weitere Zahlung ohne Zuordnung buchen, dann im Mietkonto per Vorschlag zuordnen
   await buchen.getByLabel("Betrag (€)").fill("647,60");
   await buchen.getByLabel("Zuordnung").selectOption("keine");
   await buchen.getByRole("button", { name: "Zahlung buchen" }).click();
@@ -148,7 +148,7 @@ test("Abnahmeszenario Mietverwaltung", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByText(/Portfolio \d{4}/)).toBeVisible(); // Bewirtschaftung
   await expect(page.getByRole("link", { name: "Portfoliobericht (PDF)" })).toHaveAttribute("href", /\/api\/reports\/portfolio\/bank\?jahr=\d{4}/); // 5.5
-  // Einheiten-Übersicht (23.11.2026); kompakt ohne Mieterspalte, der Status verlinkt den Vertrag
+  // Einheiten-Übersicht; kompakt ohne Mieterspalte, der Status verlinkt den Vertrag
   await expect(page.getByRole("row").filter({ hasText: "Lindenhof 12" }).first().getByRole("link", { name: /vermietet/ })).toHaveAttribute("title", /Max TEST-Becker/);
   await page.getByRole("row").filter({ hasText: "Lindenhof 12" }).first().getByRole("link", { name: /Lindenhof 12/ }).click();
   await expect(page.getByRole("heading", { name: "Lindenhof 12", level: 1 })).toBeVisible();
@@ -164,7 +164,7 @@ test("Abnahmeszenario Mietverwaltung", async ({ page }) => {
 
   await expect(page.getByRole("group", { name: "Renditen" })).toContainText("Bruttomietrendite"); // 5.4
 
-  // 7a2. Bewertung erfassen (5.1): Wertbasis wechselt vom Kaufpreis zur Bewertung
+  // 7a2. Bewertung erfassen: Wertbasis wechselt vom Kaufpreis zur Bewertung
   await page.getByLabel("Wert (€)", { exact: true }).fill("500000");
   await page.getByRole("button", { name: "Bewertung erfassen" }).click();
   await expect(page.getByRole("list", { name: "Bewertungen" })).toContainText("500.000,00");
@@ -195,7 +195,7 @@ test("Abnahmeszenario Mietverwaltung", async ({ page }) => {
   await page.getByRole("button", { name: "Navigation ausklappen" }).click();
   await expect(page.locator("aside[data-leiste='breit']")).toBeVisible();
 
-  // 8. Finanzierung (5.2): Darlehen für eine Einheit anlegen, Zinsen als Ausgabe übernehmen
+  // 8. Finanzierung: Darlehen für eine Einheit anlegen, Zinsen als Ausgabe übernehmen
   // Bei erfasstem Eigentum braucht die Finanzierung aller Einheiten einen bestätigten Vorschlag.
   await page.goto("/objekte");
   await page.getByRole("link", { name: /Lindenhof 12/ }).click();

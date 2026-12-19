@@ -1,4 +1,4 @@
-"""Mietüberzahlung als Guthaben; Verrechnung nur auf ausdrückliche Wahl (06.12.2026).
+"""Mietüberzahlung als Guthaben; Verrechnung nur auf ausdrückliche Wahl.
 
 Fachliche Entscheidung: Ein Mieteingang deckt den Zielmonat; ein Überschuss bleibt standardmäßig
 als offenes Guthaben. Mit offenen Rückständen wird nur verrechnet, wenn der Nutzer das ausdrücklich

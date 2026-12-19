@@ -1,4 +1,4 @@
-"""Eigenes Konto: benutzerspezifische Einstellungen (z. B. Block-Anordnung der Seiten, 03.12.2026).
+"""Eigenes Konto: benutzerspezifische Einstellungen (z. B. Block-Anordnung der Seiten).
 
 Jeder sieht und ändert nur die eigenen Einstellungen; die Zugriffsregel entspricht „Mein Konto“.
 """

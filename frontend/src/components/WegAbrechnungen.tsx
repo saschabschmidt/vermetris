@@ -1,4 +1,4 @@
-// WEG-Jahresabrechnung (Einzelabrechnung) je Einheit und Wirtschaftsjahr (15.12.2026).
+// WEG-Jahresabrechnung (Einzelabrechnung) je Einheit und Wirtschaftsjahr.
 // Die umlagefähigen Positionen übernimmt die Betriebskostenabrechnung des Mieters als Kopie.
 import { useState } from "react";
 import type { FormEvent } from "react";
