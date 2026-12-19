@@ -2463,6 +2463,7 @@ class BankAnteilIn(BaseModel):
     ausgabe_neu: Optional[BankAusgabeNeu] = None
     ausgabe_gruppe_id: Optional[int] = None
     darlehen_id: Optional[int] = None
+    darlehensgruppe_id: Optional[int] = None  # Darlehensrate eines Gruppendarlehens: Aufteilung auf die Teildarlehen
     bezug_umsatz_id: Optional[int] = None  # Rücklastschrift: zurückgebuchte Gutschrift
     kautionsanteil_id: Optional[int] = None  # Ziel „kaution“/„kaution_rueckzahlung“
     skonto_uebernehmen: bool = False  # Ziel „ausgabe“ mit ausgabe_id: Differenz zur Positionssumme als Skonto buchen (02.12.2026)
@@ -2545,6 +2546,7 @@ class BankVorschlag(BaseModel):
     ausgabe_id: Optional[int] = None
     ausgabe_neu: Optional[BankAusgabeVorlage] = None
     darlehen_id: Optional[int] = None
+    darlehensgruppe_id: Optional[int] = None
     bezug_umsatz_id: Optional[int] = None
     bezug_text: Optional[str] = None
     erwerb_id: Optional[int] = None
