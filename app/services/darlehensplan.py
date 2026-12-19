@@ -380,9 +380,11 @@ def _berechnen(d: Darlehen, bis: Optional[date] = None, *, anschlusszins: Option
             plan.zeilen.append(PlanZeile(datum, "auszahlung", None, NULL, -betrag, -betrag, saldo))
         return True
 
+    horizont_erreicht = False
     for k in range(MAX_MONATE):
         termin = ratentermin(d, erste, k)
         if ende and termin > ende:
+            horizont_erreicht = True
             break
         # Ereignisse strikt vor dem Ratentermin, chronologisch
         while ev_index < len(ereignisse) and ereignisse[ev_index][0] < termin:
@@ -485,8 +487,10 @@ def _berechnen(d: Darlehen, bis: Optional[date] = None, *, anschlusszins: Option
             # Mit Tranchen: erst endgültige Tilgung, wenn Saldo UND aufgelaufene Zinsen ausgeglichen sind
             # und keine Tranche mehr aussteht.
             break
-    # Ereignisse bis ende auch ohne weitere Rate im Ausschnitt, chronologisch – nur Tranchenpfad
-    if auszahlungen:
+    # Ereignisse bis ende auch ohne weitere Rate im Ausschnitt, chronologisch: im Tranchenpfad immer,
+    # sonst wenn der Ausschnitt vor dem nächsten Ratentermin endet. Sonst fehlte z. B. eine Sondertilgung
+    # zwischen dem letzten Ratentermin und dem Stichtag bis zur nächsten Rate im Saldo.
+    if auszahlungen or (horizont_erreicht and saldo > 0):
         while naechstes_ereignis_im_horizont():
             ev = ereignisse[ev_index]
             ev_index += 1
