@@ -110,3 +110,26 @@ test("Zeichnung und Fläche übernehmen oder behalten", async ({ page, request }
   await expect(page.locator("section").filter({ has: page.getByRole("heading", { name: "Stammdaten" }) })).toContainText("23,47 m²");
   expect(fassung.id).toBeGreaterThan(0);
 });
+
+test("Maßnahme einzelnen Räumen zuordnen", async ({ page, request }) => {
+  const o = await (await request.post("/api/immobilien/", { data: { name: "TEST-Raumhaus", adresse: "TEST-Weg 8" } })).json();
+  const e = await (await request.post("/api/einheiten/", { data: { immobilie_id: o.id, typ: "Wohnung", bezeichnung: "TEST WE R" } })).json();
+  await request.post(`/api/einheiten/${e.id}/grundrisse`, { data: { inhalt: beispiel, gueltig_ab: "2026-01-01" } });
+  const m = await (await request.post("/api/massnahmen", {
+    data: { titel: "TEST Boden erneuern", immobilie_id: o.id, einheit_id: e.id, gemeldet_am: "2026-03-01" },
+  })).json();
+
+  await page.goto(`/instandhaltung?massnahme=${m.id}`);
+  const raeume = page.getByRole("group", { name: "Räume der Maßnahme" });
+  await raeume.getByLabel("Schlafen").click();
+  await expect(raeume.getByLabel("Schlafen")).toBeChecked();
+  await raeume.getByLabel("Wohnen/Kochen").click();
+  await expect(raeume.getByLabel("Wohnen/Kochen")).toBeChecked();
+
+  await page.goto(`/einheiten/${e.id}`);
+  const liste = page.getByRole("region", { name: "Maßnahmen je Raum" });
+  await expect(liste).toContainText("TEST Boden erneuern");
+  await expect(liste).toContainText("Wohnen/Kochen, Schlafen");
+  await liste.getByRole("link", { name: "TEST Boden erneuern" }).click();
+  await expect(page.getByRole("group", { name: "Räume der Maßnahme" }).getByLabel("Schlafen")).toBeChecked();
+});

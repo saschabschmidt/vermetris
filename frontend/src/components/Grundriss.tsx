@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import type { ChangeEvent } from "react";
 import {
   grundrissPrompt, grundrissSchema, useFlaechenabgleich, useGrundriss, useGrundrissAendern, useGrundrissAnlegen, useGrundrisse,
@@ -140,6 +141,7 @@ function Fassung({ einheit, fassung: f }: { einheit: Einheit; fassung: Grundriss
     </div> : <p className="m-0 text-muted">Die Räume sind nur mit Maßen erfasst und haben keine Lage im Plan; deshalb gibt es keine Zeichnung.</p>}
     <Flaechen bericht={f.pruefbericht} stammdaten={einheit.flaeche} />
     <Befunde bericht={f.pruefbericht} />
+    <MassnahmenDerFassung fassung={f} />
     <p className="m-0 text-[12.5px] text-muted">Kein Aufmaß: Flächen nach WoFlV aus dem Plan berechnet. Die Fläche in den Stammdaten ändert sich nur, wenn Sie sie übernehmen.</p>
     {bearbeiten ? <VonHandDialog einheit={einheit} fassung={f} schliessen={() => setBearbeiten(false)} /> : null}
     {loeschenFragen ? <Dialog offen titel="Fassung löschen?" beiSchliessen={() => setLoeschenFragen(false)} aktionen={<>
@@ -154,6 +156,20 @@ function Fassung({ einheit, fassung: f }: { einheit: Einheit; fassung: Grundriss
 }
 
 const einheitBezeichnung = (e: Einheit) => e.bezeichnung ?? e.typ;
+
+function MassnahmenDerFassung({ fassung: f }: { fassung: Grundriss }) {
+  if (!f.massnahmen?.length) return null;
+  const namen = new Map((f.pruefbericht.berechnung?.raeume ?? []).map((r) => [r.id, r.name]));
+  return <section aria-label="Maßnahmen je Raum" className="flex flex-col gap-1">
+    <h3 className="m-0 text-[13px] font-semibold">Maßnahmen je Raum</h3>
+    <ul className="m-0 flex list-none flex-col gap-0.5 p-0 text-sm">
+      {f.massnahmen.map((m) => <li key={m.massnahme_id}>
+        <Link to={`/instandhaltung?massnahme=${m.massnahme_id}`} className="text-accent-text underline">{m.titel}</Link>
+        <span className="text-muted"> · gemeldet <Datum iso={m.gemeldet_am} /> · {m.raum_ids.map((id) => namen.get(id) ?? id).join(", ")}</span>
+      </li>)}
+    </ul>
+  </section>;
+}
 
 function Flaechenabgleich({ einheit, fassung: f }: { einheit: Einheit; fassung: Grundriss }) {
   const abgleich = useFlaechenabgleich(einheit.id);

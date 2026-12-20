@@ -80,6 +80,13 @@ export function useMassnahmeLoeschen() {
   const qc = useQueryClient();
   return useMutation({ mutationFn: (id: number) => auspacken(api.DELETE("/massnahmen/{massnahme_id}", { params: { path: { massnahme_id: id } } })), onSuccess: () => neu(qc) });
 }
+export function useMassnahmeRaeume() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, body }: { id: number; body: Schemas["MassnahmeRaeumeSetzen"] }) => auspacken(api.PUT("/massnahmen/{massnahme_id}/raeume", { params: { path: { massnahme_id: id } }, body })),
+    onSuccess: () => { neu(qc); void qc.invalidateQueries({ queryKey: ["grundrisse"] }); },
+  });
+}
 export function useAngebotAnlegen() {
   const qc = useQueryClient();
   return useMutation({

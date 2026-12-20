@@ -43,3 +43,22 @@ class Grundriss(Base):
     flaechenabgleich_am: Mapped[datetime | None] = mapped_column(DateTime)
     erstellt_am: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=lambda: zeitbasis.jetzt())
     geaendert_am: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=lambda: zeitbasis.jetzt())
+
+
+class MassnahmeRaum(Base):
+    """Zuordnung einer Maßnahme zu Räumen eines Grundrisses.
+
+    Die Fassung wird mitgespeichert, damit die Zuordnung auch nach einem Umbau lesbar bleibt. Der Raum
+    ist die ID aus dem Modell der Fassung. Rechnungen hängen an der Maßnahme und haben keine eigene
+    Raumzuordnung.
+    """
+    __tablename__ = "massnahme_raeume"
+    __table_args__ = (
+        UniqueConstraint("massnahme_id", "grundriss_id", "raum_id", name="uq_massnahme_raeume"),
+    )
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    massnahme_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("massnahmen.id", name="fk_massnahme_raeume_massnahme", ondelete="CASCADE"), nullable=False, index=True)
+    grundriss_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("grundrisse.id", name="fk_massnahme_raeume_grundriss", ondelete="CASCADE"), nullable=False, index=True)
+    raum_id: Mapped[str] = mapped_column(String(40), nullable=False)
