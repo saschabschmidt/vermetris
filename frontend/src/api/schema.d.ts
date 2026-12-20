@@ -4424,6 +4424,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/massnahmen/{massnahme_id}/raeume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Massnahme Raeume Setzen
+         * @description Räume aus dem Grundriss der Einheit zuordnen; ersetzt die bisherige Zuordnung.
+         */
+        put: operations["massnahme_raeume_setzen_massnahmen__massnahme_id__raeume_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/miete/beendete-salden": {
         parameters: {
             query?: never;
@@ -12322,6 +12342,22 @@ export interface components {
             /** Wohnflaeche Berechnet */
             wohnflaeche_berechnet: string;
         };
+        /** GrundrissMassnahme */
+        GrundrissMassnahme: {
+            /**
+             * Gemeldet Am
+             * Format: date
+             */
+            gemeldet_am: string;
+            /** Massnahme Id */
+            massnahme_id: number;
+            /** Raum Ids */
+            raum_ids: string[];
+            /** Status */
+            status: string;
+            /** Titel */
+            titel: string;
+        };
         /** GrundrissPrompt */
         GrundrissPrompt: {
             /** Prompt */
@@ -12387,6 +12423,11 @@ export interface components {
             gueltig_ab: string;
             /** Id */
             id: number;
+            /**
+             * Massnahmen
+             * @description Maßnahmen, die Räumen dieser Fassung zugeordnet sind
+             */
+            massnahmen?: components["schemas"]["GrundrissMassnahme"][];
             /** Modell */
             modell: {
                 [key: string]: unknown;
@@ -14480,6 +14521,37 @@ export interface components {
             /** Titel */
             titel: string;
         };
+        /**
+         * MassnahmeRaeumeSetzen
+         * @description Räume einer Maßnahme festlegen. Ersetzt die bisherige Zuordnung; eine leere Liste hebt sie auf.
+         */
+        MassnahmeRaeumeSetzen: {
+            /**
+             * Grundriss Id
+             * @description Fassung des Grundrisses; bei leerer Raumliste ohne Bedeutung
+             */
+            grundriss_id?: number | null;
+            /** Raum Ids */
+            raum_ids?: string[];
+        };
+        /** MassnahmeRaumRead */
+        MassnahmeRaumRead: {
+            /** Grundriss Id */
+            grundriss_id: number;
+            /**
+             * Gueltig Ab
+             * Format: date
+             * @description Fassung des Grundrisses, aus der der Raum stammt
+             */
+            gueltig_ab: string;
+            /**
+             * Name
+             * @description Name des Raums; „(nicht mehr im Grundriss)“, falls die Fassung ihn nicht mehr enthält
+             */
+            name: string;
+            /** Raum Id */
+            raum_id: string;
+        };
         /** MassnahmeRead */
         MassnahmeRead: {
             /** Angebote */
@@ -14509,6 +14581,11 @@ export interface components {
             id: number;
             /** Immobilie Id */
             immobilie_id: number;
+            /**
+             * Raeume
+             * @description Zugeordnete Räume aus dem Grundriss der Einheit
+             */
+            raeume?: components["schemas"]["MassnahmeRaumRead"][];
             /** Rechnungen Anzahl */
             rechnungen_anzahl: number;
             /** Rechnungen Summe */
@@ -29739,6 +29816,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AngebotRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    massnahme_raeume_setzen_massnahmen__massnahme_id__raeume_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                massnahme_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MassnahmeRaeumeSetzen"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MassnahmeRead"];
                 };
             };
             /** @description Validation Error */

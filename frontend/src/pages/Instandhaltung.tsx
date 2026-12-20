@@ -1,5 +1,6 @@
 // Instandhaltung und Sanierung: ein Modell „Maßnahme“.
 import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Auswahl, Betrag, BetragEingabe, Button, Datum, Dialog, Eingabe, FehlerAnzeige, Feld, Hinweis, Laden, Leer, Panel, SeitenKopf, StatusAnzeige, Tabelle } from "../design";
 import type { Spalte, Status } from "../design";
 import { STATUS, useAngebotAendern, useAngebotAnlegen, useAngebotLoeschen, useMassnahmeAendern, useMassnahmeAnlegen, useMassnahmeLoeschen, useMassnahmen } from "../api/bewirtschaftung";
@@ -8,17 +9,21 @@ import { useAusgaben } from "../api/ausgaben";
 import { einheitName, useEinheiten, useImmobilien } from "../api/stammdaten";
 import { AusgabeDialog } from "../components/AusgabeDialog";
 import { DokumenteBereich } from "../components/Dokumente";
+import { MassnahmeRaeume } from "../components/MassnahmeRaeume";
 import { SeitenReiter } from "../components/SeitenReiter";
 import { betragAlsText, heute, parseBetrag } from "../lib/zahlen";
 
 const STATUS_FARBE: Record<string, Status> = { gemeldet: "offen", beauftragt: "teilweise", in_arbeit: "teilweise", erledigt: "bezahlt", verworfen: "hinweis" };
 
 export default function Instandhaltung() {
-  const [nurOffen, setNurOffen] = useState(true);
+  // ?massnahme=ID öffnet eine Maßnahme direkt, etwa aus dem Grundriss der Einheit.
+  const [suche] = useSearchParams();
+  const vorgewaehlt = Number(suche.get("massnahme")) || null;
+  const [nurOffen, setNurOffen] = useState(vorgewaehlt === null);
   const massnahmen = useMassnahmen(nurOffen ? { offen: true } : {});
   const immobilien = useImmobilien();
   const [neu, setNeu] = useState(false);
-  const [offenId, setOffenId] = useState<number | null>(null);
+  const [offenId, setOffenId] = useState<number | null>(vorgewaehlt);
   const offen = massnahmen.data?.find((m) => m.id === offenId);
 
   const spalten: Spalte<Massnahme>[] = [
@@ -125,6 +130,8 @@ function MassnahmeDetail({ massnahme: m, schliessen }: { massnahme: Massnahme; s
             gemeldet <Datum iso={m.gemeldet_am} />{m.beauftragt_am ? <> · beauftragt <Datum iso={m.beauftragt_am} /></> : null}{m.erledigt_am ? <> · erledigt <Datum iso={m.erledigt_am} /></> : null}
           </span>
         </div>
+
+        {m.einheit_id != null ? <MassnahmeRaeume massnahme={m} einheitId={m.einheit_id} /> : null}
 
         <section aria-label="Angebote" className="flex flex-col">
           <h3 className="m-0 mb-1 text-[13px] font-semibold">Angebote</h3>
