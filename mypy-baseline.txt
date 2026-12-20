@@ -143,12 +143,11 @@ app/services/kennzahlen.py operator 10
 app/services/kontoauszug.py arg-type 1
 app/services/kontoauszug.py assignment 2
 app/services/kontoauszug.py attr-defined 5
-app/services/kostenserien.py arg-type 6
-app/services/kostenserien.py assignment 3
+app/services/kostenserien.py arg-type 2
+app/services/kostenserien.py assignment 1
 app/services/kostenserien.py attr-defined 3
 app/services/kostenserien.py call-arg 4
-app/services/kostenserien.py union-attr 12
-app/services/kostenserien.py var-annotated 4
+app/services/kostenserien.py union-attr 9
 app/services/kostentermine.py assignment 1
 app/services/kostentermine.py operator 1
 app/services/mahnakte.py arg-type 7
