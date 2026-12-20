@@ -8,14 +8,23 @@ wird im Backend mit Decimal.
 from __future__ import annotations
 
 from decimal import ROUND_HALF_UP, Decimal
+from typing import overload
 
 from sqlalchemy.types import Numeric, TypeDecorator
 
 CENT = Decimal("0.01")
 
 
-def auf_cent(wert) -> Decimal | None:
-    """float, int, str oder Decimal → Decimal mit zwei Nachkommastellen."""
+@overload
+def auf_cent(wert: None) -> None: ...
+@overload
+def auf_cent(wert: Decimal | float | int | str) -> Decimal: ...
+@overload
+def auf_cent(wert: Decimal | float | int | str | None) -> Decimal | None: ...
+
+
+def auf_cent(wert: Decimal | float | int | str | None) -> Decimal | None:
+    """float, int, str oder Decimal → Decimal mit zwei Nachkommastellen; None bleibt None."""
     if wert is None:
         return None
     if not isinstance(wert, Decimal):
