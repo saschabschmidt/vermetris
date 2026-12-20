@@ -23,7 +23,7 @@ from sqlalchemy.orm import Session
 from app.geld import auf_cent
 from app.models import Ausgabe, AusgabeGruppe, AusgabePosition, Darlehen, Einheit, Forderung, Kautionsbewegung, Mietvertrag, Zahlung
 from app.models_darlehensgruppe import Darlehensgruppe, DarlehensgruppeMitglied
-from app.models_extensions import Bankkonto, BankUmsatz, BankZuordnung
+from app.models_extensions import BankUmsatz, BankZuordnung
 from app.services import ausgabe_abgleich, ausgabengruppen
 from app.services import bankzuordnung as bz
 from app.services import mietkonto as mk
@@ -125,19 +125,19 @@ def _juengster_umsatz(db: Session, u: BankUmsatz) -> Optional[BankUmsatz]:
 
 def _bankzugeordnete_ausgaben(db: Session) -> set[int]:
     return {r[0] for r in db.query(BankZuordnung.ausgabe_id).filter(
-        BankZuordnung.status == "bestaetigt", BankZuordnung.ausgabe_id.isnot(None))}
+        BankZuordnung.status == "bestaetigt", BankZuordnung.ausgabe_id.isnot(None)) if r[0] is not None}
 
 
 def _bankzugeordnete_gruppen(db: Session) -> set[int]:
     return {r[0] for r in db.query(Ausgabe.gruppe_id).join(
         BankZuordnung, BankZuordnung.ausgabe_id == Ausgabe.id).filter(
-        BankZuordnung.status == "bestaetigt", Ausgabe.gruppe_id.isnot(None))}
+        BankZuordnung.status == "bestaetigt", Ausgabe.gruppe_id.isnot(None)) if r[0] is not None}
 
 
 def _naechste_vorlagen_ausgabe(db: Session, vorlage_id: int, betrag: Decimal, tag: date) -> Optional[Ausgabe]:
     """Noch nicht bankzugeordnete Ausgabe derselben Vorlage mit gleichem Betrag, Termin dem Buchungstag am nächsten (max. ±45 Tage)."""
     verknuepft = _bankzugeordnete_ausgaben(db)
-    beste: Optional[tuple[int, Ausgabe]] = None
+    beste: Optional[tuple[tuple[int, int], Ausgabe]] = None
     for a in db.query(Ausgabe).filter(Ausgabe.vorlage_id == vorlage_id, Ausgabe.gruppe_id.is_(None)):
         if a.id in verknuepft or a.vorlage_termin is None:
             continue
@@ -154,7 +154,7 @@ def _naechste_vorlagen_ausgabe(db: Session, vorlage_id: int, betrag: Decimal, ta
 def _naechste_vorlagen_gruppe(db: Session, vorlage_gruppe_id: int, betrag: Decimal, tag: date) -> Optional[AusgabeGruppe]:
     """Noch nicht bankzugeordnete Gruppe derselben Vorlagengruppe mit gleichem Gesamtbetrag, Termin am nächsten (max. ±45 Tage)."""
     verknuepft = _bankzugeordnete_gruppen(db)
-    beste: Optional[tuple[int, AusgabeGruppe]] = None
+    beste: Optional[tuple[tuple[int, int], AusgabeGruppe]] = None
     for g in db.query(AusgabeGruppe).filter(AusgabeGruppe.vorlage_gruppe_id == vorlage_gruppe_id):
         if g.id in verknuepft or g.vorlage_termin is None:
             continue
@@ -173,6 +173,8 @@ def _bankentgelt_einheiten(db: Session, z: BankZuordnung) -> list[int]:
     if ausgabe.gruppe_id is None:
         return [ausgabe.einheit_id]
     gruppe = db.get(AusgabeGruppe, ausgabe.gruppe_id)
+    if gruppe is None:
+        return []
     return sorted(a.einheit_id for a in gruppe.ausgaben if a.einheit_id is not None)
 
 
@@ -212,7 +214,7 @@ def _muster_anteil(db: Session, z: BankZuordnung, u: BankUmsatz, eingang: bool) 
             return None
         anteil = {"ziel": z.ziel, "betrag": float(betrag), "mietvertrag_id": z.mietvertrag_id}
         # kautionsanteil_id übernehmen; mietmonat bewusst nicht (Standardermittlung von zuordnen)
-        quelle = db.get(Zahlung, z.zahlung_id) if z.zahlung_id else None
+        quelle: Zahlung | Kautionsbewegung | None = db.get(Zahlung, z.zahlung_id) if z.zahlung_id else None
         if quelle is None and z.kautionsbewegung_id:
             quelle = db.get(Kautionsbewegung, z.kautionsbewegung_id)
         if quelle is not None and getattr(quelle, "kautionsanteil_id", None):
@@ -368,7 +370,7 @@ def _anzahl_gleiches_muster(db: Session, u: BankUmsatz, anteil: dict) -> int:
 
 def _sicher_bankentgelt_oder_kapitalertrag(db: Session, u: BankUmsatz, anteil: dict) -> bool:
     """'sicher' ab zwei passenden früheren Umsätzen der eigenen Bank."""
-    konto = db.get(Bankkonto, u.bankkonto_id)
+    konto = bz.bankkonto(db, u)
     if u.gegenpartei and not (konto.bank and _enthaelt(_norm(u.gegenpartei), konto.bank)):
         return False
     if anteil["ziel"] == "bankentgelt":
@@ -406,7 +408,7 @@ def vorschlag_hash(u: BankUmsatz, v: dict, db: Session) -> str:
                 wert = {k2: wert[k2] for k2 in sorted(wert)}
             norm[k] = wert
         if a["ziel"] == "bankentgelt":
-            konto = db.get(Bankkonto, u.bankkonto_id)
+            konto = bz.bankkonto(db, u)
             norm["konto_einheit_ids"] = [e.id for e in konto.einheiten]
             ids = a.get("einheit_ids") or []
             if len(ids) > 1:
@@ -538,9 +540,9 @@ def vorschlaege(db: Session, u: BankUmsatz) -> list[dict]:
             if auf_cent(d.ursprungsbetrag) == rest:
                 gruende.append("Betrag entspricht dem Darlehensbetrag")
             else:
-                for a in d.auszahlungen or []:
-                    if auf_cent(a.betrag) == rest:
-                        gruende.append(f"Betrag entspricht der geplanten Teilauszahlung vom {a.datum:%d.%m.%Y}")
+                for auszahlung in d.auszahlungen or []:
+                    if auf_cent(auszahlung.betrag) == rest:
+                        gruende.append(f"Betrag entspricht der geplanten Teilauszahlung vom {auszahlung.datum:%d.%m.%Y}")
                         break
             if _enthaelt(name, d.kreditgeber) or _enthaelt(_norm(d.kreditgeber), u.gegenpartei):
                 gruende.append("Gegenseite enthält den Kreditgeber")
@@ -572,28 +574,28 @@ def vorschlaege(db: Session, u: BankUmsatz) -> list[dict]:
             if g is not None:
                 hinzu(_vorschlag("ausgabe", rest, g, ausgabe_id=a.id))
         # 2. Mietverträge: Name, Betrag, Einheit im Verwendungszweck
-        for v in db.query(Mietvertrag).all():
-            if v.startdatum and v.startdatum > u.buchungstag + timedelta(days=31):
+        for vertrag in db.query(Mietvertrag).all():
+            if vertrag.startdatum and vertrag.startdatum > u.buchungstag + timedelta(days=31):
                 continue
-            if v.enddatum and v.enddatum < u.buchungstag - timedelta(days=62):
+            if vertrag.enddatum and vertrag.enddatum < u.buchungstag - timedelta(days=62):
                 continue
             gruende = []
             # alle Parteien vergleichen, deren Zeitraum (auf die Vertragslaufzeit begrenzt)
             # das Fenster [Buchungstag-62, Buchungstag+31] berührt – gleiches Fenster wie beim Vertrag,
             # damit kürzlich ausgetretene Parteien mitzählen; ein Vorschlag je Vertrag, nicht je Partei.
-            fenster = vertragsparteien.parteien_im_fenster(v, u.buchungstag - timedelta(days=62), u.buchungstag + timedelta(days=31))
+            fenster = vertragsparteien.parteien_im_fenster(vertrag, u.buchungstag - timedelta(days=62), u.buchungstag + timedelta(days=31))
             if any(p.mieter is not None and _enthaelt(name, p.mieter.nachname) for p in fenster):
                 gruende.append("Name der Gegenseite enthält eine Vertragspartei")
-            soll = _monats_soll(db, v, u.buchungstag)
+            soll = _monats_soll(db, vertrag, u.buchungstag)
             if soll > 0 and soll == rest:
                 gruende.append("Betrag entspricht dem Monats-Soll")
-            einheiten = [db.get(Einheit, i) for i in v.einheit_ids]
+            einheiten = [db.get(Einheit, i) for i in vertrag.einheit_ids]
             if any(e is not None and _enthaelt(text, e.bezeichnung) for e in einheiten):
                 gruende.append("Einheit im Verwendungszweck genannt")
             if not gruende or (len(gruende) == 1 and gruende[0] == "Betrag entspricht dem Monats-Soll"):
                 continue  # Betrag allein ist zu schwach
             ziel = "kaution" if "kaution" in text and "miete" not in text else "mietzahlung"
-            hinzu(_vorschlag(ziel, rest, gruende, mietvertrag_id=v.id))
+            hinzu(_vorschlag(ziel, rest, gruende, mietvertrag_id=vertrag.id))
     else:
         # 3. Offene Ausgaben mit gleichem Betrag, Lieferant oder Rechnungsnummer
         # (gemeinsame Abgleichlogik aus app/services/ausgabe_abgleich.py)
@@ -680,8 +682,8 @@ def vorschlaege(db: Session, u: BankUmsatz) -> list[dict]:
         for worte, art in ENTGELT_STICHWORT:
             if any(w in text for w in worte):
                 gruende = [f"Verwendungszweck nennt „{worte[0]}“"]
-                konto = db.get(Bankkonto, u.bankkonto_id)
-                eigene_bank = konto.bank if konto else None
+                konto = bz.bankkonto(db, u)
+                eigene_bank = konto.bank
                 if not u.gegenpartei:
                     gruende.append("keine Gegenseite (Buchung der eigenen Bank)")
                 elif eigene_bank and _enthaelt(name, eigene_bank):
@@ -719,6 +721,13 @@ def vorschlaege(db: Session, u: BankUmsatz) -> list[dict]:
 
 # --- Kontoabgleich ---
 
+def _saldo(u: BankUmsatz) -> Decimal:
+    """Saldo eines Umsatzes, der laut Abfrage einen Saldo hat."""
+    if u.saldo is None:
+        raise ValueError(f"Umsatz {u.id} hat keinen Saldo")
+    return auf_cent(u.saldo)
+
+
 def abgleich(db: Session, konto_id: int, von: Optional[date], bis: Optional[date]) -> dict:
     q = db.query(BankUmsatz).filter(BankUmsatz.bankkonto_id == konto_id)
     if von:
@@ -744,9 +753,9 @@ def abgleich(db: Session, konto_id: int, von: Optional[date], bis: Optional[date
             teilweise += 1 if aktive else 0
     # Saldolücken: Zu jedem Umsatz mit Saldo muss es den Vorgänger-Saldo (Saldo − Betrag) geben, außer beim ersten.
     alle = db.query(BankUmsatz).filter(BankUmsatz.bankkonto_id == konto_id, BankUmsatz.saldo.isnot(None)).all()
-    salden = {auf_cent(u.saldo) for u in alle}
-    ohne_vorgaenger = sorted((u for u in alle if auf_cent(u.saldo) - auf_cent(u.betrag) not in salden), key=lambda u: (u.buchungstag, u.id))
-    luecken = [{"umsatz_id": u.id, "buchungstag": u.buchungstag, "saldo_vorher_erwartet": float(auf_cent(u.saldo) - auf_cent(u.betrag))}
+    salden = {_saldo(u) for u in alle}
+    ohne_vorgaenger = sorted((u for u in alle if _saldo(u) - auf_cent(u.betrag) not in salden), key=lambda u: (u.buchungstag, u.id))
+    luecken = [{"umsatz_id": u.id, "buchungstag": u.buchungstag, "saldo_vorher_erwartet": float(_saldo(u) - auf_cent(u.betrag))}
                for u in ohne_vorgaenger[1:]
                if (not von or u.buchungstag >= von) and (not bis or u.buchungstag <= bis)]
     gruende = []
@@ -762,8 +771,8 @@ def abgleich(db: Session, konto_id: int, von: Optional[date], bis: Optional[date
         "je_ziel": [{"ziel": k, "text": bz.ZIEL_TEXT.get(k, k), "anzahl": v[0], "betrag": float(v[1])} for k, v in sorted(je_ziel.items())],
         "offen_anzahl": offen_anzahl, "teilweise_anzahl": teilweise, "offen_betrag": float(offen_betrag),
         "saldo_luecken": luecken,
-        "erster_saldo": float(auf_cent(mit_saldo[0].saldo) - auf_cent(mit_saldo[0].betrag)) if mit_saldo else None,
-        "letzter_saldo": float(auf_cent(ohne_luecke_ende(mit_saldo))) if mit_saldo else None,
+        "erster_saldo": float(_saldo(mit_saldo[0]) - auf_cent(mit_saldo[0].betrag)) if mit_saldo else None,
+        "letzter_saldo": float(ohne_luecke_ende(mit_saldo)) if mit_saldo else None,
         "kann_abschliessen": not (offen_anzahl or teilweise or luecken),
         "gruende": gruende,
     }
@@ -771,6 +780,6 @@ def abgleich(db: Session, konto_id: int, von: Optional[date], bis: Optional[date
 
 def ohne_luecke_ende(mit_saldo: list[BankUmsatz]) -> Decimal:
     """Saldo, auf den kein weiterer Umsatz aufbaut (Ende der Kette)."""
-    vorgaenger = {auf_cent(u.saldo) - auf_cent(u.betrag) for u in mit_saldo}
-    enden = [u for u in mit_saldo if auf_cent(u.saldo) not in vorgaenger]
-    return auf_cent((max(enden, key=lambda u: (u.buchungstag, u.id)) if enden else mit_saldo[-1]).saldo)
+    vorgaenger = {_saldo(u) - auf_cent(u.betrag) for u in mit_saldo}
+    enden = [u for u in mit_saldo if _saldo(u) not in vorgaenger]
+    return _saldo(max(enden, key=lambda u: (u.buchungstag, u.id)) if enden else mit_saldo[-1])

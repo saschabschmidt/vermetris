@@ -208,6 +208,22 @@ def _darlehensgruppe_zuordnen(db: Session, u: BankUmsatz, a, anteil: Decimal, pr
     return neu
 
 
+def bankkonto(db: Session, u: BankUmsatz, *, sperren: bool = False) -> Bankkonto:
+    """Bankkonto des Umsatzes; der Fremdschlüssel verhindert ein fehlendes Konto."""
+    konto = db.get(Bankkonto, u.bankkonto_id, with_for_update=sperren)
+    if konto is None:
+        raise ValueError(f"Bankkonto {u.bankkonto_id} fehlt")
+    return konto
+
+
+def _umsatz(db: Session, umsatz_id: int) -> BankUmsatz:
+    """Bankumsatz einer Zuordnung; der Fremdschlüssel verhindert einen fehlenden Umsatz."""
+    u = db.get(BankUmsatz, umsatz_id)
+    if u is None:
+        raise ValueError(f"Bankumsatz {umsatz_id} fehlt")
+    return u
+
+
 def entgelt_hinweise(db: Session, konto: Bankkonto, einheiten: list[Einheit], tag: date) -> list[str]:
     if not konto.inhaber or not einheiten:
         return []
@@ -224,7 +240,7 @@ def _bankentgelt_zuordnen(db: Session, u: BankUmsatz, a, anteil: Decimal, protot
     from app.api.ausgabengruppen import AusgabengruppeIn, GruppenTeilIn
     from app.schemas import AusgabePositionIn
 
-    konto = db.get(Bankkonto, u.bankkonto_id, with_for_update=True)
+    konto = bankkonto(db, u, sperren=True)
     ids = a.einheit_ids or [e.id for e in konto.einheiten]
     if not ids:
         raise HTTPException(422, "Bankentgelt: bitte Einheit(en) wählen oder am Konto hinterlegen.")
@@ -450,11 +466,11 @@ def zuordnen(db: Session, u: BankUmsatz, anteile: list) -> list[BankZuordnung]:
                 if ausgabe.grundsteuerbescheid_id is not None:
                     from app.services.kostenserien import _konto_passt
 
-                    v = ausgabe.vorlage
-                    konto = db.get(Bankkonto, u.bankkonto_id)
-                    einheiten = {v.einheit_id} if v.einheit_id is not None else set()
-                    if (u.waehrung != "EUR" or v.bankkonto_id not in (None, konto.id)
-                            or not _konto_passt(konto, einheiten, v.immobilie_id)):
+                    vorlage = ausgabe.vorlage
+                    konto = bankkonto(db, u)
+                    einheiten = {vorlage.einheit_id} if vorlage is not None and vorlage.einheit_id is not None else set()
+                    if (u.waehrung != "EUR" or vorlage is None or vorlage.bankkonto_id not in (None, konto.id)
+                            or not _konto_passt(konto, einheiten, vorlage.immobilie_id)):
                         raise HTTPException(422, "Die Grundsteuerrate braucht einen EUR-Umsatz des zugehörigen Kontos.")
                     if a.skonto_uebernehmen:
                         raise HTTPException(422, "Der Betrag einer Grundsteuerrate steht im Bescheid fest.")
@@ -537,10 +553,10 @@ def zuordnen(db: Session, u: BankUmsatz, anteile: list) -> list[BankZuordnung]:
             z.erwerb_id = a.erwerb_id
             z.erwerb_nebenkosten_id = a.erwerb_nebenkosten_id
             if p is not None and a.erwerb_betrag_uebernehmen and (p.status == "schaetzung" or p.betrag is None or auf_cent(p.betrag) != anteil):
-                alt = None if p.betrag is None else str(auf_cent(p.betrag))
+                betrag_alt = None if p.betrag is None else str(auf_cent(p.betrag))
                 protokollieren(db, p, "korrigiert", f"Betrag laut Bank als Rechnungsbetrag übernommen (Bankumsatz {u.id}): "
-                                                   f"{alt} → {anteil:.2f} €. Hinweis: Dadurch ändert sich die AfA-Bemessungsgrundlage.",
-                               {"betrag_alt": alt, "betrag_neu": str(anteil), "bankumsatz_id": u.id})
+                                                   f"{betrag_alt} → {anteil:.2f} €. Hinweis: Dadurch ändert sich die AfA-Bemessungsgrundlage.",
+                               {"betrag_alt": betrag_alt, "betrag_neu": str(anteil), "bankumsatz_id": u.id})
                 p.betrag = anteil
                 p.status = "rechnung"
             if p is not None:
@@ -570,7 +586,7 @@ def zuordnen(db: Session, u: BankUmsatz, anteile: list) -> list[BankZuordnung]:
     db.flush()
     for id_ in {z.ausgabe_id for z in neu if z.ziel == "ausgabe"}:
         ausgabe = db.get(Ausgabe, id_)
-        if ausgabe.vorlage_id is not None and ausgabe.vorlage_termin is not None:
+        if ausgabe is not None and ausgabe.vorlage_id is not None and ausgabe.vorlage_termin is not None:
             serienzahlung_setzen(db, ausgabe)
     status_setzen(u, db, protokoll=any(z.ziel == "mietrueckzahlung" for z in neu))
     return neu
@@ -658,7 +674,7 @@ def _storno(db: Session, z: BankZuordnung, grund: str, intern: bool) -> None:
                 bezahlt_am = None
                 if andere is not None:
                     andere.ausgabe_bezahlt_gesetzt = True
-                    bezahlt_am = db.get(BankUmsatz, andere.bankumsatz_id).buchungstag
+                    bezahlt_am = _umsatz(db, andere.bankumsatz_id).buchungstag
                 protokollieren(db, ausgabe, "korrigiert", f"Bankzuordnung storniert: {grund}", {"bezahlt_am": bezahlt_am})
                 ausgabe.bezahlt_am = bezahlt_am
             if z.skonto_uebernehmen_gesetzt and z.ausgabe_id is not None and ausgabe.skonto is not None:
@@ -686,8 +702,7 @@ def _storno(db: Session, z: BankZuordnung, grund: str, intern: bool) -> None:
     db.flush()
     if serienausgabe is not None:
         serienzahlung_setzen(db, serienausgabe)
-    u = db.get(BankUmsatz, z.bankumsatz_id)
-    status_setzen(u, db, protokoll=z.ziel == "mietrueckzahlung")
+    status_setzen(_umsatz(db, z.bankumsatz_id), db, protokoll=z.ziel == "mietrueckzahlung")
 
 
 def loeschen_verhindern(db: Session, *, zahlung_id: Optional[int] = None, ausgabe_id: Optional[int] = None,
