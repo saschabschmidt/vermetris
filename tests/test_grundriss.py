@@ -1,0 +1,275 @@
+"""Digitale Grundrisse: Format, Importprüfungen, Wohnfläche nach WoFlV und API."""
+import copy
+import json
+from decimal import Decimal
+from pathlib import Path
+
+import pytest
+
+from app.schemas_grundriss import GrundrissModell, json_schema
+from app.services import grundriss as g
+
+BEISPIEL = json.loads((Path(__file__).parent / "fixtures" / "grundriss_test_wohnung.json").read_text(encoding="utf-8"))
+
+
+def _beispiel() -> dict:
+    return copy.deepcopy(BEISPIEL)
+
+
+def _raeume(modell: dict) -> list[dict]:
+    return modell["geschosse"][0]["raeume"]
+
+
+def _pruefungen(ergebnis, stufe=None) -> list[str]:
+    return [b.pruefung for b in ergebnis.bericht.befunde if stufe is None or b.stufe == stufe]
+
+
+# --- Geometrie ---------------------------------------------------------------
+
+def test_flaeche_und_schnitt_auch_bei_l_foermigen_raeumen():
+    l_form = [(0, 0), (4, 0), (4, 1), (1, 1), (1, 3), (0, 3)]
+    assert g.flaeche(l_form) == pytest.approx(6.0)
+    assert g.schnittflaeche(l_form, [(0.5, 0.5), (3, 0.5), (3, 2), (0.5, 2)]) == pytest.approx(1.25 + 0.5)
+    assert g.schnittflaeche([(0, 0), (1, 0), (1, 1), (0, 1)], [(1, 0), (2, 0), (2, 1), (1, 1)]) == pytest.approx(0)
+    assert sum(g.flaeche(d) for d in g.dreiecke(l_form)) == pytest.approx(6.0)
+
+
+def test_selbstueberschneidung_wird_erkannt():
+    assert g.ist_einfach([(0, 0), (2, 0), (2, 2), (0, 2)])
+    assert not g.ist_einfach([(0, 0), (2, 2), (2, 0), (0, 2)])
+
+
+# --- Wohnfläche --------------------------------------------------------------
+
+def test_beispiel_ergibt_die_wohnflaeche_nach_woflv():
+    e = g.pruefen(json.dumps(_beispiel()))
+    assert e.bericht.gueltig
+    b = e.bericht.berechnung
+    zeilen = {r.id: r for r in b.raeume}
+    assert zeilen["wohnen"].angerechnet == Decimal("14.00")
+    # Dachschräge 0,60 × 4,00 m mit 1 bis 2 m Höhe zur Hälfte
+    assert zeilen["schlafen"].grundflaeche == Decimal("9.54") and zeilen["schlafen"].hoehenabzug == Decimal("1.20")
+    assert zeilen["schlafen"].angerechnet == Decimal("8.34")
+    assert zeilen["balkon"].faktor == Decimal("0.25") and zeilen["balkon"].angerechnet == Decimal("1.13")
+    assert b.wohnflaeche == Decimal("23.47") and b.faktor_aussenflaechen == "0.25"
+
+
+def test_balkon_zur_haelfte():
+    b = g.pruefen(_beispiel(), "0.5").bericht.berechnung
+    assert next(r for r in b.raeume if r.id == "balkon").angerechnet == Decimal("2.25")
+    assert b.wohnflaeche == Decimal("24.59")
+
+
+def test_anrechnung_am_raum_geht_vor_und_zubehoer_ist_nutzflaeche():
+    m = _beispiel()
+    _raeume(m)[2]["anrechnung"] = {"faktor": 0.5, "grund": "TEST Vereinbarung"}
+    _raeume(m).append({"id": "keller", "name": "Keller", "nutzung": "keller",
+                       "polygon": [[10, 0], [12, 0], [12, 2], [10, 2]]})
+    b = g.pruefen(m).bericht.berechnung
+    zeilen = {r.id: r for r in b.raeume}
+    assert zeilen["balkon"].angerechnet == Decimal("2.25") and zeilen["balkon"].faktor_grund == "TEST Vereinbarung"
+    assert zeilen["keller"].nutzflaeche and zeilen["keller"].angerechnet == Decimal("0.00")
+    assert b.nutzflaeche == Decimal("4.00") and b.wohnflaeche == Decimal("24.59")
+
+
+def test_aussparungen_und_niedrige_raeume():
+    m = _beispiel()
+    wohnen = _raeume(m)[0]
+    wohnen["aussparungen"] = [
+        {"polygon": [[0, 0], [0.5, 0], [0.5, 0.5], [0, 0.5]], "grund": "schornstein"},   # 0,25 m², abziehen
+        {"polygon": [[3, 3], [3.3, 3], [3.3, 3.3], [3, 3.3]], "grund": "pfeiler"},       # 0,09 m², bleibt
+    ]
+    _raeume(m)[1]["hoehe"] = 1.8
+    zeilen = {r.id: r for r in g.pruefen(m).bericht.berechnung.raeume}
+    assert zeilen["wohnen"].angerechnet == Decimal("13.75")
+    assert zeilen["schlafen"].angerechnet == Decimal("4.77")
+
+
+def test_zimmeranzahl_aus_den_raeumen():
+    b = g.pruefen(_beispiel()).bericht.berechnung
+    assert b.zimmer == Decimal("1.5")  # Wohnen 14 m² ganz, Schlafen 9,54 m² halb
+
+
+# --- Einlesen und Prüfungen --------------------------------------------------
+
+def test_ki_antwort_mit_codeblock_und_text_wird_gelesen():
+    text = "Hier ist das Ergebnis:\n```json\n" + json.dumps(_beispiel()) + "\n```\nViel Erfolg!"
+    assert g.pruefen(text).bericht.gueltig
+
+
+def test_kein_json():
+    e = g.pruefen("TEST kein JSON {")
+    assert not e.bericht.gueltig and _pruefungen(e) == ["json"]
+
+
+def test_schemafehler_auf_deutsch_mit_element():
+    m = _beispiel()
+    _raeume(m)[0]["nutzung"] = "salon"
+    _raeume(m)[1]["farbe"] = "blau"
+    del m["geschosse"][0]["waende"][0]["staerke"]
+    e = g.pruefen(m)
+    assert not e.bericht.gueltig
+    meldungen = {b.element_id: b.meldung for b in e.bericht.befunde}
+    assert "Wert nicht erlaubt" in meldungen["wohnen"]
+    assert "nicht vorgesehen" in meldungen["schlafen"]
+    assert "Pflichtfeld fehlt" in meldungen["a-sued"]
+
+
+def test_unbekannte_version():
+    m = _beispiel()
+    m["version"] = "2.0"
+    e = g.pruefen(m)
+    assert "Version '2.0' unbekannt" in e.bericht.befunde[0].meldung
+
+
+def test_doppelte_ids_und_fehlende_wand():
+    m = _beispiel()
+    _raeume(m)[1]["id"] = "wohnen"
+    m["geschosse"][0]["oeffnungen"][0]["wand_id"] = "x-9"
+    assert {"ids", "oeffnung"} <= set(_pruefungen(g.pruefen(m), "fehler"))
+
+
+def test_oeffnung_laenger_als_wand_und_ueberlappend():
+    m = _beispiel()
+    oeffnungen = m["geschosse"][0]["oeffnungen"]
+    oeffnungen[0]["abstand"] = 5.8          # f-1 an a-sued (6,30 m)
+    oeffnungen[1]["abstand"] = 1.5          # bt-1 1,50 bis 2,50
+    oeffnungen.append({"id": "f-2", "wand_id": "a-sued", "art": "fenster", "abstand": 2.0, "breite": 1.0})
+    meldungen = [b.meldung for b in g.pruefen(m).bericht.befunde if b.pruefung == "oeffnung"]
+    assert any("Wand a-sued ist nur 6,30 m lang" in t for t in meldungen)
+    assert any("überlappen" in t for t in meldungen)
+
+
+def test_zu_kurze_wand_und_kleiner_raum():
+    m = _beispiel()
+    m["geschosse"][0]["waende"][4]["bis"] = [3.558, 0.01]
+    _raeume(m).append({"id": "nische", "name": "TEST Nische", "nutzung": "sonstiges",
+                       "polygon": [[20, 0], [20.5, 0], [20.5, 0.5], [20, 0.5]]})
+    assert {"wand", "raum"} <= set(_pruefungen(g.pruefen(m), "fehler"))
+
+
+def test_polygon_im_uhrzeigersinn_wird_still_umgedreht():
+    m = _beispiel()
+    _raeume(m)[0]["polygon"].reverse()
+    e = g.pruefen(m)
+    assert e.bericht.gueltig
+    assert g.flaeche_signiert(e.normalisiert["geschosse"][0]["raeume"][0]["polygon"]) > 0
+
+
+def test_ueberlappende_raeume_und_hoehenzone_ausserhalb():
+    m = _beispiel()
+    _raeume(m)[1]["polygon"] = [[3.0, 0], [6.0, 0], [6.0, 4.0], [3.0, 4.0]]
+    _raeume(m)[1]["hoehenzonen"][0]["polygon"] = [[5.4, 0], [7.0, 0], [7.0, 4.0], [5.4, 4.0]]
+    fehler = _pruefungen(g.pruefen(m), "fehler")
+    assert "ueberlappung" in fehler and "raum_teil" in fehler
+
+
+def test_koordinaten_werden_auf_millimeter_gerundet():
+    m = _beispiel()
+    _raeume(m)[0]["polygon"][1] = [3.50004, 0]
+    e = g.pruefen(m)
+    assert e.bericht.gueltig and "koordinaten" in _pruefungen(e, "warnung")
+    assert e.normalisiert["geschosse"][0]["raeume"][0]["polygon"][1] == [3.5, 0]
+
+
+def test_warnungen_zu_plan_stammdaten_und_unsicherheiten():
+    m = _beispiel()
+    _raeume(m)[0]["flaeche_laut_plan"] = 16.0
+    e = g.pruefen(m, stammdaten_flaeche=30.0, stammdaten_zimmer=2)
+    warnungen = {b.pruefung: b.meldung for b in e.bericht.befunde if b.stufe == "warnung"}
+    assert "16,00 m² laut Plan" in warnungen["flaeche_laut_plan"]
+    assert "Minderung" in warnungen["stammdaten"]          # mehr als 10 % Abweichung
+    assert "1,5 Zimmer" in warnungen["zimmer"]
+    assert "unsicherheiten" in warnungen
+    assert e.bericht.unsicherheiten[0].element_id == "i-1"
+    leicht = g.pruefen(_beispiel(), stammdaten_flaeche=24.0, stammdaten_zimmer=1.5)
+    assert "Minderung" not in next(b.meldung for b in leicht.bericht.befunde if b.pruefung == "stammdaten")
+    assert "zimmer" not in _pruefungen(leicht)
+
+
+def test_raum_ohne_tuer():
+    m = _beispiel()
+    m["geschosse"][0]["oeffnungen"] = [o for o in m["geschosse"][0]["oeffnungen"] if o["id"] != "t-1"]
+    e = g.pruefen(m)
+    assert [b.element_id for b in e.bericht.befunde if b.pruefung == "zugang"] == ["schlafen"]
+
+
+def test_zu_viele_elemente():
+    m = _beispiel()
+    m["geschosse"][0]["waende"] = [
+        {"id": f"w-{i}", "von": [0, i / 100], "bis": [1, i / 100], "staerke": 0.1} for i in range(2001)]
+    assert _pruefungen(g.pruefen(m)) == ["umfang"]
+
+
+def test_json_schema_beschreibt_das_format():
+    schema = json_schema()
+    assert schema["title"] == "Vermetris-Grundriss"
+    assert schema["additionalProperties"] is False
+    assert "wohnen" in json.dumps(schema)
+    GrundrissModell.model_validate(_beispiel())
+
+
+# --- API ---------------------------------------------------------------------
+
+@pytest.fixture()
+def einheit(client):
+    objekt = client.post("/immobilien/", json={"name": "TEST-Haus", "adresse": "TEST-Weg 1"}).json()["id"]
+    r = client.post("/einheiten/", json={"immobilie_id": objekt, "typ": "Wohnung", "bezeichnung": "TEST WE 1",
+                                         "flaeche": 23.5, "zimmeranzahl": 1.5})
+    assert r.status_code == 201, r.text
+    return r.json()["id"]
+
+
+def test_api_pruefen_anlegen_aendern_loeschen(client, einheit):
+    inhalt = json.dumps(_beispiel())
+    pruefung = client.post(f"/einheiten/{einheit}/grundrisse/pruefen", json={"inhalt": inhalt})
+    assert pruefung.status_code == 200 and pruefung.json()["gueltig"]
+    assert pruefung.json()["berechnung"]["wohnflaeche"] == "23.47"
+
+    r = client.post(f"/einheiten/{einheit}/grundrisse", json={"inhalt": inhalt, "gueltig_ab": "2026-01-01"})
+    assert r.status_code == 201, r.text
+    fassung = r.json()
+    assert fassung["status"] == "entwurf" and fassung["bezeichnung"] == "TEST Wohnung 1, nach Umbau"
+    assert fassung["wohnflaeche_berechnet"] == "23.47" and fassung["faktor_aussenflaechen"] == "0.25"
+    assert len(fassung["pruefbericht"]["berechnung"]["raeume"]) == 3
+
+    doppelt = client.post(f"/einheiten/{einheit}/grundrisse", json={"inhalt": inhalt, "gueltig_ab": "2026-01-01"})
+    assert doppelt.status_code == 409
+
+    url = f"/einheiten/{einheit}/grundrisse/{fassung['id']}"
+    r = client.patch(url, json={"faktor_aussenflaechen": "0.5", "status": "geprueft", "bezeichnung": "TEST Bestand"})
+    assert r.status_code == 200, r.text
+    assert r.json()["wohnflaeche_berechnet"] == "24.59" and r.json()["status"] == "geprueft"
+    assert r.json()["pruefbericht"]["berechnung"]["faktor_aussenflaechen"] == "0.5"
+
+    liste = client.get(f"/einheiten/{einheit}/grundrisse").json()
+    assert [f["bezeichnung"] for f in liste] == ["TEST Bestand"]
+
+    assert client.delete(url).status_code == 204
+    assert client.get(url).status_code == 404
+
+
+def test_api_lehnt_fehlerhaften_grundriss_ab(client, einheit):
+    m = _beispiel()
+    _raeume(m)[1]["id"] = "wohnen"
+    r = client.post(f"/einheiten/{einheit}/grundrisse", json={"inhalt": json.dumps(m), "gueltig_ab": "2026-01-01"})
+    assert r.status_code == 422 and "doppelt vergeben" in r.json()["detail"]
+    assert client.get(f"/einheiten/{einheit}/grundrisse").json() == []
+    assert client.post("/einheiten/999999/grundrisse/pruefen", json={"inhalt": "{}"}).status_code == 404
+
+
+def test_api_prompt_mit_bekannten_angaben(client, einheit):
+    r = client.get(f"/einheiten/{einheit}/grundrisse/prompt")
+    assert r.status_code == 200
+    text = r.json()["prompt"]
+    assert "Wohnfläche laut Unterlagen: 23,50 m²" in text and "Zimmer: 1,5" in text
+    assert "zu einem Viertel" in text and "{bekannte_angaben}" not in text
+    client.post(f"/einheiten/{einheit}/grundrisse", json={"inhalt": json.dumps(_beispiel()), "gueltig_ab": "2026-01-01"})
+    text = client.get(f"/einheiten/{einheit}/grundrisse/prompt", params={"faktor_aussenflaechen": "0.5"}).json()["prompt"]
+    assert "Räume: Wohnen/Kochen, Schlafen, Balkon" in text and "zur Hälfte" in text
+
+
+def test_api_schema_und_loeschen_der_einheit(client, einheit):
+    assert client.get("/grundrisse/schema").json()["title"] == "Vermetris-Grundriss"
+    client.post(f"/einheiten/{einheit}/grundrisse", json={"inhalt": json.dumps(_beispiel()), "gueltig_ab": "2026-01-01"})
+    assert client.delete(f"/einheiten/{einheit}").status_code == 204

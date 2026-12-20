@@ -162,6 +162,9 @@ app.include_router(empfangskonten.router)
 from app.api import einheiten
 app.include_router(einheiten.router)
 
+from app.api import grundrisse
+app.include_router(grundrisse.router)
+
 from app.api import finanzierung
 app.include_router(finanzierung.router)
 

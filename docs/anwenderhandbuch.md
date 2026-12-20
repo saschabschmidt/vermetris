@@ -244,6 +244,20 @@ Ein Mietvertrag kann mehrere **Parteien** haben, z. B. ein Ehepaar oder eine WG.
 - Der **Bankvorschlag** vergleicht die Gegenseite mit den Nachnamen **aller Vertragsparteien**, deren Zeitraum das Buchungsfenster berührt (auch kürzlich ausgetretene Parteien); es gibt einen Vorschlag je Vertrag, nicht je Partei.
 - Der **Dokumentordner** eines Vertrags im Ablageverzeichnis heißt nur noch `<Vertrags-ID>-<Einheitsbezeichnung>` – ohne Personennamen. Bereits abgelegte Dokumente behalten ihren Pfad.
 
+### Digitaler Grundriss einer Einheit
+
+Auf der Einheitsseite steht der Bereich **Digitaler Grundriss**. Vermetris liest dort einen Grundriss im eigenen Format `vermetris-grundriss` (JSON) ein, prüft ihn und berechnet die Wohnfläche je Raum nach der Wohnflächenverordnung (WoFlV). Vermetris bindet selbst kein KI-Werkzeug ein und sendet nichts nach außen. Den Plan wandeln Sie mit einem Werkzeug Ihrer Wahl um:
+
+1. Schriftfeld des Plans (Adresse, Bauherr, Namen, Unterschriften) abschneiden oder schwärzen.
+2. **Grundriss importieren** → **Prompt kopieren**. Der Prompt beschreibt das Format und enthält die bekannten Angaben aus den Stammdaten (Wohnfläche, Zimmer und, falls vorhanden, die Räume der letzten Fassung) als Kontrolle. **Format herunterladen** liefert zusätzlich das JSON Schema.
+3. Plan und Prompt in das Werkzeug geben, die Antwort ins Feld **Grundriss (JSON)** einfügen oder als Datei wählen. Die ganze Antwort darf eingefügt werden; Vermetris nimmt den JSON-Block heraus.
+4. **Prüfen**: Fehler (z. B. doppelte IDs, Tür länger als die Wand, überlappende Räume) verhindern das Speichern, Warnungen (z. B. Raumfläche weicht von der Fläche laut Plan ab, Abweichung zur Fläche in den Stammdaten) nicht. **Meldungen für das Werkzeug kopieren** gibt die Punkte zur Korrektur an das Werkzeug zurück.
+5. **Gültig ab** und eine neutrale Bezeichnung wählen und **Speichern**. Ein Umbau wird als weitere Fassung mit eigenem Datum erfasst; der alte Stand bleibt erhalten.
+
+Die Tabelle zeigt je Raum Grundfläche, Fläche laut Plan, den Abzug für Flächen unter 2 m Höhe, den Faktor und die angerechnete Wohnfläche. Flächen mit 1 bis 2 m lichter Höhe zählen zur Hälfte, unter 1 m gar nicht; Schornsteine, Pfeiler und Schächte über 0,1 m² und Treppenlöcher werden abgezogen. Keller, Dachboden, Garage und Abstellräume außerhalb der Wohnung erscheinen als Nutzfläche. Für **Balkon, Loggia, Terrasse** wählen Sie, ob sie **zu einem Viertel** (Regelfall der WoFlV) oder **zur Hälfte** (Obergrenze, z. B. bei besonders guter Lage oder älteren Berechnungen) angerechnet werden; die Wahl gilt für die ganze Fassung und lässt sich jederzeit ändern. Ein abweichender Faktor für einen einzelnen Raum steht mit Begründung im Grundriss (`anrechnung`).
+
+Die berechnete Fläche ist kein Aufmaß. Die Fläche in den Stammdaten bleibt unverändert, sie gilt weiter für Umlagen, Steuer und Darlehensaufteilung. Weicht die berechnete Wohnfläche um mehr als 10 % ab, weist Vermetris darauf hin, dass für Mieterhöhung und Betriebskosten die tatsächliche Wohnfläche maßgeblich ist.
+
 ## Stellplätze auf eigenen Flurstücken
 
 Mehrere WEG-Gebäude auf eigenen Flurstücken können sich Stellplätze auf einem separaten Flurstück teilen; dazu kann eine Tiefgarage auf einem weiteren Flurstück kommen. Die Stellplätze sind in der Regel ein Miteigentumsanteil am Flurstück mit Sondernutzungsrecht.

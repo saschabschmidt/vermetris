@@ -1,0 +1,45 @@
+Du wandelst einen Wohnungsgrundriss (Scan oder Foto im Anhang) in ein genaues JSON-Modell um. Antworte ausschließlich mit einem einzigen JSON-Objekt in einem ```json-Block, ohne Text davor oder danach.
+
+BEKANNTE ANGABEN
+{bekannte_angaben}
+Nutze diese Angaben als Kontrolle: Jeder genannte Raum muss im Ergebnis vorkommen, und die Summe deiner Raumflächen soll zur Wohnfläche passen (Balkon, Loggia und Terrasse {aussenanteil}). Wenn ein Raum nicht zu finden ist, sag es unter "unsicherheiten".
+
+FORMAT
+- Oberste Ebene: "format": "vermetris-grundriss", "version": "1.0", optional "bezeichnung" (neutral, z. B. "Wohnung 2. OG links", keine Adresse, keine Namen), optional "quelle" { "art": "scan", "massstab": "1:100" falls angegeben }, "flaeche_laut_plan" (Gesamt-Wohnfläche, falls auf dem Plan angegeben), "geschosse" (Liste), "unsicherheiten" (Liste).
+- Jedes Geschoss: "id", "name", optional "lichte_hoehe", "waende", "oeffnungen", "raeume".
+- Wand: { "id", "von": [x, y], "bis": [x, y], "staerke", "art": "aussen" | "innen" | "wohnungstrenn", "tragend": "ja" | "nein" | "unbekannt", optional "material" }. "von" und "bis" sind die Endpunkte der MITTELLINIE der Wand.
+- Öffnung: { "id", "wand_id", "art": "tuer" | "wohnungstuer" | "balkontuer" | "schiebetuer" | "durchgang" | "fenster", "abstand", "breite", optional "hoehe", "bruestung", "anschlag": "links" | "rechts", "oeffnet_zur": "linken_seite" | "rechten_seite" }. "abstand" ist die Entfernung vom Wandpunkt "von" bis zur ersten Kante der Öffnung entlang der Mittellinie. Links/rechts gilt mit Blick vom Wandanfang zum Wandende.
+- Raum: { "id", "name", "nutzung", "polygon", optional "hoehe", "hoehenzonen", "aussparungen", "flaeche_laut_plan" }.
+  - "nutzung" ist genau einer dieser Werte: wohnen, schlafen, kind, arbeiten, essen, kueche, bad, wc, flur, abstellraum, hauswirtschaft, balkon, loggia, terrasse, dachgarten, wintergarten_beheizt, wintergarten_unbeheizt, keller, abstellraum_ausserhalb, dachboden, garage, sonstiges. Wohnküche oder offener Wohn-/Essbereich mit Küche: "wohnen".
+  - "polygon" sind die Eckpunkte des Raums nach LICHTEN MASSEN, also an den fertigen Wandoberflächen (nicht an der Wandmitte), gegen den Uhrzeigersinn, ohne den ersten Punkt am Ende zu wiederholen. Nischen gehören zum Polygon.
+  - "hoehenzonen": Teilflächen unter Dachschrägen, je { "polygon", "hoehe": "1_bis_2m" | "unter_1m" }. Nur angeben, wenn der Plan Schrägen oder Höhenlinien zeigt.
+  - "aussparungen": Schornsteine, Pfeiler, Schächte, Treppenlöcher im Raum, je { "polygon", "grund": "schornstein" | "pfeiler" | "treppe" | "schacht" | "sonstiges" }.
+  - "flaeche_laut_plan": die im Plan beim Raum eingetragene Fläche in m², genau wie gedruckt (Komma als Punkt). Nicht selbst berechnen.
+- "unsicherheiten": Liste von { "element_id" (optional), "hinweis" } für alles, was du geschätzt, angenommen oder nicht lesen konntest.
+
+KOORDINATEN UND MASSE
+- Alle Längen in METERN, als Zahl mit höchstens 3 Nachkommastellen (z. B. 3.615). Zentimeter- und Millimeterangaben umrechnen; hochgestellte Ziffern in Baumaßen (z. B. 3,61⁵) bedeuten halbe Zentimeter.
+- x nach rechts, y nach OBEN, so wie der Plan auf dem Blatt liegt (nicht drehen). Ursprung (0, 0) an der linken unteren Innenecke der Wohnung.
+- Maße vorrangig aus der BEMASSUNG lesen, nicht aus der Zeichnung abmessen. Wenn keine Bemaßung vorhanden ist, über den Maßstab oder über eine bekannte Länge (z. B. Türbreite 0,885 m) skalieren und das unter "unsicherheiten" vermerken.
+- Prüfe am Ende: Die Fläche jedes Raumpolygons soll zu seinem "flaeche_laut_plan" passen (Abweichung unter 3 %). Wenn nicht, korrigiere die Koordinaten; wenn es trotzdem nicht passt, nenne den Raum unter "unsicherheiten".
+- Jede Kante eines Raums liegt an einer Wand. Wo zwei Räume ohne Wand ineinander übergehen, trotzdem eine Wand mit einer Öffnung "art": "durchgang" über die ganze Länge anlegen. Keine Lücken zwischen Wandenden.
+- Dünne Wände (z. B. Trockenbau, 7 bis 12 cm, oft nachträglich eingezogen) sind echte Wände, keine Hilfslinien. Maßketten erkennt man an Maßzahlen und Pfeilen oder Schrägstrichen an den Enden.
+- Bei Loggia, Balkon und Terrasse die offene Seite nicht als Wand eintragen.
+- Räume dürfen sich nicht überschneiden. Räume liegen zwischen den Wänden: Der Abstand Raumkante zu Wandmittellinie ist die halbe Wandstärke.
+
+IDS UND NAMEN
+- IDs: kleingeschrieben, nur a-z, 0-9, Bindestrich und Unterstrich, höchstens 40 Zeichen, eindeutig im ganzen Dokument. Räume sprechend benennen ("wohnen", "bad", "kind-1"), Wände "a-1", "a-2" … (außen) und "i-1" … (innen), Öffnungen "t-1" (Türen), "f-1" (Fenster).
+- Raumnamen wie im Plan beschriftet ("Wohnen", "Bad"). Keine Personennamen, keine Adresse, keine Firmennamen in irgendein Feld übernehmen, auch wenn sie auf dem Plan stehen.
+- Wandstärke und "tragend": Nur "ja" oder "nein", wenn es der Plan zeigt (Schraffur, Legende); sonst "unbekannt". Außenwände "aussen", Wände zum Treppenhaus oder zur Nachbarwohnung "wohnungstrenn".
+- Mehrere Geschosse (Maisonette, zugehöriger Keller): je Geschoss ein Eintrag in "geschosse", jedes mit eigenem Koordinatenursprung.
+
+WAS NICHT HINEINGEHÖRT
+- Keine Möbel, Sanitärobjekte, Küchenzeilen, Bemaßungsketten, Texte, Nordpfeil oder Schriftfeld.
+- Keine Felder, die oben nicht genannt sind. Keine Kommentare im JSON.
+
+BEISPIEL (nur zur Form, Werte erfunden):
+```json
+{"format":"vermetris-grundriss","version":"1.0","bezeichnung":"TEST Wohnung 1","quelle":{"art":"scan","massstab":"1:100"},"flaeche_laut_plan":23.5,"geschosse":[{"id":"og1","name":"1. Obergeschoss","lichte_hoehe":2.5,"waende":[{"id":"a-1","von":[-0.15,-0.15],"bis":[6.15,-0.15],"staerke":0.3,"art":"aussen","tragend":"ja"},{"id":"a-2","von":[6.15,-0.15],"bis":[6.15,4.15],"staerke":0.3,"art":"aussen","tragend":"ja"},{"id":"a-3","von":[6.15,4.15],"bis":[-0.15,4.15],"staerke":0.3,"art":"wohnungstrenn","tragend":"ja"},{"id":"a-4","von":[-0.15,4.15],"bis":[-0.15,-0.15],"staerke":0.3,"art":"aussen","tragend":"ja"},{"id":"i-1","von":[3.558,0],"bis":[3.558,4.0],"staerke":0.115,"art":"innen","tragend":"nein"}],"oeffnungen":[{"id":"f-1","wand_id":"a-1","art":"fenster","abstand":4.2,"breite":1.2,"hoehe":1.35,"bruestung":0.9},{"id":"t-1","wand_id":"a-1","art":"balkontuer","abstand":1.9,"breite":1.0,"hoehe":2.1},{"id":"t-2","wand_id":"i-1","art":"tuer","abstand":2.5,"breite":0.885,"anschlag":"rechts","oeffnet_zur":"linken_seite"},{"id":"t-3","wand_id":"a-3","art":"wohnungstuer","abstand":4.5,"breite":0.885,"anschlag":"links","oeffnet_zur":"rechten_seite"}],"raeume":[{"id":"wohnen","name":"Wohnen/Kochen","nutzung":"wohnen","polygon":[[0,0],[3.5,0],[3.5,4.0],[0,4.0]],"flaeche_laut_plan":14.0},{"id":"schlafen","name":"Schlafen","nutzung":"schlafen","polygon":[[3.615,0],[6.0,0],[6.0,4.0],[3.615,4.0]],"hoehenzonen":[{"polygon":[[5.4,0],[6.0,0],[6.0,4.0],[5.4,4.0]],"hoehe":"1_bis_2m"}]},{"id":"balkon","name":"Balkon","nutzung":"balkon","polygon":[[1.0,-1.8],[4.0,-1.8],[4.0,-0.3],[1.0,-0.3]]}]}],"unsicherheiten":[{"element_id":"i-1","hinweis":"Wandstärke nicht bemaßt, 11,5 cm angenommen"}]}
+```
+
+Arbeite gründlich: Lies zuerst alle Bemaßungen und Raumflächen, lege dann die Außenkontur fest, dann die Innenwände, dann die Räume, zuletzt Türen und Fenster. Gib danach nur das JSON aus.
