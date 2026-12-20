@@ -225,7 +225,7 @@ def _fassung_erstellen(db: Session, a: Abrechnung, daten: dict) -> Fassung:
     quellbeleg_ids = daten.pop("quellbeleg_ids", [])
     for ident in quellbeleg_ids:
         _belegfreigabe_neu_pruefen(db, ident)
-    for ident in sorted({daten.get(feld) for feld in DOKUMENTFELDER} - {None}):
+    for ident in sorted({wert for feld in DOKUMENTFELDER if (wert := daten.get(feld)) is not None}):
         _beleg(db, v.id, ident)
         _belegfreigabe_neu_pruefen(db, ident)
     terminfolge = [daten.get(feld) for feld in ("abrechnungsdatum", "versandt_am", "zugegangen_am", "faellig_am")]
@@ -657,7 +657,7 @@ def stornieren(db: Session, ausgleich: Ausgleich, grund: str, *, bank: bool = Fa
         BankZuordnung.ziel.in_(("nk_nachzahlung", "nk_erstattung", "nk_ruecklastschrift")),
     ).limit(1)):
         _fehler("Bitte die bestätigte Zuordnung im Bankumsatz stornieren.", 409)
-    geloescht = [z] if z is not None and ausgleich.zahlung_erstellt else []
+    geloescht: list[Zahlung | None] = [z] if z is not None and ausgleich.zahlung_erstellt else []
     if ausgleich.art == "aufrechnung" and ausgleich.gegen_zahlung_id is not None:
         geloescht.append(db.get(Zahlung, ausgleich.gegen_zahlung_id))
     for zahlung in geloescht:
