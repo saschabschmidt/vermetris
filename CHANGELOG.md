@@ -5,6 +5,10 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ## [Unveröffentlicht]
 
+## [0.6.0] – 2026-12-21
+
+Ein Darlehen für mehrere Objekte und digitale Grundrisse.
+
 ### Neu
 
 - **Ein Darlehen für mehrere Objekte (Darlehensgruppe):** Ein Bankvertrag, der mehrere Objekte finanziert, wird als Gruppe von Teildarlehen geführt, je Objekt ein Teildarlehen. Die Gruppe hält je Teildarlehen den Betrag der Mittelverwendung; Vermetris rechnet daraus die Prozente und verteilt Beträge centgenau. Vorhandene Teildarlehen lassen sich ohne Neueingabe zusammenfassen, Vermetris schlägt passende Darlehen vor. Ein neues Gruppendarlehen teilt Ursprungsbetrag, Restschuld und Rate auf die Objekte auf. Raten (von Hand und im Bankabgleich) erhalten die Planraten des Ratenmonats, wenn der Betrag zu ihrer Summe passt, sonst die Aufteilung nach Mittelverwendung; ein Storno nimmt alle Teile zurück. Sondertilgungen werden nach Mittelverwendung verteilt, die Ablösung bucht je Teildarlehen die Restschuld laut Plan; ein Mehrbetrag der Bank erscheint als Hinweis. Ein Beleg der Aufteilung kann hinterlegt werden; Einzeländerungen an nur einem Teildarlehen werden als „abweichend“ gekennzeichnet.
@@ -13,6 +17,14 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 - **Zeichnung und Flächenabgleich:** Importierte Grundrisse werden als Zeichnung angezeigt (Wände, Türen, Fenster, Dachschrägen, Räume mit angerechneter Fläche, Maßstab). Weicht die geprüfte, heute gültige Fassung von der Fläche der Einheit ab, lässt sich die berechnete Wohnfläche übernehmen oder die bisherige Fläche ausdrücklich behalten; beides wird protokolliert, automatisch ändert sich nichts.
 - **Maßnahmen je Raum:** Instandhaltungsmaßnahmen an einer Einheit lassen sich Räumen aus dem Grundriss zuordnen; vorgeschlagen wird die Fassung, die am Meldedatum galt. Der Grundriss zeigt, welche Maßnahmen welche Räume betreffen. Fassungen mit Zuordnungen bleiben erhalten; ein Umbau wird als neue Fassung erfasst.
 - **Mengen für Renovierungen:** Je Raum zeigt der Grundriss grobe Mengen: Boden-, Wand- und Deckenfläche, Sockelleisten sowie Türen und Fenster mit Maßen, auch als CSV. Eine Maßnahme zeigt die Summen ihrer Räume. Kein Aufmaß.
+
+### Behoben
+
+- Restschuld: Eine Sondertilgung zwischen zwei Raten fehlte in der Restschuld zu einem Stichtag, bis die nächste Rate fällig war. Betroffen waren alle Stellen, die die Restschuld zu einem Stichtag zeigen oder verwenden (etwa Restschuld heute, LTV, Berichte).
+
+### Intern
+
+- Typprüfung in der CI verbindlich: Eine Baseline hält die bekannten mypy-Befunde je Datei fest, neue Befunde brechen die CI ab. Die Datenbankmodelle sind mit `Mapped[...]` typisiert. Die Zahl der Befunde ist von 2473 auf 575 gesunken, ohne Änderung im Verhalten.
 
 ### Hinweis zum Update
 
