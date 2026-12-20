@@ -16,7 +16,7 @@ from app.api.auth import aktuelle_sitzung
 from app.crud.immobilie import get_immobilie
 from app.db import get_db
 from app.models import Darlehen, Erwerb
-from app.models_auth import DokumentFreigabe, ObjektAenderung, ObjektAenderungBestaetigung
+from app.models_auth import ObjektAenderung, ObjektAenderungBestaetigung
 from app.models_extensions import Dokument, Eigentuemer
 from app.schemas import (
     DarlehensAbloesung, DarlehensAuszahlungen, DarlehensAuszahlungVorschlag, DarlehensErstzuordnung, DarlehensErwerbswechsel,
@@ -180,6 +180,7 @@ def _ausgabe(
         vorschlag = DarlehensAbloesung.model_validate(vorschlag)
     elif aenderung.ziel_typ == "darlehen" and "auszahlungen" in vorschlag:
         erstzuordnung = "einheit_ids" in vorschlag
+        aenderungsstaende: tuple[DarlehensAuszahlungen, DarlehensAuszahlungen]
         if erstzuordnung:
             aenderungsstaende = (
                 DarlehensErstzuordnung.model_validate({feld: bisher[feld] for feld in ("einheit_ids", "auszahlungen")}),
@@ -217,7 +218,7 @@ def _ausgabe(
     elif aenderung.ziel_typ == "darlehen_anlegen":
         bisher = None
         vorschlag = GemeinsamesDarlehenCreate.model_validate(vorschlag)
-    beleg = db.get(DokumentFreigabe, aenderung.beleg_freigabe_id)
+    beleg = service.freigabe_der_aenderung(db, aenderung)
     antwort = ObjektAenderungOut(
         id=aenderung.id, immobilie_id=aenderung.immobilie_id,
         beleg_id=beleg.dokument_id if benutzer_id is None or not beleg.nur_aenderung or aenderung.status == "offen" else None,
@@ -285,7 +286,7 @@ def originalbeleg_anzeigen(aenderung_id: int, version: Version, request: Request
     ).one_or_none()
     if aenderung is None:
         raise HTTPException(404, "Originalbeleg nicht gefunden.")
-    freigabe = db.get(DokumentFreigabe, aenderung.beleg_freigabe_id)
+    freigabe = service.freigabe_der_aenderung(db, aenderung)
     beleg = service.originalbeleg_lesen(db, aenderung, freigabe)
     if beleg is None:
         raise HTTPException(404, "Originalbeleg nicht gefunden.")
@@ -464,7 +465,7 @@ def mit_originalbeleg_erneut_vorlegen(aenderung_id: int, payload: WiedervorlageI
     darlehen = db.scalar(select(Darlehen).where(
         Darlehen.id == aenderung.darlehen_id, Darlehen.immobilie_id == aenderung.immobilie_id, Darlehen.id.in_(umfang),
     ))
-    freigabe = db.get(DokumentFreigabe, aenderung.beleg_freigabe_id)
+    freigabe = service.freigabe_der_aenderung(db, aenderung)
     if darlehen is None or freigabe.nur_aenderung or freigabe.widerrufen_am is not None:
         raise HTTPException(409, "Der ursprüngliche Vorschlag ist nicht mehr zur Wiedervorlage verfügbar.")
     beleg = db.scalar(service.originalbelege(darlehen).where(Dokument.id == freigabe.dokument_id, Dokument.sha256 == freigabe.sha256))

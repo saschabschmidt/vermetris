@@ -90,7 +90,7 @@ def beteiligung(db: Session, immobilie_id: int, heute: date) -> dict[int, list[i
         .where(Einheit.immobilie_id == immobilie_id).distinct()
         .order_by(Einheit.id, a.eigentuemer_id)
     )
-    ergebnis = {}
+    ergebnis: dict[int, list[int]] = {}
     for einheit_id, eigentuemer_id in db.execute(q):
         personen = ergebnis.setdefault(einheit_id, [])
         if eigentuemer_id is not None:
@@ -241,7 +241,7 @@ def _zinsperioden_anwenden(
     bisher = {periode.id: periode for periode in darlehen.zinsperioden if periode.ende >= heute}
     for periode in neue_perioden:
         daten = periode.model_dump(exclude={"id"})
-        zeile = bisher.pop(periode.id, None)
+        zeile = bisher.pop(periode.id, None) if periode.id is not None else None
         if zeile is None:
             db.add(Zinsperiode(darlehen_id=darlehen.id, **daten))
         else:
@@ -454,6 +454,7 @@ def _anwenden(
         elif "abgeloest_am" in daten:
             daten = DarlehensAbloesung.model_validate(daten).model_dump()
         elif "auszahlungen" in daten:
+            payload: DarlehensAuszahlungen
             if "einheit_ids" in daten:
                 payload = DarlehensErstzuordnung.model_validate(daten)
                 einheiten_setzen(db, ziel, payload.einheit_ids)
@@ -542,6 +543,21 @@ def darlehen_direkt_pflegbar(db: Session, darlehen: Darlehen, payload: DarlehenU
     )
 
 
+def _darlehen_noetig(darlehen: Darlehen | None) -> Darlehen:
+    """Darlehensvorschläge brauchen ein bestehendes Darlehen."""
+    if darlehen is None:
+        raise HTTPException(422, "Der Vorschlag braucht ein bestehendes Darlehen.")
+    return darlehen
+
+
+def freigabe_der_aenderung(db: Session, aenderung: ObjektAenderung) -> DokumentFreigabe:
+    """Belegfreigabe einer Änderung; der Fremdschlüssel verhindert eine fehlende Freigabe."""
+    freigabe = db.get(DokumentFreigabe, aenderung.beleg_freigabe_id)
+    if freigabe is None:
+        raise ValueError(f"Belegfreigabe {aenderung.beleg_freigabe_id} fehlt")
+    return freigabe
+
+
 def anlegen(
     db: Session, objekt: Immobilie,
     payload: (ImmobilieUpdate | DarlehensKonditionenUpdate | GemeinsamesDarlehenCreate
@@ -581,7 +597,7 @@ def anlegen(
             raise HTTPException(409, "Die bestätigenden Personen haben sich geändert. Lade den Vorschlag erneut.")
     neuanlage = isinstance(payload, GemeinsamesDarlehenCreate)
     version = uuid4().hex
-    if neuanlage:
+    if isinstance(payload, GemeinsamesDarlehenCreate):
         ziel_typ = "darlehen_anlegen"
         _neuanlage_pruefen(db, payload, set(anteile))
         if not all(anteile.values()):
@@ -599,18 +615,20 @@ def anlegen(
     ist_auszahlung = isinstance(payload, DarlehensAuszahlungen)
     bisher = _basis(ziel, heute=heute if perioden is not None else None, mit_auszahlungen=ist_auszahlung)
     if isinstance(payload, DarlehensAuszahlungen):
-        stand = _auszahlungsvorschlag(db, darlehen, payload, None if ist_admin else akteur)
+        stand = _auszahlungsvorschlag(db, _darlehen_noetig(darlehen), payload, None if ist_admin else akteur)
         daten["auszahlungen"] = [zeile.model_dump(mode="json") for zeile in stand]
     if isinstance(payload, DarlehensKonditionenUpdate) and "laufzeitende" in daten:
-        validiere_auszahlungsstand(darlehen.auszahlungen, ursprungsbetrag=darlehen.ursprungsbetrag,
-            laufzeit_beginn=darlehen.laufzeit_beginn, laufzeitende=payload.laufzeitende, erste_rate_am=darlehen.erste_rate_am)
+        konditionen_darlehen = _darlehen_noetig(darlehen)
+        validiere_auszahlungsstand(konditionen_darlehen.auszahlungen, ursprungsbetrag=konditionen_darlehen.ursprungsbetrag,
+            laufzeit_beginn=konditionen_darlehen.laufzeit_beginn, laufzeitende=payload.laufzeitende,
+            erste_rate_am=konditionen_darlehen.erste_rate_am)
     if isinstance(payload, DarlehensErwerbswechsel):
         stand = _erwerbsstand(db, objekt.id, payload.erwerb_id)
         if stand is None:
             raise HTTPException(422, "Der Zielerwerb muss genau die Einheiten dieses Objekts umfassen.")
         bisher["zielerwerb"] = stand
     if isinstance(payload, DarlehensAbloesung):
-        _abloesung_pruefen(darlehen, payload.abgeloest_am, heute)
+        _abloesung_pruefen(_darlehen_noetig(darlehen), payload.abgeloest_am, heute)
         bisher["abgeloest_am"] = None
     daten.pop("zinsperioden", None)
     if not neuanlage:
@@ -619,9 +637,9 @@ def anlegen(
         # Der Vorschlag enthält auch den ausdrücklich bestätigten Stand ohne Auszahlungen.
         daten.setdefault("auszahlungen", bisher["auszahlungen"])
     if perioden is not None:
-        vorschlag = [periode.model_dump(mode="json") for periode in _zinsperioden_pruefen(darlehen, perioden, heute)]
-        alt = [periode for periode in bisher["zinsperioden"] if periode["id"] in bisher["bearbeitbare_zinsperioden"]]
-        if vorschlag != alt:
+        vorschlag = [periode.model_dump(mode="json") for periode in _zinsperioden_pruefen(_darlehen_noetig(darlehen), perioden, heute)]
+        bisherige_perioden = [periode for periode in bisher["zinsperioden"] if periode["id"] in bisher["bearbeitbare_zinsperioden"]]
+        if vorschlag != bisherige_perioden:
             daten["zinsperioden"] = vorschlag
     if not daten:
         raise HTTPException(422, "Der Vorschlag enthält keine Änderung.")
@@ -631,7 +649,7 @@ def anlegen(
             raise HTTPException(422, "Für den Vorschlag ist ein für dieses Objekt freigegebener Beleg erforderlich.")
         belegfreigabe, beleg = zeile
     else:
-        beleg = db.scalar(originalbelege(darlehen).where(Dokument.id == beleg_id))
+        beleg = db.scalar(originalbelege(_darlehen_noetig(darlehen)).where(Dokument.id == beleg_id))
         if beleg is None:
             raise HTTPException(422, "Der Originalbeleg ist für dieses Darlehen nicht verfügbar.")
         belegfreigabe = DokumentFreigabe(
@@ -653,11 +671,11 @@ def anlegen(
             raise HTTPException(409, "Der Ausgangsstand hat sich geändert. Prüfe den Vorschlag erneut.")
         beenden(db, alt, "widerrufen", akteur)
     elif alt is not None:
-        alte_freigabe = db.get(DokumentFreigabe, alt.beleg_freigabe_id)
+        alte_freigabe = freigabe_der_aenderung(db, alt)
         gleicher_beleg = alt.beleg_freigabe_id == belegfreigabe.id or (
             originalbeleg_grundlage is not None and alte_freigabe.nur_aenderung
             and alte_freigabe.grundlage == originalbeleg_grundlage
-            and (original := _gebundener_originalbeleg(db, alte_freigabe, darlehen)) is not None
+            and (original := _gebundener_originalbeleg(db, alte_freigabe, _darlehen_noetig(darlehen))) is not None
             and original.id == beleg.id
         )
         if (
@@ -708,7 +726,7 @@ def bestaetigen(
         raise HTTPException(403, "Für diese Bestätigung fehlt die Berechtigung.")
     if version != aenderung.version:
         raise HTTPException(409, "Die Bestätigung muss zur vorgelegten Änderungsversion gehören.")
-    belegfreigabe = db.get(DokumentFreigabe, aenderung.beleg_freigabe_id)
+    belegfreigabe = freigabe_der_aenderung(db, aenderung)
     daten = json.loads(aenderung.vorschlag)
     erwerbswechsel = aenderung.ziel_typ == "darlehen" and "erwerb_id" in daten
     erstzuordnung = aenderung.ziel_typ == "darlehen" and "einheit_ids" in daten
@@ -735,7 +753,7 @@ def bestaetigen(
     else:
         nachweis = _beleg(db, objekt.id, belegfreigabe.dokument_id)
     aktuell = beteiligung(db, objekt.id, heute)
-    ziel = objekt
+    ziel: Immobilie | Darlehen | None = objekt
     if aenderung.ziel_typ == "darlehen":
         darf_vorgeschlagen_werden = implizit_zugeordnete_darlehen() if erstzuordnung else objektweite_darlehen()
         ziel = db.scalar(select(Darlehen).where(
@@ -750,10 +768,12 @@ def bestaetigen(
     if stand is not None and erwerbswechsel:
         stand["zielerwerb"] = _erwerbsstand(db, objekt.id, daten["erwerb_id"])
     abloesung = aenderung.ziel_typ == "darlehen" and "abgeloest_am" in daten
+    ziel_darlehen = ziel if isinstance(ziel, Darlehen) else None
     if stand is not None and abloesung:
-        stand["abgeloest_am"] = ziel.abgeloest_am.isoformat() if ziel.abgeloest_am is not None else None
+        stand["abgeloest_am"] = (ziel_darlehen.abgeloest_am.isoformat()
+                                 if ziel_darlehen is not None and ziel_darlehen.abgeloest_am is not None else None)
     if (
-        stand is None or _text(aktuell) != aenderung.beteiligung
+        ziel is None or stand is None or _text(aktuell) != aenderung.beteiligung
         or _text(stand) != aenderung.bisher
         or nachweis is None or nachweis[0].id != aenderung.beleg_freigabe_id
     ):
@@ -773,21 +793,24 @@ def bestaetigen(
             if aenderung.ziel_typ == "darlehen_anlegen":
                 _neuanlage_pruefen(db, GemeinsamesDarlehenCreate.model_validate(daten), set(aktuell))
             elif abloesung:
-                _abloesung_pruefen(ziel, DarlehensAbloesung.model_validate(daten).abgeloest_am, heute)
+                _abloesung_pruefen(_darlehen_noetig(ziel_darlehen), DarlehensAbloesung.model_validate(daten).abgeloest_am, heute)
             elif auszahlungen:
+                payload: DarlehensAuszahlungen
                 if "einheit_ids" in daten:
                     payload = DarlehensErstzuordnung.model_validate(daten)
-                    _erstzuordnung_pruefen(db, ziel, payload, set(aktuell))
+                    _erstzuordnung_pruefen(db, _darlehen_noetig(ziel_darlehen), payload, set(aktuell))
                 else:
                     payload = DarlehensAuszahlungen.model_validate(daten)
-                _auszahlungen_pruefen(ziel, payload.auszahlungen)
+                _auszahlungen_pruefen(_darlehen_noetig(ziel_darlehen), payload.auszahlungen)
             elif not erwerbswechsel:
                 konditionen = DarlehensKonditionenUpdate.model_validate(daten)
+                konditionen_darlehen = _darlehen_noetig(ziel_darlehen)
                 if konditionen.zinsperioden is not None:
-                    _zinsperioden_pruefen(ziel, konditionen.zinsperioden, heute)
+                    _zinsperioden_pruefen(konditionen_darlehen, konditionen.zinsperioden, heute)
                 if "laufzeitende" in daten:
-                    validiere_auszahlungsstand(ziel.auszahlungen, ursprungsbetrag=ziel.ursprungsbetrag,
-                        laufzeit_beginn=ziel.laufzeit_beginn, laufzeitende=konditionen.laufzeitende, erste_rate_am=ziel.erste_rate_am)
+                    validiere_auszahlungsstand(konditionen_darlehen.auszahlungen, ursprungsbetrag=konditionen_darlehen.ursprungsbetrag,
+                        laufzeit_beginn=konditionen_darlehen.laufzeit_beginn, laufzeitende=konditionen.laufzeitende,
+                        erste_rate_am=konditionen_darlehen.erste_rate_am)
         except HTTPException:
             beenden(db, aenderung, "veraltet", akteur)
             db.commit()

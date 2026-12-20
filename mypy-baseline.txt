@@ -33,10 +33,9 @@ app/api/miete.py assignment 1
 app/api/miete.py misc 2
 app/api/mietwert.py arg-type 6
 app/api/mietwert.py union-attr 6
-app/api/objektaenderungen.py arg-type 4
-app/api/objektaenderungen.py assignment 2
+app/api/objektaenderungen.py arg-type 3
+app/api/objektaenderungen.py assignment 1
 app/api/objektaenderungen.py index 1
-app/api/objektaenderungen.py union-attr 9
 app/api/steuer.py attr-defined 1
 app/api/steuer.py valid-type 1
 app/api/steuer_q5/gemeinsam.py union-attr 1
@@ -183,12 +182,6 @@ app/services/mietentwicklung.py var-annotated 1
 app/services/mietkonto.py arg-type 3
 app/services/mietkonto.py assignment 2
 app/services/mietuebersicht.py arg-type 1
-app/services/objektaenderungen.py arg-type 15
-app/services/objektaenderungen.py assignment 3
-app/services/objektaenderungen.py attr-defined 17
-app/services/objektaenderungen.py return-value 1
-app/services/objektaenderungen.py union-attr 18
-app/services/objektaenderungen.py var-annotated 1
 app/services/q5/afa.py arg-type 3
 app/services/q5/afa.py union-attr 16
 app/services/q5/auswertung.py arg-type 2
