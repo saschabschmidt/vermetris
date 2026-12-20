@@ -12,6 +12,7 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 - **Räume von Hand erfassen:** Ohne KI-Werkzeug lassen sich die Räume einer Einheit wie in einer Wohnflächenberechnung eingeben: je Zeile Länge × Breite oder eine Fläche, Abzüge und Teilflächen mit geringerer Höhe. Vermetris prüft die Eingabe wie einen Import, rechnet die Wohnfläche nach WoFlV und vergleicht mit den Flächen laut Unterlagen. Von Hand erfasste Fassungen lassen sich wieder bearbeiten. Das Format `vermetris-grundriss` kennt dafür je Raum `masse` statt `polygon`.
 - **Zeichnung und Flächenabgleich:** Importierte Grundrisse werden als Zeichnung angezeigt (Wände, Türen, Fenster, Dachschrägen, Räume mit angerechneter Fläche, Maßstab). Weicht die geprüfte, heute gültige Fassung von der Fläche der Einheit ab, lässt sich die berechnete Wohnfläche übernehmen oder die bisherige Fläche ausdrücklich behalten; beides wird protokolliert, automatisch ändert sich nichts.
 - **Maßnahmen je Raum:** Instandhaltungsmaßnahmen an einer Einheit lassen sich Räumen aus dem Grundriss zuordnen; vorgeschlagen wird die Fassung, die am Meldedatum galt. Der Grundriss zeigt, welche Maßnahmen welche Räume betreffen. Fassungen mit Zuordnungen bleiben erhalten; ein Umbau wird als neue Fassung erfasst.
+- **Mengen für Renovierungen:** Je Raum zeigt der Grundriss grobe Mengen: Boden-, Wand- und Deckenfläche, Sockelleisten sowie Türen und Fenster mit Maßen, auch als CSV. Eine Maßnahme zeigt die Summen ihrer Räume. Kein Aufmaß.
 
 ### Hinweis zum Update
 

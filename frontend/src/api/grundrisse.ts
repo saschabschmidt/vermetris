@@ -6,6 +6,7 @@ export type Grundriss = Schemas["GrundrissRead"];
 export type GrundrissKurz = Schemas["GrundrissKurz"];
 export type Pruefbericht = Schemas["Pruefbericht"];
 export type RaumFlaeche = Schemas["RaumFlaeche"];
+export type RaumMengen = Schemas["RaumMengen"];
 export type Aussenfaktor = Schemas["GrundrissPruefen"]["faktor_aussenflaechen"];
 
 export function useGrundrisse(einheitId: number) {
@@ -87,6 +88,10 @@ export function useFlaechenabgleich(einheitId: number) {
       }
     },
   });
+}
+
+export function mengenCsvUrl(einheitId: number, fassung: GrundrissKurz): string {
+  return `/api/einheiten/${einheitId}/grundrisse/${fassung.id}/mengen.csv?stand=${encodeURIComponent(fassung.geaendert_am)}`;
 }
 
 export function zeichnungUrl(einheitId: number, fassung: GrundrissKurz): string {
