@@ -271,6 +271,24 @@ class Flaechenabgleich(BaseModel):
                     "offen: Entscheidung zurücknehmen (die Fläche der Einheit bleibt, wie sie ist)")
 
 
+class RaumMengen(BaseModel):
+    """Grobe Mengen eines Raums für Renovierungen; kein Aufmaß."""
+    geschoss: str
+    id: str
+    name: str
+    nutzung: str
+    boden: Decimal = Field(description="Bodenfläche nach lichten Maßen abzüglich Aussparungen, ohne Faktoren, m²")
+    decke: Optional[Decimal] = Field(None, description="Deckenfläche wie Boden, Dachschrägen nicht berücksichtigt; leer bei Außenflächen")
+    umfang: Optional[Decimal] = Field(None, description="Umfang in m; bei Räumen nur mit Maßen nur für ein einzelnes Rechteck")
+    sockelleisten: Optional[Decimal] = Field(None, description="Umfang abzüglich Türbreiten, m")
+    hoehe: Optional[Decimal] = Field(None, description="Lichte Raumhöhe (Raum, sonst Geschoss), m")
+    wandflaeche: Optional[Decimal] = Field(None, description="Umfang × Raumhöhe abzüglich Türen und Fenster, m²")
+    tueren: int
+    fenster: int
+    oeffnungen: list[str] = Field(default_factory=list, description="Türen und Fenster mit Breite × Höhe")
+    hinweise: list[str] = Field(default_factory=list)
+
+
 class GrundrissMassnahme(BaseModel):
     massnahme_id: int
     titel: str
@@ -283,6 +301,7 @@ class GrundrissRead(GrundrissKurz):
     modell: dict
     pruefbericht: Pruefbericht
     massnahmen: list[GrundrissMassnahme] = Field(default_factory=list, description="Maßnahmen, die Räumen dieser Fassung zugeordnet sind")
+    mengen: list[RaumMengen] = Field(default_factory=list, description="Grobe Mengen je Raum für Renovierungen")
 
 
 class MassnahmeRaeumeSetzen(BaseModel):

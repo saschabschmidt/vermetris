@@ -2054,6 +2054,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/einheiten/{einheit_id}/grundrisse/{grundriss_id}/mengen.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mengen Csv
+         * @description Grobe Mengen je Raum als CSV (Semikolon, Dezimalkomma) für Angebote.
+         */
+        get: operations["mengen_csv_einheiten__einheit_id__grundrisse__grundriss_id__mengen_csv_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/einheiten/{einheit_id}/grundrisse/{grundriss_id}/zeichnung.svg": {
         parameters: {
             query?: never;
@@ -12428,6 +12448,11 @@ export interface components {
              * @description Maßnahmen, die Räumen dieser Fassung zugeordnet sind
              */
             massnahmen?: components["schemas"]["GrundrissMassnahme"][];
+            /**
+             * Mengen
+             * @description Grobe Mengen je Raum für Renovierungen
+             */
+            mengen?: components["schemas"]["RaumMengen"][];
             /** Modell */
             modell: {
                 [key: string]: unknown;
@@ -16142,6 +16167,61 @@ export interface components {
             nutzflaeche: boolean;
             /** Nutzung */
             nutzung: string;
+        };
+        /**
+         * RaumMengen
+         * @description Grobe Mengen eines Raums für Renovierungen; kein Aufmaß.
+         */
+        RaumMengen: {
+            /**
+             * Boden
+             * @description Bodenfläche nach lichten Maßen abzüglich Aussparungen, ohne Faktoren, m²
+             */
+            boden: string;
+            /**
+             * Decke
+             * @description Deckenfläche wie Boden, Dachschrägen nicht berücksichtigt; leer bei Außenflächen
+             */
+            decke?: string | null;
+            /** Fenster */
+            fenster: number;
+            /** Geschoss */
+            geschoss: string;
+            /** Hinweise */
+            hinweise?: string[];
+            /**
+             * Hoehe
+             * @description Lichte Raumhöhe (Raum, sonst Geschoss), m
+             */
+            hoehe?: string | null;
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Nutzung */
+            nutzung: string;
+            /**
+             * Oeffnungen
+             * @description Türen und Fenster mit Breite × Höhe
+             */
+            oeffnungen?: string[];
+            /**
+             * Sockelleisten
+             * @description Umfang abzüglich Türbreiten, m
+             */
+            sockelleisten?: string | null;
+            /** Tueren */
+            tueren: number;
+            /**
+             * Umfang
+             * @description Umfang in m; bei Räumen nur mit Maßen nur für ein einzelnes Rechteck
+             */
+            umfang?: string | null;
+            /**
+             * Wandflaeche
+             * @description Umfang × Raumhöhe abzüglich Türen und Fenster, m²
+             */
+            wandflaeche?: string | null;
         };
         /** RegelIn */
         RegelIn: {
@@ -23750,6 +23830,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GrundrissRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mengen_csv_einheiten__einheit_id__grundrisse__grundriss_id__mengen_csv_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                einheit_id: number;
+                grundriss_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": unknown;
                 };
             };
             /** @description Validation Error */

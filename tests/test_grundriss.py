@@ -475,3 +475,46 @@ def test_api_massnahme_raeumen_zuordnen(client, einheit):
     assert client.delete(f"/massnahmen/{m['id']}").status_code == 204
     assert client.get(fassung_url).json()["massnahmen"] == []
     assert client.delete(fassung_url).status_code == 204
+
+
+# --- Mengen für Renovierungen ---------------------------------------------------
+
+def test_mengen_je_raum():
+    from app.services import grundriss_mengen
+    zeilen = {z.id: z for z in grundriss_mengen.berechnen(GrundrissModell.model_validate(_beispiel()))}
+    wohnen, schlafen, balkon = zeilen["wohnen"], zeilen["schlafen"], zeilen["balkon"]
+    # 3,50 × 4,00 m, Höhe 2,50 m; Balkontür, Zimmertür und Wohnungstür grenzen an
+    assert (wohnen.boden, wohnen.decke, wohnen.umfang, wohnen.hoehe) == (Decimal("14.00"), Decimal("14.00"), Decimal("15.00"), Decimal("2.50"))
+    assert (wohnen.tueren, wohnen.fenster) == (3, 0)
+    assert wohnen.sockelleisten == Decimal("12.23")                       # 15 − 1,0 − 2 × 0,885
+    assert wohnen.wandflaeche == Decimal("31.84")                         # 37,5 − 1,0 × 2,1 − 2 × 0,885 × 2,01
+    assert "Wohnungstür 0,885 × 2,01 m (Höhe angenommen)" in wohnen.oeffnungen
+    # Dachschräge wird nicht abgezogen, aber benannt; das Fenster gehört nur zum Schlafraum
+    assert schlafen.boden == Decimal("9.54") and (schlafen.tueren, schlafen.fenster) == (1, 1)
+    assert schlafen.hinweise == ["Dachschräge: Wand- und Deckenfläche nur grob."]
+    # Außenfläche: Boden und Umfang, keine Decke, Wand oder Sockelleiste
+    assert balkon.boden == Decimal("4.50") and balkon.decke is None and balkon.wandflaeche is None and balkon.tueren == 1
+
+
+def test_mengen_bei_raeumen_mit_massen():
+    from app.services import grundriss_mengen
+    m = _von_hand()
+    m["geschosse"][0]["lichte_hoehe"] = 2.5
+    zeilen = {z.id: z for z in grundriss_mengen.berechnen(GrundrissModell.model_validate(m))}
+    assert zeilen["wohnen"].boden == Decimal("16.26") and zeilen["wohnen"].umfang is None
+    bad = zeilen["bad"]
+    assert bad.boden == Decimal("4.61") and bad.wandflaeche is None and "Türen und Fenster unbekannt" in bad.hinweise[0]
+
+
+def test_api_mengen_und_csv(client, einheit):
+    m = _beispiel()
+    _raeume(m)[0]["name"] = "=TEST Wohnen"
+    f = client.post(f"/einheiten/{einheit}/grundrisse", json={"inhalt": json.dumps(m), "gueltig_ab": "2026-01-01"}).json()
+    assert [z["boden"] for z in f["mengen"]] == ["14.00", "9.54", "4.50"]
+    r = client.get(f"/einheiten/{einheit}/grundrisse/{f['id']}/mengen.csv")
+    assert r.status_code == 200 and r.headers["content-type"].startswith("text/csv")
+    assert 'filename="mengen-grundriss-' in r.headers["content-disposition"]
+    zeilen = r.content.decode("utf-8-sig").splitlines()
+    assert zeilen[0].startswith("Geschoss;Raum;Nutzung;Boden m²")
+    assert zeilen[1].startswith("1. Obergeschoss;'=TEST Wohnen;Wohnen;14,00;14,00;15,00;12,23;2,50;31,84;3;0;")
+    assert zeilen[-1] == "Grobe Mengen aus dem Grundriss, kein Aufmaß."

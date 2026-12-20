@@ -5,6 +5,7 @@ import type { Massnahme } from "../api/bewirtschaftung";
 import { useGrundriss, useGrundrisse } from "../api/grundrisse";
 import type { GrundrissKurz } from "../api/grundrisse";
 import { Auswahl, Datum, Feld, formatDatum, Hinweis } from "../design";
+import { meter, qm } from "../lib/grundriss";
 import type { Modell } from "../lib/grundriss";
 
 /** Die am Meldedatum gültige Fassung; vor der ersten Fassung die erste. */
@@ -38,6 +39,11 @@ export function MassnahmeRaeume({ massnahme: m, einheitId }: { massnahme: Massna
     setzen.mutate({ id: m.id, body: { grundriss_id: fassungId, raum_ids } });
   };
   const fremd = bisher.filter((r) => r.grundriss_id !== fassungId);
+  const mengen = (fassung.data?.mengen ?? []).filter((z) => markiert.has(z.id));
+  const summe = (feld: "boden" | "wandflaeche" | "decke" | "sockelleisten") => {
+    const werte = mengen.map((z) => z[feld]).filter((w) => w != null);
+    return werte.length ? werte.reduce((a, w) => a + Number(w), 0) : null;
+  };
 
   return <section aria-label="Räume" className="flex flex-col gap-2">
     <h3 className="m-0 text-[13px] font-semibold">Räume</h3>
@@ -53,6 +59,13 @@ export function MassnahmeRaeume({ massnahme: m, einheitId }: { massnahme: Massna
         </label>)}
       </div>
     </div>
+    {mengen.length ? <dl aria-label="Mengen der Räume" className="m-0 flex flex-wrap gap-x-6 gap-y-1 text-sm [&_dd]:m-0 [&_dd]:font-semibold [&_dt]:text-muted">
+      <div><dt>Boden</dt><dd>{qm(summe("boden"))}</dd></div>
+      <div><dt>Wände</dt><dd>{qm(summe("wandflaeche"))}</dd></div>
+      <div><dt>Decke</dt><dd>{qm(summe("decke"))}</dd></div>
+      <div><dt>Sockelleisten</dt><dd>{meter(summe("sockelleisten"))}</dd></div>
+      <p className="m-0 basis-full text-[12.5px] text-muted">Grobe Mengen aus dem Grundriss, kein Aufmaß; Einzelheiten am Grundriss der Einheit.</p>
+    </dl> : null}
     {fremd.length ? <p className="m-0 text-[13px] text-muted">
       Bisher zugeordnet (Grundriss ab <Datum iso={fremd[0].gueltig_ab} />): {fremd.map((r) => r.name).join(", ")}. Eine Auswahl hier ersetzt diese Zuordnung.
     </p> : null}
