@@ -1954,6 +1954,83 @@ export interface paths {
         patch: operations["update_einheiten__einheit_id__patch"];
         trace?: never;
     };
+    "/einheiten/{einheit_id}/grundrisse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Liste */
+        get: operations["liste_einheiten__einheit_id__grundrisse_get"];
+        put?: never;
+        /** Anlegen */
+        post: operations["anlegen_einheiten__einheit_id__grundrisse_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/einheiten/{einheit_id}/grundrisse/prompt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Prompt
+         * @description Prompt zum Kopieren, mit den bekannten Angaben aus den Stammdaten und der letzten Fassung.
+         */
+        get: operations["prompt_einheiten__einheit_id__grundrisse_prompt_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/einheiten/{einheit_id}/grundrisse/pruefen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pruefen
+         * @description Grundriss prüfen und die Flächen berechnen, ohne zu speichern.
+         */
+        post: operations["pruefen_einheiten__einheit_id__grundrisse_pruefen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/einheiten/{einheit_id}/grundrisse/{grundriss_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lesen */
+        get: operations["lesen_einheiten__einheit_id__grundrisse__grundriss_id__get"];
+        put?: never;
+        post?: never;
+        /** Loeschen */
+        delete: operations["loeschen_einheiten__einheit_id__grundrisse__grundriss_id__delete"];
+        options?: never;
+        head?: never;
+        /** Aendern */
+        patch: operations["aendern_einheiten__einheit_id__grundrisse__grundriss_id__patch"];
+        trace?: never;
+    };
     "/einstellungen/kennzahlen": {
         parameters: {
             query?: never;
@@ -3203,6 +3280,26 @@ export interface paths {
         };
         /** Zinsszenario Pdf */
         get: operations["zinsszenario_pdf_finanzierung_zinsszenario_pdf_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/grundrisse/schema": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Schema Herunterladen
+         * @description JSON Schema des Formats vermetris-grundriss für KI-Werkzeuge.
+         */
+        get: operations["schema_herunterladen_grundrisse_schema_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -8853,6 +8950,23 @@ export interface components {
              */
             vertragsende: string;
         };
+        /** Befund */
+        Befund: {
+            /** Element Id */
+            element_id?: string | null;
+            /** Meldung */
+            meldung: string;
+            /**
+             * Pruefung
+             * @description Kurzname der Prüfung, z. B. schema, ids, flaeche_laut_plan
+             */
+            pruefung: string;
+            /**
+             * Stufe
+             * @enum {string}
+             */
+            stufe: "fehler" | "warnung";
+        };
         /**
          * BelastungIn
          * @description Belastung am Darlehenskonto: erhöht die Restschuld, steuerlich Finanzierungskosten.
@@ -11812,6 +11926,27 @@ export interface components {
             /** Restschuld */
             restschuld: number | null;
         };
+        /** Flaechenberechnung */
+        Flaechenberechnung: {
+            /**
+             * Faktor Aussenflaechen
+             * @enum {string}
+             */
+            faktor_aussenflaechen: "0.25" | "0.5";
+            /** Flaeche Laut Plan */
+            flaeche_laut_plan?: string | null;
+            /** Nutzflaeche */
+            nutzflaeche: string;
+            /** Raeume */
+            raeume: components["schemas"]["RaumFlaeche"][];
+            /** Wohnflaeche */
+            wohnflaeche: string;
+            /**
+             * Zimmer
+             * @description Zimmeranzahl aus den Räumen (ab 10 m² ein Zimmer, 6 bis 10 m² ein halbes)
+             */
+            zimmer: string;
+        };
         /** FolgestufeEingabe */
         FolgestufeEingabe: {
             /** Art */
@@ -12059,6 +12194,138 @@ export interface components {
             nachweis?: string | null;
             /** Schon Umgelegt */
             schon_umgelegt?: boolean | null;
+        };
+        /** GrundrissCreate */
+        GrundrissCreate: {
+            /** Bezeichnung */
+            bezeichnung?: string | null;
+            /**
+             * Faktor Aussenflaechen
+             * @default 0.25
+             * @enum {string}
+             */
+            faktor_aussenflaechen: "0.25" | "0.5";
+            /**
+             * Gueltig Ab
+             * Format: date
+             */
+            gueltig_ab: string;
+            /**
+             * Inhalt
+             * @description JSON im Format vermetris-grundriss; ein umschließender ```json-Block wird entfernt
+             */
+            inhalt: string;
+        };
+        /** GrundrissKurz */
+        GrundrissKurz: {
+            /** Bezeichnung */
+            bezeichnung?: string | null;
+            /** Einheit Id */
+            einheit_id: number;
+            /**
+             * Erstellt Am
+             * Format: date-time
+             */
+            erstellt_am: string;
+            /**
+             * Faktor Aussenflaechen
+             * @enum {string}
+             */
+            faktor_aussenflaechen: "0.25" | "0.5";
+            /** Format Version */
+            format_version: string;
+            /**
+             * Geaendert Am
+             * Format: date-time
+             */
+            geaendert_am: string;
+            /**
+             * Gueltig Ab
+             * Format: date
+             */
+            gueltig_ab: string;
+            /** Id */
+            id: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "entwurf" | "geprueft";
+            /** Wohnflaeche Berechnet */
+            wohnflaeche_berechnet: string;
+        };
+        /** GrundrissPrompt */
+        GrundrissPrompt: {
+            /** Prompt */
+            prompt: string;
+        };
+        /** GrundrissPruefen */
+        GrundrissPruefen: {
+            /**
+             * Faktor Aussenflaechen
+             * @default 0.25
+             * @enum {string}
+             */
+            faktor_aussenflaechen: "0.25" | "0.5";
+            /**
+             * Inhalt
+             * @description JSON im Format vermetris-grundriss; ein umschließender ```json-Block wird entfernt
+             */
+            inhalt: string;
+        };
+        /** GrundrissRead */
+        GrundrissRead: {
+            /** Bezeichnung */
+            bezeichnung?: string | null;
+            /** Einheit Id */
+            einheit_id: number;
+            /**
+             * Erstellt Am
+             * Format: date-time
+             */
+            erstellt_am: string;
+            /**
+             * Faktor Aussenflaechen
+             * @enum {string}
+             */
+            faktor_aussenflaechen: "0.25" | "0.5";
+            /** Format Version */
+            format_version: string;
+            /**
+             * Geaendert Am
+             * Format: date-time
+             */
+            geaendert_am: string;
+            /**
+             * Gueltig Ab
+             * Format: date
+             */
+            gueltig_ab: string;
+            /** Id */
+            id: number;
+            /** Modell */
+            modell: {
+                [key: string]: unknown;
+            };
+            pruefbericht: components["schemas"]["Pruefbericht"];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "entwurf" | "geprueft";
+            /** Wohnflaeche Berechnet */
+            wohnflaeche_berechnet: string;
+        };
+        /** GrundrissUpdate */
+        GrundrissUpdate: {
+            /** Bezeichnung */
+            bezeichnung?: string | null;
+            /** Faktor Aussenflaechen */
+            faktor_aussenflaechen?: ("0.25" | "0.5") | null;
+            /** Gueltig Ab */
+            gueltig_ab?: string | null;
+            /** Status */
+            status?: ("entwurf" | "geprueft") | null;
         };
         /** GrundsteuerAltbestand */
         GrundsteuerAltbestand: {
@@ -15549,6 +15816,19 @@ export interface components {
             /** Vollstreckungskosten Id */
             vollstreckungskosten_id?: number | null;
         };
+        /** Pruefbericht */
+        Pruefbericht: {
+            /** Befunde */
+            befunde: components["schemas"]["Befund"][];
+            berechnung?: components["schemas"]["Flaechenberechnung"] | null;
+            /**
+             * Gueltig
+             * @description Keine Fehler: Der Grundriss lässt sich speichern
+             */
+            gueltig: boolean;
+            /** Unsicherheiten */
+            unsicherheiten?: components["schemas"]["Unsicherheit"][];
+        };
         /** PruefsummeRead */
         PruefsummeRead: {
             /** Sha256 Aktuell */
@@ -15654,6 +15934,48 @@ export interface components {
              * @default 0
              */
             zugeschlagene_zinsen: number;
+        };
+        /** RaumFlaeche */
+        RaumFlaeche: {
+            /**
+             * Angerechnet
+             * @description Angerechnete Wohnfläche nach WoFlV
+             */
+            angerechnet: string;
+            /**
+             * Faktor
+             * @description Anrechnungsfaktor nach Nutzung (0, 0,25, 0,5 oder 1)
+             */
+            faktor: string;
+            /** Faktor Grund */
+            faktor_grund?: string | null;
+            /** Flaeche Laut Plan */
+            flaeche_laut_plan?: string | null;
+            /** Geschoss */
+            geschoss: string;
+            /** Geschoss Id */
+            geschoss_id: string;
+            /**
+             * Grundflaeche
+             * @description Fläche nach lichten Maßen abzüglich Aussparungen, ohne Faktoren
+             */
+            grundflaeche: string;
+            /**
+             * Hoehenabzug
+             * @description Abzug für Flächen unter 2 m lichter Höhe
+             */
+            hoehenabzug: string;
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Nutzflaeche
+             * @description Zubehörraum: zählt nicht zur Wohnfläche, wird als Nutzfläche ausgewiesen
+             */
+            nutzflaeche: boolean;
+            /** Nutzung */
+            nutzung: string;
         };
         /** RegelIn */
         RegelIn: {
@@ -17165,6 +17487,13 @@ export interface components {
              * @default 0
              */
             zufluss: number;
+        };
+        /** Unsicherheit */
+        Unsicherheit: {
+            /** Element Id */
+            element_id?: string | null;
+            /** Hinweis */
+            hinweis: string;
         };
         /** UntervermietungAufstellung */
         UntervermietungAufstellung: {
@@ -23000,6 +23329,238 @@ export interface operations {
             };
         };
     };
+    liste_einheiten__einheit_id__grundrisse_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                einheit_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GrundrissKurz"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    anlegen_einheiten__einheit_id__grundrisse_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                einheit_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GrundrissCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GrundrissRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    prompt_einheiten__einheit_id__grundrisse_prompt_get: {
+        parameters: {
+            query?: {
+                faktor_aussenflaechen?: string;
+            };
+            header?: never;
+            path: {
+                einheit_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GrundrissPrompt"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pruefen_einheiten__einheit_id__grundrisse_pruefen_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                einheit_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GrundrissPruefen"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Pruefbericht"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lesen_einheiten__einheit_id__grundrisse__grundriss_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                einheit_id: number;
+                grundriss_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GrundrissRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    loeschen_einheiten__einheit_id__grundrisse__grundriss_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                einheit_id: number;
+                grundriss_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    aendern_einheiten__einheit_id__grundrisse__grundriss_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                einheit_id: number;
+                grundriss_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GrundrissUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GrundrissRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     kennzahlen_lesen_einstellungen_kennzahlen_get: {
         parameters: {
             query?: never;
@@ -26001,6 +26562,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    schema_herunterladen_grundrisse_schema_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
         };

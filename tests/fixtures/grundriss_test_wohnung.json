@@ -1,0 +1,34 @@
+{
+  "format": "vermetris-grundriss",
+  "version": "1.0",
+  "bezeichnung": "TEST Wohnung 1, nach Umbau",
+  "quelle": { "art": "scan", "massstab": "1:100", "plan_stand": "TEST Teilungsplan" },
+  "flaeche_laut_plan": 23.5,
+  "geschosse": [
+    {
+      "id": "og1",
+      "name": "1. Obergeschoss",
+      "lichte_hoehe": 2.5,
+      "waende": [
+        { "id": "a-sued", "von": [-0.15, -0.15], "bis": [6.15, -0.15], "staerke": 0.3, "art": "aussen", "tragend": "ja" },
+        { "id": "a-ost", "von": [6.15, -0.15], "bis": [6.15, 4.15], "staerke": 0.3, "art": "aussen", "tragend": "ja" },
+        { "id": "a-nord", "von": [6.15, 4.15], "bis": [-0.15, 4.15], "staerke": 0.3, "art": "wohnungstrenn", "tragend": "ja" },
+        { "id": "a-west", "von": [-0.15, 4.15], "bis": [-0.15, -0.15], "staerke": 0.3, "art": "aussen", "tragend": "ja" },
+        { "id": "i-1", "von": [3.558, 0], "bis": [3.558, 4.0], "staerke": 0.115, "art": "innen", "tragend": "nein", "material": "Trockenbau" }
+      ],
+      "oeffnungen": [
+        { "id": "f-1", "wand_id": "a-sued", "art": "fenster", "abstand": 4.2, "breite": 1.2, "hoehe": 1.35, "bruestung": 0.9 },
+        { "id": "bt-1", "wand_id": "a-sued", "art": "balkontuer", "abstand": 1.9, "breite": 1.0, "hoehe": 2.1 },
+        { "id": "t-1", "wand_id": "i-1", "art": "tuer", "abstand": 2.5, "breite": 0.885, "anschlag": "rechts", "oeffnet_zur": "linken_seite" },
+        { "id": "wt-1", "wand_id": "a-nord", "art": "wohnungstuer", "abstand": 4.5, "breite": 0.885, "anschlag": "links", "oeffnet_zur": "rechten_seite" }
+      ],
+      "raeume": [
+        { "id": "wohnen", "name": "Wohnen/Kochen", "nutzung": "wohnen", "polygon": [[0, 0], [3.5, 0], [3.5, 4.0], [0, 4.0]], "flaeche_laut_plan": 14.0 },
+        { "id": "schlafen", "name": "Schlafen", "nutzung": "schlafen", "polygon": [[3.615, 0], [6.0, 0], [6.0, 4.0], [3.615, 4.0]],
+          "hoehenzonen": [ { "polygon": [[5.4, 0], [6.0, 0], [6.0, 4.0], [5.4, 4.0]], "hoehe": "1_bis_2m" } ] },
+        { "id": "balkon", "name": "Balkon", "nutzung": "balkon", "polygon": [[1.0, -1.8], [4.0, -1.8], [4.0, -0.3], [1.0, -0.3]] }
+      ]
+    }
+  ],
+  "unsicherheiten": [ { "element_id": "i-1", "hinweis": "Wandstärke im Scan nicht bemaßt, 11,5 cm angenommen" } ]
+}

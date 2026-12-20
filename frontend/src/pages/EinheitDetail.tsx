@@ -8,6 +8,7 @@ import type { Einheit } from "../api/stammdaten";
 import { useZugriff } from "../auth/kontext";
 import { BilderBereich } from "../components/Bilder";
 import { EinheitBearbeiten } from "../components/EinheitBearbeiten";
+import { GrundrissBereich } from "../components/Grundriss";
 import { MietwertEinheitBereich } from "../components/Mietwert";
 import { RuecklagenBereich } from "../components/Ruecklagen";
 import { WegAbrechnungenBereich } from "../components/WegAbrechnungen";
@@ -79,6 +80,7 @@ export default function EinheitDetail() {
             <Block id="mietwert" titel="Marktwert nach Miete"><MietwertEinheitBereich key={e.id} einheitId={e.id} /></Block>
             <Block id="weg" titel="WEG"><WegAbrechnungenBereich einheitId={e.id} immobilieId={objektId} /></Block>
             <Block id="ruecklagen" titel="Rücklagen">{objektId !== undefined ? <RuecklagenBereich immobilieId={objektId} einheitId={e.id} /> : null}</Block>
+            <Block id="grundriss" titel="Digitaler Grundriss"><GrundrissBereich einheit={e} /></Block>
             <Block id="bilder" titel="Bilder und Grundrisse">
               <Panel titel="Bilder und Grundrisse">
                 <div className="px-4 pb-4">

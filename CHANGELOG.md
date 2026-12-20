@@ -8,10 +8,11 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 ### Neu
 
 - **Ein Darlehen für mehrere Objekte (Darlehensgruppe):** Ein Bankvertrag, der mehrere Objekte finanziert, wird als Gruppe von Teildarlehen geführt, je Objekt ein Teildarlehen. Die Gruppe hält je Teildarlehen den Betrag der Mittelverwendung; Vermetris rechnet daraus die Prozente und verteilt Beträge centgenau. Vorhandene Teildarlehen lassen sich ohne Neueingabe zusammenfassen, Vermetris schlägt passende Darlehen vor. Ein neues Gruppendarlehen teilt Ursprungsbetrag, Restschuld und Rate auf die Objekte auf. Raten (von Hand und im Bankabgleich) erhalten die Planraten des Ratenmonats, wenn der Betrag zu ihrer Summe passt, sonst die Aufteilung nach Mittelverwendung; ein Storno nimmt alle Teile zurück. Sondertilgungen werden nach Mittelverwendung verteilt, die Ablösung bucht je Teildarlehen die Restschuld laut Plan; ein Mehrbetrag der Bank erscheint als Hinweis. Ein Beleg der Aufteilung kann hinterlegt werden; Einzeländerungen an nur einem Teildarlehen werden als „abweichend“ gekennzeichnet.
+- **Digitaler Grundriss je Einheit (Import):** Vermetris liest Grundrisse im eigenen JSON-Format `vermetris-grundriss` 1.0 ein, aus einem Textfeld (auch die ganze Antwort eines KI-Werkzeugs mit JSON-Block) oder als Datei. Ein Prompt zum Kopieren beschreibt das Format und enthält Wohnfläche und Zimmer aus den Stammdaten als Kontrolle; das JSON Schema steht zum Herunterladen bereit. Vermetris bindet selbst kein KI-Werkzeug ein. Die Importprüfung meldet Fehler (Format, doppelte IDs, Öffnungen außerhalb der Wand, Selbstüberschneidung, überlappende Räume) und Warnungen (Fläche laut Plan, Fläche und Zimmer der Stammdaten, unübliche Maße, Räume ohne Tür, Unsicherheiten des Werkzeugs). Je Raum zeigt Vermetris die Wohnfläche nach WoFlV; Balkone, Loggien und Terrassen werden wahlweise zu einem Viertel oder zur Hälfte angerechnet. Fassungen haben ein Gültigkeitsdatum; die Fläche in den Stammdaten bleibt unverändert.
 
 ### Hinweis zum Update
 
-- Die Datenbank erhält eine Migration (zwei neue Tabellen für Darlehensgruppen). Vorhandene Darlehen bleiben unverändert. Vor dem Update wie immer sichern.
+- Die Datenbank erhält eine Migration (zwei neue Tabellen für Darlehensgruppen) und eine weitere für die Tabelle der Grundrisse. Vorhandene Darlehen bleiben unverändert. Vor dem Update wie immer sichern.
 
 ## [0.5.0] – 2026-12-19
 

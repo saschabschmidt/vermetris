@@ -523,3 +523,4 @@ import app.models_weg  # noqa: E402,F401
 import app.models_anschaffungspruefung  # noqa: E402,F401
 import app.models_mahnwesen  # noqa: E402,F401
 import app.models_darlehensgruppe  # noqa: E402,F401
+import app.models_grundriss  # noqa: E402,F401
