@@ -72,3 +72,23 @@ export function useGrundrissLoeschen(einheitId: number) {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["grundrisse", einheitId] }),
   });
 }
+
+export function useFlaechenabgleich(einheitId: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, aktion }: { id: number; aktion: Schemas["Flaechenabgleich"]["aktion"] }) => auspacken(api.POST(
+      "/einheiten/{einheit_id}/grundrisse/{grundriss_id}/flaeche",
+      { params: { path: { einheit_id: einheitId, grundriss_id: id } }, body: { aktion } },
+    )),
+    onSuccess: () => {
+      // Die Fläche der Einheit fließt in viele Auswertungen ein.
+      for (const k of ["grundrisse", "einheiten", "mietuebersicht", "portfolio-kpis", "steuer", "analytics", "kennzahlen"]) {
+        void qc.invalidateQueries({ queryKey: [k] });
+      }
+    },
+  });
+}
+
+export function zeichnungUrl(einheitId: number, fassung: GrundrissKurz): string {
+  return `/api/einheiten/${einheitId}/grundrisse/${fassung.id}/zeichnung.svg?stand=${encodeURIComponent(fassung.geaendert_am)}`;
+}

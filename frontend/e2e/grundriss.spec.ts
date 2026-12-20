@@ -78,3 +78,35 @@ test("Räume von Hand erfassen und bearbeiten", async ({ page, request }) => {
   await expect(bearbeiten).toBeHidden();
   await expect(bereich.getByLabel("Flächen")).toContainText("17,76 m²");
 });
+
+test("Zeichnung und Fläche übernehmen oder behalten", async ({ page, request }) => {
+  const o = await (await request.post("/api/immobilien/", { data: { name: "TEST-Abgleichhaus", adresse: "TEST-Weg 7" } })).json();
+  const e = await (await request.post("/api/einheiten/", {
+    data: { immobilie_id: o.id, typ: "Wohnung", bezeichnung: "TEST WE A", flaeche: 30, zimmeranzahl: 1.5 },
+  })).json();
+  const fassung = await (await request.post(`/api/einheiten/${e.id}/grundrisse`, {
+    data: { inhalt: beispiel, gueltig_ab: "2020-01-01" },
+  })).json();
+
+  await page.goto(`/einheiten/${e.id}`);
+  const bereich = page.locator("section").filter({ has: page.getByRole("heading", { name: "Digitaler Grundriss" }) });
+  const bild = bereich.getByRole("img", { name: /Grundriss TEST WE A/ });
+  await expect(bild).toBeVisible();
+  await expect.poll(() => bild.evaluate((b: HTMLImageElement) => b.naturalWidth)).toBeGreaterThan(0);
+  await expect(bereich.getByText("Fläche der Einheit abgleichen?")).toBeHidden();
+
+  await bereich.getByRole("button", { name: "Als geprüft markieren" }).click();
+  await expect(bereich.getByText("Fläche der Einheit abgleichen?")).toBeVisible();
+  await bereich.getByRole("button", { name: "Bisherige Fläche behalten" }).click();
+  await expect(bereich.getByText("Bisherige Fläche der Einheit behalten")).toBeVisible();
+  await bereich.getByRole("button", { name: "Entscheidung zurücknehmen" }).click();
+
+  await bereich.getByRole("button", { name: "Fläche übernehmen …" }).click();
+  const dialog = page.getByRole("dialog", { name: "Fläche übernehmen?" });
+  await expect(dialog).toContainText("von 30,00 m² auf 23,47 m²");
+  await dialog.getByRole("button", { name: "Fläche übernehmen" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(bereich.getByText("Fläche aus diesem Grundriss in die Einheit übernommen")).toBeVisible();
+  await expect(page.locator("section").filter({ has: page.getByRole("heading", { name: "Stammdaten" }) })).toContainText("23,47 m²");
+  expect(fassung.id).toBeGreaterThan(0);
+});

@@ -80,7 +80,7 @@ def _snapshot(obj) -> dict:
         "vollstreckungsmassnahmen", "vollstreckungskosten", "mahnstufen_vollstreckungstilgungen",
         "bank_zuordnungen", "mietrueckzahlungen", "mietrueckzahlungsanteile", "mahnzahlung_aufrechnungen",
         "betriebskosten_fassungen", "betriebskosten_ausgleiche", "mietkonditionen", "forderungen",
-        "anschaffungspruefungen", "anschaffungspruefung_positionen", "erwerb_nebenkosten",
+        "anschaffungspruefungen", "anschaffungspruefung_positionen", "erwerb_nebenkosten", "grundrisse",
     }:
         return {c.name: (str(wert) if isinstance(wert, (Decimal, date, datetime)) else wert)
                 for c in obj.__table__.columns if (wert := getattr(obj, c.name)) is not None}
