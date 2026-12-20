@@ -23,6 +23,7 @@ from app.services.bankvorschlag import VORLAGE_FENSTER_TAGE
 from app.services.kostentermine import folgetermin, termine
 
 SerienArt = Literal["einzel", "gruppe"]
+VORSCHLAG_VERALTET = "Der Zahlungsvorschlag hat sich geändert. Bitte die aktualisierte Vorschau prüfen."
 
 
 def _summe(positionen) -> Decimal:
@@ -30,7 +31,7 @@ def _summe(positionen) -> Decimal:
 
 
 def _signatur(positionen) -> dict:
-    kategorien = defaultdict(Decimal)
+    kategorien: defaultdict[tuple[str, int | None], Decimal] = defaultdict(Decimal)
     for p in positionen:
         kategorien[p.kategorie, p.eigene_kategorie_id] += p.betrag
     return dict(kategorien)
@@ -118,7 +119,7 @@ def plan(db: Session, v: KostenVorlage, g: AusgabeGruppe | None, bis: date, *,
         for a in db.scalars(select(Ausgabe).filter_by(vorlage_id=v.id).options(selectinload(Ausgabe.positionen))):
             erfasst[a.vorlage_termin].append(a)
 
-    bezahlt_per_bank = defaultdict(Decimal)
+    bezahlt_per_bank: defaultdict[int | None, Decimal] = defaultdict(Decimal)
     if individuell and erfasst:
         ids = [a.id for gruppe in erfasst.values() for a in gruppe]
         for z in db.scalars(select(BankZuordnung).join(BankUmsatz, BankUmsatz.id == BankZuordnung.bankumsatz_id).where(
@@ -257,22 +258,22 @@ def vorschau(db: Session, v: KostenVorlage, g: AusgabeGruppe | None, heute: date
 
 
 def _andere_serien(db: Session, v: KostenVorlage, g: AusgabeGruppe | None, konto: Bankkonto, heute: date) -> list:
-    andere = [(a, None) for a in db.scalars(select(KostenVorlage).filter(
+    andere: list[tuple[KostenVorlage, AusgabeGruppe | None]] = [(a, None) for a in db.scalars(select(KostenVorlage).filter(
         KostenVorlage.bankkonto_id == konto.id, KostenVorlage.gruppe_id.is_(None), KostenVorlage.id != v.id,
     ).options(selectinload(KostenVorlage.positionen)))]
     for vg in db.scalars(select(AusgabeGruppe).filter_by(bankkonto_id=konto.id, ist_vorlage=True)
                          .options(selectinload(AusgabeGruppe.vorlagen))):
         if g is None or vg.id != g.id:
             andere.append((vg.vorlagen[0], vg))
-    ergebnis = []
-    for a, vg in andere:
-        name = a.lieferant or (vg.bezeichnung if vg else a.bezeichnung)
-        tage = termine(a, heute, mit_naechstem=True)
-        if a.turnus == "individuell":
+    ergebnis: list[tuple[str | None, Decimal, Sequence[date | None]]] = []
+    for serie, seriengruppe in andere:
+        name = serie.lieferant or (seriengruppe.bezeichnung if seriengruppe else serie.bezeichnung)
+        tage = termine(serie, heute, mit_naechstem=True)
+        if serie.turnus == "individuell":
             ergebnis.extend((name, _summe(rate.positionen), [rate.vorlage_termin])
-                            for rate in a.ausgaben if rate.vorlage_termin in tage)
+                            for rate in serie.ausgaben if rate.vorlage_termin in tage)
         else:
-            ergebnis.append((name, vg.gesamtbetrag if vg else _summe(a.positionen), tage))
+            ergebnis.append((name, seriengruppe.gesamtbetrag if seriengruppe else _summe(serie.positionen), tage))
     return ergebnis
 
 
@@ -324,7 +325,7 @@ def _bankvorschlaege(db: Session, v: KostenVorlage, g: AusgabeGruppe | None, kon
     by_tag = {e["termin"]: e for e in termine_daten}
     tage = list(by_tag)
     andere = _andere_serien(db, v, g, konto, heute)
-    anzahl_je_umsatz = defaultdict(int)
+    anzahl_je_umsatz: defaultdict[int, int] = defaultdict(int)
     for u in umsaetze:
         umsatzhistorie = historie_umsatz[u.id]
         rest = abs(u.betrag) - sum(z.betrag for z in umsatzhistorie if z.status == "bestaetigt")
@@ -417,7 +418,7 @@ def zahlungen_pruefen(daten: dict[date, dict], zahlungen: list) -> dict[date, di
         treffer = next((t for t in e["bankvorschlaege"] if t["umsatz_id"] == z.umsatz_id
                         and t["vorschlag_hash"] == z.vorschlag_hash), None) if e else None
         if treffer is None:
-            raise HTTPException(409, "Der Zahlungsvorschlag hat sich geändert. Bitte die aktualisierte Vorschau prüfen.")
+            raise HTTPException(409, VORSCHLAG_VERALTET)
         ergebnis[z.termin] = treffer
         umsaetze.add(z.umsatz_id)
     return ergebnis
@@ -426,12 +427,17 @@ def zahlungen_pruefen(daten: dict[date, dict], zahlungen: list) -> dict[date, di
 def zahlungen_buchen(db: Session, v: KostenVorlage, g: AusgabeGruppe | None, zahlungen: dict[date, dict]) -> None:
     for t, treffer in sorted(zahlungen.items()):
         u = db.get(BankUmsatz, treffer["umsatz_id"], with_for_update=True)
-        konto = db.get(Bankkonto, u.bankkonto_id)
-        bankzuordnung.abgleich_pruefen(konto, u)
+        if u is None:
+            raise HTTPException(409, VORSCHLAG_VERALTET)
+        bankzuordnung.abgleich_pruefen(bankzuordnung.bankkonto(db, u), u)
         if g:
-            ziel = db.scalar(select(AusgabeGruppe).filter_by(vorlage_gruppe_id=g.id, vorlage_termin=t))
-            anteil = BankAnteilIn(ziel="ausgabe", ausgabe_gruppe_id=ziel.id, betrag=treffer["rest"])
+            gruppe = db.scalar(select(AusgabeGruppe).filter_by(vorlage_gruppe_id=g.id, vorlage_termin=t))
+            if gruppe is None:
+                raise HTTPException(409, VORSCHLAG_VERALTET)
+            anteil = BankAnteilIn(ziel="ausgabe", ausgabe_gruppe_id=gruppe.id, betrag=treffer["rest"])
         else:
-            ziel = db.scalar(select(Ausgabe).filter_by(vorlage_id=v.id, vorlage_termin=t))
-            anteil = BankAnteilIn(ziel="ausgabe", ausgabe_id=ziel.id, betrag=treffer["rest"])
+            ausgabe = db.scalar(select(Ausgabe).filter_by(vorlage_id=v.id, vorlage_termin=t))
+            if ausgabe is None:
+                raise HTTPException(409, VORSCHLAG_VERALTET)
+            anteil = BankAnteilIn(ziel="ausgabe", ausgabe_id=ausgabe.id, betrag=treffer["rest"])
         bankzuordnung.zuordnen(db, u, [anteil])
