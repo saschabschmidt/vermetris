@@ -160,7 +160,7 @@ def berechnen(db: Session, vertrag: Mietvertrag, daten: BerechnungIn, *, sperren
         _fehler("Zusätzliche Vorauszahlungen brauchen einen Beleg und den dokumentierten Abgleich mit dem Mietkonto.")
     vorschuss = (daten.vorschuss_neu, daten.vorschuss_ab, daten.vorschuss_grund)
     if any(wert is not None for wert in vorschuss) and (
-        any(wert is None for wert in vorschuss) or daten.vorschuss_ab <= zeitbasis.heute()
+        any(wert is None for wert in vorschuss) or daten.vorschuss_ab is None or daten.vorschuss_ab <= zeitbasis.heute()
     ):
         _fehler("Eine neue Vorauszahlung braucht Betrag, einen künftigen Beginn und eine Begründung.")
 

@@ -5,7 +5,7 @@ from datetime import date
 from decimal import Decimal
 
 from fastapi import HTTPException
-from sqlalchemy import and_, func, or_, select
+from sqlalchemy import ColumnElement, and_, func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.db import sqlite_schreibsperre
@@ -65,7 +65,7 @@ def _altbestand(db: Session, daten: GrundsteuerbescheidIn, *, sperren: bool) -> 
         belegbezug.append(Ausgabe.dokument_id == daten.dokument_id)
     if daten.referenz:
         belegbezug.append(func.lower(func.trim(Ausgabe.rechnungsnummer)) == daten.referenz.lower())
-    zeitbezug = [
+    zeitbezug: list[ColumnElement[bool]] = [
         Ausgabe.datum.between(erster, letzter),
         (Ausgabe.leistung_von <= letzter) & (Ausgabe.leistung_bis >= erster),
     ]
@@ -246,9 +246,17 @@ def _rate_entfernen(db: Session, a: Ausgabe, bescheid_id: int) -> None:
     _loeschen(db, a)
 
 
+def _vorlage_sperren(db: Session, b: Grundsteuerbescheid) -> KostenVorlage:
+    """Kostenvorlage des Bescheids gesperrt laden; sie ist zugleich sein Primärschlüssel und fehlt daher nie."""
+    v = db.get(KostenVorlage, b.vorlage_id, with_for_update=True)
+    if v is None:
+        raise ValueError(f"Kostenvorlage {b.vorlage_id} fehlt")
+    return v
+
+
 def loeschen(db: Session, b: Grundsteuerbescheid) -> None:
     sqlite_schreibsperre(db)
-    v = db.get(KostenVorlage, b.vorlage_id, with_for_update=True)
+    v = _vorlage_sperren(db, b)
     if _in_betriebskosten(db, v.id):
         raise HTTPException(409, "Der Grundsteuerbescheid wird in einer gespeicherten Betriebskostenabrechnung verwendet.")
     for a in list(v.ausgaben):
@@ -261,7 +269,7 @@ def loeschen(db: Session, b: Grundsteuerbescheid) -> None:
 
 def aendern(db: Session, b: Grundsteuerbescheid, daten: GrundsteuerbescheidAenderung) -> Grundsteuerbescheid:
     sqlite_schreibsperre(db)
-    v = db.get(KostenVorlage, b.vorlage_id, with_for_update=True)
+    v = _vorlage_sperren(db, b)
     if (daten.immobilie_id, daten.einheit_id) != (v.immobilie_id, v.einheit_id):
         raise HTTPException(422, "Objekt und Kostenbezug lassen sich nicht ändern. Bitte den Bescheid löschen und neu erfassen.")
     _bezuege_pruefen(db, daten, sperren=True)
@@ -306,7 +314,7 @@ def aendern(db: Session, b: Grundsteuerbescheid, daten: GrundsteuerbescheidAende
         if _betrag(a) != betrag and (bezahlt or len(a.positionen) != 1):
             raise HTTPException(409, f"Der Betrag der Rate zum {a.vorlage_termin:%d.%m.%Y} lässt sich nicht ändern, "
                                      "weil sie bereits bezahlt ist. Bitte zuerst die Bankzuordnung stornieren.")
-        aenderung = {}
+        aenderung: dict[str, str | int | None] = {}
         if a.vorlage_termin != r.termin:
             aenderung["faelligkeit"] = r.termin.isoformat()
         if _betrag(a) != betrag:

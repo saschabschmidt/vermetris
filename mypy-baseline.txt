@@ -57,7 +57,6 @@ app/reports/mieterabrechnung.py arg-type 1
 app/reports/report_anlage_v.py arg-type 1
 app/reports/report_anlage_v.py list-item 2
 app/reports/report_betriebskosten.py arg-type 1
-app/reports/report_betriebskosten.py union-attr 1
 app/reports/report_portfolio.py arg-type 1
 app/reports/report_portfolio.py union-attr 2
 app/reports/steuerpaket.py misc 1
@@ -96,11 +95,8 @@ app/services/benutzer.py arg-type 2
 app/services/benutzer.py attr-defined 2
 app/services/benutzer.py operator 1
 app/services/benutzer.py union-attr 14
-app/services/betriebskosten.py arg-type 2
 app/services/betriebskosten.py list-item 1
-app/services/betriebskosten.py type-var 1
 app/services/betriebskosten.py union-attr 2
-app/services/betriebskosten_berechnung.py operator 1
 app/services/cashflow.py arg-type 1
 app/services/cashflow.py assignment 2
 app/services/cashflow.py attr-defined 2
@@ -128,11 +124,11 @@ app/services/finanzierung.py operator 2
 app/services/finanzierung.py type-var 4
 app/services/finanzierung.py union-attr 10
 app/services/finanzierungsanalyse.py assignment 1
-app/services/grundsteuer.py arg-type 3
-app/services/grundsteuer.py assignment 3
+app/services/grundsteuer.py arg-type 2
+app/services/grundsteuer.py assignment 1
 app/services/grundsteuer.py index 3
 app/services/grundsteuer.py type-var 2
-app/services/grundsteuer.py union-attr 24
+app/services/grundsteuer.py union-attr 2
 app/services/indexmiete.py arg-type 4
 app/services/indexmiete.py assignment 1
 app/services/indexmiete.py call-arg 4

@@ -93,7 +93,7 @@ def pdfs(vertrag: Mietvertrag, daten: BerechnungIn, ergebnis: BerechnungRead, da
         *parteien, Spacer(1, 5 * mm),
         absatz(f"Abrechnungszeitraum {periode}"), absatz(f"Ihr Nutzungszeitraum {nutzung}"),
         absatz(f"Mietobjekt {vertrag.einheit.immobilie.adresse}"
-               + (f", {vertrag.einheit.nummer_im_haus.strip()}" if (vertrag.einheit.nummer_im_haus or "").strip() else "")),
+               + (f", {wohnungsnummer}" if (wohnungsnummer := (vertrag.einheit.nummer_im_haus or "").strip()) else "")),
         Spacer(1, 5 * mm), tabelle, Spacer(1, 5 * mm),
         absatz(f"Ihr Betriebskostenanteil {fmt_euro(ergebnis.kosten)}"),
         absatz(f"Abzüglich angerechneter Vorauszahlungen {fmt_euro(ergebnis.anrechnung)}"),
