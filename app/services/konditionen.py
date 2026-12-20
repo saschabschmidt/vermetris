@@ -11,7 +11,7 @@ Verletzungen ergeben HTTP 422 mit einer verständlichen Meldung.
 from __future__ import annotations
 
 from datetime import date, timedelta
-from typing import Optional
+from typing import NoReturn, Optional
 
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
@@ -22,7 +22,7 @@ from app.models_extensions import Dokument, Mietkondition
 BETRAGSFELDER = ("kaltmiete", "nk_vorauszahlung", "stellplatzmiete")
 
 
-def _fehler(meldung: str) -> None:
+def _fehler(meldung: str) -> NoReturn:
     raise HTTPException(status_code=422, detail=meldung)
 
 

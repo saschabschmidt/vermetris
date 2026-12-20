@@ -6,6 +6,7 @@ from calendar import monthrange
 from dataclasses import dataclass
 from datetime import date, timedelta
 from decimal import Decimal
+from typing import NoReturn
 
 from fastapi import HTTPException
 from pydantic_core import to_jsonable_python
@@ -40,7 +41,7 @@ STEUERARTEN = ("miete", "sonstiges", *KASSENARTEN, AUFRECHNUNG, AUFRECHNUNG_ERST
 DOKUMENTFELDER = ("anschreiben_id", "abrechnung_dokument_id", "heizkosten_id", "zugangsnachweis_id", "glasfaser_beleg_id")
 
 
-def _fehler(detail: str, code: int = 422):
+def _fehler(detail: str, code: int = 422) -> NoReturn:
     raise HTTPException(code, detail)
 
 

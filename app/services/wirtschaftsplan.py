@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 from decimal import Decimal
+from typing import NoReturn
 
 from fastapi import HTTPException
 from sqlalchemy import select
@@ -30,7 +31,7 @@ HAUSGELD_SERIE = {UMLAGEFAEHIG, NICHT_UMLAGEFAEHIG, RUECKLAGE}
 TEXTE = {UMLAGEFAEHIG: "umlagefähiger Anteil", NICHT_UMLAGEFAEHIG: "nicht umlagefähiger Anteil", RUECKLAGE: "Zuführung zur Erhaltungsrücklage"}
 
 
-def _fehler(text: str, status: int = 422) -> None:
+def _fehler(text: str, status: int = 422) -> NoReturn:
     raise HTTPException(status_code=status, detail=text)
 
 

@@ -6,6 +6,7 @@ Die Regeln für umlagefähige Positionen entsprechen denen der Betriebskostenabr
 from __future__ import annotations
 
 from decimal import Decimal
+from typing import NoReturn
 
 from fastapi import HTTPException
 from sqlalchemy import select
@@ -22,7 +23,7 @@ from app.services.kategorien import grundkategorie
 NULL = Decimal("0.00")
 
 
-def _fehler(text: str) -> None:
+def _fehler(text: str) -> NoReturn:
     raise HTTPException(status_code=422, detail=text)
 
 
