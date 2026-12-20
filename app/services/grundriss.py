@@ -20,7 +20,7 @@ from typing import Any, Iterable, Sequence
 from pydantic import ValidationError
 
 from app.schemas_grundriss import (
-    Befund, Flaechenberechnung, GrundrissModell, Pruefbericht, RaumFlaeche, Unsicherheit,
+    Befund, Flaechenberechnung, GrundrissModell, Pruefbericht, Raum, RaumFlaeche, Unsicherheit,
 )
 
 Pkt = tuple[float, float]
@@ -339,10 +339,21 @@ class _Sammler:
         self.befunde.append(Befund(stufe="warnung", pruefung=pruefung, element_id=element_id, meldung=meldung))
 
 
+def _teilsumme(r: Raum, hoehe: str | None = None) -> float:
+    """Summe der Teilflächen eines Raums mit Maßen, Abzüge negativ; optional nur einer Höhe."""
+    return sum((-t.wert if t.abzug else t.wert) for t in r.masse or [] if hoehe is None or t.hoehe == hoehe)
+
+
+def raumflaeche(r: Raum) -> float:
+    """Fläche nach lichten Maßen ohne Faktoren: Polygon oder Summe der Teilflächen."""
+    return flaeche(r.polygon) if r.polygon is not None else _teilsumme(r)
+
+
 def _normalisieren(modell: GrundrissModell) -> None:
     for g in modell.geschosse:
         for r in g.raeume:
-            r.polygon = gegen_uhrzeigersinn(r.polygon)
+            if r.polygon is not None:
+                r.polygon = gegen_uhrzeigersinn(r.polygon)
             for z in r.hoehenzonen:
                 z.polygon = gegen_uhrzeigersinn(z.polygon)
             for a in r.aussparungen:
@@ -400,6 +411,11 @@ def _strukturpruefungen(modell: GrundrissModell, s: _Sammler) -> None:
 
         gueltige: list = []
         for r in g.raeume:
+            if r.polygon is None:
+                f = raumflaeche(r)
+                if f <= MIN_RAUMFLAECHE:
+                    s.fehler("raum", f"Raum {r.id}: Fläche {_qm(f)} ist zu klein (mehr als 0,50 m² nötig).", r.id)
+                continue
             if not ist_einfach(r.polygon):
                 s.fehler("raum", f"Raum {r.id}: Umriss überschneidet sich selbst.", r.id)
                 continue
@@ -449,6 +465,8 @@ def _zugangspruefung(modell: GrundrissModell, s: _Sammler) -> None:
         for r in g.raeume:
             if r.nutzung in ZUBEHOER:
                 continue
+            if r.polygon is None:
+                continue  # Raum ohne Lage im Plan
             if not any(abstand_zum_rand(m, r.polygon) <= grenze for m, grenze, _ in mitten):
                 s.warnung("zugang", f"Raum {r.id}: keine Tür und kein Durchgang an seinem Rand gefunden.", r.id)
 
@@ -480,6 +498,8 @@ def berechnen(modell: GrundrissModell, faktor_aussenflaechen: str = "0.25") -> F
       Hälfte (§ 4 Nr. 4 WoFlV); die Wahl gilt für die ganze Fassung. Unbeheizte Wintergärten zur
       Hälfte, Zubehörräume gar nicht (sie werden als Nutzfläche ausgewiesen).
     - Eine `anrechnung` am Raum geht dem Standard vor.
+    - Räume mit Maßen statt Polygon: Teilflächen addiert, Abzüge abgezogen, Teilflächen mit
+      geringerer Höhe wie Höhenzonen behandelt.
     - Je Raum auf zwei Nachkommastellen gerundet, die Summe aus den gerundeten Werten.
     """
     aussen = Decimal(faktor_aussenflaechen)
@@ -488,19 +508,24 @@ def berechnen(modell: GrundrissModell, faktor_aussenflaechen: str = "0.25") -> F
     zimmer = Decimal("0")
     for g in modell.geschosse:
         for r in g.raeume:
-            brutto = flaeche(r.polygon)
-            abzug = sum(flaeche(a.polygon) for a in r.aussparungen
-                        if a.grund == "treppe" or flaeche(a.polygon) > ABZUG_AUSSPARUNG_AB)
-            grund = max(brutto - abzug, 0.0)
+            if r.polygon is not None:
+                brutto = flaeche(r.polygon)
+                abzug = sum(flaeche(a.polygon) for a in r.aussparungen
+                            if a.grund == "treppe" or flaeche(a.polygon) > ABZUG_AUSSPARUNG_AB)
+                grund = max(brutto - abzug, 0.0)
+                halb = sum(flaeche(z.polygon) for z in r.hoehenzonen if z.hoehe == "1_bis_2m")
+                null = sum(flaeche(z.polygon) for z in r.hoehenzonen if z.hoehe == "unter_1m")
+            else:
+                # Abzüge stehen in der Wohnflächenberechnung ausdrücklich da und gelten unabhängig von 0,1 m².
+                grund = max(_teilsumme(r), 0.0)
+                halb, null = _teilsumme(r, "1_bis_2m"), _teilsumme(r, "unter_1m")
             hoehe = r.hoehe
             if hoehe is not None and hoehe < 1:
                 hoehenabzug = grund
             elif hoehe is not None and hoehe < 2:
                 hoehenabzug = grund / 2
             else:
-                halb = sum(flaeche(z.polygon) for z in r.hoehenzonen if z.hoehe == "1_bis_2m")
-                null = sum(flaeche(z.polygon) for z in r.hoehenzonen if z.hoehe == "unter_1m")
-                hoehenabzug = min(halb / 2 + null, grund)
+                hoehenabzug = min(max(halb / 2 + null, 0.0), grund)
             if r.anrechnung is not None:
                 faktor, faktor_grund = Decimal(str(r.anrechnung.faktor)), r.anrechnung.grund
             else:
@@ -531,7 +556,7 @@ def _flaechenpruefungen(modell: GrundrissModell, b: Flaechenberechnung, s: _Samm
                         stammdaten_flaeche: float | None, stammdaten_zimmer: float | None) -> None:
     for g in modell.geschosse:
         for r in g.raeume:
-            f = flaeche(r.polygon)
+            f = raumflaeche(r)
             grenzen = FLAECHENGRENZEN.get(r.nutzung)
             if grenzen and not grenzen[0] <= f <= grenzen[1]:
                 s.warnung("raumgroesse", f"Raum {r.id}: {_qm(f)} ist für {NUTZUNG_TEXT[r.nutzung]} ungewöhnlich "

@@ -12324,6 +12324,11 @@ export interface components {
             faktor_aussenflaechen?: ("0.25" | "0.5") | null;
             /** Gueltig Ab */
             gueltig_ab?: string | null;
+            /**
+             * Inhalt
+             * @description Geänderter Grundriss; wird wie beim Import geprüft
+             */
+            inhalt?: string | null;
             /** Status */
             status?: ("entwurf" | "geprueft") | null;
         };

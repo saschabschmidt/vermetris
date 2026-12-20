@@ -7,6 +7,11 @@ Wände und Räume sind bewusst getrennte Angaben: Die Wände dienen der Zeichnun
 Flächen nach der Wohnflächenverordnung (WoFlV). Ein KI-Werkzeug kann die lichten Maße direkt
 aus der Bemaßung lesen; aus Wandmittellinien abgeleitete Flächen wären fehleranfälliger.
 
+Ein Raum kann statt eines Polygons auch nur Maße haben (`masse`): Teilflächen wie in einer
+klassischen Wohnflächenberechnung, etwa „4,20 × 3,50 abzüglich 0,40 × 0,30“. Solche Räume haben
+keine Lage im Plan; sie entstehen bei der Eingabe von Hand und lassen sich später mit einem
+Polygon ergänzen.
+
 Das JSON Schema für KI-Werkzeuge wird aus diesen Modellen erzeugt, damit es nur eine Quelle gibt.
 """
 from __future__ import annotations
@@ -15,7 +20,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Annotated, Literal, Optional
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 FORMAT = "vermetris-grundriss"
 VERSION = "1.0"
@@ -96,11 +101,36 @@ class Anrechnung(_Streng):
         return wert
 
 
+class Teilflaeche(_Streng):
+    """Eine Zeile einer klassischen Wohnflächenberechnung: Länge × Breite oder eine Fläche."""
+    laenge: Optional[Laenge] = None
+    breite: Optional[Laenge] = None
+    flaeche: Optional[Flaeche] = Field(None, description="Nur angeben, wenn keine Maße bekannt sind")
+    abzug: bool = Field(False, description="Abzuziehende Teilfläche, z. B. Vorsprung oder Schornstein")
+    hoehe: Literal["ab_2m", "1_bis_2m", "unter_1m"] = Field("ab_2m", description="Lichte Höhe der Teilfläche")
+    bezeichnung: Optional[str] = Field(None, max_length=100)
+
+    @model_validator(mode="after")
+    def _masse_oder_flaeche(self) -> "Teilflaeche":
+        hat_masse = self.laenge is not None and self.breite is not None
+        if hat_masse == (self.flaeche is not None) or (self.laenge is None) != (self.breite is None):
+            raise ValueError("Teilfläche: Länge und Breite oder eine Fläche angeben")
+        return self
+
+    @property
+    def wert(self) -> float:
+        return self.flaeche if self.flaeche is not None else (self.laenge or 0) * (self.breite or 0)
+
+
 class Raum(_Streng):
     id: Id
     name: str = Field(max_length=100)
     nutzung: Nutzung
-    polygon: Polygon = Field(description="Grundfläche nach lichten Maßen zwischen den fertigen Wandoberflächen")
+    polygon: Optional[Polygon] = Field(
+        None, description="Grundfläche nach lichten Maßen zwischen den fertigen Wandoberflächen")
+    masse: Optional[list[Teilflaeche]] = Field(
+        None, min_length=1, max_length=50,
+        description="Statt polygon: Teilflächen wie in einer Wohnflächenberechnung (Raum ohne Zeichnung)")
     hoehe: Optional[Laenge] = Field(None, description="lichte Raumhöhe, falls abweichend vom Geschoss")
     hoehenzonen: list[Hoehenzone] = Field(default_factory=list,
                                           description="Teilflächen mit geringerer lichter Höhe, z. B. unter Dachschrägen")
@@ -109,6 +139,14 @@ class Raum(_Streng):
     anrechnung: Optional[Anrechnung] = None
     flaeche_laut_plan: Optional[Flaeche] = None
     bodenbelag: Optional[str] = Field(None, max_length=100)
+
+    @model_validator(mode="after")
+    def _polygon_oder_masse(self) -> "Raum":
+        if (self.polygon is None) == (self.masse is None):
+            raise ValueError(f"Raum {self.id}: entweder polygon oder masse angeben")
+        if self.masse is not None and (self.hoehenzonen or self.aussparungen):
+            raise ValueError(f"Raum {self.id}: Höhenzonen und Aussparungen nur mit polygon; bei masse als Teilflächen erfassen")
+        return self
 
 
 class Geschoss(_Streng):
@@ -204,6 +242,8 @@ class GrundrissUpdate(BaseModel):
     bezeichnung: Optional[str] = Field(None, max_length=200)
     faktor_aussenflaechen: Optional[Aussenfaktor] = None
     status: Optional[Literal["entwurf", "geprueft"]] = None
+    inhalt: Optional[str] = Field(None, min_length=1, max_length=1_000_000,
+                                  description="Geänderter Grundriss; wird wie beim Import geprüft")
 
 
 class GrundrissKurz(BaseModel):
