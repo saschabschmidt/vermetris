@@ -273,3 +273,69 @@ def test_api_schema_und_loeschen_der_einheit(client, einheit):
     assert client.get("/grundrisse/schema").json()["title"] == "Vermetris-Grundriss"
     client.post(f"/einheiten/{einheit}/grundrisse", json={"inhalt": json.dumps(_beispiel()), "gueltig_ab": "2026-01-01"})
     assert client.delete(f"/einheiten/{einheit}").status_code == 204
+
+
+# --- Räume mit Maßen (Eingabe von Hand) ---------------------------------------
+
+def _von_hand() -> dict:
+    return {
+        "format": "vermetris-grundriss", "version": "1.0", "bezeichnung": "TEST von Hand", "quelle": {"art": "aufmass"},
+        "flaeche_laut_plan": 33.53,
+        "geschosse": [{"id": "eg", "name": "Erdgeschoss", "waende": [], "raeume": [
+            {"id": "wohnen", "name": "Wohnen", "nutzung": "wohnen", "flaeche_laut_plan": 16.13,
+             "masse": [{"laenge": 4.2, "breite": 3.9}, {"laenge": 0.4, "breite": 0.3, "abzug": True, "bezeichnung": "Schornstein"}]},
+            {"id": "bad", "name": "Bad", "nutzung": "bad", "masse": [{"flaeche": 4.61}]},
+            {"id": "schlafen", "name": "Schlafen", "nutzung": "schlafen",
+             "masse": [{"laenge": 3.5, "breite": 3.0}, {"laenge": 3.5, "breite": 0.8, "hoehe": "1_bis_2m"},
+                       {"laenge": 3.5, "breite": 0.2, "hoehe": "unter_1m"}]},
+            {"id": "balkon", "name": "Balkon", "nutzung": "balkon", "masse": [{"laenge": 3.0, "breite": 1.5}]},
+        ]}],
+    }
+
+
+def test_raeume_mit_massen_wie_in_der_wohnflaechenberechnung():
+    e = g.pruefen(_von_hand())
+    assert e.bericht.gueltig, e.bericht.befunde
+    zeilen = {r.id: r for r in e.bericht.berechnung.raeume}
+    assert zeilen["wohnen"].grundflaeche == Decimal("16.26") and zeilen["wohnen"].angerechnet == Decimal("16.26")
+    assert zeilen["bad"].angerechnet == Decimal("4.61")
+    # 10,50 + 2,80 + 0,70 = 14,00; Abzug 2,80 / 2 + 0,70 = 2,10
+    assert zeilen["schlafen"].grundflaeche == Decimal("14.00") and zeilen["schlafen"].hoehenabzug == Decimal("2.10")
+    assert zeilen["schlafen"].angerechnet == Decimal("11.90")
+    assert zeilen["balkon"].angerechnet == Decimal("1.13")
+    assert e.bericht.berechnung.wohnflaeche == Decimal("33.90")
+    assert "zugang" not in _pruefungen(e)
+    assert g.pruefen(_von_hand(), "0.5").bericht.berechnung.wohnflaeche == Decimal("35.02")
+
+
+def test_raum_mit_massen_pruefungen():
+    m = _von_hand()
+    m["geschosse"][0]["raeume"][0]["flaeche_laut_plan"] = 15.0
+    assert "flaeche_laut_plan" in _pruefungen(g.pruefen(m), "warnung")
+    for raum in ({"id": "x", "name": "X", "nutzung": "flur"},
+                 {"id": "x", "name": "X", "nutzung": "flur", "masse": [{"laenge": 2.0}]},
+                 {"id": "x", "name": "X", "nutzung": "flur", "masse": [{"flaeche": 2}],
+                  "polygon": [[0, 0], [1, 0], [1, 2]]}):
+        m = _von_hand()
+        m["geschosse"][0]["raeume"].append(raum)
+        e = g.pruefen(m)
+        assert not e.bericht.gueltig and e.bericht.befunde[0].element_id == "x", e.bericht.befunde
+    m = _von_hand()
+    m["geschosse"][0]["raeume"].append({"id": "x", "name": "X", "nutzung": "flur",
+                                        "masse": [{"flaeche": 1}, {"flaeche": 0.8, "abzug": True}]})
+    assert "raum" in _pruefungen(g.pruefen(m), "fehler")
+
+
+def test_api_fassung_von_hand_bearbeiten(client, einheit):
+    r = client.post(f"/einheiten/{einheit}/grundrisse", json={"inhalt": json.dumps(_von_hand()), "gueltig_ab": "2026-02-01"})
+    assert r.status_code == 201, r.text
+    url = f"/einheiten/{einheit}/grundrisse/{r.json()['id']}"
+    assert client.patch(url, json={"status": "geprueft"}).json()["status"] == "geprueft"
+    m = _von_hand()
+    m["geschosse"][0]["raeume"][1]["masse"] = [{"laenge": 2.0, "breite": 2.5}]
+    r = client.patch(url, json={"inhalt": json.dumps(m)})
+    assert r.status_code == 200, r.text
+    assert r.json()["wohnflaeche_berechnet"] == "34.29" and r.json()["status"] == "entwurf"
+    m["geschosse"][0]["raeume"][1]["id"] = "wohnen"
+    assert client.patch(url, json={"inhalt": json.dumps(m)}).status_code == 422
+    assert client.get(url).json()["wohnflaeche_berechnet"] == "34.29"

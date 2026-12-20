@@ -165,8 +165,17 @@ def aendern(einheit_id: int, grundriss_id: int, payload: GrundrissUpdate, db: Se
         fassung.status = daten["status"]
     if daten.get("faktor_aussenflaechen") is not None:
         fassung.faktor_aussenflaechen = Decimal(daten["faktor_aussenflaechen"])
-        modell = GrundrissModell.model_validate(fassung.modell)
-        fassung.wohnflaeche_berechnet = dienst.berechnen(modell, daten["faktor_aussenflaechen"]).wohnflaeche
+    if daten.get("inhalt") is not None:
+        ergebnis = _pruefen(_einheit(db, einheit_id), daten["inhalt"], _faktor(fassung.faktor_aussenflaechen))
+        if not ergebnis.bericht.gueltig or ergebnis.modell is None:
+            raise HTTPException(status_code=422, detail=_fehlertext(ergebnis.bericht))
+        fassung.modell = ergebnis.normalisiert
+        fassung.format_version = VERSION
+        # Inhaltliche Änderung: Die Fassung muss erneut geprüft werden.
+        if daten.get("status") is None:
+            fassung.status = "entwurf"
+    modell = GrundrissModell.model_validate(fassung.modell)
+    fassung.wohnflaeche_berechnet = dienst.berechnen(modell, _faktor(fassung.faktor_aussenflaechen)).wohnflaeche
     fassung.geaendert_am = zeitbasis.jetzt()
     _speichern(db)
     db.refresh(fassung)

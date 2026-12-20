@@ -34,3 +34,47 @@ test("Grundriss importieren und Balkon zur Hälfte anrechnen", async ({ page, re
   await bereich.getByRole("button", { name: "Als geprüft markieren" }).click();
   await expect(bereich.getByText("Geprüft", { exact: true })).toBeVisible();
 });
+
+test("Räume von Hand erfassen und bearbeiten", async ({ page, request }) => {
+  const o = await (await request.post("/api/immobilien/", { data: { name: "TEST-Handhaus", adresse: "TEST-Weg 6" } })).json();
+  const e = await (await request.post("/api/einheiten/", {
+    data: { immobilie_id: o.id, typ: "Wohnung", bezeichnung: "TEST WE H", flaeche: 20.5, zimmeranzahl: 1 },
+  })).json();
+
+  await page.goto(`/einheiten/${e.id}`);
+  const bereich = page.locator("section").filter({ has: page.getByRole("heading", { name: "Digitaler Grundriss" }) });
+  await bereich.getByRole("button", { name: "Von Hand erfassen" }).click();
+  const dialog = page.getByRole("dialog", { name: "Räume von Hand erfassen" });
+
+  const wohnen = dialog.getByRole("group", { name: "Raum 1", exact: true });
+  await wohnen.getByLabel("Raum", { exact: true }).fill("Wohnen");
+  await wohnen.getByRole("group", { name: "Raum 1, Zeile 1" }).getByLabel("Länge (m)").fill("4,20");
+  await wohnen.getByRole("group", { name: "Raum 1, Zeile 1" }).getByLabel("Breite (m)").fill("3,90");
+  await wohnen.getByRole("button", { name: "Zeile hinzufügen" }).click();
+  const abzug = wohnen.getByRole("group", { name: "Raum 1, Zeile 2" });
+  await abzug.getByLabel("Länge (m)").fill("0,4");
+  await abzug.getByLabel("Breite (m)").fill("0,3");
+  await abzug.getByLabel("Abzug").check();
+  await expect(wohnen.getByLabel("Summe Raum 1")).toHaveText("= 16,26 m²");
+
+  await dialog.getByRole("button", { name: "Raum hinzufügen" }).click();
+  const balkon = dialog.getByRole("group", { name: "Raum 2", exact: true });
+  await balkon.getByLabel("Raum", { exact: true }).fill("Balkon");
+  await balkon.getByLabel("Nutzung").selectOption("balkon");
+  await balkon.getByRole("group", { name: "Raum 2, Zeile 1" }).getByLabel("Fläche (m²)").fill("4,5");
+
+  await dialog.getByRole("button", { name: "Prüfen" }).click();
+  await expect(dialog.getByLabel("Flächen")).toContainText("17,39 m²");
+  await dialog.getByRole("button", { name: "Speichern" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(bereich.getByRole("row").filter({ hasText: "Wohnen" })).toContainText("16,26 m²");
+
+  await bereich.getByRole("button", { name: "Räume bearbeiten" }).click();
+  const bearbeiten = page.getByRole("dialog", { name: "Räume bearbeiten" });
+  await bearbeiten.getByRole("group", { name: "Raum 2, Zeile 1" }).getByLabel("Fläche (m²)").fill("6");
+  await bearbeiten.getByRole("button", { name: "Prüfen" }).click();
+  await expect(bearbeiten.getByLabel("Flächen")).toContainText("17,76 m²");
+  await bearbeiten.getByRole("button", { name: "Speichern" }).click();
+  await expect(bearbeiten).toBeHidden();
+  await expect(bereich.getByLabel("Flächen")).toContainText("17,76 m²");
+});

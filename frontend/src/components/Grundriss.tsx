@@ -8,6 +8,8 @@ import type { Aussenfaktor, Grundriss, Pruefbericht, RaumFlaeche } from "../api/
 import type { Einheit } from "../api/stammdaten";
 import { Auswahl, Button, Datum, Dialog, Eingabe, FehlerAnzeige, Feld, formatDatum, Hinweis, Laden, Leer, Panel, Tabelle } from "../design";
 import type { Spalte } from "../design";
+import { NUTZUNG, vonHandBearbeitbar } from "../lib/grundriss";
+import { VonHandDialog } from "./GrundrissVonHand";
 import { heute } from "../lib/zahlen";
 
 const textfeld = "w-full rounded border border-line bg-surface px-2 py-1 font-mono text-[12.5px] text-ink";
@@ -15,15 +17,7 @@ const qm = (wert: string | number | null | undefined) =>
   wert == null ? "–" : `${Number(wert).toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} m²`;
 const faktorText = (wert: string | number) => Number(wert).toLocaleString("de-DE", { maximumFractionDigits: 2 });
 
-const NUTZUNG: Record<string, string> = {
-  wohnen: "Wohnen", schlafen: "Schlafen", kind: "Kind", arbeiten: "Arbeiten", essen: "Essen", kueche: "Küche",
-  bad: "Bad", wc: "WC", flur: "Flur", abstellraum: "Abstellraum", hauswirtschaft: "Hauswirtschaft", balkon: "Balkon",
-  loggia: "Loggia", terrasse: "Terrasse", dachgarten: "Dachgarten", wintergarten_beheizt: "Wintergarten, beheizt",
-  wintergarten_unbeheizt: "Wintergarten, unbeheizt", keller: "Keller", abstellraum_ausserhalb: "Abstellraum außerhalb",
-  dachboden: "Dachboden", garage: "Garage", sonstiges: "Sonstiges",
-};
-
-function AussenfaktorFeld({ wert, aendern, deaktiviert }: { wert: Aussenfaktor; aendern: (wert: Aussenfaktor) => void; deaktiviert?: boolean }) {
+export function AussenfaktorFeld({ wert, aendern, deaktiviert }: { wert: Aussenfaktor; aendern: (wert: Aussenfaktor) => void; deaktiviert?: boolean }) {
   return <Feld label="Balkon, Loggia, Terrasse" hinweis="WoFlV: in der Regel ein Viertel, höchstens die Hälfte">
     <Auswahl value={wert} disabled={deaktiviert} onChange={(e) => aendern(e.target.value as Aussenfaktor)}>
       <option value="0.25">zu einem Viertel</option>
@@ -42,7 +36,7 @@ const spalten: Spalte<RaumFlaeche>[] = [
   { kopf: "Wohnfläche", breite: "minmax(90px, 1fr)", rechts: true, zelle: (r) => r.nutzflaeche ? <span className="text-muted">Nutzfläche</span> : qm(r.angerechnet) },
 ];
 
-function Flaechen({ bericht, stammdaten }: { bericht: Pruefbericht; stammdaten?: number | null }) {
+export function Flaechen({ bericht, stammdaten }: { bericht: Pruefbericht; stammdaten?: number | null }) {
   const b = bericht.berechnung;
   if (!b) return null;
   const mehrereGeschosse = new Set(b.raeume.map((r) => r.geschoss_id)).size > 1;
@@ -62,7 +56,7 @@ function Flaechen({ bericht, stammdaten }: { bericht: Pruefbericht; stammdaten?:
   </div>;
 }
 
-function Befunde({ bericht }: { bericht: Pruefbericht }) {
+export function Befunde({ bericht }: { bericht: Pruefbericht }) {
   const fehler = bericht.befunde.filter((b) => b.stufe === "fehler");
   const warnungen = bericht.befunde.filter((b) => b.stufe === "warnung");
   return <div className="flex flex-col gap-2">
@@ -87,14 +81,18 @@ export function GrundrissBereich({ einheit }: { einheit: Einheit }) {
   const fassungen = useGrundrisse(einheit.id);
   const [auswahl, setAuswahl] = useState<number | null>(null);
   const [importieren, setImportieren] = useState(false);
+  const [vonHand, setVonHand] = useState(false);
   const id = auswahl !== null && fassungen.data?.some((f) => f.id === auswahl) ? auswahl : (fassungen.data?.[0]?.id ?? null);
   const fassung = useGrundriss(einheit.id, id);
 
-  return <Panel titel="Digitaler Grundriss" aktionen={<Button groesse="klein" onClick={() => setImportieren(true)}>Grundriss importieren</Button>}>
+  return <Panel titel="Digitaler Grundriss" aktionen={<>
+    <Button groesse="klein" variante="leise" onClick={() => setVonHand(true)}>Von Hand erfassen</Button>
+    <Button groesse="klein" onClick={() => setImportieren(true)}>Grundriss importieren</Button>
+  </>}>
     <div className="flex flex-col gap-4 px-4 pb-4 text-sm">
       {fassungen.isPending ? <Laden /> : fassungen.isError ? <FehlerAnzeige fehler={fassungen.error} erneut={() => fassungen.refetch()} />
         : !fassungen.data.length ? <Leer titel="Noch kein digitaler Grundriss">
-            Lassen Sie den Plan von einem KI-Werkzeug Ihrer Wahl umwandeln und fügen Sie das Ergebnis hier ein. Vermetris prüft es und berechnet die Wohnfläche je Raum.
+            Erfassen Sie die Räume von Hand mit den Maßen aus der Wohnflächenberechnung, oder lassen Sie den Plan von einem KI-Werkzeug Ihrer Wahl umwandeln und fügen Sie das Ergebnis hier ein. Vermetris prüft beides und berechnet die Wohnfläche je Raum.
           </Leer>
         : <>
           {fassungen.data.length > 1 ? <Feld label="Fassung">
@@ -106,6 +104,7 @@ export function GrundrissBereich({ einheit }: { einheit: Einheit }) {
             : <Fassung key={fassung.data.id} einheit={einheit} fassung={fassung.data} />}
         </>}
     </div>
+    {vonHand ? <VonHandDialog einheit={einheit} schliessen={(neu) => { setVonHand(false); if (neu) setAuswahl(neu); }} /> : null}
     {importieren ? <ImportDialog einheit={einheit} schliessen={(neu) => { setImportieren(false); if (neu) setAuswahl(neu); }} /> : null}
   </Panel>;
 }
@@ -114,6 +113,7 @@ function Fassung({ einheit, fassung: f }: { einheit: Einheit; fassung: Grundriss
   const aendern = useGrundrissAendern(einheit.id);
   const loeschen = useGrundrissLoeschen(einheit.id);
   const [loeschenFragen, setLoeschenFragen] = useState(false);
+  const [bearbeiten, setBearbeiten] = useState(false);
   return <div className="flex flex-col gap-3">
     <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
       <dl className="m-0 flex flex-wrap gap-x-6 gap-y-2 [&_dd]:m-0 [&_dt]:text-muted">
@@ -128,6 +128,7 @@ function Fassung({ einheit, fassung: f }: { einheit: Einheit; fassung: Grundriss
           onClick={() => aendern.mutate({ id: f.id, body: { status: f.status === "geprueft" ? "entwurf" : "geprueft" } })}>
           {f.status === "geprueft" ? "Wieder als Entwurf" : "Als geprüft markieren"}
         </Button>
+        {vonHandBearbeitbar(f) ? <Button groesse="klein" onClick={() => setBearbeiten(true)}>Räume bearbeiten</Button> : null}
         <Button groesse="klein" variante="leise" onClick={() => setLoeschenFragen(true)}>Fassung löschen</Button>
       </span>
     </div>
@@ -135,6 +136,7 @@ function Fassung({ einheit, fassung: f }: { einheit: Einheit; fassung: Grundriss
     <Flaechen bericht={f.pruefbericht} stammdaten={einheit.flaeche} />
     <Befunde bericht={f.pruefbericht} />
     <p className="m-0 text-[12.5px] text-muted">Kein Aufmaß: Flächen nach WoFlV aus dem Plan berechnet. Die Fläche in den Stammdaten bleibt unverändert.</p>
+    {bearbeiten ? <VonHandDialog einheit={einheit} fassung={f} schliessen={() => setBearbeiten(false)} /> : null}
     {loeschenFragen ? <Dialog offen titel="Fassung löschen?" beiSchliessen={() => setLoeschenFragen(false)} aktionen={<>
       <Button onClick={() => setLoeschenFragen(false)}>Abbrechen</Button>
       <Button variante="gefahr" disabled={loeschen.isPending}
