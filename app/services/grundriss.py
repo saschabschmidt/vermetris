@@ -386,8 +386,10 @@ def _strukturpruefungen(modell: GrundrissModell, s: _Sammler) -> None:
                 s.fehler("wand", f"Wand {w.id}: Länge {_m(laenge)} ist zu kurz (Anfang und Ende fallen zusammen).", w.id)
             if w.staerke < 0.05 or w.staerke > 0.8:
                 s.warnung("wandstaerke", f"Wand {w.id}: Wandstärke {_m(w.staerke)} ist unüblich.", w.id)
-            elif w.art == "aussen" and w.staerke < 0.175:
-                s.warnung("wandstaerke", f"Wand {w.id}: Außenwand mit {_m(w.staerke)} ist ungewöhnlich dünn.", w.id)
+        duenn = _duenne_aussenwaende(g)
+        if duenn:
+            s.warnung("wandstaerke", f"Außenwände unter 17,5 cm ohne Fenster und nicht an Balkon oder Loggia: "
+                      f"{', '.join(duenn)}. Bitte die Wandstärke am Plan prüfen.", duenn[0])
 
         je_wand: dict[str, list[tuple[float, float, str]]] = {}
         for o in g.oeffnungen:
@@ -443,6 +445,25 @@ def _strukturpruefungen(modell: GrundrissModell, s: _Sammler) -> None:
                 schnitt = schnittflaeche(r1.polygon, r2.polygon)
                 if schnitt > MAX_UEBERLAPPUNG:
                     s.fehler("ueberlappung", f"Räume {r1.id} und {r2.id} überlappen sich um {_qm(schnitt)}.", r2.id)
+
+
+def _duenne_aussenwaende(g) -> list[str]:
+    """Außenwände unter 17,5 cm, die keine Fensterfront und keine Brüstung zu einer Außenfläche sind.
+
+    Fensterbänder, Balkontüren und Brüstungen von Balkonen oder Loggien sind oft dünn gezeichnet
+    und kein Hinweis auf einen Fehler; sie werden deshalb nicht gemeldet.
+    """
+    mit_fenster = {o.wand_id for o in g.oeffnungen if o.art in {"fenster", "balkontuer", "schiebetuer"}}
+    aussenflaechen = [r.polygon for r in g.raeume if r.nutzung in AUSSENFLAECHEN and r.polygon is not None]
+    duenn = []
+    for w in g.waende:
+        if w.art != "aussen" or not 0.05 <= w.staerke < 0.175 or w.id in mit_fenster:
+            continue
+        mitte = ((w.von[0] + w.bis[0]) / 2, (w.von[1] + w.bis[1]) / 2)
+        if any(abstand_zum_rand(mitte, poly) <= w.staerke / 2 + 0.05 for poly in aussenflaechen):
+            continue
+        duenn.append(w.id)
+    return duenn
 
 
 def _zugangspruefung(modell: GrundrissModell, s: _Sammler) -> None:
@@ -538,7 +559,8 @@ def berechnen(modell: GrundrissModell, faktor_aussenflaechen: str = "0.25") -> F
             else:
                 wohn += angerechnet
             if r.nutzung in ZIMMER:
-                zimmer += Decimal("1") if grund >= 10 else Decimal("0.5") if grund >= 6 else Decimal("0")
+                # Jeder Wohn- oder Schlafraum ab 6 m² ist ein Zimmer; kleinere zählen nicht.
+                zimmer += Decimal("1") if grund >= 6 else Decimal("0")
             raeume.append(RaumFlaeche(
                 geschoss_id=g.id, geschoss=g.name, id=r.id, name=r.name, nutzung=r.nutzung,
                 grundflaeche=grund_d, faktor=faktor, faktor_grund=faktor_grund,

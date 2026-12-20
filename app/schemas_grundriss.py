@@ -214,7 +214,7 @@ class Flaechenberechnung(BaseModel):
     nutzflaeche: Decimal
     flaeche_laut_plan: Optional[Decimal] = None
     faktor_aussenflaechen: Aussenfaktor
-    zimmer: Decimal = Field(description="Zimmeranzahl aus den Räumen (ab 10 m² ein Zimmer, 6 bis 10 m² ein halbes)")
+    zimmer: Decimal = Field(description="Zimmeranzahl aus den Räumen: jeder Wohn- oder Schlafraum ab 6 m² ist ein Zimmer")
 
 
 class Pruefbericht(BaseModel):

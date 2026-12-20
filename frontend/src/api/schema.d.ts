@@ -11995,7 +11995,7 @@ export interface components {
             wohnflaeche: string;
             /**
              * Zimmer
-             * @description Zimmeranzahl aus den Räumen (ab 10 m² ein Zimmer, 6 bis 10 m² ein halbes)
+             * @description Zimmeranzahl aus den Räumen: jeder Wohn- oder Schlafraum ab 6 m² ist ein Zimmer
              */
             zimmer: string;
         };
