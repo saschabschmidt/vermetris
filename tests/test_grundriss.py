@@ -375,6 +375,21 @@ def test_zeichnung_als_svg_mit_maskierten_namen():
     assert zeichnen(GrundrissModell.model_validate(_von_hand())) is None
 
 
+def test_zeichnung_innenwand_endet_an_der_aussenwand():
+    from app.services.grundriss_svg import _enden, _wandpolygon
+    m = GrundrissModell.model_validate(_beispiel())
+    waende = m.geschosse[0].waende
+    innen = next(w for w in waende if w.id == "i-1")
+    assert _enden(innen, waende) == (False, False)
+    ys = [p[1] for p in _wandpolygon(innen, _enden(innen, waende))]
+    assert min(ys) == pytest.approx(0) and max(ys) == pytest.approx(4.0)
+    # Stößt eine Innenwand an eine andere Innenwand, wird sie dort verlängert (kein Spalt im Stoß)
+    quer = m.geschosse[0].waende[0].model_copy(update={
+        "id": "i-2", "von": (0.0, 2.0), "bis": (3.5, 2.0), "staerke": 0.115, "art": "innen", "tragend": "nein"})
+    assert _enden(quer, [*waende, quer]) == (False, True)
+    assert _enden(innen, [*waende, quer]) == (False, False)
+
+
 def test_api_zeichnung(client, einheit):
     gid = client.post(f"/einheiten/{einheit}/grundrisse", json={"inhalt": json.dumps(_beispiel()), "gueltig_ab": "2026-01-01"}).json()["id"]
     r = client.get(f"/einheiten/{einheit}/grundrisse/{gid}/zeichnung.svg")

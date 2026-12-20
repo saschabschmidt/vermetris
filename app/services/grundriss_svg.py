@@ -108,16 +108,56 @@ class _Zeichnung:
         return " ".join(f"{_zahl(x)},{_zahl(y)}" for x, y in (self.p(q) for q in poly))
 
 
-def _wandpolygon(w: Wand) -> list[Pkt]:
-    """Rechteck um die Mittellinie, an beiden Enden um die halbe Stärke verlängert (schließt Ecken)."""
+def _wandpolygon(w: Wand, verlaengern: bool | tuple[bool, bool] = True) -> list[Pkt]:
+    """Rechteck um die Mittellinie; mit `verlaengern` an den Enden um die halbe Stärke länger (schließt Ecken).
+
+    `verlaengern` gilt für beide Enden oder getrennt als (Anfang, Ende).
+    """
     (x1, y1), (x2, y2) = w.von, w.bis
     laenge = math.dist(w.von, w.bis) or 1.0
     ux, uy = (x2 - x1) / laenge, (y2 - y1) / laenge
     nx, ny = -uy, ux
     h = w.staerke / 2
-    a = (x1 - ux * h, y1 - uy * h)
-    b = (x2 + ux * h, y2 + uy * h)
+    am_anfang, am_ende = verlaengern if isinstance(verlaengern, tuple) else (verlaengern, verlaengern)
+    va, ve = (h if am_anfang else 0.0), (h if am_ende else 0.0)
+    a = (x1 - ux * va, y1 - uy * va)
+    b = (x2 + ux * ve, y2 + uy * ve)
     return [(a[0] + nx * h, a[1] + ny * h), (b[0] + nx * h, b[1] + ny * h), (b[0] - nx * h, b[1] - ny * h), (a[0] - nx * h, a[1] - ny * h)]
+
+
+def _ist_dunkel(w: Wand) -> bool:
+    return w.tragend == "ja" or w.art in {"aussen", "wohnungstrenn"}
+
+
+def _trifft(p: Pkt, andere: list[Wand], ohne: Wand) -> bool:
+    return any(o is not ohne and _abstand_rand(p, [o.von, o.bis]) <= o.staerke / 2 + 0.02 for o in andere)
+
+
+def _enden(w: Wand, waende: list[Wand]) -> tuple[bool, bool]:
+    """Helle Wand: ein Ende nur verlängern, wenn es an eine andere helle Wand stößt, nicht an eine dunkle."""
+    hell = [o for o in waende if not _ist_dunkel(o)]
+    dunkel = [o for o in waende if _ist_dunkel(o)]
+    return tuple(_trifft(p, hell, w) and not _trifft(p, dunkel, w) for p in (w.von, w.bis))  # type: ignore[return-value]
+
+
+def _waende(z: _Zeichnung, waende: list[Wand]) -> None:
+    """Wände so zeichnen, dass Anschlüsse sauber wirken.
+
+    Erst die hellen (nichttragenden Innen-)Wände, dann die dunklen darüber: Innenwände, die bis
+    zur Mittellinie einer Außenwand reichen, verschwinden so unter ihr, statt hineinzuragen.
+    Je Gruppe zuerst alle Umrisse, dann alle Flächen ohne Umriss; dadurch bleiben an Stößen und
+    Ecken keine Nahtlinien stehen, nur der äußere Umriss der Gruppe. Dunkle Wände werden an den
+    Enden verlängert, damit Außenecken schließen. Helle Wände nur dort, wo sie auf eine andere
+    helle Wand stoßen; an einer Außenwand enden sie an ihrem Endpunkt und ragen nicht über sie hinaus.
+    """
+    for dunkel in (False, True):
+        gruppe = [w for w in waende if _ist_dunkel(w) == dunkel]
+        klasse = "tragend" if dunkel else "wand"
+        umrisse = [_wandpolygon(w, True if dunkel else _enden(w, waende)) for w in gruppe]
+        for poly in umrisse:
+            z.teile.append(f'<polygon class="{klasse} umriss" points="{z.punkte(poly)}"/>')
+        for poly in umrisse:
+            z.teile.append(f'<polygon class="{klasse}" points="{z.punkte(poly)}"/>')
 
 
 def _oeffnung(z: _Zeichnung, w: Wand, o: Oeffnung) -> None:
@@ -190,9 +230,7 @@ def zeichnen(modell: GrundrissModell, faktor_aussenflaechen: str = "0.25") -> st
         for r in g.raeume:
             _raum(z, r, flaechen.get((g.id, r.id)))
         waende = {w.id: w for w in g.waende}
-        for w in g.waende:
-            klasse = "wand tragend" if w.tragend == "ja" or w.art in {"aussen", "wohnungstrenn"} else "wand"
-            z.teile.append(f'<polygon class="{klasse}" points="{z.punkte(_wandpolygon(w))}"/>')
+        _waende(z, g.waende)
         for o in g.oeffnungen:
             if o.wand_id in waende:
                 _oeffnung(z, waende[o.wand_id], o)
@@ -214,7 +252,7 @@ def zeichnen(modell: GrundrissModell, faktor_aussenflaechen: str = "0.25") -> st
         ".name{font-size:17px;font-weight:600}.flaeche{font-size:15px}"
         ".geschoss,.klein{text-anchor:start}.geschoss{font-size:18px;font-weight:600}.klein{font-size:14px;fill:#55554f}"
         ".raum{stroke:none}.zone{fill:#000;fill-opacity:.07;stroke:#8a8a82;stroke-dasharray:6 4}"
-        ".aussparung{fill:#8a8a82}.wand{fill:#b9b8b1;stroke:#5a5a54;stroke-width:1}.tragend{fill:#5a5a54}"
+        ".aussparung{fill:#8a8a82}.wand{fill:#b9b8b1}.tragend{fill:#5a5a54}.umriss{stroke:#5a5a54;stroke-width:2}"
         ".luecke{fill:#fff;stroke:none}.fenster{stroke:#3a6ea5;stroke-width:2}"
         ".tuer{stroke:#3a3a36;stroke-width:2}.schwenk{fill:none;stroke:#8a8a82;stroke-width:1;stroke-dasharray:4 3}"
         ".massstab{stroke:#1f1f1c;stroke-width:4}"
