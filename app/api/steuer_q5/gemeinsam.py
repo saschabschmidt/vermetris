@@ -1,5 +1,6 @@
 """Gemeinsame Eingaben, Validierung und Schreiboperationen der Router zur steuerlichen Zuordnung."""
 from decimal import Decimal
+from typing import NoReturn
 
 from fastapi import HTTPException
 from pydantic import BaseModel, ConfigDict
@@ -16,7 +17,7 @@ class Eingabe(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
-def _fehler(meldung: str):
+def _fehler(meldung: str) -> NoReturn:
     raise HTTPException(status_code=422, detail=meldung)
 
 

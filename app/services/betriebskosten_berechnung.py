@@ -10,6 +10,7 @@ from io import BytesIO
 import json
 from datetime import date
 from decimal import Decimal
+from typing import NoReturn
 
 from fastapi import HTTPException
 from sqlalchemy import select
@@ -34,7 +35,7 @@ TELEKOMMUNIKATION = {"kabel_grundgebuehren", "tk_betriebsstrom", "glasfaser_bere
 ALTES_TK_NETZ = date(2021, 12, 1)
 
 
-def _fehler(text: str) -> None:
+def _fehler(text: str) -> NoReturn:
     raise HTTPException(422, text)
 
 
