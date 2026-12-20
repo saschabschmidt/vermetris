@@ -18,3 +18,7 @@ export function vonHandBearbeitbar(fassung: Grundriss): boolean {
   const m = fassung.modell as Modell;
   return m.geschosse?.length === 1 && m.geschosse[0].raeume.every((r) => Array.isArray(r.masse) && r.polygon === undefined);
 }
+
+const zahl = (wert: string | number) => Number(wert).toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+export const qm = (wert: string | number | null | undefined) => (wert == null ? "–" : `${zahl(wert)} m²`);
+export const meter = (wert: string | number | null | undefined) => (wert == null ? "–" : `${zahl(wert)} m`);

@@ -125,11 +125,19 @@ test("Maßnahme einzelnen Räumen zuordnen", async ({ page, request }) => {
   await expect(raeume.getByLabel("Schlafen")).toBeChecked();
   await raeume.getByLabel("Wohnen/Kochen").click();
   await expect(raeume.getByLabel("Wohnen/Kochen")).toBeChecked();
+  // 14,00 + 9,54 m² Boden, 31,84 + 28,53 m² Wände
+  await expect(page.getByLabel("Mengen der Räume")).toContainText("23,54 m²");
+  await expect(page.getByLabel("Mengen der Räume")).toContainText("60,37 m²");
 
   await page.goto(`/einheiten/${e.id}`);
   const liste = page.getByRole("region", { name: "Maßnahmen je Raum" });
   await expect(liste).toContainText("TEST Boden erneuern");
   await expect(liste).toContainText("Wohnen/Kochen, Schlafen");
+  await page.getByText("Mengen für Renovierungen").click();
+  await expect(page.getByRole("row").filter({ hasText: "28,53 m²" })).toContainText("Schlafen");
+  const csv = page.waitForEvent("download");
+  await page.getByRole("link", { name: "Als CSV herunterladen" }).click();
+  expect((await csv).suggestedFilename()).toMatch(/^mengen-grundriss-\d+-2026-01-01\.csv$/);
   await liste.getByRole("link", { name: "TEST Boden erneuern" }).click();
   await expect(page.getByRole("group", { name: "Räume der Maßnahme" }).getByLabel("Schlafen")).toBeChecked();
 });

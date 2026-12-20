@@ -22,7 +22,7 @@ from app.schemas_grundriss import (
     VERSION, Flaechenabgleich, GrundrissCreate, GrundrissMassnahme, GrundrissKurz, GrundrissModell, GrundrissPruefen, GrundrissRead, GrundrissUpdate,
     Pruefbericht, json_schema,
 )
-from app.services import audit, grundriss_svg, massnahme_raeume
+from app.services import audit, grundriss_mengen, grundriss_svg, massnahme_raeume
 from app.services import grundriss as dienst
 from app.zugriff import nur_admin
 
@@ -95,7 +95,8 @@ def _lesen(db: Session, f: Grundriss) -> GrundrissRead:
     einheit = _einheit(db, f.einheit_id)
     ergebnis = _pruefen(einheit, f.modell, _faktor(f.faktor_aussenflaechen))
     return GrundrissRead(**_kurz(db, f, einheit).model_dump(), modell=f.modell, pruefbericht=ergebnis.bericht,
-                         massnahmen=[GrundrissMassnahme(**m) for m in massnahme_raeume.massnahmen_der_fassung(db, f.id)])
+                         massnahmen=[GrundrissMassnahme(**m) for m in massnahme_raeume.massnahmen_der_fassung(db, f.id)],
+                         mengen=grundriss_mengen.berechnen(GrundrissModell.model_validate(f.modell)))
 
 
 def _fehlertext(bericht: Pruefbericht) -> str:
@@ -231,6 +232,17 @@ def zeichnung(einheit_id: int, grundriss_id: int, db: Session = Depends(get_db))
         "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'",
         "Cache-Control": "no-store",
     })
+
+
+@router.get("/einheiten/{einheit_id}/grundrisse/{grundriss_id}/mengen.csv", response_class=Response,
+            responses={200: {"content": {"text/csv": {}}}})
+def mengen_csv(einheit_id: int, grundriss_id: int, db: Session = Depends(get_db)):
+    """Grobe Mengen je Raum als CSV (Semikolon, Dezimalkomma) für Angebote."""
+    f = _fassung(db, einheit_id, grundriss_id)
+    zeilen = grundriss_mengen.berechnen(GrundrissModell.model_validate(f.modell))
+    name = f"mengen-grundriss-{einheit_id}-{f.gueltig_ab:%Y-%m-%d}.csv"
+    return Response(content=grundriss_mengen.als_csv(zeilen), media_type="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": f'attachment; filename="{name}"'})
 
 
 @router.post("/einheiten/{einheit_id}/grundrisse/{grundriss_id}/flaeche", response_model=GrundrissRead)

@@ -3,19 +3,17 @@ import { Link } from "react-router-dom";
 import type { ChangeEvent } from "react";
 import {
   grundrissPrompt, grundrissSchema, useFlaechenabgleich, useGrundriss, useGrundrissAendern, useGrundrissAnlegen, useGrundrisse,
-  useGrundrissLoeschen, useGrundrissPruefen, zeichnungUrl,
+  mengenCsvUrl, useGrundrissLoeschen, useGrundrissPruefen, zeichnungUrl,
 } from "../api/grundrisse";
-import type { Aussenfaktor, Grundriss, Pruefbericht, RaumFlaeche } from "../api/grundrisse";
+import type { Aussenfaktor, Grundriss, Pruefbericht, RaumFlaeche, RaumMengen } from "../api/grundrisse";
 import type { Einheit } from "../api/stammdaten";
 import { Auswahl, Button, Datum, Dialog, Eingabe, FehlerAnzeige, Feld, formatDatum, formatZeitpunkt, Hinweis, Laden, Leer, Panel, Tabelle } from "../design";
 import type { Spalte } from "../design";
-import { NUTZUNG, vonHandBearbeitbar } from "../lib/grundriss";
+import { meter, NUTZUNG, qm, vonHandBearbeitbar } from "../lib/grundriss";
 import { VonHandDialog } from "./GrundrissVonHand";
 import { heute } from "../lib/zahlen";
 
 const textfeld = "w-full rounded border border-line bg-surface px-2 py-1 font-mono text-[12.5px] text-ink";
-const qm = (wert: string | number | null | undefined) =>
-  wert == null ? "–" : `${Number(wert).toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} m²`;
 const faktorText = (wert: string | number) => Number(wert).toLocaleString("de-DE", { maximumFractionDigits: 2 });
 
 export function AussenfaktorFeld({ wert, aendern, deaktiviert }: { wert: Aussenfaktor; aendern: (wert: Aussenfaktor) => void; deaktiviert?: boolean }) {
@@ -141,6 +139,7 @@ function Fassung({ einheit, fassung: f }: { einheit: Einheit; fassung: Grundriss
     </div> : <p className="m-0 text-muted">Die Räume sind nur mit Maßen erfasst und haben keine Lage im Plan; deshalb gibt es keine Zeichnung.</p>}
     <Flaechen bericht={f.pruefbericht} stammdaten={einheit.flaeche} />
     <Befunde bericht={f.pruefbericht} />
+    <Mengen einheit={einheit} fassung={f} />
     <MassnahmenDerFassung fassung={f} />
     <p className="m-0 text-[12.5px] text-muted">Kein Aufmaß: Flächen nach WoFlV aus dem Plan berechnet. Die Fläche in den Stammdaten ändert sich nur, wenn Sie sie übernehmen.</p>
     {bearbeiten ? <VonHandDialog einheit={einheit} fassung={f} schliessen={() => setBearbeiten(false)} /> : null}
@@ -156,6 +155,32 @@ function Fassung({ einheit, fassung: f }: { einheit: Einheit; fassung: Grundriss
 }
 
 const einheitBezeichnung = (e: Einheit) => e.bezeichnung ?? e.typ;
+
+const mengenSpalten: Spalte<RaumMengen>[] = [
+  { kopf: "Raum", breite: "minmax(120px, 1.4fr)", zelle: (r) => r.name },
+  { kopf: "Boden", breite: "minmax(80px, 1fr)", rechts: true, zelle: (r) => qm(r.boden) },
+  { kopf: "Wände", breite: "minmax(80px, 1fr)", rechts: true, zelle: (r) => qm(r.wandflaeche) },
+  { kopf: "Decke", breite: "minmax(80px, 1fr)", rechts: true, zelle: (r) => qm(r.decke) },
+  { kopf: "Sockelleisten", breite: "minmax(90px, 1fr)", rechts: true, zelle: (r) => meter(r.sockelleisten) },
+  { kopf: "Türen / Fenster", breite: "minmax(100px, 1fr)", rechts: true, zelle: (r) => <span title={r.oeffnungen?.join("\n")}>{r.tueren} / {r.fenster}</span> },
+];
+
+function Mengen({ einheit, fassung: f }: { einheit: Einheit; fassung: Grundriss }) {
+  const zeilen = f.mengen ?? [];
+  if (!zeilen.length) return null;
+  const hinweise = [...new Set(zeilen.flatMap((z) => (z.hinweise ?? []).map((h) => `${z.name}: ${h}`)))];
+  return <details className="flex flex-col gap-2">
+    <summary className="cursor-pointer text-[13px] font-semibold">Mengen für Renovierungen</summary>
+    <div className="mt-2 flex flex-col gap-2">
+      <Tabelle spalten={mengenSpalten} zeilen={zeilen} schluessel={(r) => `${r.geschoss}/${r.id}`} mindestbreite={600} />
+      {hinweise.length ? <ul className="m-0 pl-5 text-[12.5px] text-muted">{hinweise.map((h) => <li key={h}>{h}</li>)}</ul> : null}
+      <p className="m-0 text-[12.5px] text-muted">
+        Grobe Mengen aus dem Grundriss, kein Aufmaß. Wände: Umfang × Raumhöhe ohne Türen und Fenster (Fenster ohne Höhe mit 1,25 m, Türen mit 2,01 m angenommen).{" "}
+        <a href={mengenCsvUrl(einheit.id, f)} download className="text-accent-text underline">Als CSV herunterladen</a>
+      </p>
+    </div>
+  </details>;
+}
 
 function MassnahmenDerFassung({ fassung: f }: { fassung: Grundriss }) {
   if (!f.massnahmen?.length) return null;
