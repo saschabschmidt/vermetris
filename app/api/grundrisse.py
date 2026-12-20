@@ -19,10 +19,10 @@ from app.db import get_db
 from app.models import Einheit
 from app.models_grundriss import Grundriss
 from app.schemas_grundriss import (
-    VERSION, Flaechenabgleich, GrundrissCreate, GrundrissKurz, GrundrissModell, GrundrissPruefen, GrundrissRead, GrundrissUpdate,
+    VERSION, Flaechenabgleich, GrundrissCreate, GrundrissMassnahme, GrundrissKurz, GrundrissModell, GrundrissPruefen, GrundrissRead, GrundrissUpdate,
     Pruefbericht, json_schema,
 )
-from app.services import audit, grundriss_svg
+from app.services import audit, grundriss_svg, massnahme_raeume
 from app.services import grundriss as dienst
 from app.zugriff import nur_admin
 
@@ -94,7 +94,8 @@ def _kurz(db: Session, f: Grundriss, einheit: Einheit | None = None, aktuell_id:
 def _lesen(db: Session, f: Grundriss) -> GrundrissRead:
     einheit = _einheit(db, f.einheit_id)
     ergebnis = _pruefen(einheit, f.modell, _faktor(f.faktor_aussenflaechen))
-    return GrundrissRead(**_kurz(db, f, einheit).model_dump(), modell=f.modell, pruefbericht=ergebnis.bericht)
+    return GrundrissRead(**_kurz(db, f, einheit).model_dump(), modell=f.modell, pruefbericht=ergebnis.bericht,
+                         massnahmen=[GrundrissMassnahme(**m) for m in massnahme_raeume.massnahmen_der_fassung(db, f.id)])
 
 
 def _fehlertext(bericht: Pruefbericht) -> str:
@@ -199,6 +200,10 @@ def aendern(einheit_id: int, grundriss_id: int, payload: GrundrissUpdate, db: Se
         ergebnis = _pruefen(_einheit(db, einheit_id), daten["inhalt"], _faktor(fassung.faktor_aussenflaechen))
         if not ergebnis.bericht.gueltig or ergebnis.modell is None:
             raise HTTPException(status_code=422, detail=_fehlertext(ergebnis.bericht))
+        fehlend = sorted(massnahme_raeume.zugeordnete_raeume(db, fassung.id) - set(massnahme_raeume.raumnamen(ergebnis.normalisiert or {})))
+        if fehlend:
+            raise HTTPException(status_code=409, detail="Diesen Räumen sind Maßnahmen zugeordnet; sie müssen erhalten bleiben: "
+                                + ", ".join(fehlend) + ". Ein Umbau wird als neue Fassung erfasst.")
         if ergebnis.normalisiert != fassung.modell:
             fassung.flaechenabgleich = fassung.flaechenabgleich_am = None
         fassung.modell = ergebnis.normalisiert
@@ -260,6 +265,9 @@ def flaeche_abgleichen(einheit_id: int, grundriss_id: int, payload: Flaechenabgl
 
 @router.delete("/einheiten/{einheit_id}/grundrisse/{grundriss_id}", status_code=204)
 def loeschen(einheit_id: int, grundriss_id: int, db: Session = Depends(get_db)):
-    db.delete(_fassung(db, einheit_id, grundriss_id))
+    fassung = _fassung(db, einheit_id, grundriss_id)
+    if massnahme_raeume.hat_zuordnungen(db, grundriss_id=fassung.id):
+        raise HTTPException(status_code=409, detail="Löschen nicht möglich: Räumen dieser Fassung sind Maßnahmen zugeordnet.")
+    db.delete(fassung)
     db.commit()
 

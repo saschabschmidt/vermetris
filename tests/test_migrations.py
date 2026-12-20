@@ -27,7 +27,7 @@ from app.services import kaution
 
 BASIS_REVISION = "am1a20261206"
 # Revisionen nach der Basis, älteste zuerst
-FOLGE_REVISIONEN = ["zb1a20261209", "mw1a20261212", "mw2a20261212", "mw2b20261212", "mw3a20261213", "mw3b20261213", "mw3c20261213", "nh1a20261211", "mw4a20261213", "mw4b20261213", "mw5a20261214", "mw6a20261214", "mw7a20261214", "wj1a20261215", "wj2a20261215", "wj3a20261215", "dg1a20261219", "gr1a20261220", "gr2a20261220"]
+FOLGE_REVISIONEN = ["zb1a20261209", "mw1a20261212", "mw2a20261212", "mw2b20261212", "mw3a20261213", "mw3b20261213", "mw3c20261213", "nh1a20261211", "mw4a20261213", "mw4b20261213", "mw5a20261214", "mw6a20261214", "mw7a20261214", "wj1a20261215", "wj2a20261215", "wj3a20261215", "dg1a20261219", "gr1a20261220", "gr2a20261220", "gr3a20261220"]
 HEAD_REVISION = FOLGE_REVISIONEN[-1]
 
 
@@ -317,7 +317,7 @@ def test_mahnwesen_downgrade_entfernt_nur_neue_tabellen(basis_datei, basis_engin
                 "mahnzahlung_aufrechnungen",
                 # spätere Revisionen nach dem Mahnwesen
                 "weg_abrechnungen", "weg_abrechnung_positionen", "wirtschaftsplaene", "wirtschaftsplan_positionen",
-                "darlehensgruppen", "darlehensgruppe_mitglieder", "grundrisse"}
+                "darlehensgruppen", "darlehensgruppe_mitglieder", "grundrisse", "massnahme_raeume"}
     mit_mahnwesen = set(inspect(basis_engine).get_table_names())
     assert tabellen <= mit_mahnwesen
     command.downgrade(cfg, "zb1a20261209")

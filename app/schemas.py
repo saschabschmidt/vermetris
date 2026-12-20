@@ -1858,6 +1858,13 @@ class AngebotRead(AngebotIn):
         model_config = ConfigDict(from_attributes=True)
 
 
+class MassnahmeRaumRead(BaseModel):
+    grundriss_id: int
+    gueltig_ab: date = Field(description="Fassung des Grundrisses, aus der der Raum stammt")
+    raum_id: str
+    name: str = Field(description="Name des Raums; „(nicht mehr im Grundriss)“, falls die Fassung ihn nicht mehr enthält")
+
+
 class MassnahmeRead(BaseModel):
     id: int
     titel: str
@@ -1875,6 +1882,7 @@ class MassnahmeRead(BaseModel):
     rechnungen_anzahl: int
     angenommen_summe: float
     hinweise: list[str]
+    raeume: list[MassnahmeRaumRead] = Field(default_factory=list, description="Zugeordnete Räume aus dem Grundriss der Einheit")
 
 
 # --- Rücklagen und Bewirtschaftungsübersicht ---

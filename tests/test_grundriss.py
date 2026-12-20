@@ -429,3 +429,49 @@ def test_api_flaeche_uebernehmen_oder_behalten(client, einheit):
     client.patch(f"/einheiten/{einheit}/grundrisse/{zukunft['id']}", json={"status": "geprueft"})
     assert {f["id"]: f["abgleich_offen"] for f in client.get(f"/einheiten/{einheit}/grundrisse").json()} == {
         zukunft["id"]: False, alt["id"]: False}
+
+
+# --- Maßnahmen je Raum ----------------------------------------------------------
+
+def test_api_massnahme_raeumen_zuordnen(client, einheit):
+    objekt = client.get(f"/einheiten/{einheit}").json()["immobilie_id"]
+    alt = client.post(f"/einheiten/{einheit}/grundrisse", json={"inhalt": json.dumps(_beispiel()), "gueltig_ab": "2026-01-01"}).json()
+    m = client.post("/massnahmen", json={"titel": "TEST Boden erneuern", "immobilie_id": objekt, "einheit_id": einheit,
+                                         "gemeldet_am": "2026-03-01"}).json()
+    assert m["raeume"] == []
+    url = f"/massnahmen/{m['id']}/raeume"
+
+    r = client.put(url, json={"grundriss_id": alt["id"], "raum_ids": ["schlafen", "wohnen", "wohnen"]})
+    assert r.status_code == 200, r.text
+    # Reihenfolge wie im Grundriss, doppelte Angaben nur einmal
+    assert [(x["raum_id"], x["name"]) for x in r.json()["raeume"]] == [("wohnen", "Wohnen/Kochen"), ("schlafen", "Schlafen")]
+    assert client.get("/massnahmen").json()[0]["raeume"][0]["gueltig_ab"] == "2026-01-01"
+
+    fassung = client.get(f"/einheiten/{einheit}/grundrisse/{alt['id']}").json()
+    assert fassung["massnahmen"] == [{"massnahme_id": m["id"], "titel": "TEST Boden erneuern", "status": "gemeldet",
+                                      "gemeldet_am": "2026-03-01", "raum_ids": ["schlafen", "wohnen"]}]
+
+    # Unbekannter Raum, fremde Fassung, Maßnahme ohne Einheit
+    assert client.put(url, json={"grundriss_id": alt["id"], "raum_ids": ["keller"]}).status_code == 422
+    assert client.put(url, json={"grundriss_id": 999999, "raum_ids": ["wohnen"]}).status_code == 422
+    ohne = client.post("/massnahmen", json={"titel": "TEST Dach", "immobilie_id": objekt, "gemeldet_am": "2026-03-01"}).json()
+    assert client.put(f"/massnahmen/{ohne['id']}/raeume", json={"grundriss_id": alt["id"], "raum_ids": ["wohnen"]}).status_code == 422
+    assert len(client.get("/massnahmen").json()[-1]["raeume"]) == 2
+
+    # Fassung mit Zuordnung: nicht löschbar, zugeordnete Räume bleiben erhalten, Einheit der Maßnahme fest
+    fassung_url = f"/einheiten/{einheit}/grundrisse/{alt['id']}"
+    assert client.delete(fassung_url).status_code == 409
+    ohne_schlafen = _beispiel()
+    _raeume(ohne_schlafen).pop(1)
+    r = client.patch(fassung_url, json={"inhalt": json.dumps(ohne_schlafen)})
+    assert r.status_code == 409 and "schlafen" in r.json()["detail"]
+    zweite = client.post("/einheiten/", json={"immobilie_id": objekt, "typ": "Wohnung", "bezeichnung": "TEST WE 2"}).json()["id"]
+    assert client.patch(f"/massnahmen/{m['id']}", json={"einheit_id": zweite}).status_code == 409
+
+    # Aufheben, dann ist alles wieder frei; Löschen der Maßnahme nimmt die Zuordnung mit
+    assert client.put(url, json={"raum_ids": []}).json()["raeume"] == []
+    assert client.patch(fassung_url, json={"inhalt": json.dumps(ohne_schlafen)}).status_code == 200
+    client.put(url, json={"grundriss_id": alt["id"], "raum_ids": ["wohnen"]})
+    assert client.delete(f"/massnahmen/{m['id']}").status_code == 204
+    assert client.get(fassung_url).json()["massnahmen"] == []
+    assert client.delete(fassung_url).status_code == 204

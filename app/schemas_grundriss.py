@@ -271,6 +271,22 @@ class Flaechenabgleich(BaseModel):
                     "offen: Entscheidung zurücknehmen (die Fläche der Einheit bleibt, wie sie ist)")
 
 
+class GrundrissMassnahme(BaseModel):
+    massnahme_id: int
+    titel: str
+    status: str
+    gemeldet_am: date
+    raum_ids: list[str]
+
+
 class GrundrissRead(GrundrissKurz):
     modell: dict
     pruefbericht: Pruefbericht
+    massnahmen: list[GrundrissMassnahme] = Field(default_factory=list, description="Maßnahmen, die Räumen dieser Fassung zugeordnet sind")
+
+
+class MassnahmeRaeumeSetzen(BaseModel):
+    """Räume einer Maßnahme festlegen. Ersetzt die bisherige Zuordnung; eine leere Liste hebt sie auf."""
+    model_config = ConfigDict(extra="forbid")
+    grundriss_id: Optional[int] = Field(None, description="Fassung des Grundrisses; bei leerer Raumliste ohne Bedeutung")
+    raum_ids: list[Id] = Field(default_factory=list, max_length=200)

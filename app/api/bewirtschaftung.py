@@ -13,7 +13,8 @@ from app.db import get_db, sqlite_schreibsperre
 from app.geld import auf_cent
 from app.models import Ausgabe, AusgabeGruppe, Einheit, Immobilie, KostenVorlage, KostenVorlagePosition, Massnahme, MassnahmeAngebot
 from app.schemas import AngebotIn, AngebotRead, MassnahmeIn, MassnahmeRead, MassnahmeUpdate, VorlageIn, VorlageRead, VorlageTermin, SerienErfassenIn, SerienPlan
-from app.services import dokumente as dokumente_service, kostenserien
+from app.schemas_grundriss import MassnahmeRaeumeSetzen
+from app.services import dokumente as dokumente_service, kostenserien, massnahme_raeume
 from app.services.mietkonto import fmt_euro
 
 from app.zugriff import nur_admin
@@ -159,7 +160,7 @@ def serie_erfassen(art: kostenserien.SerienArt, serie_id: int, payload: SerienEr
 
 
 # --- Maßnahmen ---
-def _massnahme_lesen(db: Session, m: Massnahme) -> dict:
+def _massnahme_lesen(db: Session, m: Massnahme, raeume: dict[int, list[dict]] | None = None) -> dict:
     rechnungen = db.query(Ausgabe).options(selectinload(Ausgabe.positionen)).filter(Ausgabe.massnahme_id == m.id).all()
     summe = sum((auf_cent(p.betrag) for a in rechnungen for p in a.positionen), auf_cent(0))
     angenommen = sum((auf_cent(a.betrag) for a in m.angebote if a.angenommen), auf_cent(0))
@@ -169,7 +170,8 @@ def _massnahme_lesen(db: Session, m: Massnahme) -> dict:
     if m.budget is not None and angenommen > m.budget:
         hinweise.append(f"Angenommene Angebote ({fmt_euro(angenommen)}) liegen über dem Budget.")
     daten = {k: getattr(m, k) for k in ("id", "titel", "immobilie_id", "einheit_id", "status", "gemeldet_am", "beauftragt_am", "erledigt_am", "dienstleister", "beschreibung", "budget")}
-    return {**daten, "angebote": m.angebote, "rechnungen_summe": float(summe), "rechnungen_anzahl": len(rechnungen), "angenommen_summe": float(angenommen), "hinweise": hinweise}
+    return {**daten, "angebote": m.angebote, "rechnungen_summe": float(summe), "rechnungen_anzahl": len(rechnungen), "angenommen_summe": float(angenommen), "hinweise": hinweise,
+            "raeume": (raeume if raeume is not None else massnahme_raeume.raeume_lesen(db, [m.id])).get(m.id, [])}
 
 
 def _massnahme_oder_404(db: Session, massnahme_id: int) -> Massnahme:
@@ -187,7 +189,9 @@ def massnahmen(immobilie_id: Optional[int] = None, offen: Optional[bool] = None,
     if offen is not None:
         fertig = Massnahme.status.in_(["erledigt", "verworfen"])
         q = q.filter(~fertig if offen else fertig)
-    return [_massnahme_lesen(db, m) for m in q.order_by(Massnahme.gemeldet_am.desc(), Massnahme.id.desc()).all()]
+    liste = q.order_by(Massnahme.gemeldet_am.desc(), Massnahme.id.desc()).all()
+    raeume = massnahme_raeume.raeume_lesen(db, [m.id for m in liste])
+    return [_massnahme_lesen(db, m, raeume) for m in liste]
 
 
 @router.post("/massnahmen", dependencies=[nur_admin], response_model=MassnahmeRead, status_code=201)
@@ -204,6 +208,8 @@ def massnahme_anlegen(payload: MassnahmeIn, db: Session = Depends(get_db)):
 def massnahme_aendern(massnahme_id: int, payload: MassnahmeUpdate, db: Session = Depends(get_db)):
     m = _massnahme_oder_404(db, massnahme_id)
     daten = payload.model_dump(exclude_unset=True)
+    if "einheit_id" in daten and daten["einheit_id"] != m.einheit_id and massnahme_raeume.hat_zuordnungen(db, massnahme_id=m.id):
+        raise HTTPException(status_code=409, detail="Die Maßnahme ist Räumen der Einheit zugeordnet. Bitte zuerst die Räume entfernen.")
     for k, w in daten.items():
         setattr(m, k, w)
     _objekt_einheit_pruefen(db, m.immobilie_id, m.einheit_id)
@@ -224,6 +230,16 @@ def massnahme_loeschen(massnahme_id: int, db: Session = Depends(get_db)):
     dokumente_service.loeschen_verhindern_wenn_dokumente(db, "massnahme", m.id)
     db.delete(m)
     db.commit()
+
+
+@router.put("/massnahmen/{massnahme_id}/raeume", dependencies=[nur_admin], response_model=MassnahmeRead)
+def massnahme_raeume_setzen(massnahme_id: int, payload: MassnahmeRaeumeSetzen, db: Session = Depends(get_db)):
+    """Räume aus dem Grundriss der Einheit zuordnen; ersetzt die bisherige Zuordnung."""
+    m = _massnahme_oder_404(db, massnahme_id)
+    massnahme_raeume.setzen(db, m, payload.grundriss_id, payload.raum_ids)
+    db.commit()
+    db.refresh(m)
+    return _massnahme_lesen(db, m)
 
 
 @router.post("/massnahmen/{massnahme_id}/angebote", dependencies=[nur_admin], response_model=AngebotRead, status_code=201)
