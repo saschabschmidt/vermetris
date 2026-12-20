@@ -24,6 +24,7 @@ class Grundriss(Base):
         UniqueConstraint("einheit_id", "gueltig_ab", name="uq_grundrisse_einheit_gueltig_ab"),
         CheckConstraint("status IN ('entwurf', 'geprueft')", name="ck_grundrisse_status"),
         CheckConstraint("faktor_aussenflaechen IN (0.25, 0.5)", name="ck_grundrisse_faktor_aussenflaechen"),
+        CheckConstraint("flaechenabgleich IN ('uebernommen', 'behalten')", name="ck_grundrisse_flaechenabgleich"),
     )
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     einheit_id: Mapped[int] = mapped_column(
@@ -36,5 +37,9 @@ class Grundriss(Base):
     faktor_aussenflaechen: Mapped[Decimal] = mapped_column(Numeric(3, 2), nullable=False, default=Decimal("0.25"))
     wohnflaeche_berechnet: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
     status: Mapped[str] = mapped_column(String(10), nullable=False, default="entwurf")
+    # Entscheidung zur Fläche der Einheit: berechnete Fläche übernommen oder bisherige behalten.
+    # Leer = noch offen; eine inhaltliche Änderung der Fassung setzt sie zurück.
+    flaechenabgleich: Mapped[str | None] = mapped_column(String(12))
+    flaechenabgleich_am: Mapped[datetime | None] = mapped_column(DateTime)
     erstellt_am: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=lambda: zeitbasis.jetzt())
     geaendert_am: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=lambda: zeitbasis.jetzt())

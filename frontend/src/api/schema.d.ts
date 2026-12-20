@@ -2031,6 +2031,49 @@ export interface paths {
         patch: operations["aendern_einheiten__einheit_id__grundrisse__grundriss_id__patch"];
         trace?: never;
     };
+    "/einheiten/{einheit_id}/grundrisse/{grundriss_id}/flaeche": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Flaeche Abgleichen
+         * @description Berechnete Wohnfläche in die Einheit übernehmen oder die bisherige Fläche ausdrücklich behalten.
+         *
+         *     Die Fläche der Einheit wird nie automatisch geändert. Sie gilt ohne Datum; eine Übernahme wirkt
+         *     deshalb auch auf Auswertungen früherer Zeiträume, die die Fläche der Einheit nutzen.
+         */
+        post: operations["flaeche_abgleichen_einheiten__einheit_id__grundrisse__grundriss_id__flaeche_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/einheiten/{einheit_id}/grundrisse/{grundriss_id}/zeichnung.svg": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Zeichnung
+         * @description Zeichnung der Fassung als SVG, aus dem Modell berechnet.
+         */
+        get: operations["zeichnung_einheiten__einheit_id__grundrisse__grundriss_id__zeichnung_svg_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/einstellungen/kennzahlen": {
         parameters: {
             query?: never;
@@ -11926,6 +11969,15 @@ export interface components {
             /** Restschuld */
             restschuld: number | null;
         };
+        /** Flaechenabgleich */
+        Flaechenabgleich: {
+            /**
+             * Aktion
+             * @description uebernehmen: berechnete Wohnfläche in die Einheit schreiben; behalten: bisherige Fläche bleibt; offen: Entscheidung zurücknehmen (die Fläche der Einheit bleibt, wie sie ist)
+             * @enum {string}
+             */
+            aktion: "uebernehmen" | "behalten" | "offen";
+        };
         /** Flaechenberechnung */
         Flaechenberechnung: {
             /**
@@ -12218,6 +12270,12 @@ export interface components {
         };
         /** GrundrissKurz */
         GrundrissKurz: {
+            /**
+             * Abgleich Offen
+             * @description Geprüfte, aktuell gültige Fassung weicht von der Fläche der Einheit ab und es ist nichts entschieden
+             * @default false
+             */
+            abgleich_offen: boolean;
             /** Bezeichnung */
             bezeichnung?: string | null;
             /** Einheit Id */
@@ -12232,6 +12290,10 @@ export interface components {
              * @enum {string}
              */
             faktor_aussenflaechen: "0.25" | "0.5";
+            /** Flaechenabgleich */
+            flaechenabgleich?: ("uebernommen" | "behalten") | null;
+            /** Flaechenabgleich Am */
+            flaechenabgleich_am?: string | null;
             /** Format Version */
             format_version: string;
             /**
@@ -12239,6 +12301,12 @@ export interface components {
              * Format: date-time
              */
             geaendert_am: string;
+            /**
+             * Gezeichnet
+             * @description Mindestens ein Raum oder eine Wand hat eine Lage im Plan
+             * @default false
+             */
+            gezeichnet: boolean;
             /**
              * Gueltig Ab
              * Format: date
@@ -12275,6 +12343,12 @@ export interface components {
         };
         /** GrundrissRead */
         GrundrissRead: {
+            /**
+             * Abgleich Offen
+             * @description Geprüfte, aktuell gültige Fassung weicht von der Fläche der Einheit ab und es ist nichts entschieden
+             * @default false
+             */
+            abgleich_offen: boolean;
             /** Bezeichnung */
             bezeichnung?: string | null;
             /** Einheit Id */
@@ -12289,6 +12363,10 @@ export interface components {
              * @enum {string}
              */
             faktor_aussenflaechen: "0.25" | "0.5";
+            /** Flaechenabgleich */
+            flaechenabgleich?: ("uebernommen" | "behalten") | null;
+            /** Flaechenabgleich Am */
+            flaechenabgleich_am?: string | null;
             /** Format Version */
             format_version: string;
             /**
@@ -12296,6 +12374,12 @@ export interface components {
              * Format: date-time
              */
             geaendert_am: string;
+            /**
+             * Gezeichnet
+             * @description Mindestens ein Raum oder eine Wand hat eine Lage im Plan
+             * @default false
+             */
+            gezeichnet: boolean;
             /**
              * Gueltig Ab
              * Format: date
@@ -23553,6 +23637,74 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GrundrissRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    flaeche_abgleichen_einheiten__einheit_id__grundrisse__grundriss_id__flaeche_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                einheit_id: number;
+                grundriss_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Flaechenabgleich"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GrundrissRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    zeichnung_einheiten__einheit_id__grundrisse__grundriss_id__zeichnung_svg_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                einheit_id: number;
+                grundriss_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/svg+xml": unknown;
                 };
             };
             /** @description Validation Error */

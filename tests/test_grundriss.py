@@ -339,3 +339,60 @@ def test_api_fassung_von_hand_bearbeiten(client, einheit):
     m["geschosse"][0]["raeume"][1]["id"] = "wohnen"
     assert client.patch(url, json={"inhalt": json.dumps(m)}).status_code == 422
     assert client.get(url).json()["wohnflaeche_berechnet"] == "34.29"
+
+
+# --- Zeichnung und Flächenabgleich -------------------------------------------
+
+def test_zeichnung_als_svg_mit_maskierten_namen():
+    from app.services.grundriss_svg import beschriftungspunkt, zeichnen
+    m = _beispiel()
+    _raeume(m)[0]["name"] = "TEST <Wohnen & Kochen>"
+    svg = zeichnen(GrundrissModell.model_validate(m))
+    assert svg.startswith("<svg") and "TEST &lt;Wohnen &amp; Kochen&gt;" in svg and "<Wohnen" not in svg
+    assert "14,00 m²" in svg and "1,13 m²" in svg and "Wohnfläche nach WoFlV 23,47 m²" in svg
+    assert svg.count('class="luecke"') == 4 and svg.count('class="schwenk"') == 3
+    # L-förmiger Raum: Beschriftung liegt innen, nicht im Schwerpunkt außerhalb
+    x, y = beschriftungspunkt([(0, 0), (4, 0), (4, 1), (1, 1), (1, 4), (0, 4)])
+    assert (x <= 1 or y <= 1) and 0 < x < 4 and 0 < y < 4
+    assert zeichnen(GrundrissModell.model_validate(_von_hand())) is None
+
+
+def test_api_zeichnung(client, einheit):
+    gid = client.post(f"/einheiten/{einheit}/grundrisse", json={"inhalt": json.dumps(_beispiel()), "gueltig_ab": "2026-01-01"}).json()["id"]
+    r = client.get(f"/einheiten/{einheit}/grundrisse/{gid}/zeichnung.svg")
+    assert r.status_code == 200 and r.headers["content-type"].startswith("image/svg+xml")
+    assert "default-src 'none'" in r.headers["content-security-policy"]
+    assert client.get(f"/einheiten/{einheit}/grundrisse").json()[0]["gezeichnet"] is True
+    hand = client.post(f"/einheiten/{einheit}/grundrisse", json={"inhalt": json.dumps(_von_hand()), "gueltig_ab": "2026-02-01"}).json()
+    assert hand["gezeichnet"] is False
+    assert client.get(f"/einheiten/{einheit}/grundrisse/{hand['id']}/zeichnung.svg").status_code == 404
+
+
+def test_api_flaeche_uebernehmen_oder_behalten(client, einheit):
+    client.patch(f"/einheiten/{einheit}", json={"flaeche": 30.0})
+    alt = client.post(f"/einheiten/{einheit}/grundrisse", json={"inhalt": json.dumps(_beispiel()), "gueltig_ab": "2020-01-01"}).json()
+    url = f"/einheiten/{einheit}/grundrisse/{alt['id']}"
+    assert alt["abgleich_offen"] is False                       # Entwurf
+    assert client.post(f"{url}/flaeche", json={"aktion": "uebernehmen"}).status_code == 409
+    r = client.patch(url, json={"status": "geprueft"}).json()
+    assert r["abgleich_offen"] is True                          # 23,47 statt 30,00 m²
+
+    behalten = client.post(f"{url}/flaeche", json={"aktion": "behalten"}).json()
+    assert behalten["flaechenabgleich"] == "behalten" and behalten["abgleich_offen"] is False
+    assert client.get(f"/einheiten/{einheit}").json()["flaeche"] == 30.0
+
+    # Andere Anrechnung des Balkons: neue Fläche, Entscheidung wieder offen
+    r = client.patch(url, json={"faktor_aussenflaechen": "0.5"}).json()
+    assert r["flaechenabgleich"] is None and r["abgleich_offen"] is True
+
+    r = client.post(f"{url}/flaeche", json={"aktion": "uebernehmen"}).json()
+    assert r["flaechenabgleich"] == "uebernommen" and r["abgleich_offen"] is False
+    assert client.get(f"/einheiten/{einheit}").json()["flaeche"] == 24.59
+    audit = client.get("/audit/ereignisse", params={"quelle": "grundrisse", "quelle_id": alt["id"]}).json()
+    assert sorted(e["aktion"] for e in audit) == ["flaeche_behalten", "flaeche_uebernehmen"]
+
+    # Eine spätere Fassung (in der Zukunft) ändert nichts an der heute gültigen
+    zukunft = client.post(f"/einheiten/{einheit}/grundrisse", json={"inhalt": json.dumps(_von_hand()), "gueltig_ab": "2099-01-01"}).json()
+    client.patch(f"/einheiten/{einheit}/grundrisse/{zukunft['id']}", json={"status": "geprueft"})
+    assert {f["id"]: f["abgleich_offen"] for f in client.get(f"/einheiten/{einheit}/grundrisse").json()} == {
+        zukunft["id"]: False, alt["id"]: False}

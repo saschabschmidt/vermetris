@@ -8,7 +8,7 @@ from __future__ import annotations
 from decimal import Decimal
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -19,9 +19,10 @@ from app.db import get_db
 from app.models import Einheit
 from app.models_grundriss import Grundriss
 from app.schemas_grundriss import (
-    VERSION, GrundrissCreate, GrundrissKurz, GrundrissModell, GrundrissPruefen, GrundrissRead, GrundrissUpdate,
+    VERSION, Flaechenabgleich, GrundrissCreate, GrundrissKurz, GrundrissModell, GrundrissPruefen, GrundrissRead, GrundrissUpdate,
     Pruefbericht, json_schema,
 )
+from app.services import audit, grundriss_svg
 from app.services import grundriss as dienst
 from app.zugriff import nur_admin
 
@@ -56,17 +57,44 @@ def _pruefen(einheit: Einheit, inhalt: str | dict, faktor: str) -> dienst.Ergebn
     return dienst.pruefen(inhalt, faktor, stammdaten_flaeche=einheit.flaeche, stammdaten_zimmer=einheit.zimmeranzahl)
 
 
-def _kurz(f: Grundriss) -> GrundrissKurz:
+def aktuelle_fassung(db: Session, einheit_id: int) -> Grundriss | None:
+    """Die heute gültige Fassung: die jüngste mit `gueltig_ab` bis heute."""
+    return db.scalars(select(Grundriss).where(Grundriss.einheit_id == einheit_id, Grundriss.gueltig_ab <= zeitbasis.heute())
+                      .order_by(Grundriss.gueltig_ab.desc(), Grundriss.id.desc())).first()
+
+
+def weicht_ab(berechnet: Decimal, einheit_flaeche: float | None) -> bool:
+    """Mehr als 1 % und mindestens 0,5 m² Unterschied; ohne erfasste Fläche immer."""
+    if not einheit_flaeche:
+        return True
+    differenz = abs(float(berechnet) - einheit_flaeche)
+    return differenz >= 0.5 and differenz / einheit_flaeche > 0.01
+
+
+def _gezeichnet(modell: dict) -> bool:
+    return any(g.get("waende") or any("polygon" in r for r in g.get("raeume", [])) for g in modell.get("geschosse", []))
+
+
+def _kurz(db: Session, f: Grundriss, einheit: Einheit | None = None, aktuell_id: int | None = None) -> GrundrissKurz:
+    einheit = einheit or _einheit(db, f.einheit_id)
+    if aktuell_id is None:
+        aktuell = aktuelle_fassung(db, f.einheit_id)
+        aktuell_id = aktuell.id if aktuell else 0
+    offen = (f.id == aktuell_id and f.status == "geprueft" and f.flaechenabgleich is None
+             and weicht_ab(f.wohnflaeche_berechnet, einheit.flaeche))
     return GrundrissKurz(
         id=f.id, einheit_id=f.einheit_id, gueltig_ab=f.gueltig_ab, bezeichnung=f.bezeichnung, status=f.status,  # type: ignore[arg-type]
         format_version=f.format_version, faktor_aussenflaechen=_faktor(f.faktor_aussenflaechen),  # type: ignore[arg-type]
         wohnflaeche_berechnet=f.wohnflaeche_berechnet, erstellt_am=f.erstellt_am, geaendert_am=f.geaendert_am,
+        flaechenabgleich=f.flaechenabgleich, flaechenabgleich_am=f.flaechenabgleich_am,  # type: ignore[arg-type]
+        gezeichnet=_gezeichnet(f.modell), abgleich_offen=offen,
     )
 
 
 def _lesen(db: Session, f: Grundriss) -> GrundrissRead:
-    ergebnis = _pruefen(_einheit(db, f.einheit_id), f.modell, _faktor(f.faktor_aussenflaechen))
-    return GrundrissRead(**_kurz(f).model_dump(), modell=f.modell, pruefbericht=ergebnis.bericht)
+    einheit = _einheit(db, f.einheit_id)
+    ergebnis = _pruefen(einheit, f.modell, _faktor(f.faktor_aussenflaechen))
+    return GrundrissRead(**_kurz(db, f, einheit).model_dump(), modell=f.modell, pruefbericht=ergebnis.bericht)
 
 
 def _fehlertext(bericht: Pruefbericht) -> str:
@@ -119,10 +147,11 @@ def pruefen(einheit_id: int, payload: GrundrissPruefen, db: Session = Depends(ge
 
 @router.get("/einheiten/{einheit_id}/grundrisse", response_model=list[GrundrissKurz])
 def liste(einheit_id: int, db: Session = Depends(get_db)):
-    _einheit(db, einheit_id)
+    einheit = _einheit(db, einheit_id)
     fassungen = db.scalars(select(Grundriss).where(Grundriss.einheit_id == einheit_id)
                            .order_by(Grundriss.gueltig_ab.desc(), Grundriss.id.desc())).all()
-    return [_kurz(f) for f in fassungen]
+    aktuell = aktuelle_fassung(db, einheit_id)
+    return [_kurz(db, f, einheit, aktuell.id if aktuell else 0) for f in fassungen]
 
 
 @router.post("/einheiten/{einheit_id}/grundrisse", response_model=GrundrissRead, status_code=201)
@@ -163,12 +192,15 @@ def aendern(einheit_id: int, grundriss_id: int, payload: GrundrissUpdate, db: Se
         fassung.bezeichnung = (daten["bezeichnung"] or "").strip() or None
     if daten.get("status") is not None:
         fassung.status = daten["status"]
-    if daten.get("faktor_aussenflaechen") is not None:
+    if daten.get("faktor_aussenflaechen") is not None and Decimal(daten["faktor_aussenflaechen"]) != fassung.faktor_aussenflaechen:
         fassung.faktor_aussenflaechen = Decimal(daten["faktor_aussenflaechen"])
+        fassung.flaechenabgleich = fassung.flaechenabgleich_am = None
     if daten.get("inhalt") is not None:
         ergebnis = _pruefen(_einheit(db, einheit_id), daten["inhalt"], _faktor(fassung.faktor_aussenflaechen))
         if not ergebnis.bericht.gueltig or ergebnis.modell is None:
             raise HTTPException(status_code=422, detail=_fehlertext(ergebnis.bericht))
+        if ergebnis.normalisiert != fassung.modell:
+            fassung.flaechenabgleich = fassung.flaechenabgleich_am = None
         fassung.modell = ergebnis.normalisiert
         fassung.format_version = VERSION
         # Inhaltliche Änderung: Die Fassung muss erneut geprüft werden.
@@ -178,6 +210,50 @@ def aendern(einheit_id: int, grundriss_id: int, payload: GrundrissUpdate, db: Se
     fassung.wohnflaeche_berechnet = dienst.berechnen(modell, _faktor(fassung.faktor_aussenflaechen)).wohnflaeche
     fassung.geaendert_am = zeitbasis.jetzt()
     _speichern(db)
+    db.refresh(fassung)
+    return _lesen(db, fassung)
+
+
+@router.get("/einheiten/{einheit_id}/grundrisse/{grundriss_id}/zeichnung.svg", response_class=Response,
+            responses={200: {"content": {"image/svg+xml": {}}}})
+def zeichnung(einheit_id: int, grundriss_id: int, db: Session = Depends(get_db)):
+    """Zeichnung der Fassung als SVG, aus dem Modell berechnet."""
+    f = _fassung(db, einheit_id, grundriss_id)
+    svg = grundriss_svg.zeichnen(GrundrissModell.model_validate(f.modell), _faktor(f.faktor_aussenflaechen))
+    if svg is None:
+        raise HTTPException(status_code=404, detail="Die Räume dieser Fassung haben keine Lage im Plan; es gibt keine Zeichnung.")
+    return Response(content=svg, media_type="image/svg+xml", headers={
+        "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'",
+        "Cache-Control": "no-store",
+    })
+
+
+@router.post("/einheiten/{einheit_id}/grundrisse/{grundriss_id}/flaeche", response_model=GrundrissRead)
+def flaeche_abgleichen(einheit_id: int, grundriss_id: int, payload: Flaechenabgleich, db: Session = Depends(get_db)):
+    """Berechnete Wohnfläche in die Einheit übernehmen oder die bisherige Fläche ausdrücklich behalten.
+
+    Die Fläche der Einheit wird nie automatisch geändert. Sie gilt ohne Datum; eine Übernahme wirkt
+    deshalb auch auf Auswertungen früherer Zeiträume, die die Fläche der Einheit nutzen.
+    """
+    fassung = _fassung(db, einheit_id, grundriss_id)
+    einheit = _einheit(db, einheit_id)
+    if payload.aktion != "offen" and fassung.status != "geprueft":
+        raise HTTPException(status_code=409, detail="Bitte die Fassung zuerst als geprüft markieren.")
+    vorher = einheit.flaeche
+    if payload.aktion == "uebernehmen":
+        einheit.flaeche = float(fassung.wohnflaeche_berechnet)
+        grund = f"Wohnfläche aus dem Grundriss (gültig ab {fassung.gueltig_ab:%d.%m.%Y}) übernommen."
+    elif payload.aktion == "behalten":
+        grund = f"Bisherige Fläche der Einheit behalten, Grundriss (gültig ab {fassung.gueltig_ab:%d.%m.%Y}) ergibt {fassung.wohnflaeche_berechnet} m²."
+    else:
+        grund = "Entscheidung zur Fläche zurückgenommen."
+    audit.protokollieren(db, fassung, f"flaeche_{payload.aktion}", grund, nachher={
+        "einheit_id": einheit_id, "flaeche_vorher": vorher, "flaeche_nachher": einheit.flaeche,
+        "wohnflaeche_berechnet": str(fassung.wohnflaeche_berechnet),
+    })
+    fassung.flaechenabgleich = {"uebernehmen": "uebernommen", "behalten": "behalten"}.get(payload.aktion)
+    fassung.flaechenabgleich_am = zeitbasis.jetzt() if fassung.flaechenabgleich else None
+    db.commit()
     db.refresh(fassung)
     return _lesen(db, fassung)
 

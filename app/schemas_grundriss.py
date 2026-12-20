@@ -257,6 +257,18 @@ class GrundrissKurz(BaseModel):
     wohnflaeche_berechnet: Decimal
     erstellt_am: datetime
     geaendert_am: datetime
+    flaechenabgleich: Optional[Literal["uebernommen", "behalten"]] = None
+    flaechenabgleich_am: Optional[datetime] = None
+    gezeichnet: bool = Field(False, description="Mindestens ein Raum oder eine Wand hat eine Lage im Plan")
+    abgleich_offen: bool = Field(
+        False, description="Geprüfte, aktuell gültige Fassung weicht von der Fläche der Einheit ab und es ist nichts entschieden")
+
+
+class Flaechenabgleich(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    aktion: Literal["uebernehmen", "behalten", "offen"] = Field(
+        description="uebernehmen: berechnete Wohnfläche in die Einheit schreiben; behalten: bisherige Fläche bleibt; "
+                    "offen: Entscheidung zurücknehmen (die Fläche der Einheit bleibt, wie sie ist)")
 
 
 class GrundrissRead(GrundrissKurz):

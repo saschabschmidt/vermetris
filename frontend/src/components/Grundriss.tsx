@@ -1,12 +1,12 @@
 import { useState } from "react";
 import type { ChangeEvent } from "react";
 import {
-  grundrissPrompt, grundrissSchema, useGrundriss, useGrundrissAendern, useGrundrissAnlegen, useGrundrisse,
-  useGrundrissLoeschen, useGrundrissPruefen,
+  grundrissPrompt, grundrissSchema, useFlaechenabgleich, useGrundriss, useGrundrissAendern, useGrundrissAnlegen, useGrundrisse,
+  useGrundrissLoeschen, useGrundrissPruefen, zeichnungUrl,
 } from "../api/grundrisse";
 import type { Aussenfaktor, Grundriss, Pruefbericht, RaumFlaeche } from "../api/grundrisse";
 import type { Einheit } from "../api/stammdaten";
-import { Auswahl, Button, Datum, Dialog, Eingabe, FehlerAnzeige, Feld, formatDatum, Hinweis, Laden, Leer, Panel, Tabelle } from "../design";
+import { Auswahl, Button, Datum, Dialog, Eingabe, FehlerAnzeige, Feld, formatDatum, formatZeitpunkt, Hinweis, Laden, Leer, Panel, Tabelle } from "../design";
 import type { Spalte } from "../design";
 import { NUTZUNG, vonHandBearbeitbar } from "../lib/grundriss";
 import { VonHandDialog } from "./GrundrissVonHand";
@@ -133,9 +133,14 @@ function Fassung({ einheit, fassung: f }: { einheit: Einheit; fassung: Grundriss
       </span>
     </div>
     {aendern.isError && <Hinweis art="fehler">{aendern.error.message}</Hinweis>}
+    <Flaechenabgleich einheit={einheit} fassung={f} />
+    {f.gezeichnet ? <div className="overflow-x-auto rounded-lg border border-line bg-white">
+      <img src={zeichnungUrl(einheit.id, f)} alt={`Grundriss ${einheitBezeichnung(einheit)}, gültig ab ${formatDatum(f.gueltig_ab)}`}
+        className="block h-auto max-h-[640px] max-w-full" />
+    </div> : <p className="m-0 text-muted">Die Räume sind nur mit Maßen erfasst und haben keine Lage im Plan; deshalb gibt es keine Zeichnung.</p>}
     <Flaechen bericht={f.pruefbericht} stammdaten={einheit.flaeche} />
     <Befunde bericht={f.pruefbericht} />
-    <p className="m-0 text-[12.5px] text-muted">Kein Aufmaß: Flächen nach WoFlV aus dem Plan berechnet. Die Fläche in den Stammdaten bleibt unverändert.</p>
+    <p className="m-0 text-[12.5px] text-muted">Kein Aufmaß: Flächen nach WoFlV aus dem Plan berechnet. Die Fläche in den Stammdaten ändert sich nur, wenn Sie sie übernehmen.</p>
     {bearbeiten ? <VonHandDialog einheit={einheit} fassung={f} schliessen={() => setBearbeiten(false)} /> : null}
     {loeschenFragen ? <Dialog offen titel="Fassung löschen?" beiSchliessen={() => setLoeschenFragen(false)} aktionen={<>
       <Button onClick={() => setLoeschenFragen(false)}>Abbrechen</Button>
@@ -146,6 +151,49 @@ function Fassung({ einheit, fassung: f }: { einheit: Einheit; fassung: Grundriss
       {loeschen.isError && <Hinweis art="fehler">{loeschen.error.message}</Hinweis>}
     </Dialog> : null}
   </div>;
+}
+
+const einheitBezeichnung = (e: Einheit) => e.bezeichnung ?? e.typ;
+
+function Flaechenabgleich({ einheit, fassung: f }: { einheit: Einheit; fassung: Grundriss }) {
+  const abgleich = useFlaechenabgleich(einheit.id);
+  const [fragen, setFragen] = useState(false);
+  const ausfuehren = (aktion: "uebernehmen" | "behalten" | "offen") =>
+    abgleich.mutate({ id: f.id, aktion }, { onSuccess: () => setFragen(false) });
+  return <>
+    {f.abgleich_offen ? <Hinweis art="warnung" titel="Fläche der Einheit abgleichen?">
+      <span className="flex flex-col gap-2">
+        <span>
+          Nach diesem Grundriss hat die Einheit {qm(f.wohnflaeche_berechnet)} Wohnfläche, in den Stammdaten
+          stehen {qm(einheit.flaeche)}. Sie entscheiden, welche Fläche gilt; ohne Entscheidung bleibt alles, wie es ist.
+        </span>
+        <span className="flex flex-wrap gap-2">
+          <Button groesse="klein" onClick={() => setFragen(true)}>Fläche übernehmen …</Button>
+          <Button groesse="klein" disabled={abgleich.isPending} onClick={() => ausfuehren("behalten")}>Bisherige Fläche behalten</Button>
+        </span>
+      </span>
+    </Hinweis> : f.flaechenabgleich ? <p className="m-0 flex flex-wrap items-center gap-2 text-muted">
+      {f.flaechenabgleich === "uebernommen" ? "Fläche aus diesem Grundriss in die Einheit übernommen" : "Bisherige Fläche der Einheit behalten"}
+      {f.flaechenabgleich_am ? ` am ${formatZeitpunkt(f.flaechenabgleich_am)}` : ""}.
+      {f.flaechenabgleich === "behalten"
+        ? <Button groesse="klein" variante="leise" disabled={abgleich.isPending} onClick={() => ausfuehren("offen")}>Entscheidung zurücknehmen</Button>
+        : null}
+    </p> : null}
+    {abgleich.isError && <Hinweis art="fehler">{abgleich.error.message}</Hinweis>}
+    {fragen ? <Dialog offen titel="Fläche übernehmen?" beiSchliessen={() => setFragen(false)} aktionen={<>
+      <Button onClick={() => setFragen(false)}>Abbrechen</Button>
+      <Button variante="primaer" disabled={abgleich.isPending} onClick={() => ausfuehren("uebernehmen")}>Fläche übernehmen</Button>
+    </>}>
+      <div className="flex flex-col gap-2">
+        <p className="m-0">Die Fläche der Einheit ändert sich von {qm(einheit.flaeche)} auf {qm(f.wohnflaeche_berechnet)}.</p>
+        <p className="m-0">
+          Die Fläche der Einheit gilt ohne Datum. Auswertungen, die mit ihr rechnen (Umlage nach Fläche, Steuer, Aufteilung
+          von Darlehen, Miete je m²), nutzen danach auch für frühere Zeiträume die neue Fläche. Die Änderung wird protokolliert
+          und lässt sich in den Stammdaten jederzeit von Hand zurückstellen.
+        </p>
+      </div>
+    </Dialog> : null}
+  </>;
 }
 
 async function kopieren(text: string): Promise<boolean> {
