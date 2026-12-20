@@ -87,7 +87,11 @@ def test_aussparungen_und_niedrige_raeume():
 
 def test_zimmeranzahl_aus_den_raeumen():
     b = g.pruefen(_beispiel()).bericht.berechnung
-    assert b.zimmer == Decimal("1.5")  # Wohnen 14 m² ganz, Schlafen 9,54 m² halb
+    assert b.zimmer == Decimal("2")  # Wohnen 14 m² und Schlafen 9,54 m²: je ein Zimmer
+    m = _beispiel()
+    _raeume(m)[1]["polygon"] = [[3.615, 0], [5.0, 0], [5.0, 4.0], [3.615, 4.0]]   # 5,54 m²
+    del _raeume(m)[1]["hoehenzonen"]
+    assert g.pruefen(m).bericht.berechnung.zimmer == Decimal("1")
 
 
 # --- Einlesen und Prüfungen --------------------------------------------------
@@ -175,16 +179,30 @@ def test_koordinaten_werden_auf_millimeter_gerundet():
 def test_warnungen_zu_plan_stammdaten_und_unsicherheiten():
     m = _beispiel()
     _raeume(m)[0]["flaeche_laut_plan"] = 16.0
-    e = g.pruefen(m, stammdaten_flaeche=30.0, stammdaten_zimmer=2)
+    e = g.pruefen(m, stammdaten_flaeche=30.0, stammdaten_zimmer=3)
     warnungen = {b.pruefung: b.meldung for b in e.bericht.befunde if b.stufe == "warnung"}
     assert "16,00 m² laut Plan" in warnungen["flaeche_laut_plan"]
     assert "Minderung" in warnungen["stammdaten"]          # mehr als 10 % Abweichung
-    assert "1,5 Zimmer" in warnungen["zimmer"]
+    assert "2 Zimmer" in warnungen["zimmer"] and "3 erfasst" in warnungen["zimmer"]
     assert "unsicherheiten" in warnungen
     assert e.bericht.unsicherheiten[0].element_id == "i-1"
-    leicht = g.pruefen(_beispiel(), stammdaten_flaeche=24.0, stammdaten_zimmer=1.5)
+    leicht = g.pruefen(_beispiel(), stammdaten_flaeche=24.0, stammdaten_zimmer=2)
     assert "Minderung" not in next(b.meldung for b in leicht.bericht.befunde if b.pruefung == "stammdaten")
     assert "zimmer" not in _pruefungen(leicht)
+
+
+def test_duenne_aussenwaende_ohne_fensterfronten_und_bruestungen():
+    m = _beispiel()
+    waende = m["geschosse"][0]["waende"]
+    for w in waende[:4]:
+        w["staerke"] = 0.12
+    # Brüstung des Balkons (Außenkante y = -1,8 m) als dünne Außenwand
+    waende.append({"id": "b-1", "von": [1.0, -1.86], "bis": [4.0, -1.86], "staerke": 0.12, "art": "aussen"})
+    warnungen = [b for b in g.pruefen(m).bericht.befunde if b.pruefung == "wandstaerke"]
+    # a-sued hat Fenster und Balkontür, b-1 liegt am Balkon: nicht gemeldet; der Rest in einer Meldung
+    assert len(warnungen) == 1
+    assert "a-ost, a-west" in warnungen[0].meldung and "a-sued" not in warnungen[0].meldung
+    assert "b-1" not in warnungen[0].meldung
 
 
 def test_raum_ohne_tuer():
