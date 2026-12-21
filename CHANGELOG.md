@@ -17,7 +17,7 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 ### Behoben
 
 - Auswahllisten für Objekte (etwa beim Anlegen eines Mietvertrags) zeigten nur die ersten 100 Objekte; jetzt erscheinen alle.
-- WEG-Jahresabrechnung: Zuführung zur Rücklage und Entnahme verfälschten die Abrechnungsspitze. Die Zuführung wird mit dem Hausgeld bezahlt und ergibt keine Spitze; als Vorschüsse zählt das Hausgeld ohne Rücklagenanteil. Die Entnahme wird nicht mehr eingetragen, sondern ergibt sich aus den Positionen, die als „Aus Rücklage“ markiert sind; sie zählen nicht zur Spitze und sind nicht umlagefähig. Die Maske zeigt die Rechnung zur Spitze Zeile für Zeile, und ein Hinweis erscheint, wenn die Vorschüsse laut Wirtschaftsplan den Rücklagenanteil enthalten. Bei bereits erfassten Abrechnungen mit Zuführung bitte die Vorschüsse prüfen; eine eingetragene Entnahme bleibt bis zum nächsten Speichern erhalten.
+- WEG-Jahresabrechnung: Zuführung zur Rücklage und Entnahme verfälschten die Abrechnungsspitze. Beide sind verteilungsneutral: Die Zuführung wird mit dem Hausgeld bezahlt, als Vorschüsse zählt deshalb das Hausgeld ohne Rücklagenanteil. Die Entnahme gleicht nur dann Kosten aus, wenn die aus der Rücklage finanzierten Maßnahmen in den Positionen stehen; das wird jetzt ausdrücklich angegeben und gegen die nicht umlagefähigen Kosten geprüft. Die Maske zeigt die Rechnung zur Spitze Zeile für Zeile, und ein Hinweis erscheint, wenn die Vorschüsse laut Wirtschaftsplan den Rücklagenanteil enthalten. Bei bereits erfassten Abrechnungen mit Zuführung oder Entnahme bitte Vorschüsse und Angabe zur Entnahme prüfen.
 
 ## [0.6.0] – 2026-12-21
 

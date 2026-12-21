@@ -54,20 +54,22 @@ test("WEG-Jahresabrechnung an der Einheit erfassen und in die Betriebskostenabre
   await dialog.getByLabel("Schlüssel Position 3").selectOption({ label: "Direkt der Einheit" });
   await expect(dialog.getByLabel("Zähler Position 3")).toBeDisabled();
   await expect(dialog.getByLabel("Anteil Position 3")).toHaveAttribute("placeholder", "40,00");
-  // Aus der Rücklage bezahlt: geht als Entnahme ein und ist nicht umlagefähig.
-  await dialog.getByLabel("Aus Rücklage Position 3").check();
-  await expect(dialog.getByLabel("Umlagefähig Position 3")).toBeDisabled();
+  // Die Maßnahme wurde aus der Rücklage finanziert und steht in den Positionen: Die Entnahme gleicht sie aus.
+  await dialog.getByLabel("Entnahme aus der Rücklage (€)").fill("40");
+  const ergebnisVorher = dialog.getByLabel("Ergebnis für die Einheit");
+  await expect(ergebnisVorher).toContainText(/Erstattung 2\.458,00/);
+  await dialog.getByLabel(/finanzierten Maßnahmen stehen unten bei den Positionen/).check();
 
   const ergebnis = dialog.getByLabel("Ergebnis für die Einheit");
   await expect(ergebnis).toContainText("542,00");
-  // 542 − 40 aus der Rücklage − 3.000 Vorschüsse; die Zuführung ist mit dem Hausgeld bezahlt und zählt nicht.
+  // 542 − 40 aus der Rücklage finanziert − 3.000 Vorschüsse; die Zuführung ist mit dem Hausgeld bezahlt und zählt nicht.
   await expect(ergebnis).toContainText(/Erstattung 2\.498,00/);
   await dialog.getByRole("button", { name: "Speichern" }).click();
   await expect(dialog).toBeHidden();
   const liste = page.getByRole("list", { name: "WEG-Jahresabrechnungen" });
   await expect(liste).toContainText("01.01.2025 bis 31.12.2025");
   await expect(liste).toContainText(/Kosten der Einheit 542,00/);
-  await expect(liste).toContainText("davon aus der Rücklage bezahlt 40,00");
+  await expect(liste).toContainText("Entnahme aus der Rücklage 40,00");
   // Ohne Wirtschaftsplan wird die Erstattung vollständig als nicht umlagefähiges Hausgeld gebucht.
   await expect(liste).toContainText("nicht für jeden Monat ein Wirtschaftsplan");
   await liste.getByRole("button", { name: "Als Ausgabe buchen" }).click();

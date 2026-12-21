@@ -35,8 +35,11 @@ class WegAbrechnung(Base):
     # Hausgeld-Vorschüsse laut Wirtschaftsplan für den Zeitraum (Soll) ohne Rücklagenanteil, Grundlage der Abrechnungsspitze
     vorschuesse_soll: Mapped[Decimal | None] = mapped_column(Geld())
     ruecklage_zufuehrung: Mapped[Decimal | None] = mapped_column(Geld())
-    # Summe der Positionen, die aus der Erhaltungsrücklage bezahlt wurden (wird beim Speichern berechnet)
+    # Entnahme aus der Erhaltungsrücklage für Erhaltung, Anteil der Einheit
     ruecklage_entnahme_erhaltung: Mapped[Decimal | None] = mapped_column(Geld())
+    # Die aus der Rücklage finanzierten Kosten stehen in den Positionen; dann gleicht die Entnahme sie in der Spitze aus.
+    # Sonst ist sie verteilungsneutral und wirkt nicht auf die Spitze.
+    entnahme_in_positionen: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=false())
     ruecklage_anteil_ende: Mapped[Decimal | None] = mapped_column(Geld())
     bemerkung: Mapped[str | None] = mapped_column(Text)
     erstellt_am: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=lambda: zeitbasis.jetzt())
@@ -64,8 +67,6 @@ class WegAbrechnungPosition(Base):
     nenner: Mapped[Decimal | None] = mapped_column(Numeric(18, 6))
     anteil: Mapped[Decimal] = mapped_column(Geld(), nullable=False)
     umlagefaehig: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
-    # Aus der Erhaltungsrücklage bezahlt: geht als Entnahme in die Abrechnung ein und erhöht die Abrechnungsspitze nicht
-    aus_ruecklage: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=false())
 
     abrechnung: Mapped["WegAbrechnung"] = relationship("WegAbrechnung", back_populates="positionen")
 

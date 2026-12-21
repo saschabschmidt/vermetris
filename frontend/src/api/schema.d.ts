@@ -18483,10 +18483,17 @@ export interface components {
             dokument_id?: number | null;
             /** Einheit Id */
             einheit_id: number;
+            /**
+             * Entnahme In Positionen
+             * @default false
+             */
+            entnahme_in_positionen: boolean;
             /** Positionen */
             positionen: components["schemas"]["WegPositionIn"][];
             /** Ruecklage Anteil Ende */
             ruecklage_anteil_ende?: number | string | null;
+            /** Ruecklage Entnahme Erhaltung */
+            ruecklage_entnahme_erhaltung?: number | string | null;
             /** Ruecklage Zufuehrung */
             ruecklage_zufuehrung?: number | string | null;
             /**
@@ -18514,6 +18521,8 @@ export interface components {
             dokument_id: number | null;
             /** Einheit Id */
             einheit_id: number;
+            /** Entnahme In Positionen */
+            entnahme_in_positionen: boolean;
             /**
              * Erstellt Am
              * Format: date-time
@@ -18552,11 +18561,6 @@ export interface components {
         WegPositionIn: {
             /** Anteil */
             anteil?: number | string | null;
-            /**
-             * Aus Ruecklage
-             * @default false
-             */
-            aus_ruecklage: boolean;
             /** Belegstelle */
             belegstelle?: string | null;
             /** Bezeichnung */
@@ -18581,8 +18585,6 @@ export interface components {
         WegPositionRead: {
             /** Anteil */
             anteil: string;
-            /** Aus Ruecklage */
-            aus_ruecklage: boolean;
             /** Belegstelle */
             belegstelle: string;
             /** Bezeichnung */
