@@ -11,6 +11,7 @@ import { Auswahl, Button, Datum, Dialog, Eingabe, FehlerAnzeige, Feld, formatDat
 import type { Spalte } from "../design";
 import { meter, NUTZUNG, qm, vonHandBearbeitbar } from "../lib/grundriss";
 import { VonHandDialog } from "./GrundrissVonHand";
+import { GrundrissEditor } from "./GrundrissEditor";
 import { heute } from "../lib/zahlen";
 
 const textfeld = "w-full rounded border border-line bg-surface px-2 py-1 font-mono text-[12.5px] text-ink";
@@ -100,7 +101,7 @@ export function GrundrissBereich({ einheit }: { einheit: Einheit }) {
             </Auswahl>
           </Feld> : null}
           {fassung.isPending ? <Laden /> : fassung.isError ? <FehlerAnzeige fehler={fassung.error} erneut={() => fassung.refetch()} />
-            : <Fassung key={fassung.data.id} einheit={einheit} fassung={fassung.data} />}
+            : <Fassung key={fassung.data.id} einheit={einheit} fassung={fassung.data} waehlen={setAuswahl} />}
         </>}
     </div>
     {vonHand ? <VonHandDialog einheit={einheit} schliessen={(neu) => { setVonHand(false); if (neu) setAuswahl(neu); }} /> : null}
@@ -108,11 +109,12 @@ export function GrundrissBereich({ einheit }: { einheit: Einheit }) {
   </Panel>;
 }
 
-function Fassung({ einheit, fassung: f }: { einheit: Einheit; fassung: Grundriss }) {
+function Fassung({ einheit, fassung: f, waehlen }: { einheit: Einheit; fassung: Grundriss; waehlen?: (id: number) => void }) {
   const aendern = useGrundrissAendern(einheit.id);
   const loeschen = useGrundrissLoeschen(einheit.id);
   const [loeschenFragen, setLoeschenFragen] = useState(false);
   const [bearbeiten, setBearbeiten] = useState(false);
+  const [editor, setEditor] = useState(false);
   return <div className="flex flex-col gap-3">
     <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
       <dl className="m-0 flex flex-wrap gap-x-6 gap-y-2 [&_dd]:m-0 [&_dt]:text-muted">
@@ -128,6 +130,7 @@ function Fassung({ einheit, fassung: f }: { einheit: Einheit; fassung: Grundriss
           {f.status === "geprueft" ? "Wieder als Entwurf" : "Als geprüft markieren"}
         </Button>
         {vonHandBearbeitbar(f) ? <Button groesse="klein" onClick={() => setBearbeiten(true)}>Räume bearbeiten</Button> : null}
+        {f.gezeichnet ? <Button groesse="klein" onClick={() => setEditor(true)}>Grundriss bearbeiten</Button> : null}
         <Button groesse="klein" variante="leise" onClick={() => setLoeschenFragen(true)}>Fassung löschen</Button>
       </span>
     </div>
@@ -143,6 +146,7 @@ function Fassung({ einheit, fassung: f }: { einheit: Einheit; fassung: Grundriss
     <MassnahmenDerFassung fassung={f} />
     <p className="m-0 text-[12.5px] text-muted">Kein Aufmaß: Flächen nach WoFlV aus dem Plan berechnet. Die Fläche in den Stammdaten ändert sich nur, wenn Sie sie übernehmen.</p>
     {bearbeiten ? <VonHandDialog einheit={einheit} fassung={f} schliessen={() => setBearbeiten(false)} /> : null}
+    {editor ? <GrundrissEditor einheit={einheit} fassung={f} schliessen={(neu) => { setEditor(false); if (neu && neu !== f.id) waehlen?.(neu); }} /> : null}
     {loeschenFragen ? <Dialog offen titel="Fassung löschen?" beiSchliessen={() => setLoeschenFragen(false)} aktionen={<>
       <Button onClick={() => setLoeschenFragen(false)}>Abbrechen</Button>
       <Button variante="gefahr" disabled={loeschen.isPending}
