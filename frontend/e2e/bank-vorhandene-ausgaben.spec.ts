@@ -56,7 +56,12 @@ test("Abgelegter Beleg wird mit der neuen Ausgabe verknüpft", async ({ page, re
   const dialog = await dialogOeffnen(page, name, "Testladen Nord");
   const belege = dialog.getByRole("group", { name: "Passende Belege" });
   await expect(belege).toContainText("Nummer aus dem Verwendungszweck im Beleg genannt");
+  // Eine schon begonnene Aufteilung bleibt erhalten: Der Beleg füllt nur den freien Anteil
+  await dialog.getByLabel("Ziel", { exact: true }).selectOption("privat");
+  await dialog.getByLabel("Betrag (€)", { exact: true }).fill("8,20");
+  await dialog.getByRole("button", { name: "Weiteren Anteil hinzufügen" }).click();
   await belege.getByRole("button", { name: "Neue Ausgabe mit Beleg" }).click();
+  await expect(dialog.getByLabel("Betrag (€)", { exact: true }).first()).toHaveValue("8,20");
   await expect(dialog.getByLabel("Beleg", { exact: true })).toHaveValue(String(id));
   await dialog.getByLabel("Kategorie", { exact: true }).selectOption("instandhaltung");
   await dialog.getByRole("button", { name: "Zuordnung bestätigen" }).click();

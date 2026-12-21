@@ -358,11 +358,11 @@ Unter **Bankumsätze** zeigt das Panel **Umsätze** die importierten Umsätze de
 Haben Sie eine Rechnung schon als Ausgabe erfasst, ordnen Sie ihr den Bankausgang zu, statt eine zweite Ausgabe anzulegen. Der Zuordnungsdialog sucht dafür unter **Vorschläge** nach passenden Ausgaben und Ausgabengruppen, die noch nicht vollständig über die Bank bezahlt sind. Er vergleicht:
 
 - den **Betrag**, bei teilweise bezahlten Ausgaben den offenen Rest,
-- den **Lieferanten** mit der Gegenseite; Rechtsform (GmbH, KG …) und Schreibweise der Umlaute spielen keine Rolle. Steht ein Zahlungsdienst als Gegenseite, genügt bei gleichem Betrag der Lieferant im Verwendungszweck,
-- die **Rechnungsnummer** mit dem Verwendungszweck, auch mit anderen Trennzeichen,
+- den **Lieferanten** mit der Gegenseite; eine fehlende Rechtsform (GmbH, KG …) und die Schreibweise der Umlaute spielen keine Rolle, verschiedene Rechtsformen gelten als verschiedene Unternehmen. Bei gleichem Betrag zählt auch der Lieferant im Verwendungszweck, etwa bei einem Zahlungsdienst als Gegenseite; ein solcher Vorschlag ist nie „sicher“,
+- die **Rechnungsnummer** mit dem Verwendungszweck, auch mit anderen Trennzeichen; Zahlen mit weniger als vier Stellen und bloße Jahreszahlen zählen nicht,
 - das **Datum**: Passen nur Betrag und Datum (Rechnung höchstens 45 Tage vor oder 7 Tage nach der Buchung, „bezahlt am“ höchstens 5 Tage entfernt), erscheint der Vorschlag als „schwächer“ am Ende der Liste.
 
-Passen mehrere Ausgaben, steht die zeitlich nächste oben. Gebucht wird erst mit **Zuordnung bestätigen**. Raten eines Grundsteuerbescheids ordnen Sie weiterhin beim Bescheid zu.
+Rechnungen, die älter als zwei Jahre sind, werden nicht vorgeschlagen. Gebucht wird erst mit **Zuordnung bestätigen**. Raten eines Grundsteuerbescheids ordnen Sie weiterhin beim Bescheid zu.
 
 **Passende Belege** nennt abgelegte Dokumente (Rechnung, Abrechnung, Sonstiges), die noch an keiner Ausgabe hängen und deren Dateiname, Beschreibung oder Dokumentdatum zum Umsatz passt. Vermetris liest den Inhalt der Datei nicht; ein Dateiname mit Lieferant, Rechnungsnummer oder Betrag hilft also beim Wiederfinden. **Neue Ausgabe mit Beleg** füllt Objekt, Einheit und Beleg aus, die Kategorie wählen Sie selbst.
 

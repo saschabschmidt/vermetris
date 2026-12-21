@@ -8848,6 +8848,11 @@ export interface components {
             darlehen_id?: number | null;
             /** Darlehensgruppe Id */
             darlehensgruppe_id?: number | null;
+            /**
+             * Doppelt Moeglich
+             * @default false
+             */
+            doppelt_moeglich: boolean;
             /** Einheit Ids */
             einheit_ids?: number[] | null;
             /** Erwerb Id */

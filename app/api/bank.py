@@ -461,9 +461,11 @@ def sammelvorschlaege(bankkonto_id: int, importlauf_id: Optional[int] = None, db
     if importlauf_id is not None:
         q = q.filter(BankUmsatz.importlauf_id == importlauf_id)
     eintraege = []
-    for u in q.order_by(BankUmsatz.buchungstag.desc(), BankUmsatz.id.desc()).all():
+    umsaetze = q.order_by(BankUmsatz.buchungstag.desc(), BankUmsatz.id.desc()).all()
+    erfasst = bv.kandidaten_laden(db, umsaetze[-1].buchungstag, umsaetze[0].buchungstag) if umsaetze else []
+    for u in umsaetze:
         rest = abs(auf_cent(u.betrag)) - bz.zugeordnet(u, db)
-        v = bv.bester(bv.vorschlaege(db, u))
+        v = bv.bester(bv.vorschlaege(db, u, erfasst))
         eintraege.append({"umsatz": BankUmsatzRead.model_validate(u).model_dump(), "rest": float(rest), "vorschlag": v,
                           "vorschlag_hash": bv.vorschlag_hash(u, v, db) if v is not None else None})
     return eintraege

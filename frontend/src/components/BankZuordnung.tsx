@@ -358,8 +358,13 @@ function Inhalt({ u, schliessen, weiter }: {
       || v.anteile.some((a) => a.ziel === "darlehensrate" && !!(a.darlehen_id && gruppeFuerDarlehen(a.darlehen_id)));
     return !einzelnesTeildarlehen && (gruppenrateErlaubt || !gruppeEnthalten);
   });
-  // Nur Vorschläge mit passendem Betrag: eine andere Rechnung desselben Lieferanten ist keine Doppelerfassung
-  const vorhandeneAusgaben = sichtbareVorschlaege.filter((v) => v.anteile.length === 1 && v.gruende.some((g) => /betrag/i.test(g)) && (v.anteile[0].ausgabe_id || v.anteile[0].ausgabe_gruppe_id));
+  const vorhandeneAusgaben = sichtbareVorschlaege.filter((v) => v.doppelt_moeglich);
+  // Beleg in einen noch leeren Anteil übernehmen, sonst einen Anteil ergänzen: Eingaben bleiben erhalten
+  const belegUebernehmen = (b: BankBelegvorschlag) => {
+    const frei = anteile.findIndex((a) => !a.ziel || (a.ziel === "ausgabe" && a.ausgabe === "neu" && !a.kategorie));
+    const neu = ausBeleg(b);
+    setAnteile(frei < 0 ? [...anteile, neu] : anteile.map((a, i) => (i === frei ? { ...neu, betrag: a.betrag, notiz: a.notiz } : a)));
+  };
   const rueckKandidaten = sichtbareVorschlaege.filter((v) => v.ziel === "ruecklastschrift" && v.bezug_umsatz_id);
   const vorschlagZiel = (v: BankVorschlag): string => {
     if (v.anteile.length > 1) return v.anteile.map((a) => {
@@ -602,7 +607,7 @@ function Inhalt({ u, schliessen, weiter }: {
                 <span className="break-words font-medium">{b.dateiname}{b.dokument_datum ? ` · ${b.dokument_datum.split("-").reverse().join(".")}` : ""} · {zielVon(b.immobilie_id, b.einheit_id)}</span>
                 <span className="text-[12.5px] text-muted">{b.gruende.join(" · ")}</span>
               </span>
-              <Button groesse="klein" onClick={() => setAnteile([ausBeleg(b)])}>Neue Ausgabe mit Beleg</Button>
+              <Button groesse="klein" onClick={() => belegUebernehmen(b)}>Neue Ausgabe mit Beleg</Button>
             </div>
           ))}
         </div>

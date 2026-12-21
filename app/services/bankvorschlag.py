@@ -12,13 +12,14 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+from dataclasses import dataclass
 from datetime import date, timedelta
 from decimal import Decimal
 from typing import Optional
 
 from fastapi import HTTPException
 from sqlalchemy import and_, func, or_
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.geld import auf_cent
 from app.models import Ausgabe, AusgabeGruppe, AusgabePosition, Darlehen, Einheit, Forderung, Kautionsbewegung, Mietvertrag, Zahlung
@@ -441,96 +442,140 @@ def vorschlag_hash(u: BankUmsatz, v: dict, db: Session) -> str:
 BETRAG_DATUM_VOR = 7      # Betrag und Datum allein: Rechnung höchstens 7 Tage nach
 BETRAG_DATUM_NACH = 45    # und höchstens 45 Tage vor dem Buchungstag
 BEZAHLT_ABSTAND = 5       # „bezahlt am“ von Hand darf wegen Wochenenden und Wertstellung leicht abweichen
+SUCHE_TAGE = 730          # ältere Rechnungen werden nicht mehr vorgeschlagen
 MAX_SCHWACHE = 3
 DOPPELT_HINWEIS = "Vielleicht schon als Ausgabe erfasst. Bitte einzeln prüfen, damit die Rechnung nicht doppelt zählt."
 
 
-def _vorhandene_ausgaben(db: Session, u: BankUmsatz, rest: Decimal) -> tuple[list[dict], list[dict]]:
-    """Erfasste Ausgaben und Gruppen, die zu diesem Ausgang passen: (Treffer, Treffer nur über Betrag und Datum).
+@dataclass
+class Kandidat:
+    """Eine Ausgabe oder Ausgabengruppe, die noch nicht vollständig über die Bank bezahlt ist."""
+    ausgabe_id: int | None
+    gruppe_id: int | None
+    offen: Decimal
+    gezahlt: Decimal
+    daten: list[date]
+    bezahlt_am: set[date | None]
+    lieferant: str | None
+    rechnungsnummer: str | None
+    rechtsverfolgung: bool
 
-    Mehrfachtreffer sind nach zeitlicher Nähe geordnet. Sicher ist nur ein eindeutiger Treffer mit gleichem Betrag,
-    dessen Datum passt; eine teilweise oder an einem anderen Tag bezahlte Ausgabe wird nie vorab markiert.
-    """
-    tag = u.buchungstag
+    def im_zeitraum(self, tag: date) -> bool:
+        return (any(-ausgabe_abgleich.FENSTER_VOR <= (tag - d).days <= SUCHE_TAGE for d in self.daten)
+                or self.nahe_bezahlt(tag))  # auch wenn die Rechnung erst nach der Zahlung kam
+
+    def nahe_bezahlt(self, tag: date) -> bool:
+        return any(b is not None and abs((tag - b).days) <= BEZAHLT_ABSTAND for b in self.bezahlt_am)
+
+
+def kandidaten_laden(db: Session, von: date, bis: date) -> list[Kandidat]:
+    """Kandidaten für Buchungstage von–bis; die Sammelprüfung lädt sie einmal für alle Umsätze."""
+    abstand = timedelta(days=BEZAHLT_ABSTAND)
+    zeitraum = or_(Ausgabe.datum.between(von - timedelta(days=SUCHE_TAGE), bis + timedelta(days=ausgabe_abgleich.FENSTER_VOR)),
+                   Ausgabe.bezahlt_am.between(von - abstand, bis + abstand))
     bezahlt: dict[int | None, Decimal] = {i: auf_cent(s) for i, s in db.query(BankZuordnung.ausgabe_id, func.sum(BankZuordnung.betrag)).filter(
         BankZuordnung.status == "bestaetigt", BankZuordnung.ausgabe_id.isnot(None)).group_by(BankZuordnung.ausgabe_id)}
     # Belastungen am Darlehenskonto fließen nicht vom Bankkonto ab
     darlehensbelastungen = {i for (i,) in db.query(DarlehensBelastung.ausgabe_id).filter(DarlehensBelastung.ausgabe_id.isnot(None))}
-    treffer: list[tuple[bool, int, dict]] = []  # (als sicher möglich, Abstand in Tagen, Vorschlag)
-    schwache: list[tuple[int, dict]] = []
+    ergebnis: list[Kandidat] = []
 
-    def pruefen(ausgaben: list[Ausgabe], ausgabe_id: int | None = None, gruppe_id: int | None = None) -> None:
-        a = ausgaben[0]
-        summe = sum((auf_cent(p.betrag) for x in ausgaben for p in x.positionen), NULL)
-        gezahlt = sum((bezahlt.get(x.id, NULL) for x in ausgaben), NULL)
-        offen = summe - gezahlt
-        if offen <= 0 or offen < rest or (gezahlt and offen != rest):
-            return
-        abstand = (tag - a.datum).days
-        bezahlt_am = {x.bezahlt_am for x in ausgaben}
-        anderer_tag = not gezahlt and any(b is not None and abs((tag - b).days) > BEZAHLT_ABSTAND for b in bezahlt_am)
-        zusatz = []
-        if gezahlt:
-            zusatz.append("Rest einer teilweise bezahlten Ausgabe")
-        elif any(b is not None for b in bezahlt_am):
-            zusatz.append("Ausgabe ist schon als bezahlt markiert")
-        lieferant = next((x.lieferant for x in ausgaben if x.lieferant), None)
-        nummer = next((x.rechnungsnummer for x in ausgaben if x.rechnungsnummer), None)
-        g = ausgabe_abgleich.gruende(offen, lieferant, nummer, u, rest)
+    def aufnehmen(ausgaben: list[Ausgabe], ausgabe_id: int | None = None, gruppe_id: int | None = None) -> None:
+        gezahlt = sum((bezahlt.get(a.id, NULL) for a in ausgaben), NULL)
+        offen = sum((auf_cent(p.betrag) for a in ausgaben for p in a.positionen), NULL) - gezahlt
+        if offen > 0:
+            ergebnis.append(Kandidat(
+                ausgabe_id=ausgabe_id, gruppe_id=gruppe_id, offen=offen, gezahlt=gezahlt,
+                daten=[a.datum for a in ausgaben], bezahlt_am={a.bezahlt_am for a in ausgaben},
+                lieferant=next((a.lieferant for a in ausgaben if a.lieferant), None),
+                rechnungsnummer=next((a.rechnungsnummer for a in ausgaben if a.rechnungsnummer), None),
+                rechtsverfolgung=any(p.kategorie == "rechtsverfolgung" for a in ausgaben for p in a.positionen)))
+
+    for a in db.query(Ausgabe).filter(Ausgabe.gruppe_id.is_(None), zeitraum).order_by(Ausgabe.datum.desc(), Ausgabe.id.desc()).options(
+            selectinload(Ausgabe.positionen), selectinload(Ausgabe.vorlage)):
+        # Grundsteuerraten gehören zum Bescheid und haben dort einen eigenen Abgleich
+        if a.id not in darlehensbelastungen and a.grundsteuerbescheid_id is None:
+            aufnehmen([a], ausgabe_id=a.id)
+    for gruppe in db.query(AusgabeGruppe).filter(AusgabeGruppe.ist_vorlage.is_(False), AusgabeGruppe.ausgaben.any(zeitraum)).order_by(
+            AusgabeGruppe.id.desc()).options(selectinload(AusgabeGruppe.ausgaben).selectinload(Ausgabe.positionen)):
+        aufnehmen(gruppe.ausgaben, gruppe_id=gruppe.id)
+    return ergebnis
+
+
+def _vorhandene_ausgaben(u: BankUmsatz, rest: Decimal, erfasst: list[Kandidat]) -> tuple[list[dict], list[dict]]:
+    """Erfasste Ausgaben und Gruppen, die zu diesem Ausgang passen: (Treffer, Treffer nur über Betrag und Datum).
+
+    Mehrfachtreffer sind nach zeitlicher Nähe geordnet. Sicher ist nur ein Treffer mit gleichem Betrag und passendem
+    Datum, zu dem es keinen ebenso guten anderen gibt; eine teilweise oder an einem anderen Tag bezahlte Ausgabe
+    wird nie vorab markiert. `doppelt_moeglich` kennzeichnet Treffer, bei denen eine neue Ausgabe wohl doppelt wäre.
+    """
+    tag = u.buchungstag
+    treffer: list[tuple[bool, int, list[str], dict]] = []  # (als sicher möglich, Abstand in Tagen, Abgleichsgründe, Vorschlag)
+    schwache: list[tuple[int, dict]] = []
+    for k in erfasst:
+        if k.offen < rest or (k.gezahlt and k.offen != rest) or not k.im_zeitraum(tag):
+            continue
+        abstand = (tag - k.daten[0]).days
+        im_fenster = -ausgabe_abgleich.FENSTER_VOR <= abstand <= ausgabe_abgleich.FENSTER_NACH
+        manuell_bezahlt = not k.gezahlt and any(b is not None for b in k.bezahlt_am)
+        anderer_tag = manuell_bezahlt and not k.nahe_bezahlt(tag)
+        g = ausgabe_abgleich.gruende(k.offen, k.lieferant, k.rechnungsnummer, u, rest)
         if g is not None:
-            v = _vorschlag("ausgabe", rest, g, ausgabe_id=ausgabe_id, ausgabe_gruppe_id=gruppe_id)
-            v["gruende"] = g + zusatz
+            v = _vorschlag("ausgabe", rest, g, ausgabe_id=k.ausgabe_id, ausgabe_gruppe_id=k.gruppe_id)
+            v["gruende"] = g + (["Rest einer teilweise bezahlten Ausgabe"] if k.gezahlt
+                                else ["Ausgabe ist schon als bezahlt markiert"] if manuell_bezahlt else [])
+            nummer = ausgabe_abgleich.NUMMER_GRUND in g
             # Eine an einem anderen Tag bezahlte Ausgabe ist meist die des Vormonats, außer die Rechnungsnummer stimmt
-            v["nachrangig"] = anderer_tag and ausgabe_abgleich.NUMMER_GRUND not in g
-            moeglich = (v["sicher"] and offen == rest and not gezahlt and not anderer_tag
-                        and -ausgabe_abgleich.FENSTER_VOR <= abstand <= ausgabe_abgleich.FENSTER_NACH)
-            treffer.append((moeglich, abs(abstand), v))
-            return
-        if u.waehrung != "EUR" or offen != rest or gezahlt or anderer_tag:
-            return
-        if bezahlt_am == {tag} and any(p.kategorie == "rechtsverfolgung" for x in ausgaben for p in x.positionen):
+            v["nachrangig"] = anderer_tag and not nummer
+            v["doppelt_moeglich"] = not v["nachrangig"] and (nummer or ausgabe_abgleich.BETRAG_GRUND in g or im_fenster)
+            # Der Lieferant nur im Verwendungszweck kann auch eine Adresse oder ein anderer Bezug sein
+            belegt = nummer or ausgabe_abgleich.NAME_GRUND in g
+            moeglich = v["sicher"] and k.offen == rest and not k.gezahlt and not anderer_tag and im_fenster and belegt
+            treffer.append((moeglich, abs(abstand), g, v))
+            continue
+        if u.waehrung != "EUR" or k.offen != rest or k.gezahlt or anderer_tag:
+            continue
+        if k.bezahlt_am == {tag} and k.rechtsverfolgung:
             grund = "Betrag und Zahlungsdatum passen zu Gerichts- und Vollstreckungskosten"
-        elif None not in bezahlt_am:
+        elif None not in k.bezahlt_am:
             grund = "Betrag und Zahlungsdatum passen"
         elif -BETRAG_DATUM_VOR <= abstand <= BETRAG_DATUM_NACH:
             grund = "Betrag und Rechnungsdatum passen"
         else:
-            return
-        schwache.append((abs(abstand), _vorschlag("ausgabe", rest, [grund], ausgabe_id=ausgabe_id, ausgabe_gruppe_id=gruppe_id)))
+            continue
+        v = _vorschlag("ausgabe", rest, [grund], ausgabe_id=k.ausgabe_id, ausgabe_gruppe_id=k.gruppe_id)
+        v["doppelt_moeglich"] = True
+        schwache.append((abs(abstand), v))
 
-    # bezahlte Ausgaben auch dann, wenn das Rechnungsdatum nach dem Buchungstag liegt (Vorauszahlung)
-    zeitraum = or_(Ausgabe.datum <= tag + timedelta(days=ausgabe_abgleich.FENSTER_VOR),
-                   Ausgabe.bezahlt_am.between(tag - timedelta(days=BEZAHLT_ABSTAND), tag + timedelta(days=BEZAHLT_ABSTAND)))
-    for a in db.query(Ausgabe).filter(Ausgabe.gruppe_id.is_(None), zeitraum).order_by(Ausgabe.datum.desc(), Ausgabe.id.desc()).limit(500):
-        # Grundsteuerraten gehören zum Bescheid und haben dort einen eigenen Abgleich
-        if a.id not in darlehensbelastungen and a.grundsteuerbescheid_id is None:
-            pruefen([a], ausgabe_id=a.id)
-    for gruppe in db.query(AusgabeGruppe).filter(AusgabeGruppe.ist_vorlage.is_(False), AusgabeGruppe.ausgaben.any(zeitraum)).order_by(
-            AusgabeGruppe.id.desc()).limit(200):
-        pruefen(gruppe.ausgaben, gruppe_id=gruppe.id)
+    def ebenso_gut(g: list[str], anderer: list[str]) -> bool:
+        """Zählt nur Abgleichsgründe; eine passende Rechnungsnummer wiegt mehr als jeder Treffer ohne sie."""
+        if ausgabe_abgleich.NUMMER_GRUND in anderer and ausgabe_abgleich.NUMMER_GRUND not in g:
+            return True
+        return ausgabe_abgleich.BETRAG_GRUND in anderer and len(anderer) >= len(g)
 
     treffer.sort(key=lambda t: t[1])
-    staerkste = max((len(v["gruende"]) for moeglich, _, v in treffer if moeglich), default=0)
-    eindeutig = sum(1 for moeglich, _, v in treffer if moeglich and len(v["gruende"]) == staerkste) == 1
-    for moeglich, _, v in treffer:
-        v["sicher"] = moeglich and eindeutig and len(v["gruende"]) == staerkste
+    for moeglich, _, g, v in treffer:
+        v["sicher"] = moeglich and not any(
+            w is not v and not w["nachrangig"] and ebenso_gut(g, h) for _, _, h, w in treffer)
     schwache.sort(key=lambda t: t[0])
-    return [v for _, _, v in treffer], [v for _, v in schwache[:MAX_SCHWACHE]]
+    return [t[-1] for t in treffer], [v for _, v in schwache[:MAX_SCHWACHE]]
 
 
-def _doppelerfassung_kennzeichnen(ergebnis: list[dict], vorhandene: list[dict], schwache: list[dict]) -> None:
+def _doppelerfassung_kennzeichnen(ergebnis: list[dict], vorhandene: list[dict]) -> None:
     """Vorschläge für eine neue Ausgabe nie vorab markieren, wenn die Rechnung wohl schon erfasst ist."""
-    betragsgleich = [v for v in vorhandene if ausgabe_abgleich.BETRAG_GRUND in v["gruende"] and not v["nachrangig"]]
-    if not betragsgleich and not schwache:
+    moegliche = [v for v in vorhandene if v.get("doppelt_moeglich")]
+    if not moegliche:
         return
+    # Mit passendem Betrag samt weiterem Grund oder mit passender Rechnungsnummer geht die vorhandene Ausgabe vor
+    deutlich = any(g in (ausgabe_abgleich.BETRAG_GRUND, ausgabe_abgleich.NUMMER_GRUND) for v in moegliche for g in v["gruende"])
     for v in ergebnis:
         if any(a.get("ausgabe_neu") for a in v["anteile"]):
             v["sicher"] = False
             v["hinweis"] = DOPPELT_HINWEIS
-            v["nachrangig"] = bool(betragsgleich)
+            v["nachrangig"] = deutlich
 
 
-def vorschlaege(db: Session, u: BankUmsatz) -> list[dict]:
+def vorschlaege(db: Session, u: BankUmsatz, erfasst: Optional[list[Kandidat]] = None) -> list[dict]:
+    """Vorschläge zum offenen Rest; `erfasst` sind vorab geladene Kandidaten, die den Buchungstag abdecken."""
     rest = abs(auf_cent(u.betrag)) - bz.zugeordnet(u, db)
     if rest <= 0:
         return []
@@ -566,6 +611,8 @@ def vorschlaege(db: Session, u: BankUmsatz) -> list[dict]:
             alt["sicher"] = alt["sicher"] or v["sicher"] or (
                 not fachpruefung and alt["staerke"] == "hoch" and len(alt["gruende"]) >= 2
             )
+            if v.get("doppelt_moeglich"):
+                alt["doppelt_moeglich"] = True
             if not alt.get("bezug_text") and v.get("bezug_text"):
                 alt["bezug_text"] = v["bezug_text"]
             if not alt.get("mietmonat") and v.get("mietmonat"):
@@ -695,7 +742,8 @@ def vorschlaege(db: Session, u: BankUmsatz) -> list[dict]:
             hinzu(_vorschlag(ziel, rest, gruende, mietvertrag_id=vertrag.id))
     else:
         # 3. Vorhandene Ausgaben und Ausgabengruppen, die noch nicht (ganz) über die Bank bezahlt sind
-        vorhandene, schwache = _vorhandene_ausgaben(db, u, rest)
+        vorhandene, schwache = _vorhandene_ausgaben(
+            u, rest, kandidaten_laden(db, u.buchungstag, u.buchungstag) if erfasst is None else erfasst)
         for v in vorhandene:
             hinzu(v)
         # 4. Darlehen: Kreditgeber im Namen, Rate
@@ -801,7 +849,7 @@ def vorschlaege(db: Session, u: BankUmsatz) -> list[dict]:
         # Betrag und Datum allein sind das schwächste Signal: nach allen anderen Vorschlägen
         for v in schwache:
             hinzu(v)
-        _doppelerfassung_kennzeichnen(ergebnis, vorhandene, schwache)
+        _doppelerfassung_kennzeichnen(ergebnis, vorhandene + schwache)
 
     rang = {"hoch": 0, "mittel": 1}
     geordnet = sorted(enumerate(ergebnis), key=lambda t: (not t[1].get("sicher"), rang[t[1]["staerke"]], -len(t[1]["gruende"]), t[0]))

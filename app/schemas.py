@@ -2564,6 +2564,7 @@ class BankVorschlag(BaseModel):
     erwerb_kaufpreis: bool = False
     bankentgelt_art: Optional[str] = None
     einheit_ids: Optional[list[int]] = None
+    doppelt_moeglich: bool = False  # vorhandene Ausgabe, neben der eine neue wohl doppelt zählt
     hinweis: Optional[str] = None  # z. B. mögliche Doppelerfassung; ein solcher Vorschlag ist nie sicher
 
 

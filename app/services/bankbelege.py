@@ -13,14 +13,14 @@ from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from app.geld import auf_cent
-from app.models import Ausgabe, AusgabeGruppe, ErwerbNebenkosten, Grundsteuerbescheid
+from app.models import Ausgabe, AusgabeGruppe, ErwerbNebenkosten, Grundsteuerbescheid, MassnahmeAngebot
 from app.models_extensions import BankUmsatz, Dokument
+from app.models_weg import WegAbrechnung, Wirtschaftsplan
 from app.services import ausgabe_abgleich
 from app.services import bankzuordnung as bz
 
 KATEGORIEN = ("rechnung", "abrechnung", "sonstiges")
 MAX_TREFFER = 5
-DATUMSANGABE = re.compile(r"\d{1,2}[./-]\d{1,2}[./-]\d{2,4}|\d{1,2}[./-]\d{4}|\d{4}[./-]\d{1,2}([./-]\d{1,2})?")
 
 
 def _betrag_im_text(betrag: Decimal, text: str) -> bool:
@@ -34,7 +34,7 @@ def _betrag_im_text(betrag: Decimal, text: str) -> bool:
 def _nummern(zweck: str) -> list[str]:
     """Angaben im Verwendungszweck, die Rechnungs- oder Kundennummern sein können; Datumsangaben zählen nicht."""
     return [n for n in re.findall(r"[^\W_](?:[\w/.-]*[^\W_])?", zweck)
-            if sum(z.isalnum() for z in n) >= 5 and any(z.isdigit() for z in n) and not DATUMSANGABE.fullmatch(n)]
+            if sum(z.isalnum() for z in n) >= 5 and any(z.isdigit() for z in n) and not ausgabe_abgleich.DATUMSANGABE.fullmatch(n)]
 
 
 def vorschlaege(db: Session, u: BankUmsatz) -> list[dict]:
@@ -50,7 +50,9 @@ def vorschlaege(db: Session, u: BankUmsatz) -> list[dict]:
     q = db.query(Dokument).filter(
         Dokument.geloescht_am.is_(None), Dokument.kategorie.in_(KATEGORIEN),
         or_(Dokument.dokument_datum.is_(None), Dokument.dokument_datum.between(frueh, spaet)))
-    for spalte in (Ausgabe.dokument_id, AusgabeGruppe.dokument_id, Grundsteuerbescheid.dokument_id, ErwerbNebenkosten.beleg_dokument_id):
+    # Dokumente, die schon als Kostenbeleg, Angebot oder WEG-Unterlage dienen
+    for spalte in (Ausgabe.dokument_id, AusgabeGruppe.dokument_id, Grundsteuerbescheid.dokument_id, ErwerbNebenkosten.beleg_dokument_id,
+                   MassnahmeAngebot.dokument_id, WegAbrechnung.dokument_id, Wirtschaftsplan.dokument_id):
         q = q.filter(Dokument.id.not_in(select(spalte).where(spalte.isnot(None))))
     treffer: list[tuple[int, int, dict]] = []
     for d in q.order_by(Dokument.id.desc()):
