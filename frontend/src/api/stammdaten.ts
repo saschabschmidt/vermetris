@@ -32,7 +32,7 @@ function auffrischen(qc: QueryClient, ...schluessel: (readonly unknown[])[]) {
 
 // --- Objekte ---
 export function useImmobilien() {
-  return useQuery({ queryKey: k.immobilien, queryFn: () => auspacken(api.GET("/immobilien/")) });
+  return useQuery({ queryKey: k.immobilien, queryFn: () => auspacken(api.GET("/immobilien/", { params: { query: { limit: 1000 } } })) });
 }
 
 export function useImmobilieAnlegen() {
