@@ -3930,6 +3930,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/mahnwesen/rueckstandswarnungen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rueckstandswarnungen */
+        get: operations["rueckstandswarnungen_mahnwesen_rueckstandswarnungen_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/mahnwesen/stufen/{stufe_id}": {
         parameters: {
             query?: never;
@@ -4033,6 +4050,24 @@ export interface paths {
         /** Vollstreckungskosten Ausgabe Verknuepfen */
         post: operations["vollstreckungskosten_ausgabe_verknuepfen_mahnwesen_vollstreckung_kosten__kosten_id__ausgabe_verknuepfen_post"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mahnwesen/vollstreckung/kosten/{kosten_id}/einbehalt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Vollstreckungskosten Einbehalt */
+        post: operations["vollstreckungskosten_einbehalt_mahnwesen_vollstreckung_kosten__kosten_id__einbehalt_post"];
+        /** Vollstreckungskosten Einbehalt Entfernen */
+        delete: operations["vollstreckungskosten_einbehalt_entfernen_mahnwesen_vollstreckung_kosten__kosten_id__einbehalt_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -5350,6 +5385,23 @@ export interface paths {
          * @description Staffeln als künftige Kaltmieten anlegen (Nebenkosten und Stellplatz bleiben); Wohnraum: je mindestens ein Jahr Abstand.
          */
         post: operations["staffeln_anlegen_miete_vertraege__vertrag_id__staffeln_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/miete/vertraege/{vertrag_id}/zahlungsverzug": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Vertrag Zahlungsverzug */
+        get: operations["vertrag_zahlungsverzug_miete_vertraege__vertrag_id__zahlungsverzug_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -10833,6 +10885,37 @@ export interface components {
             /** Gueltig Bis */
             gueltig_bis?: string | null;
         };
+        /** EinbehaltAnsicht */
+        EinbehaltAnsicht: {
+            /** Ausgabe Angelegt */
+            ausgabe_angelegt: boolean;
+            /** Betrag */
+            betrag: string;
+            /**
+             * Datum
+             * Format: date
+             */
+            datum: string;
+            /** Mahnzahlung Id */
+            mahnzahlung_id: number;
+            /** Zahlung Id */
+            zahlung_id: number | null;
+        };
+        /**
+         * EinbehaltEingabe
+         * @description Vom Gerichtsvollzieher aus dem eingezogenen Geld einbehaltene Kosten.
+         */
+        EinbehaltEingabe: {
+            /** Betrag */
+            betrag: number | string;
+            /**
+             * Datum
+             * Format: date
+             */
+            datum: string;
+            /** Lieferant */
+            lieferant?: string | null;
+        };
         /** Einheit */
         Einheit: {
             /** Besonderheit */
@@ -14095,6 +14178,30 @@ export interface components {
             /** Kreis Id */
             kreis_id: number;
         };
+        /** Kuendigungsschwelle */
+        Kuendigungsschwelle: {
+            /** Ausgeglichen Am */
+            ausgeglichen_am?: string | null;
+            /** Erreicht Am */
+            erreicht_am?: string | null;
+            /** Hinweise */
+            hinweise?: string[];
+            /** Monatsmiete */
+            monatsmiete: string;
+            /** Rueckstand */
+            rueckstand: string;
+            /** Rueckstand Bei Erreichen */
+            rueckstand_bei_erreichen?: string | null;
+            /** Stand */
+            stand: string;
+            /**
+             * Stichtag
+             * Format: date
+             */
+            stichtag: string;
+            /** Tatbestand */
+            tatbestand?: string | null;
+        };
         /** LoginIn */
         LoginIn: {
             /** Benutzername */
@@ -14367,6 +14474,11 @@ export interface components {
             stufen: components["schemas"]["MahnstufeAnsicht"][];
             /** Summe Seit Mahnbescheid */
             summe_seit_mahnbescheid: string;
+            /**
+             * Verjaehrung Hinweise
+             * @default []
+             */
+            verjaehrung_hinweise: string[];
             /** Vollstreckung */
             vollstreckung: components["schemas"]["VollstreckungsmassnahmeAnsicht"][];
             /** Vollstreckung Hinweise */
@@ -16407,6 +16519,19 @@ export interface components {
             /** Token */
             token: string;
         };
+        /** Rueckstandswarnung */
+        Rueckstandswarnung: {
+            /** Erreicht Am */
+            erreicht_am: string | null;
+            /** Mietvertrag Id */
+            mietvertrag_id: number;
+            /** Monatsmiete */
+            monatsmiete: string;
+            /** Rueckstand */
+            rueckstand: string;
+            /** Stand */
+            stand: string;
+        };
         /**
          * RueckzahlungVorschlag
          * @description Vorschlag des Rückzahlungsempfängers eines Anteils (keine Buchung).
@@ -17941,6 +18066,44 @@ export interface components {
             /** Mittelverwendung */
             mittelverwendung: number | string;
         };
+        /** Verzugszinsen */
+        Verzugszinsen: {
+            /** Aufschlag */
+            aufschlag: string;
+            /** Hinweise */
+            hinweise?: string[];
+            /**
+             * Stichtag
+             * Format: date
+             */
+            stichtag: string;
+            /** Summe */
+            summe: string;
+            /** Zeilen */
+            zeilen: components["schemas"]["Verzugszinszeile"][];
+            /** Zinsmethode */
+            zinsmethode: string;
+        };
+        /** Verzugszinszeile */
+        Verzugszinszeile: {
+            /** Betrag */
+            betrag: string;
+            /** Bezeichnung */
+            bezeichnung: string;
+            /**
+             * Faellig Am
+             * Format: date
+             */
+            faellig_am: string;
+            /** Forderung Id */
+            forderung_id: number;
+            /** Offen */
+            offen: string;
+            /** Zinsen */
+            zinsen: string;
+            /** Zinstage */
+            zinstage: number;
+        };
         /** VollstreckungskostenAnsicht */
         VollstreckungskostenAnsicht: {
             ausgabe?: components["schemas"]["MahnausgabeAnsicht"] | null;
@@ -17954,6 +18117,7 @@ export interface components {
             betrag: string;
             /** Bezeichnung */
             bezeichnung: string;
+            einbehalt?: components["schemas"]["EinbehaltAnsicht"] | null;
             /**
              * Entstanden Am
              * Format: date
@@ -18778,6 +18942,13 @@ export interface components {
             mietvertrag_id?: number | null;
             /** Status */
             status?: string | null;
+        };
+        /** Zahlungsverzug */
+        Zahlungsverzug: {
+            kuendigungsschwelle: components["schemas"]["Kuendigungsschwelle"];
+            /** Standard Aufschlag */
+            standard_aufschlag: string;
+            verzugszinsen: components["schemas"]["Verzugszinsen"];
         };
         /**
          * ZinsAbweichung
@@ -28312,6 +28483,26 @@ export interface operations {
             };
         };
     };
+    rueckstandswarnungen_mahnwesen_rueckstandswarnungen_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Rueckstandswarnung"][];
+                };
+            };
+        };
+    };
     stufe_lesen_mahnwesen_stufen__stufe_id__get: {
         parameters: {
             query?: never;
@@ -28693,6 +28884,70 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["VollstreckungskostenAnsicht"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    vollstreckungskosten_einbehalt_mahnwesen_vollstreckung_kosten__kosten_id__einbehalt_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kosten_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EinbehaltEingabe"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VollstreckungskostenAnsicht"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    vollstreckungskosten_einbehalt_entfernen_mahnwesen_vollstreckung_kosten__kosten_id__einbehalt_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kosten_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -31897,6 +32152,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MietartUebersicht"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    vertrag_zahlungsverzug_miete_vertraege__vertrag_id__zahlungsverzug_get: {
+        parameters: {
+            query?: {
+                stichtag?: string | null;
+                aufschlag?: number | string | null;
+            };
+            header?: never;
+            path: {
+                vertrag_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Zahlungsverzug"];
                 };
             };
             /** @description Validation Error */

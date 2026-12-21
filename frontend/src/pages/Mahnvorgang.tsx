@@ -13,7 +13,7 @@ import { TitelRest } from "../components/TitelAufrechnung";
 import { Vollstreckung } from "../components/Vollstreckung";
 import { Mahnfristen } from "../components/Mahnfristen";
 import type { Loeschziel } from "../components/Mahnformulare";
-import { Betrag, Button, Datum, FehlerAnzeige, Laden, Panel, SeitenKopf, Tabelle, formatDatum } from "../design";
+import { Betrag, Button, Datum, FehlerAnzeige, Hinweis, Laden, Panel, SeitenKopf, Tabelle, formatDatum } from "../design";
 import type { Spalte } from "../design";
 import { MAHNSTATUS, MAHNSTUFEN, POSTENARTEN } from "../lib/mahnwesen";
 
@@ -128,6 +128,13 @@ function Akteninhalt({ vorgang }: { vorgang: Vorgang }) {
           </li>)}</ul>
           <span>Summe <Betrag wert={Number(vorgang.summe_seit_mahnbescheid)} waehrung /></span>
         </div>}
+      </div>
+    </Panel>}
+    {vorgang.verjaehrung_hinweise.length > 0 && <Panel titel="Verjährung">
+      <div className="grid gap-2 px-4 pb-4 text-sm">
+        {vorgang.verjaehrung_hinweise.map(h => <Hinweis key={h} art={h.startsWith("Achtung") ? "warnung" : "info"}>{h}</Hinweis>)}
+        <p className="m-0 text-[12.5px] text-muted">Ohne Gewähr. Hemmung, etwa durch Verhandlungen oder eine Ratenzahlungsvereinbarung,
+          und ein Anerkenntnis des Mieters (§ 212 Abs. 1 Nr. 1 BGB) kann Vermetris nicht erkennen.</p>
       </div>
     </Panel>}
     <Forderungsaufstellung vorgangId={vorgang.id} vertragId={vorgang.mietvertrag_id} hatStufen={vorgang.stufen.length > 0} />

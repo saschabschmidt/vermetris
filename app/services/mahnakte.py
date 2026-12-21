@@ -395,6 +395,76 @@ def vollstreckung_hinweise(vorgang: Mahnvorgang, heute: date | None = None) -> l
     return hinweise
 
 
+def _jahre_spaeter(tag: date, jahre: int) -> date:
+    jahr = tag.year + jahre
+    return date(jahr, tag.month, min(tag.day, monthrange(jahr, tag.month)[1]))
+
+
+def _frist_text(ende: date, heute: date, text: str) -> str:
+    if ende < heute:
+        return f"Achtung: {text} Diese Frist ist am {ende:%d.%m.%Y} abgelaufen; prüfe, ob die Verjährung gehemmt oder neu begonnen hat."
+    if (ende - heute).days <= 183:
+        return f"Achtung: {text}"
+    return text
+
+
+def verjaehrung_hinweise(vorgang: Mahnvorgang, heute: date | None = None) -> list[str]:
+    """Hinweise zur Verjährung nach den erfassten Stufen und Vollstreckungsanträgen, ohne Gewähr.
+
+    Titulierte Ansprüche verjähren in 30 Jahren, danach fällig werdende Zinsen in der Regelfrist von drei Jahren
+    zum Jahresende. Ein Vollstreckungsantrag lässt die Verjährung neu beginnen. Ohne Titel gilt für die
+    Hauptforderungen die Regelfrist; eine Mahnung hemmt sie nicht, ein Mahnbescheid schon.
+    """
+    if vorgang.status == "erledigt" or not vorgang.stufen:
+        return []
+    heute = heute or zeitbasis.heute()
+    titel = sorted((s for s in vorgang.stufen if s.art in mahnwesen.TITELARTEN), key=lambda s: (s.datum, s.id))
+    hinweise: list[str] = []
+    if titel:
+        erster = titel[0]
+        hinweise.append(
+            f"Die titulierten Ansprüche verjähren in 30 Jahren ab Rechtskraft, also nicht vor dem "
+            f"{_jahre_spaeter(erster.datum, 30):%d.%m.%Y} (§ 197 Abs. 1 Nr. 3 und 4, § 201 BGB).")
+        if any(p.zins_art != "keine" for s in titel for p in s.posten):
+            antraege = [m.beantragt_am for m in vorgang.vollstreckungsmassnahmen if m.beantragt_am >= erster.datum]
+            if antraege:
+                letzter = max(antraege)
+                ende = _jahre_spaeter(letzter, 3)
+                hinweise.append(_frist_text(ende, heute, (
+                    f"Mit dem Vollstreckungsantrag vom {letzter:%d.%m.%Y} hat die Verjährung der bis dahin "
+                    f"aufgelaufenen Zinsen neu begonnen (§ 212 Abs. 1 Nr. 2 BGB). Ohne weitere Vollstreckungshandlung "
+                    f"endet sie mit Ablauf des {ende:%d.%m.%Y}. Später aufgelaufene Zinsen verjähren drei Jahre nach "
+                    f"dem Ende ihres Jahres.")))
+            else:
+                ende = date(erster.datum.year + 3, 12, 31)
+                hinweise.append(_frist_text(ende, heute, (
+                    f"Zinsen, die nach dem Titel laufen, verjähren in drei Jahren zum Jahresende (§ 197 Abs. 2, §§ 195, "
+                    f"199 BGB). Die Zinsen aus {erster.datum.year} verjähren mit Ablauf des {ende:%d.%m.%Y}, wenn bis "
+                    f"dahin keine Vollstreckungshandlung beantragt wird (§ 212 Abs. 1 Nr. 2 BGB).")))
+        return hinweise
+
+    faellig = [zu.forderung.faellig_am for s in vorgang.stufen for p in s.posten if p.art == "hauptforderung"
+               for zu in p.forderungen]
+    if not faellig:
+        faellig = [p.zinsen_ab for s in vorgang.stufen for p in s.posten
+                   if p.art == "hauptforderung" and p.zinsen_ab is not None]
+    if not faellig:
+        return []
+    jahr = min(faellig).year
+    ende = date(jahr + 3, 12, 31)
+    bescheid = next((s for s in sorted(vorgang.stufen, key=lambda s: s.datum) if s.art == "mahnbescheid"), None)
+    if bescheid is not None:
+        hinweise.append(
+            f"Der Mahnbescheid hemmt die Verjährung ab Einreichung des Antrags (§ 204 Abs. 1 Nr. 3 BGB, § 167 ZPO). "
+            f"Die Hemmung endet sechs Monate nach der letzten Verfahrenshandlung (§ 204 Abs. 2 BGB). Ohne Hemmung "
+            f"verjährten die Hauptforderungen aus {jahr} mit Ablauf des {ende:%d.%m.%Y}.")
+    else:
+        hinweise.append(_frist_text(ende, heute, (
+            f"Hauptforderungen aus {jahr} verjähren mit Ablauf des {ende:%d.%m.%Y} (§§ 195, 199 BGB). Eine Mahnung "
+            f"hemmt die Verjährung nicht, ein Mahnbescheid schon (§ 204 Abs. 1 Nr. 3 BGB).")))
+    return hinweise
+
+
 def zahlungen_seit_mahnbescheid(vorgang: Mahnvorgang) -> list[Mahnzahlung]:
     bescheid = letzter_mahnbescheid(vorgang)
     if bescheid is None or bescheid.zugestellt_am is None:

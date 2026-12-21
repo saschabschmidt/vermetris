@@ -154,6 +154,8 @@ class MahnpostenForderung(Base):
     posten_id: Mapped[int] = mapped_column(Integer, ForeignKey("mahnposten.id", ondelete="CASCADE"), primary_key=True)
     forderung_id: Mapped[int] = mapped_column(Integer, ForeignKey("forderungen.id", ondelete="CASCADE"), primary_key=True, index=True)
 
+    forderung: Mapped["Forderung"] = relationship("Forderung", viewonly=True)
+
 
 class Mahnzahlung(Base):
     __tablename__ = "mahnzahlungen"
@@ -266,9 +268,17 @@ class Vollstreckungskosten(Base):
     erstattet_am: Mapped[date | None] = mapped_column(Date)
     erstattung_ausgabe_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("ausgaben.id", name="fk_vollstreckungskosten_erstattung_ausgabe",
                                                        ondelete="SET NULL"), index=True)
+    # Vom Gerichtsvollzieher aus eingezogenem Geld einbehalten: Die Mahnzahlung steht für den einbehaltenen Teil
+    # der Zahlung des Mieters; die Ausgabe ist mit dem Einbehalt angelegt, wenn einbehalt_ausgabe gesetzt ist.
+    einbehalt_mahnzahlung_id: Mapped[int | None] = mapped_column(
+        Integer, ForeignKey("mahnzahlungen.id", name="fk_vollstreckungskosten_einbehalt_mahnzahlung", ondelete="SET NULL"),
+        index=True)
+    einbehalt_ausgabe: Mapped[bool] = mapped_column(Boolean(create_constraint=True, name="ck_vollstreckungskosten_einbehalt_ausgabe"),
+                                                    nullable=False, default=False, server_default=false())
 
     ausgabe: Mapped["Ausgabe | None"] = relationship("Ausgabe", foreign_keys=[ausgabe_id])
     erstattung_ausgabe: Mapped["Ausgabe | None"] = relationship("Ausgabe", foreign_keys=[erstattung_ausgabe_id])
+    einbehalt_mahnzahlung: Mapped["Mahnzahlung | None"] = relationship("Mahnzahlung", foreign_keys=[einbehalt_mahnzahlung_id])
 
 
 class MahnstufeVollstreckungstilgung(Base):

@@ -87,6 +87,18 @@ Zeigt die berichtigte Forderungsaufstellung eine Überzahlung, kannst du die Rü
 
 Wenn du ein NK-Guthaben und zusätzlich eine Überzahlung zurückzahlst, erfasse das Abrechnungsguthaben an der Betriebskostenabrechnung und den darüber hinausgehenden Teil als Rückzahlung im Mietkonto. Im Bankabgleich kannst du den Ausgang dafür in zwei Anteile aufteilen.
 
+#### Zahlungsverzug im Mietkonto
+
+Das Mietkonto warnt, bevor du einen Mahnvorgang anlegst:
+
+- **Mietrückstand von einer Monatsmiete:** Bleibt auch die nächste Miete ganz oder teilweise aus, kann eine fristlose Kündigung in Betracht kommen.
+- **Kündigungsschwelle erreicht:** An einem Fälligkeitstermin war der Mieter für zwei aufeinanderfolgende Termine mit mehr als einer Monatsmiete im Rückstand, oder der Rückstand über mehr als zwei Termine erreichte zwei Monatsmieten (§ 543 Abs. 2 Satz 1 Nr. 3 BGB). Vermetris nennt den Tag und den aktuellen Rückstand. Eine Kündigung ist ausgeschlossen, wenn der gesamte Rückstand vorher bezahlt wird. Teilzahlungen genügen dafür nicht.
+- **Mietrückstand ausgeglichen:** Nach Erreichen der Schwelle wurde der Rückstand vollständig bezahlt.
+
+Gezählt werden Kaltmiete, Vorauszahlungen und Stellplatzmiete, keine Nachforderungen aus Betriebskostenabrechnungen. Ein offener Anfangssaldo zählt nicht mit. Verträge mit erreichter Schwelle oder einer Monatsmiete Rückstand stehen auch in den Hinweisen auf der Startseite. Über eine Kündigung entscheidest du, gegebenenfalls mit rechtlicher Beratung.
+
+Unter **Verzugszinsen ohne Mahnvorgang** rechnet Vermetris Zinsen nach § 288 BGB auf verspätete und offene Forderungen. Die Zinsen laufen ab dem Tag nach der Fälligkeit bis zum Zahlungstag, taggenau. Der Aufschlag auf den Basiszinssatz beträgt 5 Prozentpunkte, bei Gewerbeeinheiten 9 Prozentpunkte. Du kannst ihn und den Stichtag ändern. Forderungen, die in einem Mahnvorgang erfasst sind, rechnet die Forderungsaufstellung des Vorgangs. Vermetris bucht die Zinsen nicht.
+
 ### Mahnvorgänge und Forderungsaufstellung
 
 Öffne am Mietvertrag **Mahnvorgänge** und lege einen Vorgang an. Erfasse vorhandene Mahnungen, Mahnbescheide und Vollstreckungsbescheide als **Stufen**. Für Urteile, Vergleiche und sonstige Titel gibt es eigene Stufenarten. Ein Dokument kannst du direkt im Dialog hochladen; es wird beim Mietvertrag abgelegt und ist gleich ausgewählt.
@@ -130,7 +142,15 @@ Gerichtsvollzieher verlangen meist einen Vorschuss und zahlen den Überschuss sp
 
 Mit **Neue Gutschrift anlegen** erfasst Vermetris die Erstattung als Ausgabe mit negativem Betrag in der Kategorie **Gerichts- und Vollstreckungskosten**. Unter **Passender Zahlungseingang** kannst du den Bankumsatz der Rückzahlung direkt zuordnen. Eine vorhandene Gutschrift lässt sich verknüpfen. Im Bankabgleich passt eine Gutschrift zu einem Zahlungseingang. **Erstattung entfernen** lässt die Gutschrift im Ausgabenbuch stehen. Nach einer Erstattung können gebuchte Titelzahlungen als **veraltet** erscheinen. Buche sie dann neu.
 
-Behält der Gerichtsvollzieher seine Kosten von eingezogenem Geld ein, erfasse die Zahlung des Mieters in voller Höhe. Den einbehaltenen Teil trägst du dabei als zweite Mietkonto-Zahlung ohne Bankumsatz ein und erfasst die Kosten als bezahlte Ausgabe ohne Bankumsatz.
+#### Vom Gerichtsvollzieher einbehaltene Kosten
+
+Zieht der Gerichtsvollzieher Geld beim Mieter ein und behält seine Kosten davon ein, hat der Mieter mehr gezahlt, als bei dir ankommt. Erfasse die Auszahlung an dich wie gewohnt als Mietkonto-Zahlung, etwa über den Bankabgleich, und als Mahnzahlung. Wähle dann an den Vollstreckungskosten **Einbehalt erfassen** und gib den Tag der Einziehung und den einbehaltenen Betrag an. Vermetris legt in einem Schritt an:
+
+- eine Mietkonto-Zahlung ohne Bankumsatz über den einbehaltenen Betrag,
+- eine Mahnzahlung mit gesetzlicher Anrechnung, die gleich im Mietkonto gebucht wird,
+- eine bezahlte Ausgabe in der Kategorie **Gerichts- und Vollstreckungskosten**, verknüpft mit den Kosten.
+
+Der Einbehalt ist nur für Kosten möglich, an denen noch keine Ausgabe hängt, und höchstens bis zur Höhe der Kosten nach Erstattungen. **Einbehalt entfernen** nimmt alle drei Teile zurück. Solange ein Einbehalt erfasst ist, lassen sich die zugehörige Mahnzahlung und die Kosten nicht einzeln löschen.
 
 #### Berichtigte Kosten
 
@@ -141,6 +161,10 @@ Wenn ein Kostenposten oder ein sonstiger Posten teilweise berechtigt ist, trage 
 Unter **Zwangsvollstreckung** erfasst du Maßnahmen zum Vorgang, etwa einen Gerichtsvollzieherauftrag, eine Vermögensauskunft oder einen Pfändungs- und Überweisungsbeschluss. Halte Antragsdatum, Stelle, Aktenzeichen und Status fest. Bei einem Antrag mit Status **Beantragt** erscheint nach mehr als drei Monaten ohne Erledigungsdatum ein Hinweis am Vorgang.
 
 Erfasse unter der Maßnahme die **Vollstreckungskosten** mit dem Datum der Rechnung oder des Vorschusses. Ab ihrer Entstehung werden sie bei gesetzlicher Anrechnung zusammen mit den Titelkosten vor Zinsen und Hauptforderungen getilgt. Auf Vollstreckungskosten laufen keine Zinsen. Mit **Berechtigter Betrag** und **Begründung** erfasst du einen Teilverzicht in der berichtigten Ansicht. Die Aufstellung, PDF und CSV zeigen die Kosten in einer eigenen Gruppe nach § 788 ZPO und nennen nach der Eröffnung entstandene Kosten in der Ereignisliste. Eigene Zahlungen kannst du am Kostenposten als Ausgabe erfassen. Änderungen an den für eine gebuchte Zahlung maßgeblichen Kosten können die Titelbuchung als **veraltet** markieren. Prüfe dann die Anrechnung und buche bei Bedarf neu.
+
+#### Verjährung
+
+Im Abschnitt **Verjährung** zeigt der Vorgang Hinweise aus den erfassten Stufen und Vollstreckungsanträgen. Titulierte Ansprüche verjähren in 30 Jahren ab Rechtskraft. Zinsen, die nach dem Titel laufen, verjähren dagegen in drei Jahren zum Jahresende. Ein Vollstreckungsantrag lässt die Verjährung neu beginnen. Vermetris nennt die nächste Frist und warnt ein halbes Jahr vorher. Ohne Titel nennt der Vorgang das Ende der Regelverjährung der ältesten verknüpften Hauptforderung; eine Mahnung hemmt sie nicht, ein Mahnbescheid schon. Hemmung durch Verhandlungen oder ein Anerkenntnis des Mieters kann Vermetris nicht erkennen. Die Hinweise sind ohne Gewähr.
 
 **Erfundenes Beispiel.** Ein Vollstreckungsbescheid nennt eine Hauptforderung von 800,00 € mit 5 % Festzins ab 1. März und rechnet bis 30. April 6,67 € Zinsen aus. Bei der Methode 30/360 und einem begründeten berechtigten Betrag von 500,00 € beträgt der berichtigte Zinsstand zur Eröffnung 4,17 €. Die Gegenüberstellung zeigt 300,00 € Teilverzicht. Zahlungen kannst du anschließend in der Ereignisliste nachvollziehen.
 
