@@ -73,3 +73,20 @@ def test_titelbild_vorschau_und_bankbericht(client, ablage, objekt):
     assert client.delete(f"/dokumente/{foto}").status_code == 204
     assert client.get(f"/einheiten/{objekt['a']}").json()["titelbild_dokument_id"] is None
     assert grundriss
+
+
+def test_bankbericht_digitaler_grundriss_neben_foto(client, ablage, objekt, monkeypatch):
+    from reportlab import rl_config
+
+    monkeypatch.setattr(rl_config, "pageCompression", 0)
+    modell = (Path(__file__).parent / "fixtures" / "grundriss_test_wohnung.json").read_text(encoding="utf-8")
+    _hoch(client, "einheit", objekt["a"], "foto", _png(), "wohnzimmer.png", "image/png")
+    _hoch(client, "einheit", objekt["a"], "grundriss", PDF, "grundriss-alt.pdf", "application/pdf")
+    gid = client.post(f"/einheiten/{objekt['a']}/grundrisse", json={"inhalt": modell, "gueltig_ab": "2025-01-01"}).json()["id"]
+    assert client.patch(f"/einheiten/{objekt['a']}/grundrisse/{gid}", json={"status": "geprueft"}).status_code == 200
+
+    pdf = client.get(f"/reports/immobilien/{objekt['immobilie']}/bank").content
+    assert b"Digitaler Grundriss, g" in pdf and b"Wohnen/Kochen" in pdf
+    assert b"/Subtype /Image" in pdf  # Foto bleibt neben der Zeichnung
+    # Der hochgeladene PDF-Plan wird nicht mehr als Hinweis genannt, wenn es eine geprüfte Zeichnung gibt
+    assert b"Grundriss liegt als PDF" not in pdf
