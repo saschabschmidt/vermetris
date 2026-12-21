@@ -115,3 +115,37 @@ export function anteileText(a: Anteile): string {
   return ([["umlagefähig", a.umlagefaehig], ["nicht umlagefähig", a.nicht_umlagefaehig], ["Rücklage", a.ruecklage]] as const)
     .filter(([, b]) => Number(b) !== 0).map(([n, b]) => `${n} ${formatEUR(Number(b))}`).join(", ");
 }
+
+/** Übliche Umlageschlüssel einer WEG-Abrechnung zur Auswahl; eigene Schlüssel bleiben möglich. */
+export const WEG_SCHLUESSEL = ["MEA", "Wohnfläche", "Einheiten", "Personen", "Verbrauch"];
+
+/**
+ * Stichworte für die Kostenart, in dieser Reihenfolge geprüft (spezielle vor allgemeinen,
+ * z. B. „Reparatur Wasserleitung“ als Instandhaltung, „Warmwasser“ vor „Wasser“, „Straßenreinigung“ vor „Reinigung“).
+ */
+const KOSTENART_STICHWORTE: [string, string[]][] = [
+  ["instandhaltung", ["instandhaltung", "instandsetzung", "reparatur", "erhaltung", "sanierung"]],
+  ["grundsteuer", ["grundsteuer"]],
+  ["heizung_warmwasser", ["heiz", "warmwasser", "wärme", "brennstoff"]],
+  ["muell_strassenreinigung", ["müll", "abfall", "straßenreinigung", "strassenreinigung"]],
+  ["wasser_abwasser", ["wasser", "entwässerung", "kanal"]],
+  ["aufzug", ["aufzug", "fahrstuhl", "lift"]],
+  ["schornsteinfeger", ["schornstein", "kamin"]],
+  ["hausreinigung", ["reinigung", "ungeziefer", "schädling"]],
+  ["gartenpflege", ["garten", "grünanlage", "grünpflege"]],
+  ["hauswart", ["hauswart", "hausmeister"]],
+  ["kabel_grundgebuehren", ["kabel"]],
+  ["allgemeinstrom", ["strom", "beleuchtung"]],
+  ["versicherung", ["versicherung"]],
+  ["sonstige_betriebskosten", ["rauchmelder", "rauchwarnmelder", "dachrinne", "feuerlöscher", "brandschutz", "legionellen"]],
+  ["verwaltung", ["verwalt", "bankgebühr", "kontoführung", "beirat", "eigentümerversammlung"]],
+  ["rechts_steuerberatung", ["anwalt", "steuerber", "rechtsberat"]],
+];
+
+/** Kostenart aus der Bezeichnung der Verwaltung ableiten; null, wenn kein Stichwort passt. */
+export function kostenartAusBezeichnung(bezeichnung: string): string | null {
+  const text = bezeichnung.toLocaleLowerCase("de");
+  // Rücklage ist keine Kostenposition (Zuführung steht oben), eine Entnahme braucht die Kostenart der Maßnahme.
+  if (!text.trim() || text.includes("rücklage")) return null;
+  return KOSTENART_STICHWORTE.find(([, worte]) => worte.some((w) => text.includes(w)))?.[0] ?? null;
+}
