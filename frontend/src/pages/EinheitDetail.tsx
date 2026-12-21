@@ -9,6 +9,7 @@ import { useZugriff } from "../auth/kontext";
 import { BilderBereich } from "../components/Bilder";
 import { EinheitBearbeiten } from "../components/EinheitBearbeiten";
 import { GrundrissBereich } from "../components/Grundriss";
+import { OffeneEingabenBereich } from "../components/OffeneEingaben";
 import { MietwertEinheitBereich } from "../components/Mietwert";
 import { RuecklagenBereich } from "../components/Ruecklagen";
 import { WegAbrechnungenBereich } from "../components/WegAbrechnungen";
@@ -62,6 +63,7 @@ export default function EinheitDetail() {
       <BlockListe>
         {istAdmin ? (
           <>
+            <Block id="offen" titel="Offene Eingaben"><OffeneEingabenBereich einheitId={e.id} bearbeiten={() => setBearbeiten(true)} /></Block>
             <Block id="stammdaten" titel="Stammdaten"><Stammdaten einheit={e} bearbeiten={() => setBearbeiten(true)}
               anmieten={!e.erwerb_id && anmietungen.isSuccess && !anmietungen.data.length ? () => setAnmieten(true) : undefined} /></Block>
             {anmietungen.data?.length ? (
