@@ -24,11 +24,12 @@ from app.db import get_db, sqlite_schreibsperre
 from app.geld import auf_cent
 from app.models import AusgabeGruppe, Einheit, KostenVorlage, Mietvertrag, Zahlung
 from app.models_extensions import Bankkonto, BankImportLauf, BankUmsatz, BankZuordnung, Eigentuemer
-from app.schemas import (BankAbgleich, BankAbgleichIn, BankAnteilIn, BankImportLaufRead, BankkontoIn, BankkontoRead, BankkontoUpdate,
+from app.schemas import (BankAbgleich, BankAbgleichIn, BankAnteilIn, BankBelegvorschlag, BankImportLaufRead, BankkontoIn, BankkontoRead, BankkontoUpdate,
                          BankMietmonatIn, BankSammelEintrag, BankSammelUebernehmenErgebnis, BankSammelUebernehmenIn, BankStornoIn,
                          BankUmsatzDetail, BankUmsatzRead, BankVorschau, BankVorschlag, BankZuordnungIn, BankZuordnungRead,
                          MietzahlungVorschau, MietzahlungVorschauIn)
 from app.services import ausgabengruppen as gruppen
+from app.services import bankbelege
 from app.services import bankimport as bi
 from app.services import bankvorschlag as bv
 from app.services import bankzuordnung as bz
@@ -431,6 +432,12 @@ def _sicher(t: Optional[str]) -> str:
 def vorschlaege(umsatz_id: int, db: Session = Depends(get_db)):
     """Nachvollziehbare Vorschläge (mit Gründen); nichts wird gebucht."""
     return bv.vorschlaege(db, _umsatz(db, umsatz_id))
+
+
+@router.get("/bankumsaetze/{umsatz_id}/belege", dependencies=[nur_admin], response_model=List[BankBelegvorschlag])
+def belegvorschlaege(umsatz_id: int, db: Session = Depends(get_db)):
+    """Abgelegte Belege ohne Ausgabe, die zum Umsatz passen; nichts wird gebucht."""
+    return bankbelege.vorschlaege(db, _umsatz(db, umsatz_id))
 
 
 @router.post("/bank/mietzahlung/vorschau", dependencies=[nur_admin], response_model=MietzahlungVorschau)

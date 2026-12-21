@@ -215,6 +215,7 @@ export type MietzahlungVorschauIn = Schemas["MietzahlungVorschauIn"];
 
 // --- Vorschläge und Abgleich ---
 export type BankVorschlag = Schemas["BankVorschlag"];
+export type BankBelegvorschlag = Schemas["BankBelegvorschlag"];
 export type BankAbgleich = Schemas["BankAbgleich"];
 
 export function useBankVorschlaege(id: number | null) {
@@ -222,6 +223,13 @@ export function useBankVorschlaege(id: number | null) {
     queryKey: ["bankumsaetze", "vorschlaege", id],
     enabled: id !== null,
     queryFn: () => auspacken(api.GET("/bankumsaetze/{umsatz_id}/vorschlaege", { params: { path: { umsatz_id: id ?? 0 } } })),
+  });
+}
+export function useBankBelegvorschlaege(id: number | null) {
+  return useQuery({
+    queryKey: ["bankumsaetze", "belege", id],
+    enabled: id !== null,
+    queryFn: () => auspacken(api.GET("/bankumsaetze/{umsatz_id}/belege", { params: { path: { umsatz_id: id ?? 0 } } })),
   });
 }
 export function useBankAbgleich(kontoId: number | null) {
