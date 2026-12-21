@@ -5,6 +5,11 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ## [Unveröffentlicht]
 
+### Geändert
+- WEG-Jahresabrechnung erfassen: Die Kostenart wird aus der Bezeichnung erkannt (änderbar), ohne Bezeichnung gilt der Name der Kostenart.
+- Der Schlüssel wird ausgewählt (MEA, Wohnfläche, Einheiten, Personen, Verbrauch, direkt der Einheit oder ein eigener); Zähler und Nenner werden vorbelegt, bei MEA aus den Daten der Einheit.
+- Die Belegstelle ist optional; ohne Angabe gilt die Positionsnummer („Pos. 3“).
+
 ## [0.6.0] – 2026-12-21
 
 Ein Darlehen für mehrere Objekte und digitale Grundrisse.

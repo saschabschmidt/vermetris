@@ -89,16 +89,18 @@ def pruefen(db: Session, daten: WegAbrechnungIn, abrechnung_id: int | None = Non
         if p.umlagefaehig and p.kategorie != HEIZUNG and not direkt and (not p.schluessel or p.zaehler is None):
             _fehler(f"{wo}: Umlagefähige Kosten brauchen den Schlüssel mit Zähler und Gesamtnenner aus der Abrechnung. "
                     "Ist die Position direkt der Einheit zugeordnet, Anteil gleich Gesamtbetrag eintragen.")
-        stelle = " ".join(p.belegstelle.casefold().split())
+        # Die Belegstelle verweist in der Betriebskostenabrechnung auf die Zeile der WEG-Abrechnung; ohne Angabe die Positionsnummer.
+        belegstelle = p.belegstelle or f"Pos. {nummer}"
+        stelle = " ".join(belegstelle.casefold().split())
         if stelle in stellen:
-            _fehler(f"{wo}: Die Belegstelle „{p.belegstelle}“ ist schon vergeben.")
+            _fehler(f"{wo}: Die Belegstelle „{belegstelle}“ ist schon vergeben.")
         stellen.add(stelle)
         anteil = p.anteil
         if anteil is None:
             if p.zaehler is None:
                 _fehler(f"{wo}: Bitte den Anteil der Einheit oder Zähler und Nenner angeben.")
             anteil = auf_cent(p.gesamt * p.zaehler / p.nenner)
-        ergebnis.append({**p.model_dump(exclude={"anteil"}), "nummer": nummer, "anteil": auf_cent(anteil)})
+        ergebnis.append({**p.model_dump(exclude={"anteil"}), "belegstelle": belegstelle, "nummer": nummer, "anteil": auf_cent(anteil)})
     return ergebnis
 
 

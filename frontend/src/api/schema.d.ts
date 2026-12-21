@@ -18555,7 +18555,7 @@ export interface components {
             /** Anteil */
             anteil?: number | string | null;
             /** Belegstelle */
-            belegstelle: string;
+            belegstelle?: string | null;
             /** Bezeichnung */
             bezeichnung: string;
             /** Gesamt */

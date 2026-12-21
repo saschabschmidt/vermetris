@@ -56,6 +56,20 @@ def test_ohne_vorschuesse_keine_abrechnungsspitze(client):
     assert r.json()["abrechnungsspitze"] is None
 
 
+def test_belegstelle_ohne_angabe_ist_die_positionsnummer(client):
+    _, einheit = _stamm(client)
+    d = _daten(einheit)
+    for p in d["positionen"][1:]:
+        del p["belegstelle"]
+    r = client.post(PFAD, json=d)
+    assert r.status_code == 201, r.text
+    assert [p["belegstelle"] for p in r.json()["positionen"]] == ["S. 2, Nr. 1", "Pos. 2", "Pos. 3"]
+    # Eine eingetragene Stelle darf nicht mit der vergebenen Positionsnummer zusammenfallen.
+    d["positionen"][0]["belegstelle"] = "pos. 2"
+    r = client.put(f"{PFAD}/{r.json()['id']}", json=d)
+    assert r.status_code == 422 and "schon vergeben" in r.text, r.text
+
+
 def test_pruefungen(client):
     objekt, einheit = _stamm(client)
     anderes = client.post("/immobilien/", json={"name": "TEST-Anderes", "adresse": "TEST-Weg 2", "bundesland": "NW"}).json()["id"]
