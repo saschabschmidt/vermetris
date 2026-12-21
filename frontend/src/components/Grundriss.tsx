@@ -5,13 +5,14 @@ import {
   grundrissPrompt, grundrissSchema, useFlaechenabgleich, useGrundriss, useGrundrissAendern, useGrundrissAnlegen, useGrundrisse,
   mengenCsvUrl, useGrundrissLoeschen, useGrundrissPruefen, zeichnungUrl,
 } from "../api/grundrisse";
-import type { Aussenfaktor, Grundriss, Pruefbericht, RaumFlaeche, RaumMengen } from "../api/grundrisse";
+import type { Aussenfaktor, Grundriss, GrundrissKurz, Pruefbericht, RaumFlaeche, RaumMengen } from "../api/grundrisse";
 import type { Einheit } from "../api/stammdaten";
 import { Auswahl, Button, Datum, Dialog, Eingabe, FehlerAnzeige, Feld, formatDatum, formatZeitpunkt, Hinweis, Laden, Leer, Panel, Tabelle } from "../design";
 import type { Spalte } from "../design";
 import { meter, NUTZUNG, qm, vonHandBearbeitbar } from "../lib/grundriss";
 import { VonHandDialog } from "./GrundrissVonHand";
 import { GrundrissEditor } from "./GrundrissEditor";
+import { FassungsVergleich } from "./GrundrissVergleich";
 import { heute } from "../lib/zahlen";
 
 const textfeld = "w-full rounded border border-line bg-surface px-2 py-1 font-mono text-[12.5px] text-ink";
@@ -101,7 +102,7 @@ export function GrundrissBereich({ einheit }: { einheit: Einheit }) {
             </Auswahl>
           </Feld> : null}
           {fassung.isPending ? <Laden /> : fassung.isError ? <FehlerAnzeige fehler={fassung.error} erneut={() => fassung.refetch()} />
-            : <Fassung key={fassung.data.id} einheit={einheit} fassung={fassung.data} waehlen={setAuswahl} />}
+            : <Fassung key={fassung.data.id} einheit={einheit} fassung={fassung.data} fassungen={fassungen.data} waehlen={setAuswahl} />}
         </>}
     </div>
     {vonHand ? <VonHandDialog einheit={einheit} schliessen={(neu) => { setVonHand(false); if (neu) setAuswahl(neu); }} /> : null}
@@ -109,7 +110,7 @@ export function GrundrissBereich({ einheit }: { einheit: Einheit }) {
   </Panel>;
 }
 
-function Fassung({ einheit, fassung: f, waehlen }: { einheit: Einheit; fassung: Grundriss; waehlen?: (id: number) => void }) {
+function Fassung({ einheit, fassung: f, fassungen, waehlen }: { einheit: Einheit; fassung: Grundriss; fassungen: GrundrissKurz[]; waehlen?: (id: number) => void }) {
   const aendern = useGrundrissAendern(einheit.id);
   const loeschen = useGrundrissLoeschen(einheit.id);
   const [loeschenFragen, setLoeschenFragen] = useState(false);
@@ -142,6 +143,7 @@ function Fassung({ einheit, fassung: f, waehlen }: { einheit: Einheit; fassung: 
     </div> : <p className="m-0 text-muted">Die Räume sind nur mit Maßen erfasst und haben keine Lage im Plan; deshalb gibt es keine Zeichnung.</p>}
     <Flaechen bericht={f.pruefbericht} stammdaten={einheit.flaeche} />
     <Befunde bericht={f.pruefbericht} />
+    <FassungsVergleich einheitId={einheit.id} fassung={f} fassungen={fassungen} />
     <Mengen einheit={einheit} fassung={f} />
     <MassnahmenDerFassung fassung={f} />
     <p className="m-0 text-[12.5px] text-muted">Kein Aufmaß: Flächen nach WoFlV aus dem Plan berechnet. Die Fläche in den Stammdaten ändert sich nur, wenn Sie sie übernehmen.</p>

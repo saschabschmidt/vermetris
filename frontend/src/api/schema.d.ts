@@ -2074,6 +2074,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/einheiten/{einheit_id}/grundrisse/{grundriss_id}/vergleich": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Vergleich
+         * @description Unterschiede zwischen zwei Fassungen: Räume, Flächen, Wände und Öffnungen.
+         *
+         *     Verglichen wird immer die frühere mit der späteren Fassung, gleich in welcher Reihenfolge sie
+         *     angegeben sind.
+         */
+        get: operations["vergleich_einheiten__einheit_id__grundrisse__grundriss_id__vergleich_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/einheiten/{einheit_id}/grundrisse/{grundriss_id}/vergleich.svg": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Vergleich Zeichnung
+         * @description Zeichnung der späteren Fassung mit markierten Änderungen gegenüber der früheren.
+         */
+        get: operations["vergleich_zeichnung_einheiten__einheit_id__grundrisse__grundriss_id__vergleich_svg_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/einheiten/{einheit_id}/grundrisse/{grundriss_id}/zeichnung.svg": {
         parameters: {
             query?: never;
@@ -11202,6 +11245,23 @@ export interface components {
             schluessel: string;
             wert: components["schemas"]["BloeckeEinstellung"];
         };
+        /**
+         * ElementVergleich
+         * @description Eine neue, entfallene oder geänderte Wand oder Öffnung.
+         */
+        ElementVergleich: {
+            /**
+             * Art
+             * @enum {string}
+             */
+            art: "neu" | "entfallen" | "geaendert";
+            /** Beschreibung */
+            beschreibung: string;
+            /** Geschoss */
+            geschoss: string;
+            /** Id */
+            id: string;
+        };
         /** EmpfangskontoIn */
         EmpfangskontoIn: {
             /** Bankkonto Id */
@@ -12564,6 +12624,48 @@ export interface components {
             inhalt?: string | null;
             /** Status */
             status?: ("entwurf" | "geprueft") | null;
+        };
+        /**
+         * GrundrissVergleich
+         * @description Unterschiede zwischen einer früheren und einer späteren Fassung, etwa nach einem Umbau.
+         */
+        GrundrissVergleich: {
+            /** Differenz */
+            differenz: string;
+            /**
+             * Gezeichnet
+             * @description Es gibt eine Zeichnung mit den markierten Änderungen
+             * @default false
+             */
+            gezeichnet: boolean;
+            /**
+             * Grob
+             * @description Kein Raum ließ sich zuordnen; nur die Summen sind vergleichbar
+             * @default false
+             */
+            grob: boolean;
+            /** Hinweise */
+            hinweise?: string[];
+            nachher: components["schemas"]["GrundrissKurz"];
+            /** Nutzflaeche */
+            nutzflaeche: string;
+            /** Nutzflaeche Vorher */
+            nutzflaeche_vorher: string;
+            /** Oeffnungen */
+            oeffnungen: components["schemas"]["ElementVergleich"][];
+            /** Raeume */
+            raeume: components["schemas"]["RaumVergleich"][];
+            vorher: components["schemas"]["GrundrissKurz"];
+            /** Waende */
+            waende: components["schemas"]["ElementVergleich"][];
+            /** Wohnflaeche */
+            wohnflaeche: string;
+            /** Wohnflaeche Vorher */
+            wohnflaeche_vorher: string;
+            /** Zimmer */
+            zimmer: string;
+            /** Zimmer Vorher */
+            zimmer_vorher: string;
         };
         /** GrundsteuerAltbestand */
         GrundsteuerAltbestand: {
@@ -16334,6 +16436,57 @@ export interface components {
              * @description Umfang × Raumhöhe abzüglich Türen und Fenster, m²
              */
             wandflaeche?: string | null;
+        };
+        /**
+         * RaumVergleich
+         * @description Ein Raum im Vergleich zweier Fassungen.
+         */
+        RaumVergleich: {
+            /** Aenderungen */
+            aenderungen?: string[];
+            /** Angerechnet */
+            angerechnet?: string | null;
+            /**
+             * Angerechnet Vorher
+             * @description Wohnfläche nach WoFlV in der früheren Fassung
+             */
+            angerechnet_vorher?: string | null;
+            /**
+             * Art
+             * @enum {string}
+             */
+            art: "neu" | "entfallen" | "geaendert" | "gleich";
+            /**
+             * Differenz
+             * @description Änderung der angerechneten Wohnfläche
+             */
+            differenz: string;
+            /** Geschoss */
+            geschoss: string;
+            /** Grundflaeche */
+            grundflaeche?: string | null;
+            /** Grundflaeche Vorher */
+            grundflaeche_vorher?: string | null;
+            /**
+             * Id
+             * @description ID in der späteren Fassung, bei entfallenen Räumen in der früheren
+             */
+            id: string;
+            /** Id Vorher */
+            id_vorher?: string | null;
+            /** Name */
+            name: string;
+            /** Name Vorher */
+            name_vorher?: string | null;
+            /** Nutzung */
+            nutzung: string;
+            /** Nutzung Vorher */
+            nutzung_vorher?: string | null;
+            /**
+             * Zuordnung
+             * @description Wie der Raum der früheren Fassung gefunden wurde: über die ID oder, wenn die ID fehlt, über den Namen
+             */
+            zuordnung?: ("id" | "name") | null;
         };
         /** RegelIn */
         RegelIn: {
@@ -24033,6 +24186,74 @@ export interface operations {
                 };
                 content: {
                     "text/csv": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    vergleich_einheiten__einheit_id__grundrisse__grundriss_id__vergleich_get: {
+        parameters: {
+            query: {
+                mit: number;
+            };
+            header?: never;
+            path: {
+                einheit_id: number;
+                grundriss_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GrundrissVergleich"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    vergleich_zeichnung_einheiten__einheit_id__grundrisse__grundriss_id__vergleich_svg_get: {
+        parameters: {
+            query: {
+                mit: number;
+            };
+            header?: never;
+            path: {
+                einheit_id: number;
+                grundriss_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/svg+xml": unknown;
                 };
             };
             /** @description Validation Error */
