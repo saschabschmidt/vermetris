@@ -5,6 +5,10 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ## [Unveröffentlicht]
 
+### Neu
+
+- **Grundriss bearbeiten:** Ein Editor korrigiert gezeichnete Grundrisse, etwa wenn im Plan Wände fehlen oder ein Raum falsch erkannt wurde. Wände zeichnen, verschieben und löschen; Räume zeichnen, Ecken ziehen, Räume teilen (wahlweise mit Trennwand), mit dem Nachbarraum zusammenfassen oder entfernen, wenn sie nicht zur Wohnung gehören; Türen und Fenster setzen und entlang der Wand verschieben. Endpunkte und Ecken werden gefangen, Werte lassen sich auch eintippen. Jede Änderung wird sofort wie ein Import geprüft, mit Wohnfläche nach WoFlV und Meldungen. Rückgängig und Wiederholen; Speichern in derselben Fassung oder als neue Fassung mit eigenem Datum.
+
 ## [0.6.0] – 2026-12-21
 
 Ein Darlehen für mehrere Objekte und digitale Grundrisse.
