@@ -93,7 +93,10 @@ Das Mietkonto warnt, bevor du einen Mahnvorgang anlegst:
 
 - **Mietrückstand von einer Monatsmiete:** Bleibt auch die nächste Miete ganz oder teilweise aus, kann eine fristlose Kündigung in Betracht kommen.
 - **Kündigungsschwelle erreicht:** An einem Fälligkeitstermin war der Mieter für zwei aufeinanderfolgende Termine mit mehr als einer Monatsmiete im Rückstand, oder der Rückstand über mehr als zwei Termine erreichte zwei Monatsmieten (§ 543 Abs. 2 Satz 1 Nr. 3 BGB). Vermetris nennt den Tag und den aktuellen Rückstand. Eine Kündigung ist ausgeschlossen, wenn der gesamte Rückstand vorher bezahlt wird. Teilzahlungen genügen dafür nicht.
-- **Mietrückstand ausgeglichen:** Nach Erreichen der Schwelle wurde der Rückstand vollständig bezahlt.
+- **Kündigungsschwelle nicht mehr erreicht:** Die Schwelle war früher erreicht, der Rückstand ist aber unter eine Monatsmiete gesunken. Vermetris warnt dann nicht mehr, nennt die frühere Überschreitung aber als Hinweis, bis der Rückstand ganz bezahlt ist.
+- **Mietrückstand ausgeglichen:** Nach Erreichen der Schwelle wurde der Rückstand vollständig bezahlt. Der Hinweis erscheint 90 Tage lang.
+
+Gewarnt wird nur, solange der Rückstand die Schwelle heute noch erreicht. Steht er noch bei mindestens einer Monatsmiete, erscheint die Vorwarnung.
 
 Gezählt werden Kaltmiete, Vorauszahlungen und Stellplatzmiete, keine Nachforderungen aus Betriebskostenabrechnungen. Ein offener Anfangssaldo zählt nicht mit. Verträge mit erreichter Schwelle oder einer Monatsmiete Rückstand stehen auch in den Hinweisen auf der Startseite. Über eine Kündigung entscheidest du, gegebenenfalls mit rechtlicher Beratung.
 

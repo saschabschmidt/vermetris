@@ -27,12 +27,14 @@ MIETE = ("kaltmiete", "nk_vorauszahlung", "stellplatzmiete")
 KEINE_VERZUGSZINSEN = (mietkonto.ANFANGSSALDO, *mietkonto.TITELFORDERUNGEN)
 AUFSCHLAG_WOHNRAUM = Decimal(5)
 AUFSCHLAG_GEWERBE = Decimal(9)
+# So lange nach einem vollständigen Ausgleich erscheint er noch als Hinweis im Mietkonto.
+AUSGLEICH_ANZEIGEN = 90
 OHNE_GEWAEHR = "Hinweis ohne Gewähr; Vermetris ersetzt keine rechtliche Beratung."
 
 
 @dataclass(frozen=True)
 class Kuendigungsschwelle:
-    stand: str  # keiner | vorwarnung | erreicht | ausgeglichen
+    stand: str  # keiner | vorwarnung | erreicht | unterschritten | ausgeglichen
     stichtag: date
     rueckstand: Decimal
     monatsmiete: Decimal
@@ -132,7 +134,13 @@ def kuendigungsschwelle(vertrag: Mietvertrag, stichtag: date) -> Kuendigungsschw
 
     aktuell = rueckstand(stichtag)
     m_aktuell = monatsmiete[termine[-1]]
-    if erreicht_am is not None and ausgeglichen_am is None:
+    # Gewarnt wird nur, solange der Rückstand die Schwelle heute noch erreicht: zwei Monatsmieten insgesamt oder
+    # mehr als eine Monatsmiete aus den letzten beiden Terminen. Eine frühere, inzwischen unterschrittene oder
+    # länger zurückliegend ausgeglichene Überschreitung bleibt ein Hinweis ohne Warnung.
+    bisher = [t for t in termine if t <= stichtag][-2:]
+    aus_letzten = sum((_offen_am(f, stichtag, minderungen) for t in bisher for f in je_termin[t]), NULL)
+    heute_erfuellt = m_aktuell > 0 and (aktuell >= 2 * m_aktuell or (len(bisher) == 2 and aus_letzten > m_aktuell))
+    if erreicht_am is not None and ausgeglichen_am is None and heute_erfuellt:
         stand = "erreicht"
         hinweise.insert(0, (
             f"Der Mietrückstand hat am {erreicht_am:%d.%m.%Y} eine Höhe erreicht, die eine fristlose Kündigung "
@@ -141,17 +149,23 @@ def kuendigungsschwelle(vertrag: Mietvertrag, stichtag: date) -> Kuendigungsschw
             "Kündigung schließt sie aus (§ 543 Abs. 2 Satz 2 BGB). Bei Wohnraum wird eine fristlose Kündigung auch "
             "unwirksam, wenn der Rückstand spätestens zwei Monate nach Zustellung der Räumungsklage beglichen wird "
             "(§ 569 Abs. 3 Nr. 2 BGB)."))
-    elif erreicht_am is not None:
-        stand = "ausgeglichen"
-        hinweise.insert(0, (
-            f"Die Kündigungsschwelle war am {erreicht_am:%d.%m.%Y} erreicht. Am {ausgeglichen_am:%d.%m.%Y} war der "
-            "Mietrückstand vollständig ausgeglichen (§ 543 Abs. 2 Satz 2 BGB)."))
     elif m_aktuell > 0 and aktuell >= m_aktuell:
         stand = "vorwarnung"
         hinweise.insert(0, (
             f"Der Mietrückstand von {mietkonto.fmt_euro(aktuell)} erreicht eine Monatsmiete. Bleibt auch die nächste "
             "Miete ganz oder teilweise aus, kann eine fristlose Kündigung nach § 543 Abs. 2 Satz 1 Nr. 3 BGB in "
             "Betracht kommen."))
+    elif erreicht_am is not None and ausgeglichen_am is None:
+        stand = "unterschritten"
+        hinweise.insert(0, (
+            f"Die Kündigungsschwelle war am {erreicht_am:%d.%m.%Y} erreicht. Der Rückstand ist inzwischen auf "
+            f"{mietkonto.fmt_euro(aktuell)} gesunken und erreicht die Schwelle nicht mehr. Ganz ausgeglichen ist er "
+            "erst mit vollständiger Zahlung (§ 543 Abs. 2 Satz 2 BGB)."))
+    elif erreicht_am is not None and ausgeglichen_am is not None and (stichtag - ausgeglichen_am).days <= AUSGLEICH_ANZEIGEN:
+        stand = "ausgeglichen"
+        hinweise.insert(0, (
+            f"Die Kündigungsschwelle war am {erreicht_am:%d.%m.%Y} erreicht. Am {ausgeglichen_am:%d.%m.%Y} war der "
+            "Mietrückstand vollständig ausgeglichen (§ 543 Abs. 2 Satz 2 BGB)."))
     else:
         stand = "keiner"
     if stand != "keiner":

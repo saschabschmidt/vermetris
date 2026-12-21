@@ -69,13 +69,36 @@ def test_zwei_termine_vorwarnung_erreicht_und_ausgleich(client, vertrag):
     assert "§ 543 Abs. 2 Satz 2 BGB" in s["hinweise"][0]
 
     _zahlen(client, vertrag, "2026-03-25", MONATE[1], 600, je_monat)
+    # Eine Monatsmiete Rückstand: Die Schwelle ist nicht mehr erreicht, es bleibt die Vorwarnung.
     teilweise = _verzug(client, vertrag, "2026-03-26")["kuendigungsschwelle"]
-    assert teilweise["stand"] == "erreicht" and Decimal(teilweise["rueckstand"]) == 600
+    assert teilweise["stand"] == "vorwarnung" and Decimal(teilweise["rueckstand"]) == 600
 
     _zahlen(client, vertrag, "2026-04-01", MONATE[2], 600, je_monat)
     s = _verzug(client, vertrag, "2026-04-02")["kuendigungsschwelle"]
     assert s["stand"] == "ausgeglichen" and s["ausgeglichen_am"] == "2026-04-01"
     assert Decimal(s["rueckstand"]) == 0
+
+    # Lange nach dem Ausgleich erscheint die alte Überschreitung nicht mehr.
+    _zahlen(client, vertrag, _termin(je_monat, MONATE[3]), MONATE[3], 600, je_monat)
+    _zahlen(client, vertrag, _termin(je_monat, MONATE[4]), MONATE[4], 600, je_monat)
+    _zahlen(client, vertrag, _termin(je_monat, "2026-06-01"), "2026-06-01", 600, je_monat)
+    spaeter = _verzug(client, vertrag, "2026-07-01")["kuendigungsschwelle"]
+    assert spaeter["stand"] == "keiner" and not spaeter["hinweise"]
+
+
+def test_alte_ueberschreitung_mit_kleinem_rest_warnt_nicht(client, vertrag):
+    je_monat = _forderungen(client, vertrag)
+    _zahlen(client, vertrag, _termin(je_monat, MONATE[0]), MONATE[0], 600, je_monat)
+    s = _verzug(client, vertrag, "2026-03-20")["kuendigungsschwelle"]
+    assert s["stand"] == "erreicht"
+    # Februar ganz, März bis auf 50 € bezahlt, danach pünktlich: Rest 50 € bleibt offen.
+    _zahlen(client, vertrag, "2026-03-25", MONATE[1], 600, je_monat)
+    _zahlen(client, vertrag, "2026-03-25", MONATE[2], 550, je_monat)
+    for monat in MONATE[3:]:
+        _zahlen(client, vertrag, _termin(je_monat, monat), monat, 600, je_monat)
+    s = _verzug(client, vertrag, "2026-05-20")["kuendigungsschwelle"]
+    assert s["stand"] == "unterschritten" and Decimal(s["rueckstand"]) == 50
+    assert "nicht mehr" in s["hinweise"][0]
 
 
 def test_rueckstand_ueber_mehr_als_zwei_termine(client, vertrag):
