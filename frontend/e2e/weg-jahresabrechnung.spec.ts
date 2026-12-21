@@ -178,6 +178,9 @@ test("Früheren Wirtschaftsplan nachträglich erfassen", async ({ page, request 
   await expect(dialog).toContainText("Ab 01.07.2026 gilt schon ein späterer Plan.");
   await dialog.getByLabel("Beschlossen am").fill("2025-11-20");
   await dialog.getByLabel("Hausgeld je Monat (€)").fill("250");
+  // Die Kostenart aus dem späteren Plan steht erst fest, wenn die Kostenarten geladen sind;
+  // vorher hält die Formularprüfung des Browsers das Speichern ohne Meldung an.
+  await expect(dialog.getByLabel("Kostenart Planposition 1")).toHaveValue("allgemeinstrom");
   await dialog.getByRole("button", { name: "Speichern" }).click();
   await expect(dialog).toBeHidden();
   await expect(plaene).toContainText(/ab 01\.01\.2026 · Hausgeld 250,00\s€ je Monat/);
