@@ -141,3 +141,31 @@ test("Maßnahme einzelnen Räumen zuordnen", async ({ page, request }) => {
   await liste.getByRole("link", { name: "TEST Boden erneuern" }).click();
   await expect(page.getByRole("group", { name: "Räume der Maßnahme" }).getByLabel("Schlafen")).toBeChecked();
 });
+
+test("Zwei Fassungen vergleichen", async ({ page, request }) => {
+  const umbau = readFileSync(new URL("../../tests/fixtures/grundriss_test_wohnung_umbau.json", import.meta.url), "utf-8");
+  const o = await (await request.post("/api/immobilien/", { data: { name: "TEST-Umbauhaus", adresse: "TEST-Weg 7" } })).json();
+  const e = await (await request.post("/api/einheiten/", {
+    data: { immobilie_id: o.id, typ: "Wohnung", bezeichnung: "TEST WE U", flaeche: 23.5, zimmeranzahl: 1.5 },
+  })).json();
+  for (const [inhalt, gueltig_ab, bezeichnung] of [[beispiel, "2024-01-01", "TEST Bestand"], [umbau, "2025-01-01", "TEST nach Umbau"]]) {
+    const r = await request.post(`/api/einheiten/${e.id}/grundrisse`, { data: { inhalt, gueltig_ab, bezeichnung } });
+    expect(r.status()).toBe(201);
+  }
+
+  await page.goto(`/einheiten/${e.id}`);
+  const bereich = page.locator("section").filter({ has: page.getByRole("heading", { name: "Digitaler Grundriss" }) });
+  await bereich.getByText("Mit anderer Fassung vergleichen").click();
+  await expect(bereich.getByLabel("Vergleichen mit")).toHaveValue(/\d+/);
+  await expect(bereich.getByLabel("Flächen im Vergleich")).toContainText("23,47 m² → 22,67 m² (− 0,80 m²)");
+  const raeume = bereich.getByRole("region", { name: "Räume im Vergleich" });
+  await expect(raeume.getByRole("row").filter({ hasText: "TEST Bad" })).toContainText("Neu");
+  await expect(raeume.getByRole("row").filter({ hasText: "Balkon" })).toContainText("Entfallen");
+  await expect(raeume.getByRole("row").filter({ hasText: "Schlafen" })).toContainText("Grundfläche 9,54 m² → 4,63 m²");
+  await expect(bereich.getByText("Ein weiterer Raum ist unverändert.")).toBeVisible();
+  await expect(bereich.getByRole("listitem").filter({ hasText: "Innenwand i-2" })).toContainText("Neu");
+  await expect(bereich.getByRole("listitem").filter({ hasText: "Fenster f-1" })).toContainText("Breite 1,20 m → 1,50 m");
+  const bild = bereich.getByRole("img", { name: /mit Änderungen gegenüber/ });
+  await expect(bild).toBeVisible();
+  await expect.poll(() => bild.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
+});

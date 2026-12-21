@@ -3,6 +3,7 @@ from decimal import Decimal
 from typing import List, Tuple
 from xml.sax.saxutils import escape
 
+from reportlab.graphics.shapes import Drawing
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.units import mm
 from reportlab.lib.styles import getSampleStyleSheet
@@ -98,6 +99,32 @@ def _bilder_der_einheit(db: Session, einheit) -> tuple[Optional[int], Optional[i
     grundriss = next((d.id for d in doks if d.kategorie == "grundriss" and (d.mime_typ or "").startswith("image/")), None)
     grundriss_pdf = grundriss is None and any(d.kategorie == "grundriss" for d in doks)
     return foto, grundriss, grundriss_pdf
+
+
+def _digitaler_grundriss(db: Session, einheit_id: int, max_b: float, max_h: float) -> Optional[tuple[Drawing, str]]:
+    """Zeichnung der heute gültigen, geprüften Fassung mit Bildunterschrift; None ohne Zeichnung.
+
+    Entwürfe kommen nicht in den Bericht. Eine Fassung, deren Räume nur Maße und keine Lage im
+    Plan haben, ergibt keine Zeichnung; dann bleibt es beim hochgeladenen Plan.
+    """
+    from app.models_grundriss import Grundriss
+    from app.reports.grundriss_zeichnung import als_drawing
+    from app.schemas_grundriss import GrundrissModell
+    from app.services import grundriss_svg
+
+    fassung = db.scalars(select(Grundriss).where(Grundriss.einheit_id == einheit_id, Grundriss.gueltig_ab <= zeitbasis.heute())
+                         .order_by(Grundriss.gueltig_ab.desc(), Grundriss.id.desc())).first()
+    if fassung is None or fassung.status != "geprueft":
+        return None
+    faktor = "0.5" if Decimal(str(fassung.faktor_aussenflaechen)) == Decimal("0.5") else "0.25"
+    try:
+        szene = grundriss_svg.szene(GrundrissModell.model_validate(fassung.modell), faktor)
+    except ValueError:  # Modell einer älteren, nicht mehr lesbaren Fassung: Bericht trotzdem erstellen
+        return None
+    if szene is None:
+        return None
+    unterschrift = f"Digitaler Grundriss, gültig ab {fassung.gueltig_ab:%d.%m.%Y}"
+    return als_drawing(szene, max_b, max_h), unterschrift
 
 
 # --------- Public API ---------
@@ -298,12 +325,22 @@ def generate_bank_report(db: Session, immobilie_id: int) -> bytes:
             details = escape(" · ".join(teile))
             kopf = Paragraph(f"<b>{name}</b> · {details}", styles["Normal"])
             foto_id, grundriss_id, grundriss_pdf = _bilder_der_einheit(db, e)
-            foto, grundriss = _bild(db, foto_id, 80 * mm, 60 * mm), _bild(db, grundriss_id, 80 * mm, 60 * mm)
             block = [kopf]
-            if foto is not None or grundriss is not None:
+            zelle = TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 0)])
+            # Digitaler Grundriss vor dem hochgeladenen Plan, breiter als ein Foto, damit Raumnamen lesbar bleiben
+            digital = _digitaler_grundriss(db, e.id, (100 if foto_id else 170) * mm, 85 * mm)
+            if digital is not None:
+                zeichnung, unterschrift = digital
+                foto = _bild(db, foto_id, 65 * mm, 55 * mm)
+                inhalt = [zeichnung, Paragraph(escape(unterschrift), styles["Italic"])]
                 block.append(Spacer(1, 2 * mm))
-                block.append(Table([[foto or "", grundriss or ""]], colWidths=[85 * mm, 85 * mm],
-                                   style=TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 0)])))
+                block.append(Table([[foto, inhalt]], colWidths=[70 * mm, 100 * mm], style=zelle) if foto else KeepTogether(inhalt))
+                grundriss_pdf = False
+            else:
+                foto, grundriss = _bild(db, foto_id, 80 * mm, 60 * mm), _bild(db, grundriss_id, 80 * mm, 60 * mm)
+                if foto is not None or grundriss is not None:
+                    block.append(Spacer(1, 2 * mm))
+                    block.append(Table([[foto or "", grundriss or ""]], colWidths=[85 * mm, 85 * mm], style=zelle))
             if grundriss_pdf:
                 block.append(Paragraph("Grundriss liegt als PDF in den Unterlagen.", styles["Italic"]))
             block.append(Spacer(1, 4 * mm))

@@ -39,3 +39,25 @@ BLAU = colors.HexColor("#257de0")
 ORANGE = colors.HexColor("#f47230")
 GRAU = colors.HexColor("#888780")
 RASTER = colors.HexColor("#e7e7e7")
+
+# Digitale Grundrisse: dieselben Farben wie im SVG (app/services/grundriss_svg.py, STIL)
+GRUNDRISS_TRAGEND = colors.HexColor("#5a5a54")
+GRUNDRISS_WAND = colors.HexColor("#b9b8b1")
+GRUNDRISS_LINIE_HELL = colors.HexColor("#8a8a82")
+GRUNDRISS_FENSTER = colors.HexColor("#3a6ea5")
+GRUNDRISS_TUER = colors.HexColor("#3a3a36")
+GRUNDRISS_TEXT = colors.HexColor("#1f1f1c")
+GRUNDRISS_TEXT_KLEIN = colors.HexColor("#55554f")
+GRUNDRISS_ZONE = colors.Color(0, 0, 0, alpha=0.07)
+GRUNDRISS_NEU = colors.HexColor("#2e8540")
+GRUNDRISS_GEAENDERT = colors.HexColor("#c26d00")
+GRUNDRISS_ENTFALLEN = colors.HexColor("#b3261e")
+
+
+def mit_deckkraft(farbe: colors.Color, alpha: float) -> colors.Color:
+    return colors.Color(farbe.red, farbe.green, farbe.blue, alpha=alpha)
+
+
+def aus_hex(wert: str) -> colors.Color:
+    """Farbe aus einem Hex-Wert, der aus einer anderen gemeinsamen Quelle stammt (z. B. Raumfarben der Grundrisse)."""
+    return colors.HexColor(wert)
