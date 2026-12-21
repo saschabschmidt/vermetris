@@ -25,6 +25,7 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Behoben
 
+- Wirtschaftsplan: Ein früherer Plan lässt sich nachträglich erfassen, auch wenn schon ein späterer besteht. Seine Hausgeld-Serie endet vor dem späteren Plan, dessen Serie unverändert bleibt.
 - Auswahllisten für Objekte (etwa beim Anlegen eines Mietvertrags) zeigten nur die ersten 100 Objekte; jetzt erscheinen alle.
 
 ## [0.6.0] – 2026-12-21

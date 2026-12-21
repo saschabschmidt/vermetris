@@ -110,7 +110,7 @@ export function WegAbrechnungenBereich({ einheitId, immobilieId }: { einheitId: 
         <WirtschaftsplanListe abfrage={plaene} bearbeiten={setPlanDialog} />
       </div>
       {planDialog ? <WirtschaftsplanDialog einheitId={einheitId} immobilieId={immobilieId} plan={planDialog === "neu" ? undefined : planDialog}
-        letzterPlan={plaene.data?.[0]} abrechnungen={liste} schliessen={() => setPlanDialog(null)} /> : null}
+        plaene={plaene.data ?? []} abrechnungen={liste} schliessen={() => setPlanDialog(null)} /> : null}
       {dialog ? <WegAbrechnungDialog einheitId={einheitId} immobilieId={immobilieId} abrechnung={dialog === "neu" ? undefined : dialog}
         vorlage={dialog === "neu" ? liste[0] : undefined} schliessen={() => setDialog(null)} /> : null}
       {loeschfrage ? (
