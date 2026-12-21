@@ -3,9 +3,10 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { useKategorien } from "../api/ausgaben";
+import { useEinheit } from "../api/stammdaten";
 import { dateiUrl, useDokumenteAnZielen } from "../api/dokumente";
 import {
-  TELEKOMMUNIKATION, WEG_OHNE, anteileText, euro, useWegAbrechnungLoeschen, useWegAbrechnungSpeichern, useWegAbrechnungen, useWirtschaftsplaene, zahlText,
+  TELEKOMMUNIKATION, WEG_OHNE, WEG_SCHLUESSEL, anteileText, euro, kostenartAusBezeichnung, useWegAbrechnungLoeschen, useWegAbrechnungSpeichern, useWegAbrechnungen, useWirtschaftsplaene, zahlText,
 } from "../api/weg";
 import type { WegAbrechnung, WegAbrechnungIn, Wirtschaftsplan } from "../api/weg";
 import { WegBuchenKnopf } from "./WegBuchen";
@@ -17,10 +18,21 @@ import BelegAuswahl from "./BelegAuswahl";
 type Pos = {
   schluesselId: number; kategorie: string; bezeichnung: string; belegstelle: string; gesamt: string;
   schluessel: string; zaehler: string; nenner: string; anteil: string; umlagefaehig: boolean;
+  // Kostenart aus der Bezeichnung erkannt (wird bei Änderung der Bezeichnung nachgeführt) statt selbst gewählt
+  kategorieErkannt: boolean;
+  // Direkt der Einheit zugeordnet: ohne Schlüssel, Anteil gleich Gesamtbetrag
+  direkt: boolean;
+  // Eigener Schlüssel als Freitext statt aus der Liste
+  eigenerSchluessel: boolean;
 };
 const leerePos = (id: number): Pos => ({
-  schluesselId: id, kategorie: "", bezeichnung: "", belegstelle: "", gesamt: "", schluessel: "", zaehler: "", nenner: "", anteil: "", umlagefaehig: false,
+  schluesselId: id, kategorie: "", bezeichnung: "", belegstelle: "", gesamt: "", schluessel: "", zaehler: "", nenner: "", anteil: "",
+  umlagefaehig: false, kategorieErkannt: false, direkt: false, eigenerSchluessel: false,
 });
+// Besondere Werte der Schlüssel-Auswahl
+const DIREKT = "\u0001direkt";
+const EIGENER = "\u0001eigen";
+const gleicherSchluessel = (a: string, b: string) => a.trim().toLocaleLowerCase("de") === b.trim().toLocaleLowerCase("de");
 const zahl = (text: string) => text.trim() ? Number(text.trim().replace(/\./g, "").replace(",", ".")) : null;
 const plusJahr = (iso: string) => `${Number(iso.slice(0, 4)) + 1}${iso.slice(4)}`;
 /** Kaufmännisch auf Cent runden wie das Backend (ROUND_HALF_UP, auch bei negativen Beträgen). */
@@ -28,6 +40,7 @@ const aufCent = (x: number) => Math.sign(x) * Math.round(Math.abs(x) * 100) / 10
 
 /** Anteil der Einheit: eingetragen oder Gesamt × Zähler / Nenner. */
 function anteilVon(p: Pos): number | null {
+  if (p.direkt) return parseBetrag(p.gesamt);
   const eigen = p.anteil.trim() ? parseBetrag(p.anteil) : null;
   if (eigen !== null) return eigen;
   const gesamt = parseBetrag(p.gesamt);
@@ -120,6 +133,7 @@ function WegAbrechnungDialog({ einheitId, immobilieId, abrechnung: a, vorlage, s
   einheitId: number; immobilieId?: number; abrechnung?: WegAbrechnung; vorlage?: WegAbrechnung; schliessen: () => void;
 }) {
   const kategorien = useKategorien();
+  const einheit = useEinheit(einheitId).data;
   const speichern = useWegAbrechnungSpeichern();
   const doks = useDokumenteAnZielen([{ typ: "einheit", id: einheitId }, { typ: "immobilie", id: immobilieId ?? 0 }]);
   const dokumente = doks.flatMap((q) => q.data ?? []);
@@ -137,19 +151,67 @@ function WegAbrechnungDialog({ einheitId, immobilieId, abrechnung: a, vorlage, s
     // Neue Abrechnung: Zeilen der letzten Abrechnung ohne Beträge, Schlüssel bleiben meist gleich.
     const quelle = a ?? vorlage;
     if (!quelle) return [leerePos(1)];
-    return quelle.positionen.map((p, i) => ({
-      schluesselId: i + 1, kategorie: p.kategorie, bezeichnung: p.bezeichnung, belegstelle: p.belegstelle,
-      gesamt: a ? euro(p.gesamt) : "", schluessel: p.schluessel ?? "", zaehler: zahlText(p.zaehler), nenner: zahlText(p.nenner),
-      anteil: a && (p.zaehler == null || p.nenner == null
-        || aufCent(Number(p.gesamt) * Number(p.zaehler) / Number(p.nenner)) !== Number(p.anteil)) ? euro(p.anteil) : "",
-      umlagefaehig: p.umlagefaehig,
-    }));
+    return quelle.positionen.map((p, i) => {
+      const direkt = p.schluessel == null && p.zaehler == null && Number(p.anteil) === Number(p.gesamt);
+      return {
+        schluesselId: i + 1, kategorie: p.kategorie, bezeichnung: p.bezeichnung,
+        // Automatisch vergebene Positionsnummern nicht übernehmen, sie ergeben sich beim Speichern neu.
+        belegstelle: /^Pos\. \d+$/.test(p.belegstelle) ? "" : p.belegstelle,
+        gesamt: a ? euro(p.gesamt) : "", schluessel: p.schluessel ?? "", zaehler: zahlText(p.zaehler), nenner: zahlText(p.nenner),
+        anteil: a && !direkt && (p.zaehler == null || p.nenner == null
+          || aufCent(Number(p.gesamt) * Number(p.zaehler) / Number(p.nenner)) !== Number(p.anteil)) ? euro(p.anteil) : "",
+        umlagefaehig: p.umlagefaehig, kategorieErkannt: false, direkt, eigenerSchluessel: false,
+      };
+    });
   });
   const [naechste, setNaechste] = useState(positionen.length + 1);
   const [fehler, setFehler] = useState("");
   const auswahl = (kategorien.data?.grund ?? []).filter((k) => !WEG_OHNE.has(k.schluessel));
   // Telekommunikation wird in der Betriebskostenabrechnung mit Angaben zur Anlage umgelegt, nicht über die WEG (Review #49).
   const umlegbar = (schluessel: string) => !TELEKOMMUNIKATION.has(schluessel) && !!auswahl.find((k) => k.schluessel === schluessel)?.umlagefaehig;
+  const kostenartName = (schluessel: string) => auswahl.find((k) => k.schluessel === schluessel)?.name ?? "";
+  // Schlüssel zur Auswahl: die üblichen und alle schon verwendeten eigenen
+  const schluesselListe = [...WEG_SCHLUESSEL];
+  for (const p of positionen) {
+    if (p.schluessel.trim() && !p.eigenerSchluessel && !schluesselListe.some((s) => gleicherSchluessel(s, p.schluessel))) schluesselListe.push(p.schluessel.trim());
+  }
+
+  /** Bezeichnung ändern; eine erkannte (nicht selbst gewählte) Kostenart folgt der Bezeichnung. */
+  function bezeichnungAendern(p: Pos, bezeichnung: string) {
+    const teil: Partial<Pos> = { bezeichnung };
+    if (!p.kategorie || p.kategorieErkannt) {
+      const erkannt = kostenartAusBezeichnung(bezeichnung);
+      const kategorie = erkannt && auswahl.some((k) => k.schluessel === erkannt) ? erkannt : "";
+      if (kategorie !== p.kategorie) Object.assign(teil, { kategorie, umlagefaehig: kategorie ? umlegbar(kategorie) : false });
+      teil.kategorieErkannt = !!kategorie;
+    }
+    aendern(p.schluesselId, teil);
+  }
+
+  /** Zähler und Nenner zum gewählten Schlüssel: aus einer anderen Position mit demselben Schlüssel, sonst aus den Daten der Einheit. */
+  function vorbelegung(p: Pos, schluessel: string): Pick<Pos, "zaehler" | "nenner"> {
+    const andere = positionen.find((x) => x.schluesselId !== p.schluesselId && !x.direkt && gleicherSchluessel(x.schluessel, schluessel)
+      && x.zaehler.trim() && x.nenner.trim());
+    if (andere) return { zaehler: andere.zaehler, nenner: andere.nenner };
+    if (gleicherSchluessel(schluessel, "MEA") && einheit?.mea_zaehler != null && einheit.mea_nenner != null) {
+      return { zaehler: zahlText(einheit.mea_zaehler), nenner: zahlText(einheit.mea_nenner) };
+    }
+    if (gleicherSchluessel(schluessel, "Wohnfläche") && einheit?.flaeche != null) return { zaehler: zahlText(einheit.flaeche), nenner: "" };
+    if (gleicherSchluessel(schluessel, "Einheiten")) return { zaehler: "1", nenner: "" };
+    return { zaehler: "", nenner: "" };
+  }
+
+  function schluesselWaehlen(p: Pos, wert: string) {
+    if (wert === DIREKT) {
+      aendern(p.schluesselId, { direkt: true, eigenerSchluessel: false, schluessel: "", zaehler: "", nenner: "", anteil: "" });
+    } else if (wert === EIGENER) {
+      aendern(p.schluesselId, { direkt: false, eigenerSchluessel: true, schluessel: "", zaehler: "", nenner: "" });
+    } else if (!wert) {
+      aendern(p.schluesselId, { direkt: false, eigenerSchluessel: false, schluessel: "", zaehler: "", nenner: "" });
+    } else {
+      aendern(p.schluesselId, { direkt: false, eigenerSchluessel: false, schluessel: wert, anteil: "", ...vorbelegung(p, wert) });
+    }
+  }
 
   const anteile = positionen.map(anteilVon);
   const kosten = anteile.reduce<number>((s, x) => s + (x ?? 0), 0);
@@ -185,8 +247,14 @@ function WegAbrechnungDialog({ einheitId, immobilieId, abrechnung: a, vorlage, s
           const wo = `Position ${i + 1}`;
           const gesamt = betrag(p.gesamt, wo);
           if (gesamt === null) throw new Error(`${wo}: Bitte den Gesamtbetrag eintragen.`);
+          if (p.direkt) {
+            return {
+              kategorie: p.kategorie, bezeichnung: p.bezeichnung.trim() || kostenartName(p.kategorie), belegstelle: p.belegstelle.trim() || null,
+              gesamt, schluessel: null, zaehler: null, nenner: null, anteil: gesamt, umlagefaehig: p.umlagefaehig,
+            };
+          }
           return {
-            kategorie: p.kategorie, bezeichnung: p.bezeichnung.trim(), belegstelle: p.belegstelle.trim(), gesamt,
+            kategorie: p.kategorie, bezeichnung: p.bezeichnung.trim() || kostenartName(p.kategorie), belegstelle: p.belegstelle.trim() || null, gesamt,
             schluessel: p.schluessel.trim() || null,
             zaehler: p.zaehler.trim() ? p.zaehler.trim().replace(/\./g, "").replace(",", ".") : null,
             nenner: p.nenner.trim() ? p.nenner.trim().replace(/\./g, "").replace(",", ".") : null,
@@ -236,45 +304,62 @@ function WegAbrechnungDialog({ einheitId, immobilieId, abrechnung: a, vorlage, s
         <section aria-label="Positionen" className="flex flex-col gap-2">
           <h3 className="m-0 text-base font-semibold">Positionen der Einzelabrechnung</h3>
           <p className="m-0 text-[12.5px] text-muted">
-            Alle Kosten der Einzelabrechnung, auch solche, die aus der Rücklage bezahlt wurden, mit Schlüssel, Zähler (Einheit) und Nenner (gesamt).
-            Der Anteil wird daraus berechnet. Ohne Schlüssel, etwa bei Heizkosten laut Messdienst, den Anteil direkt eintragen;
-            ist eine umlagefähige Position direkt der Einheit zugeordnet, Anteil gleich Gesamtbetrag. Erträge mit Minus.
+            Alle Kosten der Einzelabrechnung, auch solche, die aus der Rücklage bezahlt wurden. Die Kostenart wird aus der Bezeichnung erkannt
+            und steuert Umlagefähigkeit und Steuerzuordnung; ohne Bezeichnung gilt der Name der Kostenart. Beim Schlüssel werden Zähler (Einheit)
+            und Nenner (gesamt) vorbelegt, bei MEA aus den Daten der Einheit. Ohne Schlüssel, etwa bei Heizkosten laut Messdienst, den Anteil
+            direkt eintragen. Die Belegstelle (Seite oder Nummer in der Abrechnung) ist optional, ohne Angabe gilt die Positionsnummer. Erträge mit Minus.
           </p>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[1100px] border-collapse text-sm">
               <thead><tr className="text-left text-[12.5px] text-muted">
-                <th scope="col" className={zelle}>Kostenart</th><th scope="col" className={zelle}>Bezeichnung</th><th scope="col" className={zelle}>Belegstelle</th>
+                <th scope="col" className={zelle}>Bezeichnung</th><th scope="col" className={zelle}>Kostenart</th>
                 <th scope="col" className={zelle}>Gesamt (€)</th><th scope="col" className={zelle}>Schlüssel</th><th scope="col" className={zelle}>Zähler</th><th scope="col" className={zelle}>Nenner</th>
-                <th scope="col" className={zelle}>Anteil (€)</th><th scope="col" className={zelle}>Umlagefähig</th><th scope="col" className={zelle}><span className="sr-only">Aktion</span></th>
+                <th scope="col" className={zelle}>Anteil (€)</th><th scope="col" className={zelle}>Umlagefähig</th><th scope="col" className={zelle}>Belegstelle</th>
+                <th scope="col" className={zelle}><span className="sr-only">Aktion</span></th>
               </tr></thead>
               <tbody>
                 {positionen.map((p, index) => {
                   const nr = index + 1;
                   const berechnet = anteile[index];
+                  const schluesselWert = p.direkt ? DIREKT : p.eigenerSchluessel ? EIGENER
+                    : schluesselListe.find((s) => gleicherSchluessel(s, p.schluessel)) ?? "";
                   return (
                     <tr key={p.schluesselId} className="border-t border-line-soft">
-                      <td className={zelle}><Auswahl aria-label={`Kostenart Position ${nr}`} required value={p.kategorie}
-                        onChange={(e) => aendern(p.schluesselId, { kategorie: e.target.value, umlagefaehig: umlegbar(e.target.value) })}>
-                        <option value="">Bitte wählen</option>
-                        {auswahl.map((k) => <option key={k.schluessel} value={k.schluessel}>{k.name}</option>)}
-                      </Auswahl></td>
-                      <td className={zelle}><Eingabe aria-label={`Bezeichnung Position ${nr}`} required maxLength={500} value={p.bezeichnung}
-                        onChange={(e) => aendern(p.schluesselId, { bezeichnung: e.target.value })} /></td>
-                      <td className={zelle}><Eingabe aria-label={`Belegstelle Position ${nr}`} className="w-24" required maxLength={500} value={p.belegstelle}
-                        onChange={(e) => aendern(p.schluesselId, { belegstelle: e.target.value })} /></td>
+                      <td className={zelle}><Eingabe aria-label={`Bezeichnung Position ${nr}`} maxLength={500} value={p.bezeichnung}
+                        placeholder={p.kategorie ? kostenartName(p.kategorie) : "laut Abrechnung"}
+                        onChange={(e) => bezeichnungAendern(p, e.target.value)} /></td>
+                      <td className={zelle}>
+                        <Auswahl aria-label={`Kostenart Position ${nr}`} required value={p.kategorie}
+                          onChange={(e) => aendern(p.schluesselId, { kategorie: e.target.value, kategorieErkannt: false, umlagefaehig: umlegbar(e.target.value) })}>
+                          <option value="">Bitte wählen</option>
+                          {auswahl.map((k) => <option key={k.schluessel} value={k.schluessel}>{k.name}</option>)}
+                        </Auswahl>
+                        {p.kategorieErkannt ? <span className="block text-[11.5px] text-muted">aus der Bezeichnung erkannt</span> : null}
+                      </td>
                       <td className={zelle}><BetragEingabe aria-label={`Gesamt Position ${nr}`} className="w-28" required value={p.gesamt}
                         onChange={(e) => aendern(p.schluesselId, { gesamt: e.target.value })} /></td>
-                      <td className={zelle}><Eingabe aria-label={`Schlüssel Position ${nr}`} className="w-28" maxLength={500} value={p.schluessel}
-                        onChange={(e) => aendern(p.schluesselId, { schluessel: e.target.value })} /></td>
+                      <td className={zelle}>
+                        <Auswahl aria-label={`Schlüssel Position ${nr}`} className="w-40" value={schluesselWert}
+                          onChange={(e) => schluesselWaehlen(p, e.target.value)}>
+                          <option value="">Ohne (Anteil eintragen)</option>
+                          <option value={DIREKT}>Direkt der Einheit</option>
+                          {schluesselListe.map((s) => <option key={s} value={s}>{s}</option>)}
+                          <option value={EIGENER}>Anderer …</option>
+                        </Auswahl>
+                        {p.eigenerSchluessel ? <Eingabe aria-label={`Eigener Schlüssel Position ${nr}`} className="mt-1 w-40" maxLength={500} required
+                          value={p.schluessel} placeholder="Name des Schlüssels" onChange={(e) => aendern(p.schluesselId, { schluessel: e.target.value })} /> : null}
+                      </td>
                       <td className={zelle}><Eingabe aria-label={`Zähler Position ${nr}`} className="w-20" inputMode="decimal" value={p.zaehler}
-                        onChange={(e) => aendern(p.schluesselId, { zaehler: e.target.value })} /></td>
+                        disabled={p.direkt || !p.schluessel.trim()} onChange={(e) => aendern(p.schluesselId, { zaehler: e.target.value })} /></td>
                       <td className={zelle}><Eingabe aria-label={`Nenner Position ${nr}`} className="w-24" inputMode="decimal" value={p.nenner}
-                        onChange={(e) => aendern(p.schluesselId, { nenner: e.target.value })} /></td>
-                      <td className={zelle}><BetragEingabe aria-label={`Anteil Position ${nr}`} className="w-28" value={p.anteil}
-                        placeholder={berechnet !== null && !p.anteil.trim() ? betragAlsText(berechnet) : ""}
+                        disabled={p.direkt || !p.schluessel.trim()} onChange={(e) => aendern(p.schluesselId, { nenner: e.target.value })} /></td>
+                      <td className={zelle}><BetragEingabe aria-label={`Anteil Position ${nr}`} className="w-28" value={p.direkt ? "" : p.anteil} disabled={p.direkt}
+                        placeholder={berechnet !== null && (p.direkt || !p.anteil.trim()) ? betragAlsText(berechnet) : ""}
                         onChange={(e) => aendern(p.schluesselId, { anteil: e.target.value })} /></td>
                       <td className={`${zelle} text-center`}><input type="checkbox" aria-label={`Umlagefähig Position ${nr}`} checked={p.umlagefaehig}
                         disabled={!!p.kategorie && !umlegbar(p.kategorie)} onChange={(e) => aendern(p.schluesselId, { umlagefaehig: e.target.checked })} /></td>
+                      <td className={zelle}><Eingabe aria-label={`Belegstelle Position ${nr}`} className="w-24" maxLength={500} value={p.belegstelle}
+                        placeholder={`Pos. ${nr}`} onChange={(e) => aendern(p.schluesselId, { belegstelle: e.target.value })} /></td>
                       <td className={zelle}><Button groesse="klein" variante="leise" aria-label={`Position ${nr} entfernen`} disabled={positionen.length === 1}
                         onClick={() => setPositionen((alt) => alt.filter((x) => x.schluesselId !== p.schluesselId))}>×</Button></td>
                     </tr>

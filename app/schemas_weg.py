@@ -18,7 +18,8 @@ class WegPositionIn(BaseModel):
 
     kategorie: Text
     bezeichnung: Text
-    belegstelle: Text
+    # Fundstelle in der Abrechnung der Verwaltung (Seite, Nummer); ohne Angabe „Pos. <Nummer>“
+    belegstelle: Text | None = None
     gesamt: Betrag
     schluessel: Text | None = None
     zaehler: Positiv | None = None

@@ -3,7 +3,7 @@ import { expect, test } from "./fixtures";
 test("WEG-Jahresabrechnung an der Einheit erfassen und in die Betriebskostenabrechnung übernehmen", async ({ page, request }) => {
   const objekt = await (await request.post("/api/immobilien/", { data: { name: "TEST-WEG-Jahr", adresse: "TEST-Weg 9" } })).json();
   const einheit = await (await request.post("/api/einheiten/", {
-    data: { immobilie_id: objekt.id, typ: "Wohnung", bezeichnung: "WE WEG" },
+    data: { immobilie_id: objekt.id, typ: "Wohnung", bezeichnung: "WE WEG", mea_zaehler: 85, mea_nenner: 1000 },
   })).json();
   const mieter = await (await request.post("/api/miete/mieter", { data: { vorname: "TEST", nachname: "WEG-Mieter" } })).json();
   const erstellt = await request.post("/api/miete/vertraege", { data: {
@@ -25,41 +25,50 @@ test("WEG-Jahresabrechnung an der Einheit erfassen und in die Betriebskostenabre
   });
   await expect(dialog.getByLabel("Jahresabrechnung (Beleg)", { exact: true }).locator("option:checked")).toHaveText("TEST-WEG-2025.pdf");
 
-  await dialog.getByLabel("Kostenart Position 1").selectOption("allgemeinstrom");
+  // Die Kostenart wird aus der Bezeichnung erkannt, der Schlüssel MEA übernimmt Zähler und Nenner der Einheit.
+  await dialog.getByLabel("Bezeichnung Position 1").fill("Allgemeinstrom Treppenhaus");
+  await expect(dialog.getByLabel("Kostenart Position 1")).toHaveValue("allgemeinstrom");
   await expect(dialog.getByLabel("Umlagefähig Position 1")).toBeChecked();
-  await dialog.getByLabel("Bezeichnung Position 1").fill("Allgemeinstrom");
-  await dialog.getByLabel("Belegstelle Position 1").fill("S. 2, Nr. 1");
   await dialog.getByLabel("Gesamt Position 1").fill("1200");
-  await dialog.getByLabel("Schlüssel Position 1").fill("MEA");
-  await dialog.getByLabel("Zähler Position 1").fill("85");
-  await dialog.getByLabel("Nenner Position 1").fill("1000");
+  await dialog.getByLabel("Schlüssel Position 1").selectOption("MEA");
+  await expect(dialog.getByLabel("Zähler Position 1")).toHaveValue("85");
+  await expect(dialog.getByLabel("Nenner Position 1")).toHaveValue("1000");
   await expect(dialog.getByLabel("Anteil Position 1")).toHaveAttribute("placeholder", "102,00");
+  await expect(dialog.getByLabel("Belegstelle Position 1")).toHaveAttribute("placeholder", "Pos. 1");
 
   await dialog.getByRole("button", { name: "Position hinzufügen" }).click();
-  await dialog.getByLabel("Kostenart Position 2").selectOption("verwaltung");
+  await dialog.getByLabel("Bezeichnung Position 2").fill("Verwaltervergütung");
+  await expect(dialog.getByLabel("Kostenart Position 2")).toHaveValue("verwaltung");
   await expect(dialog.getByLabel("Umlagefähig Position 2")).not.toBeChecked();
   await expect(dialog.getByLabel("Umlagefähig Position 2")).toBeDisabled();
-  await dialog.getByLabel("Bezeichnung Position 2").fill("Verwaltervergütung");
   await dialog.getByLabel("Belegstelle Position 2").fill("S. 2, Nr. 2");
   await dialog.getByLabel("Gesamt Position 2").fill("4800");
-  await dialog.getByLabel("Schlüssel Position 2").fill("Einheiten");
-  await dialog.getByLabel("Zähler Position 2").fill("1");
+  await dialog.getByLabel("Schlüssel Position 2").selectOption("Einheiten");
+  await expect(dialog.getByLabel("Zähler Position 2")).toHaveValue("1");
   await dialog.getByLabel("Nenner Position 2").fill("12");
 
+  // Direkt zugeordnet: Anteil gleich Gesamtbetrag, ohne Zähler und Nenner; ohne Bezeichnung gilt der Name der Kostenart.
+  await dialog.getByRole("button", { name: "Position hinzufügen" }).click();
+  await dialog.getByLabel("Kostenart Position 3").selectOption("instandhaltung");
+  await dialog.getByLabel("Gesamt Position 3").fill("40");
+  await dialog.getByLabel("Schlüssel Position 3").selectOption({ label: "Direkt der Einheit" });
+  await expect(dialog.getByLabel("Zähler Position 3")).toBeDisabled();
+  await expect(dialog.getByLabel("Anteil Position 3")).toHaveAttribute("placeholder", "40,00");
+
   const ergebnis = dialog.getByLabel("Ergebnis für die Einheit");
-  await expect(ergebnis).toContainText("502,00");
-  // 502 + 600 Zuführung − 3.000 Vorschüsse
-  await expect(ergebnis).toContainText(/Erstattung 1\.898,00/);
+  await expect(ergebnis).toContainText("542,00");
+  // 542 + 600 Zuführung − 3.000 Vorschüsse
+  await expect(ergebnis).toContainText(/Erstattung 1\.858,00/);
   await dialog.getByRole("button", { name: "Speichern" }).click();
   await expect(dialog).toBeHidden();
   const liste = page.getByRole("list", { name: "WEG-Jahresabrechnungen" });
   await expect(liste).toContainText("01.01.2025 bis 31.12.2025");
-  await expect(liste).toContainText(/Kosten der Einheit 502,00/);
+  await expect(liste).toContainText(/Kosten der Einheit 542,00/);
   // Ohne Wirtschaftsplan wird die Erstattung vollständig als nicht umlagefähiges Hausgeld gebucht.
   await expect(liste).toContainText("nicht für jeden Monat ein Wirtschaftsplan");
   await liste.getByRole("button", { name: "Als Ausgabe buchen" }).click();
   const buchen = page.getByRole("dialog", { name: "Abrechnungsspitze als Ausgabe buchen" });
-  await expect(buchen).toContainText(/Erstattung der WEG über 1\.898,00/);
+  await expect(buchen).toContainText(/Erstattung der WEG über 1\.858,00/);
   await buchen.getByLabel("Belegdatum").fill("2026-05-20");
   await buchen.getByRole("button", { name: "Buchen" }).click();
   await expect(buchen).toBeHidden();
@@ -73,8 +82,8 @@ test("WEG-Jahresabrechnung an der Einheit erfassen und in die Betriebskostenabre
   await bk.getByLabel("Abrechnungszeitraum bis").fill("2025-12-31");
   await bk.getByRole("button", { name: "WEG-Zeilen aus der Jahresabrechnung übernehmen" }).click();
   await expect(bk.getByRole("status").filter({ hasText: "aus der WEG-Jahresabrechnung übernommen" })).toContainText("1 umlagefähige Position");
-  await expect(bk.getByLabel("Bezeichnung Zeile 1")).toHaveValue("Allgemeinstrom");
-  await expect(bk.getByLabel("Belegstelle Zeile 1")).toHaveValue("S. 2, Nr. 1");
+  await expect(bk.getByLabel("Bezeichnung Zeile 1")).toHaveValue("Allgemeinstrom Treppenhaus");
+  await expect(bk.getByLabel("Belegstelle Zeile 1")).toHaveValue("Pos. 1");
   await expect(bk.getByLabel("Gesamtbetrag Zeile 1")).toHaveValue("1200,00");
   await expect(bk.getByLabel("Schlüssel Zeile 1")).toHaveValue("MEA");
   await expect(bk.getByLabel("Zähler Zeile 1")).toHaveValue("85");
