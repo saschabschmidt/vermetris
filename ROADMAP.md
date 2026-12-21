@@ -33,7 +33,7 @@ Seit Version 0.3 lassen sich vorhandene Mahnungen, Mahn- und Vollstreckungsbesch
 
 ## Qualität und Dokumentation
 
-- Typprüfung für Python verbindlich machen: Sie läuft seit Version 0.4 in der CI, meldet aber noch viele Befunde, vor allem bei den Datenbankmodellen. Python-Lint und die einheitliche Zeitbasis sind erledigt.
+- Verbleibende Befunde der Typprüfung abbauen. Die Prüfung ist seit Version 0.6 in der CI verbindlich; bekannte Befunde stehen in einer Baseline, die nur kleiner werden darf.
 - Codestruktur nach Fachgebieten statt nach technischen Schichten.
 - Technische Dokumentation als Anhang jedes Releases.
 - Öffentliche Dokumentation zum Mehrbenutzerbetrieb (Rollen, Zugriffsregeln) und zum Datenschutzkonzept für Betreiber.
