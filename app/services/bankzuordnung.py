@@ -314,7 +314,7 @@ def abgleich_pruefen(konto: Bankkonto, u: BankUmsatz) -> None:
 
 def zuordnen(db: Session, u: BankUmsatz, anteile: list) -> list[BankZuordnung]:
     """Anteile bestätigt zuordnen. `anteile` sind BankAnteilIn-Objekte. Commit macht der Aufrufer."""
-    from app.api.ausgaben import _positionen, _pruefen  # gleiche Prüfungen wie beim Erfassen einer Ausgabe
+    from app.api.ausgaben import _beleg_pruefen, _positionen, _pruefen  # gleiche Prüfungen wie beim Erfassen einer Ausgabe
     from app.schemas import AusgabePositionIn
 
     betrag = auf_cent(u.betrag)
@@ -501,8 +501,9 @@ def zuordnen(db: Session, u: BankUmsatz, anteile: list) -> list[BankZuordnung]:
                 n = a.ausgabe_neu
                 ausgabe = Ausgabe(datum=u.buchungstag, bezahlt_am=u.buchungstag, lieferant=(u.gegenpartei or None),
                                   rechnungsnummer=n.rechnungsnummer, beschreibung=(n.beschreibung or u.verwendungszweck or None),
-                                  immobilie_id=n.immobilie_id, einheit_id=n.einheit_id)
+                                  immobilie_id=n.immobilie_id, einheit_id=n.einheit_id, dokument_id=n.dokument_id)
                 _pruefen(db, ausgabe)
+                _beleg_pruefen(db, ausgabe)
                 ausgabe.positionen = _positionen(db, [AusgabePositionIn(kategorie=n.kategorie, betrag=float(anteil))])
                 db.add(ausgabe)
                 db.flush()

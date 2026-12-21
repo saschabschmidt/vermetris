@@ -5,6 +5,7 @@ import { Link } from "react-router-dom";
 import { Betrag, Eingabe, StatusAnzeige, Tabelle } from "../design";
 import type { Spalte } from "../design";
 import { useBeendeteSalden, useMietuebersicht } from "../api/miete";
+import { offeneEingabenText, useOffeneEingaben } from "../api/offeneEingaben";
 import { useEinheitenKpis } from "../api/portfolio";
 import { LtvLegende, LtvWert } from "./LtvWert";
 import { aktiverVertragFuer, einheitName, parteienTextVertrag, useEinheiten, useImmobilien, useMieter, useVertraege } from "../api/stammdaten";
@@ -35,6 +36,7 @@ type Zeile = {
   ltvDetails: Record<string, unknown> | null;
   anteilig: boolean;
   finanzHinweise: string[];
+  offeneEingaben: number;
 };
 
 const reihenfolge = new Intl.Collator("de-DE", { numeric: true });
@@ -84,6 +86,7 @@ export function EinheitenTabelle({ kompakt = false }: { kompakt?: boolean }) {
   const vertraege = useVertraege();
   const mieter = useMieter();
   const finanz = useEinheitenKpis();
+  const eingaben = useOffeneEingaben();
   const [suche, setSuche] = useState("");
   const [beendeteZeigen, setBeendeteZeigen] = useState(beendeteLesen);
   const salden = useBeendeteSalden(beendeteZeigen);
@@ -124,9 +127,10 @@ export function EinheitenTabelle({ kompakt = false }: { kompakt?: boolean }) {
         ltvDetails: (f?.ltv_details as Record<string, unknown> | null) ?? null,
         anteilig: f?.anteilig ?? false,
         finanzHinweise: f?.hinweise ?? [],
+        offeneEingaben: eingaben.data?.find((x) => x.einheit_id === e.id)?.anzahl ?? 0,
       };
     }).sort((a, b) => reihenfolge.compare(a.einheit, b.einheit) || reihenfolge.compare(a.objekt, b.objekt));
-  }, [einheiten.data, immobilien.data, vertraege.data, mieter.data, uebersicht.data, finanz.data, salden.data, beendeteZeigen]);
+  }, [einheiten.data, immobilien.data, vertraege.data, mieter.data, uebersicht.data, finanz.data, eingaben.data, salden.data, beendeteZeigen]);
 
   const sichtbar = suche.trim()
     ? zeilen.filter((z) => `${z.einheit} ${z.objekt} ${z.adresse} ${z.mieter}`.toLowerCase().includes(suche.trim().toLowerCase()))
@@ -143,6 +147,10 @@ export function EinheitenTabelle({ kompakt = false }: { kompakt?: boolean }) {
             <Link to={`/objekte/${z.objektId}`} className="text-muted no-underline hover:underline">{z.objekt}</Link>
             {z.flaeche ? ` · ${String(z.flaeche).replace(".", ",")} m²` : ""}
           </span>
+          {z.offeneEingaben > 0 ? (
+            <Link to={`/einheiten/${z.id}#block-offen-titel`} className="text-[12px] text-warn no-underline hover:underline"
+              aria-label={`${z.einheit}: ${offeneEingabenText(z.offeneEingaben)}`}>{offeneEingabenText(z.offeneEingaben)}</Link>
+          ) : null}
         </div>
       ),
     },

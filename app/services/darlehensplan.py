@@ -132,6 +132,7 @@ class Plan:
     hinweise: list[str] = field(default_factory=list)
     rate: Optional[Decimal] = None
     abgeloest_am: Optional[date] = None
+    zinssatz_fehlt_am: Optional[date] = None  # Plan endet hier, weil kein Zinssatz bekannt ist
     # Zinsbelastung zum Monatsende: Saldo nach jedem Zinszuschlag (Monatsletzter, Tagesende).
     # Keine Planzeilen, damit Zins- und Zahlungssummen der Verbraucher unverändert bleiben.
     zuschlaege: list[tuple[date, Decimal]] = field(default_factory=list)
@@ -306,6 +307,7 @@ def _berechnen(d: Darlehen, bis: Optional[date] = None, *, anschlusszins: Option
             naechstes_monatsende = zuschlagstag(plus_monate(m, 1, 1), methode)
             z = zinsen(saldo, letzte, m)
             if z is None:
+                plan.zinssatz_fehlt_am = m
                 plan.hinweise.append(f"Für den {m:%d.%m.%Y} ist kein Zinssatz bekannt; der Plan endet dort.")
                 return False
             aufgelaufen += z
@@ -342,6 +344,7 @@ def _berechnen(d: Darlehen, bis: Optional[date] = None, *, anschlusszins: Option
             return False
         z = zinsen(saldo, letzte, datum)
         if z is None:
+            plan.zinssatz_fehlt_am = datum
             plan.hinweise.append(f"Für den {datum:%d.%m.%Y} ist kein Zinssatz bekannt; der Plan endet dort.")
             return False
         aufgelaufen += z
@@ -418,6 +421,7 @@ def _berechnen(d: Darlehen, bis: Optional[date] = None, *, anschlusszins: Option
         z = zinsen(saldo, letzte, termin)
         satz = satz_am(termin)
         if z is None:
+            plan.zinssatz_fehlt_am = termin
             plan.hinweise.append(f"Für den {termin:%d.%m.%Y} ist kein Zinssatz bekannt; der Plan endet dort.")
             return plan
         aufgelaufen += z

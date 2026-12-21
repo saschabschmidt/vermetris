@@ -963,6 +963,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/bankumsaetze/{umsatz_id}/belege": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Belegvorschlaege
+         * @description Abgelegte Belege ohne Ausgabe, die zum Umsatz passen; nichts wird gebucht.
+         */
+        get: operations["belegvorschlaege_bankumsaetze__umsatz_id__belege_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/bankumsaetze/{umsatz_id}/vorschlaege": {
         parameters: {
             query?: never;
@@ -1928,6 +1948,26 @@ export interface paths {
         put?: never;
         /** Create */
         post: operations["create_einheiten__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/einheiten/offene-eingaben": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Eingaben
+         * @description Fehlende Angaben je Einheit für Mietkonto, WEG-Abrechnung und Kanzleipaket; ohne Auswahl für alle Einheiten.
+         */
+        get: operations["eingaben_einheiten_offene_eingaben_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -7688,6 +7728,28 @@ export interface components {
             /** Wohnflaeche */
             wohnflaeche?: number | null;
         };
+        /** Arbeitsschritt */
+        Arbeitsschritt: {
+            /**
+             * Eingaben
+             * @default []
+             */
+            eingaben: components["schemas"]["OffeneEingabe"][];
+            /** Hinweis */
+            hinweis?: string | null;
+            /**
+             * Schluessel
+             * @enum {string}
+             */
+            schluessel: "mietkonto" | "weg" | "kanzlei";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "offen" | "vollstaendig" | "entfaellt";
+            /** Titel */
+            titel: string;
+        };
         /**
          * AssistentDarlehen
          * @description Neues Darlehen im geführten Ablauf; gehört zum Objekt `objekt_index` aus `objekte`.
@@ -8484,6 +8546,8 @@ export interface components {
         BankAusgabeNeu: {
             /** Beschreibung */
             beschreibung?: string | null;
+            /** Dokument Id */
+            dokument_id?: number | null;
             /** Einheit Id */
             einheit_id?: number | null;
             /** Immobilie Id */
@@ -8501,6 +8565,26 @@ export interface components {
             immobilie_id: number;
             /** Kategorie */
             kategorie: string;
+        };
+        /**
+         * BankBelegvorschlag
+         * @description Abgelegter Beleg ohne Ausgabe, der zum Umsatz passt.
+         */
+        BankBelegvorschlag: {
+            /** Beschreibung */
+            beschreibung?: string | null;
+            /** Dateiname */
+            dateiname: string;
+            /** Dokument Datum */
+            dokument_datum?: string | null;
+            /** Dokument Id */
+            dokument_id: number;
+            /** Einheit Id */
+            einheit_id?: number | null;
+            /** Gruende */
+            gruende: string[];
+            /** Immobilie Id */
+            immobilie_id: number;
         };
         /** BankImportLaufRead */
         BankImportLaufRead: {
@@ -8806,6 +8890,11 @@ export interface components {
             darlehen_id?: number | null;
             /** Darlehensgruppe Id */
             darlehensgruppe_id?: number | null;
+            /**
+             * Doppelt Moeglich
+             * @default false
+             */
+            doppelt_moeglich: boolean;
             /** Einheit Ids */
             einheit_ids?: number[] | null;
             /** Erwerb Id */
@@ -8819,6 +8908,8 @@ export interface components {
             erwerb_nebenkosten_id?: number | null;
             /** Gruende */
             gruende: string[];
+            /** Hinweis */
+            hinweis?: string | null;
             /** Mietmonat */
             mietmonat?: string | null;
             /** Mietvertrag Id */
@@ -11062,6 +11153,15 @@ export interface components {
             typ: string;
             /** Zimmeranzahl */
             zimmeranzahl?: number | null;
+        };
+        /** EinheitEingaben */
+        EinheitEingaben: {
+            /** Anzahl */
+            anzahl: number;
+            /** Einheit Id */
+            einheit_id: number;
+            /** Schritte */
+            schritte: components["schemas"]["Arbeitsschritt"][];
         };
         /** EinheitEinstellung */
         "EinheitEinstellung-Input": {
@@ -15838,6 +15938,22 @@ export interface components {
             daten: components["schemas"]["ImmobilieUpdate"];
             /** Eigentuemer Id */
             eigentuemer_id?: number | null;
+        };
+        /** OffeneEingabe */
+        OffeneEingabe: {
+            /** Schluessel */
+            schluessel: string;
+            /** Schritt */
+            schritt?: number | null;
+            /** Text */
+            text: string;
+            /**
+             * Ziel
+             * @enum {string}
+             */
+            ziel: "einheit" | "objekt" | "vertrag" | "erwerb" | "erwerb_neu" | "weg" | "finanzierung";
+            /** Ziel Id */
+            ziel_id?: number | null;
         };
         /** OffeneVorauszahlung */
         OffeneVorauszahlung: {
@@ -21654,6 +21770,37 @@ export interface operations {
             };
         };
     };
+    belegvorschlaege_bankumsaetze__umsatz_id__belege_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                umsatz_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankBelegvorschlag"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     vorschlaege_bankumsaetze__umsatz_id__vorschlaege_get: {
         parameters: {
             query?: never;
@@ -23756,6 +23903,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Einheit"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    eingaben_einheiten_offene_eingaben_get: {
+        parameters: {
+            query?: {
+                einheit_id?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EinheitEingaben"][];
                 };
             };
             /** @description Validation Error */

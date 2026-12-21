@@ -76,9 +76,10 @@ export function WirtschaftsplanListe({ abfrage, bearbeiten }: {
   </>;
 }
 
-export function WirtschaftsplanDialog({ einheitId, immobilieId, plan, letzterPlan, abrechnungen, schliessen }: {
-  einheitId: number; immobilieId?: number; plan?: Wirtschaftsplan; letzterPlan?: Wirtschaftsplan; abrechnungen: WegAbrechnung[]; schliessen: () => void;
+export function WirtschaftsplanDialog({ einheitId, immobilieId, plan, plaene, abrechnungen, schliessen }: {
+  einheitId: number; immobilieId?: number; plan?: Wirtschaftsplan; plaene: Wirtschaftsplan[]; abrechnungen: WegAbrechnung[]; schliessen: () => void;
 }) {
+  const letzterPlan = plaene.at(0);
   const kategorien = useKategorien();
   const speichern = useWirtschaftsplanSpeichern();
   const doks = useDokumenteAnZielen([{ typ: "einheit", id: einheitId }, { typ: "immobilie", id: immobilieId ?? 0 }]);
@@ -121,6 +122,9 @@ export function WirtschaftsplanDialog({ einheitId, immobilieId, plan, letzterPla
   const n = hausgeld !== null ? centRund(hausgeld - u - r) : null;
   const abweichung = hausgeld !== null ? centRund(hausgeld * 12 - kosten - ruecklage) : null;
 
+  // Neueste zuerst sortiert: Der letzte Treffer ist der nächste Plan nach dem eingegebenen Datum.
+  const spaeterer = !plan && kopf.gueltig_ab ? plaene.filter((p) => p.gueltig_ab > kopf.gueltig_ab).at(-1) : undefined;
+
   const aendern = (id: number, teil: Partial<Zeile>) => { speichern.reset(); setZeilen((alt) => alt.map((z) => z.id === id ? { ...z, ...teil } : z)); };
   const kopfAendern = (teil: Partial<typeof kopf>) => { speichern.reset(); setKopf((k) => ({ ...k, ...teil })); };
 
@@ -158,6 +162,9 @@ export function WirtschaftsplanDialog({ einheitId, immobilieId, plan, letzterPla
           Beim Speichern endet die bisherige monatliche Hausgeld-Serie der Einheit, und eine neue Serie mit diesen Anteilen beginnt.
           Schon erfasste Monate bleiben unverändert; für Monate ab dem Gültigkeitsdatum zum alten Betrag weist Vermetris den Ausgleich aus.
         </p> : null}
+        {spaeterer ? <Hinweis art="info">
+          Ab <Datum iso={spaeterer.gueltig_ab} /> gilt schon ein späterer Plan. Dieser Plan gilt nur bis dahin, der spätere Plan und seine Hausgeld-Serie bleiben unverändert.
+        </Hinweis> : null}
         <fieldset disabled={speichern.isPending} className="m-0 grid min-w-0 gap-3 border-0 p-0 sm:grid-cols-4">
           <Feld label="Gültig ab" hinweis={plan ? "nicht änderbar" : undefined}>
             <Eingabe type="date" required readOnly={!!plan} value={kopf.gueltig_ab} onChange={(e) => kopfAendern({ gueltig_ab: e.target.value })} />
