@@ -6,6 +6,10 @@ test("Offene Eingaben zeigen Lücken und verschwinden nach dem Ergänzen", async
   const e = await (await request.post("/api/einheiten/", { data: { immobilie_id: o.id, typ: "Wohnung", bezeichnung: "TEST-WE Eingaben", mea_zaehler: 85, mea_nenner: 1000 } })).json();
   const erwerb = await (await request.post("/api/erwerbe", { data: { datum: "2024-03-01", kaufpreis: 200000, einheit_ids: [e.id] } })).json();
 
+  const darlehen = await (await request.post("/api/finanzierung/darlehen", { data: {
+    immobilie_id: o.id, kreditgeber: "TEST-Bank Eingaben", ursprungsbetrag: 100000, art: "annuitaet", zinssatz: 3, laufzeit_beginn: "2024-03-01", rate: 500,
+  } })).json();
+
   await page.goto("/einheiten");
   await page.getByLabel("Einheiten durchsuchen").fill("TEST-Haus Eingaben");
   await page.getByRole("link", { name: /TEST-WE Eingaben.*offene Eingaben/ }).click();
@@ -26,5 +30,9 @@ test("Offene Eingaben zeigen Lücken und verschwinden nach dem Ergänzen", async
   await expect(dialog).toBeHidden();
   await expect(weg.getByRole("button", { name: /Wohnfläche ergänzen/ })).toHaveCount(0);
   await expect(kanzlei.getByRole("button", { name: /Aktenzeichen/ })).toHaveCount(0);
-  if (process.env.BILD) await page.screenshot({ path: process.env.BILD });
+
+  // Das Darlehen öffnet sich direkt, nicht nur die Finanzierungsseite.
+  await kanzlei.getByRole("link", { name: /TEST-Bank Eingaben: Zinsen/ }).click();
+  await expect(page).toHaveURL(`/finanzierung?darlehen=${darlehen.id}`);
+  await expect(page.getByRole("heading", { name: "TEST-Bank Eingaben · TEST-Haus Eingaben" })).toBeVisible();
 });

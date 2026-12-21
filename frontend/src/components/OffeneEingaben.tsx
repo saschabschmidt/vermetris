@@ -12,7 +12,7 @@ function pfad(p: OffeneEingabe): string {
     case "objekt": return `/objekte/${p.ziel_id}`;
     case "erwerb": return `/erwerbe/${p.ziel_id}/assistent?schritt=${p.schritt ?? 1}`;
     case "erwerb_neu": return "/erwerbe/neu";
-    case "finanzierung": return "/finanzierung";
+    case "finanzierung": return `/finanzierung?darlehen=${p.ziel_id}`;
     case "weg": return "#block-weg-titel";
     default: return `/einheiten/${p.ziel_id}`;
   }

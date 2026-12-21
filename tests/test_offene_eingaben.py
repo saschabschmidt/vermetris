@@ -108,7 +108,7 @@ def test_weg_punkte_verschwinden_mit_den_eingaben(client):
     _, einheit = _einheit(client, mea_zaehler=85, mea_nenner=1000)
     punkte = _punkte(_schritte(client, einheit)["weg"])
     assert set(punkte) == {"flaeche", "wirtschaftsplan", "jahresabrechnung"}
-    assert "01.01.2025 bis 31.12.2025" in punkte["jahresabrechnung"]["text"]
+    assert "2025 beendete Wirtschaftsjahr" in punkte["jahresabrechnung"]["text"]
 
     assert client.patch(f"/einheiten/{einheit}", json={"flaeche": 60}).status_code == 200
     _abrechnung(client, einheit, vorschuesse_soll=None)
@@ -167,3 +167,145 @@ def test_liste_aller_einheiten_und_unbekannte_einheit(client):
     _, zweite = _einheit(client, objekt)
     assert [x["einheit_id"] for x in client.get(PFAD).json()] == [erste, zweite]
     assert client.get(PFAD, params={"einheit_id": 999}).status_code == 404
+
+
+def _darlehen(client, objekt, **felder):
+    return _post(client, "/finanzierung/darlehen", {
+        "immobilie_id": objekt, "kreditgeber": "TEST-Bank", "ursprungsbetrag": 100000, "art": "annuitaet", "zinssatz": 3,
+        "laufzeit_beginn": "2024-03-01", "rate": 500, **felder})["id"]
+
+
+def test_fehlender_zinssatz_und_abloesung_zum_jahresbeginn(client):
+    objekt, einheit = _einheit(client)
+    ohne = _darlehen(client, objekt, zinssatz=None)
+    punkte = _punkte(_schritte(client, einheit)["kanzlei"])
+    assert "Zinssatz ab 01.04.2024 ergänzen" in punkte[f"darlehen_{ohne}"]["text"]
+
+
+def test_gemeinsames_darlehen_ist_gekennzeichnet(client):
+    objekt, erste = _einheit(client)
+    _, zweite = _einheit(client, objekt)
+    d = _darlehen(client, objekt)
+    for einheit in (erste, zweite):
+        assert "gemeinsam für 2 Einheiten" in _punkte(_schritte(client, einheit)["kanzlei"])[f"darlehen_{d}"]["text"]
+
+
+def test_am_ersten_januar_abgeloestes_darlehen_zaehlt_nicht(client, db_session):
+    from app.models import Darlehen
+
+    objekt, einheit = _einheit(client)
+    d = _darlehen(client, objekt, zinssatz=None)
+    db_session.get(Darlehen, d).abgeloest_am = date(2025, 1, 1)
+    db_session.commit()
+    assert f"darlehen_{d}" not in _punkte(_schritte(client, einheit)["kanzlei"])
+
+
+def test_kuenftiger_vertrag_und_kuendigung_ohne_vertragsende(client):
+    _, einheit = _einheit(client)
+    vertrag = _vertrag(client, einheit, start="2027-01-15")
+    s = _schritte(client, einheit)["mietkonto"]
+    assert s["status"] == "entfaellt" and "15.01.2027" in s["hinweis"]
+
+    _, zweite = _einheit(client)
+    vertrag = _vertrag(client, zweite)
+    kondition = client.get(f"/miete/vertraege/{vertrag}/konditionen").json()[0]["id"]
+    assert client.patch(f"/miete/konditionen/{kondition}", json={"gueltig_bis": "2026-01-31"}).status_code == 200
+    assert client.patch(f"/miete/vertraege/{vertrag}", json={"kuendigung_zum": "2026-01-31"}).status_code == 200
+    assert set(_punkte(_schritte(client, zweite)["mietkonto"])) == {f"vertragsende_{vertrag}"}
+    assert client.patch(f"/miete/vertraege/{vertrag}", json={"enddatum": "2026-01-31"}).status_code == 200
+    assert _schritte(client, zweite)["mietkonto"]["status"] == "entfaellt"
+
+
+def test_uebergang_mitten_im_monat(client, db_session):
+    from app.models import Forderung
+
+    _, einheit = _einheit(client)
+    _erwerb(client, einheit, datum="2024-03-15")
+    vertrag = _vertrag(client, einheit, start="2024-03-01")
+    konto = client.get(f"/miete/vertraege/{vertrag}/mietkonto")
+    assert konto.status_code == 200, konto.text
+    schluessel = f"uebergangsmonat_{vertrag}"
+    assert schluessel in _punkte(_schritte(client, einheit)["mietkonto"])
+    forderung = db_session.query(Forderung).filter_by(mietvertrag_id=vertrag, monat=date(2024, 3, 1)).one().id
+    r = client.post(f"/miete/forderungen/{forderung}/erlasse", json={"betrag": 316.13, "wirksam_am": "2024-03-15", "grund": "TEST-Anteil Verkäufer"})
+    assert r.status_code == 201, r.text
+    assert schluessel not in _punkte(_schritte(client, einheit)["mietkonto"])
+
+
+def test_beendete_anmietung_nennt_den_erwerb(client):
+    _, einheit = _einheit(client)
+    _post(client, "/anmietungen", {"hauptvermieter": "TEST-Vermieter", "beginn": "2020-01-01", "ende": "2020-12-31",
+                                   "einheiten": [{"einheit_id": einheit}]})
+    s = _schritte(client, einheit)
+    assert s["kanzlei"]["status"] == "entfaellt" and "erfasse den Erwerb" in s["kanzlei"]["hinweis"]
+
+
+def test_kuenftiger_wirtschaftsplan_zaehlt_noch_nicht(client):
+    _, einheit = _einheit(client, mea_zaehler=85, mea_nenner=1000)
+    _post(client, "/wirtschaftsplaene", {"einheit_id": einheit, "gueltig_ab": "2027-01-01", "hausgeld_monat": "250.00", "lieferant": "TEST-WEG",
+                                         "positionen": [{"kategorie": "verwaltung", "bezeichnung": "TEST-Verwaltung", "jahresbetrag": "300.00"}]})
+    assert "wirtschaftsplan" in _punkte(_schritte(client, einheit)["weg"])
+
+
+def _objektserie(db_session, objekt):
+    from app.models import KostenVorlage, KostenVorlagePosition
+
+    db_session.add(KostenVorlage(bezeichnung="TEST-Hausgeld", immobilie_id=objekt, turnus="monatlich", erster_termin=date(2025, 1, 1),
+                                 positionen=[KostenVorlagePosition(kategorie="hausgeld_umlagefaehig", betrag=100, umlagefaehig=True)]))
+    db_session.commit()
+
+
+def test_hausgeld_am_objekt_und_stellplatz(client, db_session):
+    objekt, stellplatz = _einheit(client, typ="Stellplatz")
+    _objektserie(db_session, objekt)
+    assert set(_punkte(_schritte(client, stellplatz)["weg"])) == {"mea", "jahresabrechnung"}
+    _, wohnung = _einheit(client, objekt)
+    s = _schritte(client, stellplatz)["weg"]
+    assert s["status"] == "entfaellt" and "bei der Wohnung" in s["hinweis"]
+    assert set(_punkte(_schritte(client, wohnung)["weg"])) == {"mea", "flaeche", "jahresabrechnung"}
+
+
+def test_nebenkosten_ohne_zahlungsdatum(client):
+    _, einheit = _einheit(client)
+    position = {"art": "sonstiges", "betrag": 100, "status": "rechnung", "steuer": "finanzierung"}
+    erwerb = _erwerb(client, einheit, nebenkosten_positionen=[position])
+    punkt = _punkte(_schritte(client, einheit)["kanzlei"])["erwerb_nebenkosten_ohne_datum"]
+    assert punkt["schritt"] == 4
+    r = client.patch(f"/erwerbe/{erwerb}", json={"nebenkosten_positionen": [{**position, "bezahlt_am": "2024-04-01"}]})
+    assert r.status_code == 200, r.text
+    assert "erwerb_nebenkosten_ohne_datum" not in _punkte(_schritte(client, einheit)["kanzlei"])
+
+
+def test_abfragen_wachsen_kaum_mit_der_zahl_der_einheiten(client, db_session):
+    from sqlalchemy import event
+
+    from app.models import Einheit
+    from app.services import offene_eingaben
+
+    def messen():
+        db_session.expire_all()
+        einheiten = db_session.query(Einheit).order_by(Einheit.id).all()
+        zahl = [0]
+
+        def zaehlen(*_):
+            zahl[0] += 1
+
+        event.listen(db_session.get_bind(), "before_cursor_execute", zaehlen)
+        try:
+            offene_eingaben.ermitteln(db_session, einheiten, date(2026, 12, 21))
+        finally:
+            event.remove(db_session.get_bind(), "before_cursor_execute", zaehlen)
+        return zahl[0]
+
+    def bestand(anzahl):
+        for _ in range(anzahl):
+            objekt, einheit = _einheit(client)
+            _erwerb(client, einheit)
+            _vertrag(client, einheit)
+            _darlehen(client, objekt)
+
+    bestand(2)
+    wenige = messen()
+    bestand(8)
+    # Je Darlehen bleibt eine Abfrage für die schon übernommenen Zinsen samt Positionen.
+    assert messen() - wenige <= 2 * 8
