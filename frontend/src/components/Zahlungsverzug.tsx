@@ -1,0 +1,62 @@
+// Frühwarnung im Mietkonto: Kündigungsschwelle nach § 543 BGB und Verzugszinsen auf Rückstände ohne Mahnvorgang.
+import { useState } from "react";
+import type { Schemas } from "../api/client";
+import { useZahlungsverzug } from "../api/mahnwesen";
+import { Betrag, Button, Datum, Eingabe, FehlerAnzeige, Feld, Hinweis, Tabelle } from "../design";
+import type { Spalte } from "../design";
+import { heute } from "../lib/zahlen";
+
+type Schwelle = Schemas["Kuendigungsschwelle"];
+type Zinszeile = Schemas["Verzugszinszeile"];
+
+export function KuendigungsschwelleHinweis({ schwelle }: { schwelle: Schwelle }) {
+  if (schwelle.stand === "keiner") return null;
+  const art = schwelle.stand === "erreicht" ? "fehler" : schwelle.stand === "vorwarnung" ? "warnung" : "info";
+  const titel = schwelle.stand === "erreicht" ? "Kündigungsschwelle erreicht"
+    : schwelle.stand === "vorwarnung" ? "Mietrückstand von einer Monatsmiete" : "Mietrückstand ausgeglichen";
+  return <Hinweis art={art} titel={titel}>
+    <span className="grid gap-1">
+      {(schwelle.hinweise ?? []).map((h) => <span key={h}>{h}</span>)}
+    </span>
+  </Hinweis>;
+}
+
+const zinsSpalten: Spalte<Zinszeile>[] = [
+  { kopf: "Forderung", breite: "minmax(160px, 2fr)", zelle: (z) => z.bezeichnung },
+  { kopf: "Fällig", breite: "110px", zelle: (z) => <Datum iso={z.faellig_am} /> },
+  { kopf: "Betrag", breite: "100px", rechts: true, zelle: (z) => <Betrag wert={Number(z.betrag)} /> },
+  { kopf: "Offen", breite: "100px", rechts: true, zelle: (z) => <Betrag wert={Number(z.offen)} /> },
+  { kopf: "Zinstage", breite: "80px", rechts: true, zelle: (z) => z.zinstage },
+  { kopf: "Zinsen", breite: "100px", rechts: true, zelle: (z) => <Betrag wert={Number(z.zinsen)} /> },
+];
+
+export function Zahlungsverzug({ vertragId }: { vertragId: number }) {
+  const [stichtag, setStichtag] = useState(heute());
+  const [aufschlag, setAufschlag] = useState<string | null>(null);
+  const [zinsenOffen, setZinsenOffen] = useState(false);
+  const daten = useZahlungsverzug(vertragId, stichtag, aufschlag);
+  if (daten.isError) return <FehlerAnzeige fehler={daten.error} titel="Zahlungsverzug konnte nicht berechnet werden" />;
+  if (!daten.data) return null;
+  const { kuendigungsschwelle, verzugszinsen, standard_aufschlag } = daten.data;
+  return <section aria-label="Zahlungsverzug" className="flex flex-col gap-2">
+    <KuendigungsschwelleHinweis schwelle={kuendigungsschwelle} />
+    <details open={zinsenOffen} onToggle={(e) => setZinsenOffen(e.currentTarget.open)} className="text-sm">
+      <summary className="cursor-pointer font-semibold">
+        Verzugszinsen ohne Mahnvorgang: <Betrag wert={Number(verzugszinsen.summe)} waehrung />
+      </summary>
+      {zinsenOffen && <div className="mt-2 grid gap-2">
+        <div className="flex flex-wrap items-end gap-3">
+          <Feld label="Stichtag"><Eingabe type="date" value={stichtag} onChange={(e) => setStichtag(e.target.value || heute())} /></Feld>
+          <Feld label="Aufschlag (Prozentpunkte)" hinweis="5 bei Wohnraum und Verbrauchern, 9 bei Gewerbe">
+            <Eingabe type="number" min={0} max={20} step="0.01" value={aufschlag ?? String(Number(standard_aufschlag))}
+              onChange={(e) => setAufschlag(e.target.value || null)} />
+          </Feld>
+          {aufschlag !== null && <Button groesse="klein" variante="leise" onClick={() => setAufschlag(null)}>Vorschlag</Button>}
+        </div>
+        <Tabelle zeilen={verzugszinsen.zeilen} spalten={zinsSpalten} schluessel={(z) => z.forderung_id}
+          mindestbreite={640} leer="Keine verspäteten oder offenen Forderungen ohne Mahnvorgang." />
+        {(verzugszinsen.hinweise ?? []).map((h) => <p key={h} className="m-0 text-[12.5px] text-muted">{h}</p>)}
+      </div>}
+    </details>
+  </section>;
+}

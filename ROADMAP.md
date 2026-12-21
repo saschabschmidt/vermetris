@@ -17,11 +17,9 @@ Dieser Plan zeigt, woran nach der ersten Version gearbeitet wird. Er ist eine Ab
 
 ## Mahnwesen
 
-Seit Version 0.3 lassen sich vorhandene Mahnungen, Mahn- und Vollstreckungsbescheide mit Posten, Zinsen nach dem Basiszinssatz, Kosten, Zahlungen und Vollstreckungsmaßnahmen erfassen, mit Forderungsaufstellung und Abrechnung für den Mieter. Als Nächstes:
+Seit Version 0.3 lassen sich vorhandene Mahnungen, Mahn- und Vollstreckungsbescheide mit Posten, Zinsen nach dem Basiszinssatz, Kosten, Zahlungen und Vollstreckungsmaßnahmen erfassen, mit Forderungsaufstellung und Abrechnung für den Mieter. Das Mietkonto warnt vor der Kündigungsschwelle nach § 543 BGB und rechnet Verzugszinsen auf Rückstände ohne Mahnvorgang; Einbehalte des Gerichtsvollziehers werden direkt verrechnet. Als Nächstes:
 
 - **Mahnschreiben erstellen.** Aus den offenen Forderungen eines Mietkontos entsteht eine Zahlungserinnerung oder Mahnung als PDF: offene Posten mit Fälligkeit, Gesamtbetrag, Zahlungsfrist und Bankverbindung. Das Schreiben wird als Stufe im Mahnvorgang vermerkt; eine Übersicht zeigt, welche Fristen ablaufen.
-- **Vom Gerichtsvollzieher einbehaltene Kosten.** Behält der Gerichtsvollzieher seine Kosten von eingezogenem Geld ein, wird das direkt verrechnet statt über einen Umweg.
-- **Hinweise bei Zahlungsverzug.** Vermetris zeigt an, wenn Rückstände eine mietrechtlich bedeutsame Höhe erreichen (etwa nach § 543 Abs. 2 Satz 1 Nr. 3 BGB), und wann eine Zahlung den Rückstand wieder ausgleicht. Es bleibt ein Hinweis; über Kündigung oder Klage entscheidet der Vermieter, gegebenenfalls mit rechtlicher Beratung.
 - **Vorbereitung des gerichtlichen Mahnverfahrens.** Erfasste Mahnvorgänge und ihre Forderungsaufstellungen bilden die Grundlage. Die Angaben für einen Mahnantrag (Schuldner, Hauptforderung mit Zeitraum, Zinsen, Kosten) werden zusammengestellt und lassen sich übernehmen; den Antrag selbst stellt der Vermieter beim zuständigen Mahngericht.
 
 ## Datenschutz, Sicherheit und Betrieb

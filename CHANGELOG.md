@@ -10,11 +10,18 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 - **Grundriss bearbeiten:** Ein Editor korrigiert gezeichnete Grundrisse, etwa wenn im Plan Wände fehlen oder ein Raum falsch erkannt wurde. Wände zeichnen, verschieben und löschen; Räume zeichnen, Ecken ziehen, Räume teilen (wahlweise mit Trennwand), mit dem Nachbarraum zusammenfassen oder entfernen, wenn sie nicht zur Wohnung gehören; Türen und Fenster setzen und entlang der Wand verschieben. Endpunkte und Ecken werden gefangen, Werte lassen sich auch eintippen. Jede Änderung wird sofort wie ein Import geprüft, mit Wohnfläche nach WoFlV und Meldungen. Rückgängig und Wiederholen; Speichern in derselben Fassung oder als neue Fassung mit eigenem Datum.
 - **Grundriss im Bankbericht:** Der Objektbericht zeigt bei jeder Einheit die Zeichnung der heute gültigen, geprüften Fassung des digitalen Grundrisses neben dem Foto, mit Raumnamen, Flächen und Gültigkeitsdatum. Entwürfe kommen nicht in den Bericht; ohne geprüfte Zeichnung bleibt es beim hochgeladenen Grundriss. Bericht und Anzeige zeichnen aus denselben Formen.
 - **Fassungen eines Grundrisses vergleichen:** Zwei Fassungen einer Einheit, etwa vor und nach einem Umbau, lassen sich vergleichen: Wohnfläche, Nutzfläche und Zimmer vorher und nachher, neue, entfallene und geänderte Räume mit Flächendifferenz und Grund, dazu neue, entfallene und geänderte Wände, Türen und Fenster. Die Zeichnung markiert die Änderungen farbig, entfallene Wände und Räume gestrichelt in ihrer früheren Lage. Bei neu umgewandelten Plänen mit anderen Kennungen werden Räume über den Namen und Wände über die Lage zugeordnet.
+- **Zahlungsverzug im Mietkonto:** Das Mietkonto warnt bei einem Rückstand von einer Monatsmiete und zeigt, wann der Rückstand die Kündigungsschwelle nach § 543 Abs. 2 Satz 1 Nr. 3 BGB erreicht hat und ob er danach vollständig ausgeglichen wurde. Betroffene Verträge erscheinen in den Hinweisen auf der Startseite. Dazu rechnet das Mietkonto Verzugszinsen nach § 288 BGB auf Forderungen, die in keinem Mahnvorgang erfasst sind, mit wählbarem Stichtag und Aufschlag.
+- **Mahnwesen: Einbehalt des Gerichtsvollziehers:** Behält der Gerichtsvollzieher seine Kosten vom eingezogenen Geld ein, erfasst „Einbehalt erfassen“ an den Vollstreckungskosten in einem Schritt die Zahlung des Mieters ohne Bankumsatz, die gebuchte Mahnzahlung und die bezahlte Ausgabe.
+- **Mahnwesen: Hinweise zur Verjährung:** Der Vorgang nennt die Verjährung titulierter Ansprüche, die Frist für danach laufende Zinsen samt Neubeginn durch Vollstreckungsanträge und ohne Titel das Ende der Regelverjährung.
 
 ### Geändert
 - WEG-Jahresabrechnung erfassen: Die Kostenart wird aus der Bezeichnung erkannt (änderbar), ohne Bezeichnung gilt der Name der Kostenart.
 - Der Schlüssel wird ausgewählt (MEA, Wohnfläche, Einheiten, Personen, Verbrauch, direkt der Einheit oder ein eigener); Zähler und Nenner werden vorbelegt, bei MEA aus den Daten der Einheit.
 - Die Belegstelle ist optional; ohne Angabe gilt die Positionsnummer („Pos. 3“).
+
+### Hinweise zum Update
+
+- Die Datenbank erhält eine Migration für den Einbehalt bei Vollstreckungskosten. Vor dem Update wie immer sichern.
 
 ### Behoben
 

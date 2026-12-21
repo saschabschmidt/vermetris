@@ -158,6 +158,30 @@ export function vollstreckungsausgabeTrennen(kosten_id: number) {
   return auspacken(api.DELETE("/mahnwesen/vollstreckung/kosten/{kosten_id}/ausgabe", { params: { path: { kosten_id } } }));
 }
 
+export function einbehaltErfassen(kosten_id: number, body: Schemas["EinbehaltEingabe"]) {
+  return auspacken(api.POST("/mahnwesen/vollstreckung/kosten/{kosten_id}/einbehalt", { params: { path: { kosten_id } }, body }));
+}
+
+export function einbehaltEntfernen(kosten_id: number) {
+  return auspacken(api.DELETE("/mahnwesen/vollstreckung/kosten/{kosten_id}/einbehalt", { params: { path: { kosten_id } } }));
+}
+
+export function useZahlungsverzug(vertragId: number, stichtag: string, aufschlag: string | null) {
+  return useQuery({
+    queryKey: ["mietkonto", "zahlungsverzug", vertragId, stichtag, aufschlag],
+    queryFn: () => auspacken(api.GET("/miete/vertraege/{vertrag_id}/zahlungsverzug", {
+      params: { path: { vertrag_id: vertragId }, query: { stichtag, ...(aufschlag ? { aufschlag } : {}) } },
+    })),
+  });
+}
+
+export function useRueckstandswarnungen() {
+  return useQuery({
+    queryKey: ["mietkonto", "rueckstandswarnungen"],
+    queryFn: () => auspacken(api.GET("/mahnwesen/rueckstandswarnungen")),
+  });
+}
+
 export function useMahnausgaben(vorgang_id: number, aktiv: boolean, gutschriften = false) {
   return useQuery({
     queryKey: ["mahnausgabe-kandidaten", vorgang_id, gutschriften],

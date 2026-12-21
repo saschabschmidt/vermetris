@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { Betrag, Block, BlockAnordnenKnopf, BlockListe, BlockSeite, FehlerAnzeige, Fortschritt, Laden, Leer, Panel, SeitenKopf, StatusAnzeige, formatDatum, formatEUR } from "../design";
 import type { Status } from "../design";
-import { useFristwarnungen } from "../api/mahnwesen";
+import { useFristwarnungen, useRueckstandswarnungen } from "../api/mahnwesen";
 import { MahnfristWarnung } from "../components/Mahnfristen";
 import { mahndetailPfad } from "../lib/mahnwesen";
 import { useMietuebersicht } from "../api/miete";
@@ -75,6 +75,7 @@ export default function Startseite() {
 
   const uebersicht = useMietuebersicht(jahr, monat);
   const mahnfristen = useFristwarnungen();
+  const rueckstaende = useRueckstandswarnungen();
   const kpis = usePortfolioKpis();
   const kennzahlEinstellungen = useKennzahlEinstellungen();
   const immobilien = useImmobilien();
@@ -140,11 +141,13 @@ export default function Startseite() {
   const mitHinweis = uebersicht.data!.zeilen.filter((z) => z.hinweise.length > 0).length;
   const offeneErwerbe = (erwerbe.data ?? []).filter((e) => e.offene_punkte?.length);
   const warnungen = mahnfristen.data ?? [];
-  const hinweisAnzahl = mitHinweis + offeneErwerbe.length + warnungen.length;
+  const verzug = rueckstaende.data ?? [];
+  const hinweisAnzahl = mitHinweis + offeneErwerbe.length + warnungen.length + verzug.length;
   const hinweisText = [
     mitHinweis > 0 ? `${mitHinweis} Mietverträge` : "",
     offeneErwerbe.length > 0 ? `${offeneErwerbe.length} Erwerbe` : "",
     warnungen.length > 0 ? `${warnungen.length} Mahnvorgänge` : "",
+    verzug.length > 0 ? `${verzug.length} Mietrückstände` : "",
   ].filter(Boolean).join(" · ");
   const einheitenGesamt = objekte.reduce((n, o) => n + o.einheiten, 0);
   const vermietetGesamt = objekte.reduce((n, o) => n + o.vermietet, 0);
@@ -172,7 +175,7 @@ export default function Startseite() {
         />
         <KachelLink zu={`/mieten?${monatsQuery}&filter=offen`} label="Offen" wert={formatEUR(s.offen)} hinweis={`${anzahlOffen} ${anzahlOffen === 1 ? "Vertrag" : "Verträge"}`} />
         <KachelLink zu={`/mieten?${monatsQuery}`} label="Offenes Mietguthaben" wert={formatEUR(s.guthaben)} hinweis="nicht verrechnete Überzahlungen" />
-        <KachelLink zu={warnungen.length ? "#mahnfrist-hinweise" : offeneErwerbe.length ? "#erwerb-hinweise" : `/mieten?${monatsQuery}&filter=hinweise`}
+        <KachelLink zu={warnungen.length ? "#mahnfrist-hinweise" : verzug.length ? "#rueckstand-hinweise" : offeneErwerbe.length ? "#erwerb-hinweise" : `/mieten?${monatsQuery}&filter=hinweise`}
           label="Hinweise" wert={String(hinweisAnzahl)}
           hinweis={hinweisText || "alles vollständig"} />
         <KachelLink zu="/finanzierung" label="Restschuld" wert={formatEUR(p.restschuld)} hinweis={`Ursprünglich ${formatEUR(p.summe_ursprungsdarlehen)}`} />
@@ -188,6 +191,23 @@ export default function Startseite() {
             <Link to={mahndetailPfad(v.id)} className="text-accent-text underline">{v.bezeichnung}</Link>
             {v.fristen && <MahnfristWarnung fristen={v.fristen} />}
           </li>)}
+        </ul>
+      </details>}
+      {rueckstaende.isError && <FehlerAnzeige fehler={rueckstaende.error} titel="Mietrückstände konnten nicht geprüft werden" />}
+      {verzug.length > 0 && <details id="rueckstand-hinweise" open className="mt-3 rounded-xl border border-line bg-surface px-4 py-3 text-sm">
+        <summary className="cursor-pointer font-semibold">Mietrückstände</summary>
+        <ul className="mb-0 grid gap-2 pl-5">
+          {verzug.map(w => {
+            const v = vertraege.data?.find((x) => x.id === w.mietvertrag_id);
+            return <li key={w.mietvertrag_id}>
+              <Link to={`/vertraege/${w.mietvertrag_id}`} className="text-accent-text underline">
+                {v ? parteienTextVertrag(v, heute(), mieter.data) : `Vertrag ${w.mietvertrag_id}`}
+              </Link>
+              {" · "}{w.stand === "erreicht"
+                ? <>Kündigungsschwelle (§ 543 BGB) erreicht am {formatDatum(w.erreicht_am!)}, Rückstand {formatEUR(Number(w.rueckstand))}</>
+                : <>Rückstand {formatEUR(Number(w.rueckstand))} erreicht eine Monatsmiete</>}
+            </li>;
+          })}
         </ul>
       </details>}
       {offeneErwerbe.length > 0 && <details id="erwerb-hinweise" open className="mt-3 rounded-xl border border-line bg-surface px-4 py-3 text-sm">

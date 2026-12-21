@@ -18,11 +18,11 @@ from app.models_mahnwesen import (
 from app.reports import mahnwesen as bericht
 from app.reports import mieterabrechnung as mieterbrief
 from app.schemas_mahnwesen import (
-    AufrechnungEingabe, AufrechnungVorschlag, FolgestufeEingabe, MieterabrechnungEingabe, MieterabrechnungVorbelegung, KostenerstattungEingabe, MahnausgabeBankumsatz, MahnausgabeEingabe, MahnausgabeKandidat, MahnausgabeVerknuepfung, MahnpostenAnsicht, MahnpostenEingabe, MahnstufeAnsicht, MahnstufeEingabe, MahnvorgangAnsicht,
+    AufrechnungEingabe, AufrechnungVorschlag, EinbehaltEingabe, FolgestufeEingabe, MieterabrechnungEingabe, MieterabrechnungVorbelegung, KostenerstattungEingabe, MahnausgabeBankumsatz, MahnausgabeEingabe, MahnausgabeKandidat, MahnausgabeVerknuepfung, MahnpostenAnsicht, MahnpostenEingabe, MahnstufeAnsicht, MahnstufeEingabe, MahnvorgangAnsicht,
     MahnvorgangEingabe, MahnvorgangKurz, MahnzahlungAnsicht, MahnzahlungEingabe, VollstreckungskostenAnsicht,
     VollstreckungskostenEingabe, VollstreckungsmassnahmeAnsicht, VollstreckungsmassnahmeEingabe,
 )
-from app.services import gkg, mahnakte, mahnausgaben, mieterabrechnung, mietkonto, titelbuchung
+from app.services import basiszins, einbehalt, gkg, mahnakte, zahlungsverzug, mahnausgaben, mieterabrechnung, mietkonto, titelbuchung
 from app.services.audit import protokollieren
 from app.services.mahnwesen import NULL, TAG, Aufstellung
 from app.zugriff import nur_admin
@@ -100,7 +100,8 @@ def _stufe_lesen(stufe: Mahnstufe) -> MahnstufeAnsicht:
 def _kosten_lesen(kosten: Vollstreckungskosten) -> VollstreckungskostenAnsicht:
     daten = {spalte.name: getattr(kosten, spalte.name) for spalte in Vollstreckungskosten.__table__.columns}
     return VollstreckungskostenAnsicht(**daten, ausgabe=mahnausgaben.lesen(kosten.ausgabe),
-                                       erstattung_ausgabe=mahnausgaben.lesen(kosten.erstattung_ausgabe))
+                                       erstattung_ausgabe=mahnausgaben.lesen(kosten.erstattung_ausgabe),
+                                       einbehalt=einbehalt.lesen(kosten))
 
 
 def _massnahme_lesen(massnahme: Vollstreckungsmassnahme) -> VollstreckungsmassnahmeAnsicht:
@@ -131,6 +132,7 @@ def _vorgang_lesen(db: Session, vorgang: Mahnvorgang) -> MahnvorgangAnsicht:
                                     if (v := mahnakte.gerichtskosten_vorschlag(vorgang, s)) is not None],
         vollstreckung=[_massnahme_lesen(m) for m in vorgang.vollstreckungsmassnahmen],
         vollstreckung_hinweise=mahnakte.vollstreckung_hinweise(vorgang),
+        verjaehrung_hinweise=mahnakte.verjaehrung_hinweise(vorgang),
         zahlungen=[_zahlung_lesen(db, vorgang, z) for z in vorgang.zahlungen],
         fehlende_mietzahlungen=mahnakte.fehlende_mietzahlungen(db, vorgang),
         zahlungen_seit_mahnbescheid=seit_mahnbescheid,
@@ -144,6 +146,37 @@ def vorgaenge(vertrag_id: int, db: Session = Depends(get_db)):
     abfrage = (select(Mahnvorgang).filter_by(mietvertrag_id=vertrag_id)
                .options(selectinload(Mahnvorgang.stufen)).order_by(Mahnvorgang.id.desc()))
     return [_vorgang_kurz(v) for v in db.scalars(abfrage)]
+
+
+@router.get("/miete/vertraege/{vertrag_id}/zahlungsverzug", dependencies=[nur_admin],
+            response_model=zahlungsverzug.Zahlungsverzug)
+def vertrag_zahlungsverzug(vertrag_id: int, stichtag: date | None = None,
+                           aufschlag: Decimal | None = Query(None, ge=0, le=20, max_digits=6, decimal_places=4),
+                           db: Session = Depends(get_db)):
+    vertrag = _laden(db, Mietvertrag, vertrag_id, "Mietvertrag")
+    stichtag = stichtag or zeitbasis.heute()
+    standard = zahlungsverzug.standard_aufschlag(vertrag)
+    saetze = {e.gueltig_ab: basiszins.Satz(e.satz, e.quelle) for e in basiszins.liste(db)}
+    return zahlungsverzug.Zahlungsverzug(
+        kuendigungsschwelle=zahlungsverzug.kuendigungsschwelle(vertrag, stichtag),
+        verzugszinsen=zahlungsverzug.verzugszinsen(vertrag, stichtag, saetze, standard if aufschlag is None else aufschlag,
+                                                   mahnakte.titulierte_forderungen(db, vertrag_id)),
+        standard_aufschlag=standard,
+    )
+
+
+@router.get("/mahnwesen/rueckstandswarnungen", dependencies=[nur_admin],
+            response_model=list[zahlungsverzug.Rueckstandswarnung])
+def rueckstandswarnungen(db: Session = Depends(get_db)):
+    heute = zeitbasis.heute()
+    abfrage = select(Mietvertrag).where(Mietvertrag.startdatum <= heute,
+                                        (Mietvertrag.enddatum.is_(None)) | (Mietvertrag.enddatum >= heute))
+    warnungen = []
+    for vertrag in db.scalars(abfrage):
+        s = zahlungsverzug.kuendigungsschwelle(vertrag, heute)
+        if s.stand in ("erreicht", "vorwarnung"):
+            warnungen.append(zahlungsverzug.Rueckstandswarnung(vertrag.id, s.stand, s.rueckstand, s.monatsmiete, s.erreicht_am))
+    return sorted(warnungen, key=lambda w: (w.stand != "erreicht", -w.rueckstand))
 
 
 @router.get("/mahnwesen/fristwarnungen", dependencies=[nur_admin], response_model=list[MahnvorgangKurz])
@@ -198,6 +231,7 @@ def vorgang_aendern(vorgang_id: int, eingabe: MahnvorgangEingabe, db: Session = 
 @router.delete(VORGANG, dependencies=[nur_admin], status_code=204)
 def vorgang_loeschen(vorgang_id: int, db: Session = Depends(get_db)):
     vorgang = _mahnvorgang(db, vorgang_id, sperren=True)
+    _einbehalte_entfernen(db, vorgang, vorgang.vollstreckungsmassnahmen)
     for zahlung in list(vorgang.zahlungen):
         titelbuchung.rueckgaengig(db, zahlung)
         protokollieren(db, zahlung, "geloescht", "Mahnzahlung mit ihrem Vorgang gelöscht.")
@@ -550,6 +584,10 @@ def zahlung_aendern(mahnzahlung_id: int, eingabe: MahnzahlungEingabe, db: Sessio
     zahlung = _laden(db, Mahnzahlung, mahnzahlung_id, "Mahnzahlung")
     vorgang = _mahnvorgang(db, zahlung.vorgang_id, sperren=True)
     db.refresh(zahlung)
+    if any(getattr(zahlung, feld) != getattr(eingabe, feld) for feld in ("betrag", "datum", "zahlung_id", "anrechnung")) \
+            and _einbehalt_von(db, zahlung) is not None:
+        raise HTTPException(409, "Diese Zahlung steht für einen Einbehalt des Gerichtsvollziehers. "
+                                 "Bitte den Einbehalt an den Vollstreckungskosten ändern.")
     if zahlung.gebucht_am and any(getattr(zahlung, feld) != getattr(eingabe, feld)
                                  for feld in ("betrag", "datum", "zahlung_id")):
         raise HTTPException(409, "Bitte die Titelbuchung rückgängig machen, bevor Betrag, Datum oder Zahlungsquelle geändert werden.")
@@ -566,12 +604,19 @@ def zahlung_loeschen(mahnzahlung_id: int, db: Session = Depends(get_db)):
     zahlung = _laden(db, Mahnzahlung, mahnzahlung_id, "Mahnzahlung")
     vorgang = _mahnvorgang(db, zahlung.vorgang_id, sperren=True)
     db.refresh(zahlung)
+    if _einbehalt_von(db, zahlung) is not None:
+        raise HTTPException(409, "Diese Zahlung steht für einen Einbehalt des Gerichtsvollziehers. "
+                                 "Bitte den Einbehalt an den Vollstreckungskosten entfernen.")
     titelbuchung.rueckgaengig(db, zahlung)
     _loeschung_vortrag_protokollieren(db, MahnstufeVollstreckungstilgung.zahlung_id == zahlung.id)
     _rueckzahlungsanteile_vom_titel_trennen(db, zahlung.id)
     _loeschen(db, zahlung, "Erfasste Mahnzahlung gelöscht.")
     vorgang.geaendert_am = jetzt()
     db.commit()
+
+
+def _einbehalt_von(db: Session, zahlung: Mahnzahlung) -> Vollstreckungskosten | None:
+    return db.scalar(select(Vollstreckungskosten).filter_by(einbehalt_mahnzahlung_id=zahlung.id))
 
 
 def _zahlung_und_vorgang_sperren(db: Session, mahnzahlung_id: int) -> tuple[Mahnzahlung, Mahnvorgang]:
@@ -717,6 +762,14 @@ def _kosten_und_vorgang_sperren(db: Session, kosten_id: int) -> tuple[Vollstreck
     return kosten, massnahme, vorgang
 
 
+def _einbehalte_entfernen(db: Session, vorgang: Mahnvorgang, massnahmen: list[Vollstreckungsmassnahme]) -> None:
+    for massnahme in massnahmen:
+        for kosten in massnahme.kosten:
+            if kosten.einbehalt_mahnzahlung_id is not None:
+                einbehalt.entfernen(db, vorgang, kosten)
+    db.expire(vorgang, ["zahlungen"])
+
+
 def _massnahme_loeschen(db: Session, massnahme: Vollstreckungsmassnahme) -> None:
     for kosten in massnahme.kosten:
         _loeschung_vortrag_protokollieren(db, MahnstufeVollstreckungstilgung.kosten_id == kosten.id)
@@ -758,6 +811,7 @@ def vollstreckungsmassnahme_aendern(massnahme_id: int, eingabe: Vollstreckungsma
 @router.delete(MASSNAHME, dependencies=[nur_admin], status_code=204)
 def vollstreckungsmassnahme_loeschen(massnahme_id: int, db: Session = Depends(get_db)):
     massnahme, vorgang = _massnahme_und_vorgang_sperren(db, massnahme_id)
+    _einbehalte_entfernen(db, vorgang, [massnahme])
     _massnahme_loeschen(db, massnahme)
     vorgang.geaendert_am = jetzt()
     db.commit()
@@ -790,6 +844,7 @@ def vollstreckungskosten_aendern(kosten_id: int, eingabe: VollstreckungskostenEi
     if kosten.erstattet_betrag is not None and (eingabe.betrag < kosten.erstattet_betrag
                                                 or eingabe.entstanden_am > kosten.erstattet_am):
         raise HTTPException(422, "Betrag und Entstehungstag müssen zur erfassten Erstattung passen.")
+    einbehalt.sperren(kosten, eingabe.betrag, eingabe.entstanden_am)
     _aendern(db, kosten, eingabe.model_dump(), "Vollstreckungskosten bearbeitet.")
     vorgang.geaendert_am = jetzt()
     db.commit()
@@ -799,6 +854,7 @@ def vollstreckungskosten_aendern(kosten_id: int, eingabe: VollstreckungskostenEi
 @router.delete(VOLLSTRECKUNGSKOSTEN, dependencies=[nur_admin], status_code=204)
 def vollstreckungskosten_loeschen(kosten_id: int, db: Session = Depends(get_db)):
     kosten, _, vorgang = _kosten_und_vorgang_sperren(db, kosten_id)
+    einbehalt.sperren(kosten)
     _loeschung_vortrag_protokollieren(db, MahnstufeVollstreckungstilgung.kosten_id == kosten.id)
     _loeschen(db, kosten, "Vollstreckungskosten gelöscht.")
     vorgang.geaendert_am = jetzt()
@@ -849,4 +905,20 @@ def vollstreckungskosten_erstattung_entfernen(kosten_id: int, db: Session = Depe
     kosten, _, vorgang = _kosten_und_vorgang_sperren(db, kosten_id)
     mahnausgaben.erstattung_entfernen(db, kosten)
     vorgang.geaendert_am = jetzt()
+    db.commit()
+
+
+@router.post(VOLLSTRECKUNGSKOSTEN + "/einbehalt", dependencies=[nur_admin],
+             response_model=VollstreckungskostenAnsicht, status_code=201)
+def vollstreckungskosten_einbehalt(kosten_id: int, eingabe: EinbehaltEingabe, db: Session = Depends(get_db)):
+    kosten, massnahme, vorgang = _kosten_und_vorgang_sperren(db, kosten_id)
+    einbehalt.erfassen(db, vorgang, massnahme, kosten, eingabe)
+    db.commit()
+    return _kosten_lesen(kosten)
+
+
+@router.delete(VOLLSTRECKUNGSKOSTEN + "/einbehalt", dependencies=[nur_admin], status_code=204)
+def vollstreckungskosten_einbehalt_entfernen(kosten_id: int, db: Session = Depends(get_db)):
+    kosten, _, vorgang = _kosten_und_vorgang_sperren(db, kosten_id)
+    einbehalt.entfernen(db, vorgang, kosten)
     db.commit()
