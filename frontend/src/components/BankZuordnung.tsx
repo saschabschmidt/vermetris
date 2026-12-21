@@ -2,15 +2,17 @@
 import { useState } from "react";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { Auswahl, Betrag, BetragEingabe, Button, Datum, Dialog, Eingabe, Feld, Hinweis, Laden } from "../design";
-import { ENTGELT_GRUNDLAGEN, ZIELE, useBankentgeltHinweise, useBankMietmonatAendern, useBankStornieren, useBankVorschlaege, useBankZuordnen, useBankumsatz, useBankumsaetze, useBankkonten, zielText } from "../api/bank";
-import type { BankAnteilIn, Bankkonto, BankVorschlag, BankZiel, MietzahlungVorschau } from "../api/bank";
+import { ENTGELT_GRUNDLAGEN, ZIELE, useBankBelegvorschlaege, useBankentgeltHinweise, useBankMietmonatAendern, useBankStornieren, useBankVorschlaege, useBankZuordnen, useBankumsatz, useBankumsaetze, useBankkonten, zielText } from "../api/bank";
+import type { BankAnteilIn, BankBelegvorschlag, Bankkonto, BankVorschlag, BankZiel, MietzahlungVorschau } from "../api/bank";
 import { umfangText, useBetriebskosten } from "../api/betriebskosten";
 import { monatText, useMietkonto, useRueckzahlungGuthaben } from "../api/mietkonto";
 import { useAusgabengruppen } from "../api/ausgabengruppen";
 import { useAusgaben, useKategorien } from "../api/ausgaben";
 import type { Ausgabe } from "../api/ausgaben";
+import { useDokumente } from "../api/dokumente";
 import { AusgabeDialog } from "./AusgabeDialog";
 import { AusgabengruppeDialog } from "./AusgabengruppeDialog";
+import BelegAuswahl from "./BelegAuswahl";
 import { GrundsteuerbescheidDialog } from "./Grundsteuerbescheid";
 import { useDarlehen } from "../api/finanzierung";
 import { useDarlehensgruppen } from "../api/darlehensgruppen";
@@ -42,6 +44,7 @@ type Entwurf = {
   objekt: string;
   einheit: string;
   kategorie: string;
+  beleg: number | null; // neue Ausgabe: vorhandenes Dokument des Objekts
   darlehen: string;
   darlehensgruppe: string;
   bezug: string;
@@ -61,7 +64,7 @@ type Entwurf = {
 };
 
 let zaehler = 0;
-const leer = (betrag: string): Entwurf => ({ schluessel: ++zaehler, ziel: "", betrag, vertrag: "", mietmonat: "", ratenmonat: "", ausgabe: "", objekt: "", einheit: "", kategorie: "", darlehen: "", darlehensgruppe: "", bezug: "", notiz: "", abrechnung: "", zahlungsdatum: "", vorhandeneZahlung: "", kautionsanteil: "", skontoUebernehmen: false, erwerb: "", nkPosition: "", betragUebernehmen: false, bankentgeltArt: "kontofuehrung", entgeltEinheiten: [], kontoEinheitenMerken: false, verrechnungModus: "guthaben" });
+const leer = (betrag: string): Entwurf => ({ schluessel: ++zaehler, ziel: "", betrag, vertrag: "", mietmonat: "", ratenmonat: "", ausgabe: "", objekt: "", einheit: "", kategorie: "", beleg: null, darlehen: "", darlehensgruppe: "", bezug: "", notiz: "", abrechnung: "", zahlungsdatum: "", vorhandeneZahlung: "", kautionsanteil: "", skontoUebernehmen: false, erwerb: "", nkPosition: "", betragUebernehmen: false, bankentgeltArt: "kontofuehrung", entgeltEinheiten: [], kontoEinheitenMerken: false, verrechnungModus: "guthaben" });
 
 const kautionZiele = ["kaution", "kaution_rueckzahlung"];
 
@@ -121,7 +124,7 @@ function ausAnteil(a: BankAnteilIn): Entwurf {
     ...leer(a.betrag != null ? betragAlsText(a.betrag) : ""), ziel: a.ziel, vertrag: a.mietvertrag_id ? String(a.mietvertrag_id) : "",
     ausgabe: a.ausgabe_id ? String(a.ausgabe_id) : a.ausgabe_gruppe_id ? `gruppe-${a.ausgabe_gruppe_id}` : a.ausgabe_neu ? "neu" : "",
     objekt: a.ausgabe_neu ? String(a.ausgabe_neu.immobilie_id) : "", einheit: a.ausgabe_neu?.einheit_id ? String(a.ausgabe_neu.einheit_id) : "",
-    kategorie: a.ausgabe_neu?.kategorie ?? "", darlehen: a.darlehensgruppe_id ? "" : a.darlehen_id ? String(a.darlehen_id) : "",
+    kategorie: a.ausgabe_neu?.kategorie ?? "", beleg: a.ausgabe_neu?.dokument_id ?? null, darlehen: a.darlehensgruppe_id ? "" : a.darlehen_id ? String(a.darlehen_id) : "",
     darlehensgruppe: a.darlehensgruppe_id ? String(a.darlehensgruppe_id) : "", bezug: a.bezug_umsatz_id ? String(a.bezug_umsatz_id) : "",
     kautionsanteil: a.kautionsanteil_id ? String(a.kautionsanteil_id) : "",
     mietmonat: a.ziel === "mietzahlung" && a.mietmonat ? a.mietmonat.slice(0, 7) : "",
@@ -141,6 +144,22 @@ function ausVorschlag(v: BankVorschlag): Entwurf[] {
     ausgabe_neu: v.ausgabe_neu ? { immobilie_id: v.ausgabe_neu.immobilie_id, einheit_id: v.ausgabe_neu.einheit_id, kategorie: v.ausgabe_neu.kategorie } : null,
     darlehen_id: v.darlehen_id, darlehensgruppe_id: v.darlehensgruppe_id, bezug_umsatz_id: v.bezug_umsatz_id, einheit_ids: v.einheit_ids,
     bankentgelt_art: v.bankentgelt_art as BankAnteilIn["bankentgelt_art"] })];
+}
+
+function ausBeleg(b: BankBelegvorschlag): Entwurf {
+  return { ...leer(""), ziel: "ausgabe", ausgabe: "neu", objekt: String(b.immobilie_id), einheit: b.einheit_id ? String(b.einheit_id) : "", beleg: b.dokument_id };
+}
+
+function BelegDesObjekts({ objektId, beleg, setzen, vorschlaege }: {
+  objektId: number; beleg: number | null; setzen: (id: number | null) => void; vorschlaege: BankBelegvorschlag[];
+}) {
+  const dokumente = useDokumente("immobilie", objektId);
+  const objektDokumente = dokumente.data ?? [];
+  // Passende Belege können auch an einer Einheit des Objekts abgelegt sein
+  const weitere = vorschlaege.filter((b) => b.immobilie_id === objektId && !objektDokumente.some((d) => d.id === b.dokument_id))
+    .map((b) => ({ id: b.dokument_id, dateiname: b.dateiname }));
+  return <BelegAuswahl label="Beleg" hinweis="optional, Dokument des Objekts" leer="kein Beleg" wert={beleg} setzen={setzen}
+    dokumente={[...weitere, ...objektDokumente]} ziel={{ typ: "immobilie", id: objektId, kategorie: "rechnung" }} />;
 }
 
 function BankentgeltEinheiten({ konto, buchungstag, entwurf, setze, einheiten, objekte }: {
@@ -330,6 +349,7 @@ function Inhalt({ u, schliessen, weiter }: {
   });
   const erwerbe = erwerbeQuery.data ?? [];
   const vorschlaege = useBankVorschlaege(u.rest > 0 ? u.id : null);
+  const belegvorschlaege = useBankBelegvorschlaege(u.rest > 0 && !eingang ? u.id : null);
   const gruppeFuerDarlehen = (id: number | null | undefined) => darlehensgruppen.data?.find((g) => g.teildarlehen.some((t) => t.darlehen_id === id));
   const gruppenrateErlaubt = u.waehrung === "EUR";
   const sichtbareVorschlaege = (vorschlaege.data ?? []).filter((v) => {
@@ -338,6 +358,13 @@ function Inhalt({ u, schliessen, weiter }: {
       || v.anteile.some((a) => a.ziel === "darlehensrate" && !!(a.darlehen_id && gruppeFuerDarlehen(a.darlehen_id)));
     return !einzelnesTeildarlehen && (gruppenrateErlaubt || !gruppeEnthalten);
   });
+  const vorhandeneAusgaben = sichtbareVorschlaege.filter((v) => v.doppelt_moeglich);
+  // Beleg in einen noch leeren Anteil übernehmen, sonst einen Anteil ergänzen: Eingaben bleiben erhalten
+  const belegUebernehmen = (b: BankBelegvorschlag) => {
+    const frei = anteile.findIndex((a) => !a.ziel || (a.ziel === "ausgabe" && a.ausgabe === "neu" && !a.kategorie));
+    const neu = ausBeleg(b);
+    setAnteile(frei < 0 ? [...anteile, neu] : anteile.map((a, i) => (i === frei ? { ...neu, betrag: a.betrag, notiz: a.notiz } : a)));
+  };
   const rueckKandidaten = sichtbareVorschlaege.filter((v) => v.ziel === "ruecklastschrift" && v.bezug_umsatz_id);
   const vorschlagZiel = (v: BankVorschlag): string => {
     if (v.anteile.length > 1) return v.anteile.map((a) => {
@@ -349,6 +376,8 @@ function Inhalt({ u, schliessen, weiter }: {
     if (v.mietvertrag_id) return (vertragOptionen.find((o) => o.id === v.mietvertrag_id)?.text.replace(/ – Name passt$/, "") ?? `Vertrag ${v.mietvertrag_id}`)
       + (v.ziel === "mietzahlung" && v.mietmonat ? ` · ${monatText(v.mietmonat)}` : "");
     if (v.ausgabe_id) return ausgabeOptionen.find((o) => o.id === v.ausgabe_id)?.text ?? `Ausgabe ${v.ausgabe_id}`;
+    const gruppeId = v.anteile[0]?.ausgabe_gruppe_id;
+    if (gruppeId) return gruppenOptionen.find((g) => g.id === `gruppe-${gruppeId}`)?.text ?? `Gruppe ${gruppeId}`;
     if (v.ausgabe_neu) return `neue Ausgabe (${katName(v.ausgabe_neu.kategorie)}) · ${zielVon(v.ausgabe_neu.immobilie_id, v.ausgabe_neu.einheit_id)}`;
     if (v.darlehensgruppe_id) return `Darlehensgruppe ${darlehensgruppen.data?.find((g) => g.id === v.darlehensgruppe_id)?.bezeichnung ?? v.darlehensgruppe_id}`;
     if (v.darlehen_id) return darlehen.data?.find((d) => d.id === v.darlehen_id)?.kreditgeber ?? `Darlehen ${v.darlehen_id}`;
@@ -463,7 +492,7 @@ function Inhalt({ u, schliessen, weiter }: {
     ausgabe_id: a.ziel === "ausgabe" && a.ausgabe && a.ausgabe !== "neu" && !a.ausgabe.startsWith("gruppe-") ? Number(a.ausgabe) : null,
     ausgabe_gruppe_id: a.ziel === "ausgabe" && a.ausgabe.startsWith("gruppe-") ? Number(a.ausgabe.slice("gruppe-".length)) : null,
     ausgabe_neu: a.ziel === "ausgabe" && a.ausgabe === "neu"
-      ? { immobilie_id: Number(a.objekt), einheit_id: a.einheit ? Number(a.einheit) : null, kategorie: a.kategorie }
+      ? { immobilie_id: Number(a.objekt), einheit_id: a.einheit ? Number(a.einheit) : null, kategorie: a.kategorie, dokument_id: a.beleg }
       : null,
     bezug_umsatz_id: ["ruecklastschrift", "nk_ruecklastschrift"].includes(a.ziel) && a.bezug ? Number(a.bezug) : null,
     abrechnung_id: betriebskostenZiele.includes(a.ziel) && a.abrechnung ? Number(a.abrechnung) : null,
@@ -561,12 +590,29 @@ function Inhalt({ u, schliessen, weiter }: {
               <span className="flex flex-col">
                 <span className="font-medium">{zielText(v.ziel)}{v.staerke === "hoch" ? "" : " (schwächer)"}: {vorschlagZiel(v)}</span>
                 <span className="text-[12.5px] text-muted">{v.gruende.join(" · ")}</span>
+                {v.hinweis ? <span className="text-[12.5px] text-warn">{v.hinweis}</span> : null}
               </span>
               <Button groesse="klein" onClick={() => setAnteile(ausVorschlag(v))}>Übernehmen</Button>
             </div>
           ))}
         </div>
       ) : null}
+
+      {u.rest > 0 && belegvorschlaege.data?.length ? (
+        <div className="flex flex-col gap-1" role="group" aria-label="Passende Belege">
+          <span className="text-[12.5px] text-muted">Abgelegte Belege ohne Ausgabe – daraus eine neue Ausgabe mit Beleg vorbereiten</span>
+          {belegvorschlaege.data.map((b) => (
+            <div key={b.dokument_id} className="flex items-start justify-between gap-3 rounded-lg border border-line px-3 py-2">
+              <span className="flex min-w-0 flex-col">
+                <span className="break-words font-medium">{b.dateiname}{b.dokument_datum ? ` · ${b.dokument_datum.split("-").reverse().join(".")}` : ""} · {zielVon(b.immobilie_id, b.einheit_id)}</span>
+                <span className="text-[12.5px] text-muted">{b.gruende.join(" · ")}</span>
+              </span>
+              <Button groesse="klein" onClick={() => belegUebernehmen(b)}>Neue Ausgabe mit Beleg</Button>
+            </div>
+          ))}
+        </div>
+      ) : null}
+      {belegvorschlaege.isError ? <Hinweis art="fehler">{belegvorschlaege.error.message}</Hinweis> : null}
 
       {u.rest > 0 ? (
         <>
@@ -641,7 +687,7 @@ function Inhalt({ u, schliessen, weiter }: {
               {a.ziel === "ausgabe" && a.ausgabe === "neu" ? (
                 <>
                   <Feld label="Objekt">
-                    <Auswahl value={a.objekt} onChange={(e) => setze(i, { objekt: e.target.value, einheit: "" })}>
+                    <Auswahl value={a.objekt} onChange={(e) => setze(i, { objekt: e.target.value, einheit: "", beleg: null })}>
                       <option value="">Bitte wählen</option>
                       {immobilien.data?.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
                     </Auswahl>
@@ -658,6 +704,13 @@ function Inhalt({ u, schliessen, weiter }: {
                       {kategorien.data?.grund.map((k) => <option key={k.schluessel} value={k.schluessel}>{k.name}</option>)}
                     </Auswahl>
                   </Feld>
+                  {a.objekt ? <BelegDesObjekts objektId={Number(a.objekt)} beleg={a.beleg} setzen={(beleg) => setze(i, { beleg })} vorschlaege={belegvorschlaege.data ?? []} /> : null}
+                  {vorhandeneAusgaben.length ? (
+                    <div className="col-span-full"><Hinweis art="warnung">
+                      Vielleicht ist diese Rechnung schon erfasst: {vorhandeneAusgaben.map(vorschlagZiel).join("; ")}.
+                      Dann oben den Vorschlag übernehmen, damit sie nicht doppelt zählt.
+                    </Hinweis></div>
+                  ) : null}
                 </>
               ) : null}
               {a.ziel === "darlehensrate" ? (

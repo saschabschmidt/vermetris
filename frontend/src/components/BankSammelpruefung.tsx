@@ -108,6 +108,10 @@ export function BankSammelpruefung({ kontoId, importlaufId, offen, schliessen, o
         <span className="flex flex-col">
           <span className="font-medium">{vorschlagText(e)}{e.vorschlag.sicher ? " · sicher" : ""}</span>
           <span className="text-[12.5px] text-muted">{e.vorschlag.gruende.join(" · ")}</span>
+          {e.vorschlag.hinweis ? <span className="text-[12.5px] text-warn">{e.vorschlag.hinweis}</span> : null}
+          {e.vorschlag.sicher ? null : (
+            <Button className="self-start" groesse="klein" variante="leise" onClick={() => oeffneEinzeln(e.umsatz.id)}>einzeln prüfen</Button>
+          )}
         </span>
       ) : (
         <Button groesse="klein" variante="leise" onClick={() => oeffneEinzeln(e.umsatz.id)}>einzeln zuordnen</Button>

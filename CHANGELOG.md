@@ -14,8 +14,11 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 - **Zahlungsverzug im Mietkonto:** Das Mietkonto warnt bei einem Rückstand von einer Monatsmiete und zeigt, wann der Rückstand die Kündigungsschwelle nach § 543 Abs. 2 Satz 1 Nr. 3 BGB erreicht hat und ob er danach vollständig ausgeglichen wurde. Betroffene Verträge erscheinen in den Hinweisen auf der Startseite. Dazu rechnet das Mietkonto Verzugszinsen nach § 288 BGB auf Forderungen, die in keinem Mahnvorgang erfasst sind, mit wählbarem Stichtag und Aufschlag.
 - **Mahnwesen: Einbehalt des Gerichtsvollziehers:** Behält der Gerichtsvollzieher seine Kosten vom eingezogenen Geld ein, erfasst „Einbehalt erfassen“ an den Vollstreckungskosten in einem Schritt die Zahlung des Mieters ohne Bankumsatz, die gebuchte Mahnzahlung und die bezahlte Ausgabe.
 - **Mahnwesen: Hinweise zur Verjährung:** Der Vorgang nennt die Verjährung titulierter Ansprüche, die Frist für danach laufende Zinsen samt Neubeginn durch Vollstreckungsanträge und ohne Titel das Ende der Regelverjährung.
+- **Bankabgleich: vorhandene Ausgaben und Belege wiederfinden:** Zu einem Ausgang schlägt Vermetris jetzt auch Ausgabengruppen, den offenen Rest teilweise bezahlter Ausgaben und Ausgaben ohne Lieferant vor, wenn Betrag und Datum passen. Lieferanten werden trotz Rechtsform, Umlauten in Umschrift oder Zahlungsdienst als Gegenseite erkannt, Rechnungsnummern auch mit anderen Trennzeichen. Abgelegte Belege ohne Ausgabe erscheinen als **Passende Belege** und lassen sich direkt in eine neue Ausgabe übernehmen.
+- **Schutz vor doppelt erfassten Rechnungen:** Ist eine passende Ausgabe schon erfasst, warnt der Bankabgleich beim Anlegen einer neuen Ausgabe; die Sammelprüfung markiert einen solchen Vorschlag nicht mehr vorab.
 
 ### Geändert
+- Bankabgleich: Eine vorhandene Ausgabe gilt nur noch als sicherer Vorschlag, wenn der Betrag gleich ist, das Datum passt und keine zweite Ausgabe ebenso gut passt.
 - WEG-Jahresabrechnung erfassen: Die Kostenart wird aus der Bezeichnung erkannt (änderbar), ohne Bezeichnung gilt der Name der Kostenart.
 - Der Schlüssel wird ausgewählt (MEA, Wohnfläche, Einheiten, Personen, Verbrauch, direkt der Einheit oder ein eigener); Zähler und Nenner werden vorbelegt, bei MEA aus den Daten der Einheit.
 - Die Belegstelle ist optional; ohne Angabe gilt die Positionsnummer („Pos. 3“).
@@ -26,6 +29,8 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Behoben
 
+- Sammelprüfung: Eine schon als bezahlt markierte Ausgabe desselben Lieferanten mit anderem Betrag war als sicherer Vorschlag vorab markiert.
+- Bankabgleich: Belastungen am Darlehenskonto werden nicht mehr vorgeschlagen; sie ließen sich ohnehin nicht zuordnen.
 - Wirtschaftsplan: Ein früherer Plan lässt sich nachträglich erfassen, auch wenn schon ein späterer besteht. Seine Hausgeld-Serie endet vor dem späteren Plan, dessen Serie unverändert bleibt.
 - Auswahllisten für Objekte (etwa beim Anlegen eines Mietvertrags) zeigten nur die ersten 100 Objekte; jetzt erscheinen alle.
 

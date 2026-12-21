@@ -963,6 +963,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/bankumsaetze/{umsatz_id}/belege": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Belegvorschlaege
+         * @description Abgelegte Belege ohne Ausgabe, die zum Umsatz passen; nichts wird gebucht.
+         */
+        get: operations["belegvorschlaege_bankumsaetze__umsatz_id__belege_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/bankumsaetze/{umsatz_id}/vorschlaege": {
         parameters: {
             query?: never;
@@ -8526,6 +8546,8 @@ export interface components {
         BankAusgabeNeu: {
             /** Beschreibung */
             beschreibung?: string | null;
+            /** Dokument Id */
+            dokument_id?: number | null;
             /** Einheit Id */
             einheit_id?: number | null;
             /** Immobilie Id */
@@ -8543,6 +8565,26 @@ export interface components {
             immobilie_id: number;
             /** Kategorie */
             kategorie: string;
+        };
+        /**
+         * BankBelegvorschlag
+         * @description Abgelegter Beleg ohne Ausgabe, der zum Umsatz passt.
+         */
+        BankBelegvorschlag: {
+            /** Beschreibung */
+            beschreibung?: string | null;
+            /** Dateiname */
+            dateiname: string;
+            /** Dokument Datum */
+            dokument_datum?: string | null;
+            /** Dokument Id */
+            dokument_id: number;
+            /** Einheit Id */
+            einheit_id?: number | null;
+            /** Gruende */
+            gruende: string[];
+            /** Immobilie Id */
+            immobilie_id: number;
         };
         /** BankImportLaufRead */
         BankImportLaufRead: {
@@ -8848,6 +8890,11 @@ export interface components {
             darlehen_id?: number | null;
             /** Darlehensgruppe Id */
             darlehensgruppe_id?: number | null;
+            /**
+             * Doppelt Moeglich
+             * @default false
+             */
+            doppelt_moeglich: boolean;
             /** Einheit Ids */
             einheit_ids?: number[] | null;
             /** Erwerb Id */
@@ -8861,6 +8908,8 @@ export interface components {
             erwerb_nebenkosten_id?: number | null;
             /** Gruende */
             gruende: string[];
+            /** Hinweis */
+            hinweis?: string | null;
             /** Mietmonat */
             mietmonat?: string | null;
             /** Mietvertrag Id */
@@ -21708,6 +21757,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BankUmsatzDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    belegvorschlaege_bankumsaetze__umsatz_id__belege_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                umsatz_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankBelegvorschlag"][];
                 };
             };
             /** @description Validation Error */
