@@ -111,15 +111,15 @@ test("Einheitseite (Admin): Block in Fragment-Zweig verschieben bleibt nach Neul
   const schluessel = "seite.einheit.bloecke";
 
   let reihenfolge = await blockReihenfolge(page);
-  expect(reihenfolge).toEqual(["stammdaten", "vertraege", "finanzierung", "mietwert", "weg", "ruecklagen", "grundriss", "bilder"]);
+  expect(reihenfolge).toEqual(["offen", "stammdaten", "vertraege", "finanzierung", "mietwert", "weg", "ruecklagen", "grundriss", "bilder"]);
 
   // finanzierung über vertraege verschieben (Blöcke stecken im istAdmin-Fragment)
   await blockHochziehen(page, schluessel, "finanzierung");
   await page.reload();
   await expect(page.getByRole("heading", { name: "WE Anordnen (Wohnung)", level: 1 })).toBeVisible();
-  await expect.poll(async () => (await blockReihenfolge(page)).indexOf("finanzierung")).toBe(1);
+  await expect.poll(async () => (await blockReihenfolge(page)).indexOf("finanzierung")).toBe(2);
   reihenfolge = await blockReihenfolge(page);
-  expect(reihenfolge.indexOf("vertraege")).toBe(2);
+  expect(reihenfolge.indexOf("vertraege")).toBe(3);
 });
 
 test("Bankseite: Block verschieben bleibt nach Neuladen gespeichert", async ({ page, request }) => {

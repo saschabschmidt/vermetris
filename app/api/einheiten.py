@@ -3,11 +3,14 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 from typing import List
 
+from app import zeitbasis
 from app.db import get_db
 from app.services import dokumente as dokumente_service
+from app.services import offene_eingaben
 from app.schemas import Einheit as EinheitSchema, EinheitCreate, EinheitUpdate
+from app.schemas_eingaben import EinheitEingaben
 from app.crud import einheit as crud
-from app.models import Ruecklage, RuecklageBewegung
+from app.models import Einheit, Ruecklage, RuecklageBewegung
 
 from app.zugriff import bestand_lesen, nur_admin
 from app.zugriff_bestand import aktuelle_objekte, einheitsfelder
@@ -37,6 +40,18 @@ def list_all(request: Request, immobilie_id: int | None = None, db: Session = De
 def create(payload: EinheitCreate, db: Session = Depends(get_db)):
     _mea_pruefen(payload.mea_zaehler, payload.mea_nenner)
     return crud.create_einheit(db, payload)
+
+
+# Vor „/{einheit_id}“, damit der Pfad nicht als ID gelesen wird.
+@router.get("/offene-eingaben", dependencies=[nur_admin], response_model=List[EinheitEingaben])
+def eingaben(einheit_id: int | None = None, db: Session = Depends(get_db)):
+    """Fehlende Angaben je Einheit für Mietkonto, WEG-Abrechnung und Kanzleipaket; ohne Auswahl für alle Einheiten."""
+    einheiten = db.query(Einheit).order_by(Einheit.id)
+    if einheit_id is not None:
+        einheiten = einheiten.filter(Einheit.id == einheit_id)
+        if einheiten.first() is None:
+            raise HTTPException(status_code=404, detail="Einheit nicht gefunden.")
+    return offene_eingaben.ermitteln(db, einheiten.all(), zeitbasis.heute())
 
 
 @router.get("/{einheit_id}", dependencies=[bestand_lesen], response_model=EinheitSchema)
