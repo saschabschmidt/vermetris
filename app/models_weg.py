@@ -8,7 +8,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Boolean, CheckConstraint, Date, DateTime, ForeignKey, Integer, Numeric, String, Text, UniqueConstraint
+from sqlalchemy import Boolean, CheckConstraint, Date, DateTime, ForeignKey, Integer, Numeric, String, Text, UniqueConstraint, false
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app import zeitbasis
@@ -32,9 +32,10 @@ class WegAbrechnung(Base):
     bis: Mapped[date] = mapped_column(Date, nullable=False)
     beschluss_am: Mapped[date | None] = mapped_column(Date)
     dokument_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("dokumente.id"), index=True)
-    # Hausgeld-Vorschüsse laut Wirtschaftsplan für den Zeitraum (Soll), Grundlage der Abrechnungsspitze
+    # Hausgeld-Vorschüsse laut Wirtschaftsplan für den Zeitraum (Soll) ohne Rücklagenanteil, Grundlage der Abrechnungsspitze
     vorschuesse_soll: Mapped[Decimal | None] = mapped_column(Geld())
     ruecklage_zufuehrung: Mapped[Decimal | None] = mapped_column(Geld())
+    # Summe der Positionen, die aus der Erhaltungsrücklage bezahlt wurden (wird beim Speichern berechnet)
     ruecklage_entnahme_erhaltung: Mapped[Decimal | None] = mapped_column(Geld())
     ruecklage_anteil_ende: Mapped[Decimal | None] = mapped_column(Geld())
     bemerkung: Mapped[str | None] = mapped_column(Text)
@@ -63,6 +64,8 @@ class WegAbrechnungPosition(Base):
     nenner: Mapped[Decimal | None] = mapped_column(Numeric(18, 6))
     anteil: Mapped[Decimal] = mapped_column(Geld(), nullable=False)
     umlagefaehig: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    # Aus der Erhaltungsrücklage bezahlt: geht als Entnahme in die Abrechnung ein und erhöht die Abrechnungsspitze nicht
+    aus_ruecklage: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=false())
 
     abrechnung: Mapped["WegAbrechnung"] = relationship("WegAbrechnung", back_populates="positionen")
 

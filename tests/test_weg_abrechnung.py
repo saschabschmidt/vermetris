@@ -20,7 +20,7 @@ def _beleg(client, typ, ziel, inhalt=b"TEST-WEG"):
 def _daten(einheit, **mehr):
     return {
         "einheit_id": einheit, "von": "2025-01-01", "bis": "2025-12-31", "beschluss_am": "2026-05-20",
-        "vorschuesse_soll": "3000.00", "ruecklage_zufuehrung": "600.00", "ruecklage_entnahme_erhaltung": "250.00",
+        "vorschuesse_soll": "3000.00", "ruecklage_zufuehrung": "600.00",
         "positionen": [
             {"kategorie": "allgemeinstrom", "bezeichnung": "Allgemeinstrom", "belegstelle": "S. 2, Nr. 1",
              "gesamt": "1200.00", "schluessel": "MEA", "zaehler": "85", "nenner": "1000", "umlagefaehig": True},
@@ -28,6 +28,8 @@ def _daten(einheit, **mehr):
              "gesamt": "4800.00", "schluessel": "Einheiten", "zaehler": "1", "nenner": "12"},
             {"kategorie": "heizung_warmwasser", "bezeichnung": "Heizkosten laut Messdienst", "belegstelle": "S. 3",
              "gesamt": "30000.00", "anteil": "1350.55", "umlagefaehig": True},
+            {"kategorie": "instandhaltung", "bezeichnung": "TEST-Reparatur Dach", "gesamt": "3000.00", "schluessel": "Einheiten",
+             "zaehler": "1", "nenner": "12", "aus_ruecklage": True},
         ],
         **mehr,
     }
@@ -39,13 +41,17 @@ def test_anlegen_mit_anteilen_und_summen(client):
     r = client.post(PFAD, json=_daten(einheit, dokument_id=beleg))
     assert r.status_code == 201, r.text
     a = r.json()
-    assert [Decimal(p["anteil"]) for p in a["positionen"]] == [Decimal("102.00"), Decimal("400.00"), Decimal("1350.55")]
-    assert [p["nummer"] for p in a["positionen"]] == [1, 2, 3]
-    assert Decimal(a["kosten"]) == Decimal("1852.55")
+    assert [Decimal(p["anteil"]) for p in a["positionen"]] == [Decimal("102.00"), Decimal("400.00"), Decimal("1350.55"), Decimal("250.00")]
+    assert [p["nummer"] for p in a["positionen"]] == [1, 2, 3, 4]
+    assert [p["aus_ruecklage"] for p in a["positionen"]] == [False, False, False, True]
+    assert Decimal(a["kosten"]) == Decimal("2102.55")
     assert Decimal(a["umlagefaehig"]) == Decimal("1452.55")
-    assert Decimal(a["nicht_umlagefaehig"]) == Decimal("400.00")
-    # Kosten 1.852,55 − Entnahme 250 + Zuführung 600 − Vorschüsse 3.000 = Erstattung 797,45
-    assert Decimal(a["abrechnungsspitze"]) == Decimal("-797.45")
+    assert Decimal(a["nicht_umlagefaehig"]) == Decimal("650.00")
+    # Die Entnahme ist die Summe der aus der Rücklage bezahlten Positionen.
+    assert Decimal(a["ruecklage_entnahme_erhaltung"]) == Decimal("250.00")
+    # Kosten 2.102,55 − aus der Rücklage 250 − Vorschüsse ohne Rücklage 3.000 = Erstattung 1.147,45;
+    # die Zuführung von 600 ist mit dem Hausgeld bezahlt und ergibt keine Spitze.
+    assert Decimal(a["abrechnungsspitze"]) == Decimal("-1147.45")
     assert [x["id"] for x in client.get(PFAD, params={"einheit_id": einheit}).json()] == [a["id"]]
 
 
@@ -60,10 +66,10 @@ def test_belegstelle_ohne_angabe_ist_die_positionsnummer(client):
     _, einheit = _stamm(client)
     d = _daten(einheit)
     for p in d["positionen"][1:]:
-        del p["belegstelle"]
+        p.pop("belegstelle", None)
     r = client.post(PFAD, json=d)
     assert r.status_code == 201, r.text
-    assert [p["belegstelle"] for p in r.json()["positionen"]] == ["S. 2, Nr. 1", "Pos. 2", "Pos. 3"]
+    assert [p["belegstelle"] for p in r.json()["positionen"]] == ["S. 2, Nr. 1", "Pos. 2", "Pos. 3", "Pos. 4"]
     # Eine eingetragene Stelle darf nicht mit der vergebenen Positionsnummer zusammenfallen.
     d["positionen"][0]["belegstelle"] = "pos. 2"
     r = client.put(f"{PFAD}/{r.json()['id']}", json=d)
@@ -97,6 +103,8 @@ def test_pruefungen(client):
     fehler(mit_position(zaehler=None, nenner=None, schluessel=None, umlagefaehig=False), "Anteil der Einheit")
     fehler(mit_position(kategorie="kabel_grundgebuehren"), "Telekommunikationskosten")
     fehler(mit_position(zaehler=None, nenner=None, schluessel=None, anteil="1000.00"), "direkt der Einheit zugeordnet")
+    fehler(mit_position(aus_ruecklage=True), "Aus der Rücklage bezahlte Kosten")
+    fehler(_daten(einheit, ruecklage_entnahme_erhaltung="250.00"), "extra_forbidden")
 
     assert client.post(PFAD, json=_daten(einheit, dokument_id=_beleg(client, "immobilie", objekt))).status_code == 201
     fehler(_daten(einheit, von="2025-07-01", bis="2026-06-30"), "überschneidet")
@@ -113,6 +121,9 @@ def test_aendern_loeschen_und_sperren(client):
     r = client.put(pfad, json=neu)
     assert r.status_code == 200, r.text
     assert len(r.json()["positionen"]) == 1 and Decimal(r.json()["kosten"]) == Decimal("102.00")
+    # Ohne Position aus der Rücklage entfällt die Entnahme; die Spitze sinkt nicht ohne Gegenposten.
+    assert r.json()["ruecklage_entnahme_erhaltung"] is None
+    assert Decimal(r.json()["abrechnungsspitze"]) == Decimal("-2898.00")
 
     # Beleg und Einheit lassen sich nicht löschen, solange die Abrechnung sie nutzt.
     assert client.delete(f"/dokumente/{beleg}").status_code == 409
@@ -150,5 +161,5 @@ def test_direkt_zugeordnet_und_abweichender_anteil(client):
     r = client.post(PFAD, json=d)
     assert r.status_code == 201, r.text
     anteile = [Decimal(p["anteil"]) for p in r.json()["positionen"]]
-    assert anteile == [Decimal("180.00"), Decimal("400.01"), Decimal("1350.55"), Decimal("-10.20")]
+    assert anteile == [Decimal("180.00"), Decimal("400.01"), Decimal("1350.55"), Decimal("250.00"), Decimal("-10.20")]
     assert Decimal(r.json()["umlagefaehig"]) == Decimal("1530.55")

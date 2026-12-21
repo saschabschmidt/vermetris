@@ -183,7 +183,7 @@ def test_liste_braucht_einheiten(client):
 
 def _jahresabrechnung(client, einheit, **mehr):
     r = client.post("/weg-abrechnungen", json={
-        "einheit_id": einheit, "von": "2025-01-01", "bis": "2025-12-31", "vorschuesse_soll": "3360.00", "ruecklage_zufuehrung": "600.00",
+        "einheit_id": einheit, "von": "2025-01-01", "bis": "2025-12-31", "vorschuesse_soll": "2760.00", "ruecklage_zufuehrung": "600.00",
         "positionen": [
             {"kategorie": "allgemeinstrom", "bezeichnung": "Allgemeinstrom", "belegstelle": "S. 2", "gesamt": "24000.00",
              "schluessel": "MEA", "zaehler": "100", "nenner": "1000", "umlagefaehig": True},
@@ -202,7 +202,7 @@ def test_abrechnungsspitze_nach_planvorschuessen_aufteilen_und_buchen(client):
                           {"kategorie": "verwaltung", "bezeichnung": "Verwaltung", "jahresbetrag": "600.00"}]
     assert client.post(PFAD, json=plan).status_code == 201
     ja = _jahresabrechnung(client, einheit)
-    # Kosten 3.100 + Zuführung 600 − Vorschüsse 3.360 = 340; umlagefähig 2.400 − 12 × 180 = 240, Rücklage 600 − 12 × 50 = 0
+    # Kosten 3.100 − Vorschüsse ohne Rücklage 12 × 230 = 340; umlagefähig 2.400 − 12 × 180 = 240, die Rücklage ergibt keine Spitze
     assert Decimal(ja["abrechnungsspitze"]) == Decimal("340.00")
     assert {k: Decimal(v) for k, v in ja["spitze_aufteilung"].items()} == {
         "umlagefaehig": Decimal("240.00"), "nicht_umlagefaehig": Decimal("100.00"), "ruecklage": Decimal("0.00")}
@@ -229,10 +229,27 @@ def test_abrechnungsspitze_nach_planvorschuessen_aufteilen_und_buchen(client):
     assert neu["datum"] == "2026-05-21" and neu["summe"] == 340
 
 
+def test_hinweis_bei_vorschuessen_mit_ruecklagenanteil(client):
+    _, einheit = _stamm(client)
+    assert client.post(PFAD, json=_plan(einheit, gueltig_ab="2025-01-01", beschluss_am="2024-11-20")).status_code == 201
+    # Plan: 12 × 280 = 3.360 Hausgeld, davon 600 Rücklage. Eingetragen das ganze Hausgeld.
+    ja = _jahresabrechnung(client, einheit, vorschuesse_soll="3360.00")
+    assert len(ja["spitze_hinweise"]) == 1
+    assert "Rücklagenanteil" in ja["spitze_hinweise"][0] and "2.760,00" in ja["spitze_hinweise"][0]
+    # Die Zuführung ändert die Spitze nicht: Kosten 3.100 − 3.360 = Erstattung 260.
+    assert Decimal(ja["abrechnungsspitze"]) == Decimal("-260.00")
+
+    ja = client.put(f"/weg-abrechnungen/{ja['id']}", json={**{k: ja[k] for k in ("einheit_id", "von", "bis", "ruecklage_zufuehrung")},
+                                                          "vorschuesse_soll": "3300.00", "positionen": [
+        {k: p[k] for k in ("kategorie", "bezeichnung", "belegstelle", "gesamt", "schluessel", "zaehler", "nenner", "anteil", "umlagefaehig")}
+        for p in ja["positionen"]]}).json()
+    assert ja["spitze_hinweise"] and "weichen von den Wirtschaftsplänen" in ja["spitze_hinweise"][0]
+
+
 def test_ausgeglichene_abrechnung_wird_nicht_gebucht(client):
     _, einheit = _stamm(client)
-    # Kosten 3.100 + Zuführung 600 = Vorschüsse 3.700
-    ja = _jahresabrechnung(client, einheit, vorschuesse_soll="3700.00")
+    # Kosten 3.100 = Vorschüsse ohne Rücklage 3.100
+    ja = _jahresabrechnung(client, einheit, vorschuesse_soll="3100.00")
     assert Decimal(ja["abrechnungsspitze"]) == 0
     r = client.post(f"/weg-abrechnungen/{ja['id']}/spitze-buchen", json={"datum": "2026-05-20"})
     assert r.status_code == 422 and "ausgeglichen" in r.text
@@ -242,7 +259,7 @@ def test_abrechnungsspitze_ohne_plan_und_ohne_vorschuesse(client):
     _, einheit = _stamm(client)
     ja = _jahresabrechnung(client, einheit, vorschuesse_soll="3000.00")
     assert {k: Decimal(v) for k, v in ja["spitze_aufteilung"].items()} == {
-        "umlagefaehig": Decimal("0.00"), "nicht_umlagefaehig": Decimal("700.00"), "ruecklage": Decimal("0.00")}
+        "umlagefaehig": Decimal("0.00"), "nicht_umlagefaehig": Decimal("100.00"), "ruecklage": Decimal("0.00")}
     assert "nicht für jeden Monat ein Wirtschaftsplan" in ja["spitze_hinweise"][0]
 
     _, andere = _stamm(client)

@@ -18,7 +18,7 @@ test("WEG-Jahresabrechnung an der Einheit erfassen und in die Betriebskostenabre
   const dialog = page.getByRole("dialog", { name: "WEG-Jahresabrechnung erfassen" });
   await dialog.getByLabel("Wirtschaftsjahr von").fill("2025-01-01");
   await dialog.getByLabel("Wirtschaftsjahr bis").fill("2025-12-31");
-  await dialog.getByLabel("Hausgeld-Vorschüsse laut Plan (€)").fill("3000");
+  await dialog.getByLabel("Hausgeld-Vorschüsse ohne Rücklage (€)").fill("3000");
   await dialog.getByLabel("Zuführung zur Erhaltungsrücklage (€)").fill("600");
   await dialog.getByLabel("Jahresabrechnung (Beleg) hochladen").setInputFiles({
     name: "TEST-WEG-2025.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n%TEST-WEG-Jahresabrechnung\n%%EOF\n"),
@@ -54,21 +54,25 @@ test("WEG-Jahresabrechnung an der Einheit erfassen und in die Betriebskostenabre
   await dialog.getByLabel("Schlüssel Position 3").selectOption({ label: "Direkt der Einheit" });
   await expect(dialog.getByLabel("Zähler Position 3")).toBeDisabled();
   await expect(dialog.getByLabel("Anteil Position 3")).toHaveAttribute("placeholder", "40,00");
+  // Aus der Rücklage bezahlt: geht als Entnahme ein und ist nicht umlagefähig.
+  await dialog.getByLabel("Aus Rücklage Position 3").check();
+  await expect(dialog.getByLabel("Umlagefähig Position 3")).toBeDisabled();
 
   const ergebnis = dialog.getByLabel("Ergebnis für die Einheit");
   await expect(ergebnis).toContainText("542,00");
-  // 542 + 600 Zuführung − 3.000 Vorschüsse
-  await expect(ergebnis).toContainText(/Erstattung 1\.858,00/);
+  // 542 − 40 aus der Rücklage − 3.000 Vorschüsse; die Zuführung ist mit dem Hausgeld bezahlt und zählt nicht.
+  await expect(ergebnis).toContainText(/Erstattung 2\.498,00/);
   await dialog.getByRole("button", { name: "Speichern" }).click();
   await expect(dialog).toBeHidden();
   const liste = page.getByRole("list", { name: "WEG-Jahresabrechnungen" });
   await expect(liste).toContainText("01.01.2025 bis 31.12.2025");
   await expect(liste).toContainText(/Kosten der Einheit 542,00/);
+  await expect(liste).toContainText("davon aus der Rücklage bezahlt 40,00");
   // Ohne Wirtschaftsplan wird die Erstattung vollständig als nicht umlagefähiges Hausgeld gebucht.
   await expect(liste).toContainText("nicht für jeden Monat ein Wirtschaftsplan");
   await liste.getByRole("button", { name: "Als Ausgabe buchen" }).click();
   const buchen = page.getByRole("dialog", { name: "Abrechnungsspitze als Ausgabe buchen" });
-  await expect(buchen).toContainText(/Erstattung der WEG über 1\.858,00/);
+  await expect(buchen).toContainText(/Erstattung der WEG über 2\.498,00/);
   await buchen.getByLabel("Belegdatum").fill("2026-05-20");
   await buchen.getByRole("button", { name: "Buchen" }).click();
   await expect(buchen).toBeHidden();

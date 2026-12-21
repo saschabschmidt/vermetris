@@ -27,6 +27,8 @@ class WegPositionIn(BaseModel):
     # Anteil der Einheit; ohne Angabe Gesamt × Zähler / Nenner
     anteil: Betrag | None = None
     umlagefaehig: bool = False
+    # Aus der Erhaltungsrücklage bezahlt; die Summe dieser Positionen ist die Entnahme für Erhaltung
+    aus_ruecklage: bool = False
 
 
 class WegAbrechnungIn(BaseModel):
@@ -39,7 +41,6 @@ class WegAbrechnungIn(BaseModel):
     dokument_id: int | None = None
     vorschuesse_soll: NichtNegativ | None = None
     ruecklage_zufuehrung: NichtNegativ | None = None
-    ruecklage_entnahme_erhaltung: NichtNegativ | None = None
     ruecklage_anteil_ende: Betrag | None = None
     bemerkung: Notiz | None = None
     positionen: Annotated[list[WegPositionIn], Field(min_length=1, max_length=200)]
@@ -59,6 +60,7 @@ class WegPositionRead(BaseModel):
     nenner: Decimal | None
     anteil: Decimal
     umlagefaehig: bool
+    aus_ruecklage: bool
 
 
 class HausgeldAnteile(BaseModel):
@@ -91,7 +93,8 @@ class WegAbrechnungRead(BaseModel):
     kosten: Decimal
     umlagefaehig: Decimal
     nicht_umlagefaehig: Decimal
-    # Kosten − Entnahme für Erhaltung + Zuführung − Vorschüsse; positiv = Nachzahlung an die WEG. Ohne Vorschüsse nicht berechenbar.
+    # Kosten − Entnahme (aus der Rücklage bezahlt) − Vorschüsse ohne Rücklage; positiv = Nachzahlung an die WEG.
+    # Die Zuführung zur Rücklage ergibt keine Spitze. Ohne Vorschüsse nicht berechenbar.
     abrechnungsspitze: Decimal | None
     # Aufteilung der Spitze auf die Hausgeldanteile (Vorschüsse laut Wirtschaftsplan) und gebuchte Ausgabe
     spitze_aufteilung: HausgeldAnteile | None

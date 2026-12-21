@@ -80,6 +80,9 @@ def pruefen(db: Session, daten: WegAbrechnungIn, abrechnung_id: int | None = Non
                     "zur Anlage umlegen, nicht über die WEG-Jahresabrechnung.")
         if p.umlagefaehig and (not kategorie.umlagefaehig or p.kategorie in HAUSGELD):
             _fehler(f"{wo}: Diese Kostenart ist nicht auf Mieter umlegbar.")
+        if p.umlagefaehig and p.aus_ruecklage:
+            # Review #51: Aus der Rücklage bezahlte Kosten sind nicht umlagefähig.
+            _fehler(f"{wo}: Aus der Rücklage bezahlte Kosten sind nicht auf Mieter umlegbar.")
         if (p.zaehler is None) != (p.nenner is None):
             _fehler(f"{wo}: Bitte Zähler und Nenner zusammen angeben.")
         if p.zaehler is not None and p.zaehler > p.nenner:
@@ -111,6 +114,10 @@ def speichern(db: Session, daten: WegAbrechnungIn, a: WegAbrechnung | None = Non
         db.add(a)
     for feld, wert in daten.model_dump(exclude={"positionen"}).items():
         setattr(a, feld, wert)
+    # Die Entnahme ergibt sich aus den Positionen, die aus der Rücklage bezahlt wurden. So gleicht sie nur Kosten aus,
+    # die auch in der Abrechnung stehen, und kann die Abrechnungsspitze nicht ohne Gegenposten mindern.
+    aus_ruecklage = [p["anteil"] for p in positionen if p["aus_ruecklage"]]
+    a.ruecklage_entnahme_erhaltung = sum(aus_ruecklage, NULL) if aus_ruecklage else None
     a.positionen.clear()
     db.flush()
     a.positionen.extend(WegAbrechnungPosition(**p) for p in positionen)
@@ -123,8 +130,10 @@ def summen(a: WegAbrechnung) -> dict:
     umlagefaehig = sum((p.anteil for p in a.positionen if p.umlagefaehig), NULL)
     spitze = None
     if a.vorschuesse_soll is not None:
-        # Review #49: Die Positionen enthalten auch Kosten, die aus der Rücklage bezahlt wurden; die Entnahme mindert die Spitze.
-        spitze = auf_cent(kosten - (a.ruecklage_entnahme_erhaltung or NULL) + (a.ruecklage_zufuehrung or NULL) - a.vorschuesse_soll)
+        # Die Zuführung zur Rücklage ist Teil des Hausgelds und wird mit dem Rücklagenanteil der Vorschüsse bezahlt; sie
+        # ergibt keine Spitze. Deshalb zählen nur die Vorschüsse ohne Rücklagenanteil. Aus der Rücklage bezahlte Positionen
+        # sind schon über die Rücklage finanziert; die Entnahme nimmt sie wieder heraus, sonst würden sie doppelt verlangt.
+        spitze = auf_cent(kosten - (a.ruecklage_entnahme_erhaltung or NULL) - a.vorschuesse_soll)
     return {"kosten": kosten, "umlagefaehig": umlagefaehig, "nicht_umlagefaehig": kosten - umlagefaehig, "abrechnungsspitze": spitze}
 
 
