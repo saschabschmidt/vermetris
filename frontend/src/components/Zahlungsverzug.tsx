@@ -13,7 +13,8 @@ export function KuendigungsschwelleHinweis({ schwelle }: { schwelle: Schwelle })
   if (schwelle.stand === "keiner") return null;
   const art = schwelle.stand === "erreicht" ? "fehler" : schwelle.stand === "vorwarnung" ? "warnung" : "info";
   const titel = schwelle.stand === "erreicht" ? "Kündigungsschwelle erreicht"
-    : schwelle.stand === "vorwarnung" ? "Mietrückstand von einer Monatsmiete" : "Mietrückstand ausgeglichen";
+    : schwelle.stand === "vorwarnung" ? "Mietrückstand von einer Monatsmiete"
+      : schwelle.stand === "unterschritten" ? "Kündigungsschwelle nicht mehr erreicht" : "Mietrückstand ausgeglichen";
   return <Hinweis art={art} titel={titel}>
     <span className="grid gap-1">
       {(schwelle.hinweise ?? []).map((h) => <span key={h}>{h}</span>)}
