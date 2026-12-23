@@ -144,7 +144,9 @@ jobs:
       - name: pip-audit
         run: |
           pip install pip-audit
-          pip-audit -r requirements.txt --require-hashes --disable-pip --strict --progress-spinner off
+          # Befristete Ausnahme: CVE-2026-137940 (Pillow, ImageMath) hat noch keine behobene Version. Weder Vermetris noch
+          # seine Abhängigkeiten nutzen ImageMath. Entfernen, sobald Pillow eine korrigierte Version veröffentlicht.
+          pip-audit -r requirements.txt --require-hashes --disable-pip --strict --progress-spinner off --ignore-vuln CVE-2026-137940
           pip-audit -r requirements-dev.txt --require-hashes --disable-pip --strict --progress-spinner off
 
   drittlizenzen:
