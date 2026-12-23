@@ -39,7 +39,11 @@ export function WirtschaftsplanListe({ abfrage, bearbeiten }: {
         <li key={p.id} className="flex flex-col gap-1 border-t border-line-soft py-2 text-sm">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <span className="flex flex-col">
-              <span className="font-semibold">ab <Datum iso={p.gueltig_ab} /> · Hausgeld {formatEUR(Number(p.hausgeld_monat))} je Monat</span>
+              <span className={p.ersetzt ? "text-muted" : "font-semibold"}>
+                ab <Datum iso={p.gueltig_ab} /> · Hausgeld {formatEUR(Number(p.hausgeld_monat))} je Monat
+                {p.beschluss_am ? <> · beschlossen am <Datum iso={p.beschluss_am} /></> : null}
+                {p.ersetzt ? " · ersetzt durch neueren Beschluss" : null}
+              </span>
               <span className="text-[12.5px] text-muted">
                 umlagefähig {formatEUR(Number(p.monat.umlagefaehig))} · nicht umlagefähig {formatEUR(Number(p.monat.nicht_umlagefaehig))}
                 {" "}· Rücklage {formatEUR(Number(p.monat.ruecklage))}
@@ -48,8 +52,10 @@ export function WirtschaftsplanListe({ abfrage, bearbeiten }: {
             </span>
             <span className="flex items-center gap-2">
               {p.dokument_id ? <a className="text-accent-text underline" href={dateiUrl(p.dokument_id)} target="_blank" rel="noreferrer">Beleg</a> : null}
-              <Button groesse="klein" onClick={() => bearbeiten(p)}>Bearbeiten</Button>
-              <Button groesse="klein" variante="leise" onClick={() => { loeschen.reset(); setFrage(p); }}>Löschen</Button>
+              {!p.ersetzt ? <>
+                <Button groesse="klein" onClick={() => bearbeiten(p)}>Bearbeiten</Button>
+                <Button groesse="klein" variante="leise" onClick={() => { loeschen.reset(); setFrage(p); }}>Löschen</Button>
+              </> : null}
             </span>
           </div>
           {p.ausgleich ? <Hinweis art="info">
@@ -69,6 +75,7 @@ export function WirtschaftsplanListe({ abfrage, bearbeiten }: {
           <Button variante="gefahr" disabled={loeschen.isPending} onClick={() => loeschen.mutate(frage.id, { onSuccess: () => setFrage(null) })}>Löschen</Button>
         </>}>
         <p className="m-0">Der Plan ab <Datum iso={frage.gueltig_ab} /> und seine Hausgeld-Serie werden gelöscht, die bisherige Serie läuft wieder weiter.
+          {frage.fassung > 1 ? " Der ersetzte Plan mit demselben Datum gilt dann wieder." : ""}
           Das geht nur, solange zur neuen Serie noch keine Rate erfasst ist.</p>
         {loeschen.isError ? <Hinweis art="fehler">{loeschen.error.message}</Hinweis> : null}
       </Dialog>
@@ -125,6 +132,9 @@ export function WirtschaftsplanDialog({ einheitId, immobilieId, plan, plaene, ab
   // Neueste zuerst sortiert: Der letzte Treffer ist der nächste Plan nach dem eingegebenen Datum.
   const spaeterer = !plan && kopf.gueltig_ab ? plaene.filter((p) => p.gueltig_ab > kopf.gueltig_ab).at(-1) : undefined;
 
+  const gleicher = !plan ? plaene.find((p) => p.gueltig_ab === kopf.gueltig_ab) : undefined;
+  const [ersetzen, setErsetzen] = useState(false);
+
   const aendern = (id: number, teil: Partial<Zeile>) => { speichern.reset(); setZeilen((alt) => alt.map((z) => z.id === id ? { ...z, ...teil } : z)); };
   const kopfAendern = (teil: Partial<typeof kopf>) => { speichern.reset(); setKopf((k) => ({ ...k, ...teil })); };
 
@@ -140,7 +150,7 @@ export function WirtschaftsplanDialog({ einheitId, immobilieId, plan, plaene, ab
         einheit_id: einheitId, gueltig_ab: kopf.gueltig_ab, beschluss_am: kopf.beschluss_am || null, dokument_id: beleg,
         weg_abrechnung_id: grundlageId, hausgeld_monat: betrag(kopf.hausgeld_monat, "Hausgeld je Monat"),
         ruecklage_jahr: kopf.ruecklage_jahr.trim() ? betrag(kopf.ruecklage_jahr, "Zuführung zur Rücklage") : 0,
-        lieferant: kopf.lieferant.trim() || null, bankkonto_id: Number(kopf.bankkonto_id) || null, bemerkung: kopf.bemerkung.trim() || null,
+        ersetzen: !!gleicher && ersetzen, lieferant: kopf.lieferant.trim() || null, bankkonto_id: Number(kopf.bankkonto_id) || null, bemerkung: kopf.bemerkung.trim() || null,
         positionen: zeilen.map((z, i) => ({
           kategorie: z.kategorie, bezeichnung: z.bezeichnung.trim(), umlagefaehig: z.umlagefaehig,
           jahresbetrag: betrag(z.jahresbetrag, `Position ${i + 1}`),
@@ -161,7 +171,18 @@ export function WirtschaftsplanDialog({ einheitId, immobilieId, plan, plaene, ab
         {!plan ? <p className="m-0 text-sm" role="note">
           Beim Speichern endet die bisherige monatliche Hausgeld-Serie der Einheit, und eine neue Serie mit diesen Anteilen beginnt.
           Schon erfasste Monate bleiben unverändert; für Monate ab dem Gültigkeitsdatum zum alten Betrag weist Vermetris den Ausgleich aus.
-        </p> : null}
+        </p> : <Hinweis art="info">
+          Bearbeiten ist für Korrekturen gedacht und ergibt keinen Ausgleich. Hat die WEG den Plan neu beschlossen, erfasse ihn mit
+          „Wirtschaftsplan erfassen“, auch rückwirkend zum selben Datum.
+        </Hinweis>}
+        {gleicher ? <Hinweis art="info">
+          Ab <Datum iso={gleicher.gueltig_ab} /> gilt schon ein Plan mit {formatEUR(Number(gleicher.hausgeld_monat))} je Monat.
+          <label className="mt-2 flex items-start gap-2">
+            <input type="checkbox" className="mt-1" required checked={ersetzen} onChange={(e) => { speichern.reset(); setErsetzen(e.target.checked); }} />
+            <span>Rückwirkend neu beschlossen: Dieser Plan ersetzt ihn. Der alte Plan und die erfassten Raten bleiben erhalten,
+              die Differenz erscheint als Nachzahlung oder Erstattung.</span>
+          </label>
+        </Hinweis> : null}
         {spaeterer ? <Hinweis art="info">
           Ab <Datum iso={spaeterer.gueltig_ab} /> gilt schon ein späterer Plan. Dieser Plan gilt nur bis dahin, der spätere Plan und seine Hausgeld-Serie bleiben unverändert.
         </Hinweis> : null}

@@ -122,6 +122,8 @@ class WirtschaftsplanIn(BaseModel):
     # Empfänger und Konto der neuen Hausgeld-Serie, wenn es noch keine Serie gibt
     lieferant: Text | None = None
     bankkonto_id: int | None = None
+    # Beim Anlegen: rückwirkend neu beschlossen, ersetzt den Plan mit demselben Gültigkeitsdatum
+    ersetzen: bool = False
     bemerkung: Notiz | None = None
     positionen: Annotated[list[PlanPositionIn], Field(min_length=1, max_length=200)]
 
@@ -153,6 +155,9 @@ class WirtschaftsplanRead(BaseModel):
     id: int
     einheit_id: int
     gueltig_ab: date
+    fassung: int
+    # Eine neuere Fassung mit demselben Gültigkeitsdatum gilt an seiner Stelle
+    ersetzt: bool
     beschluss_am: date | None
     dokument_id: int | None
     weg_abrechnung_id: int | None

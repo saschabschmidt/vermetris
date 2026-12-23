@@ -27,7 +27,7 @@ from app.services import kaution
 
 BASIS_REVISION = "am1a20261206"
 # Revisionen nach der Basis, älteste zuerst
-FOLGE_REVISIONEN = ["zb1a20261209", "mw1a20261212", "mw2a20261212", "mw2b20261212", "mw3a20261213", "mw3b20261213", "mw3c20261213", "nh1a20261211", "mw4a20261213", "mw4b20261213", "mw5a20261214", "mw6a20261214", "mw7a20261214", "wj1a20261215", "wj2a20261215", "wj3a20261215", "dg1a20261219", "gr1a20261220", "gr2a20261220", "gr3a20261220", "mw8a20261221"]
+FOLGE_REVISIONEN = ["zb1a20261209", "mw1a20261212", "mw2a20261212", "mw2b20261212", "mw3a20261213", "mw3b20261213", "mw3c20261213", "nh1a20261211", "mw4a20261213", "mw4b20261213", "mw5a20261214", "mw6a20261214", "mw7a20261214", "wj1a20261215", "wj2a20261215", "wj3a20261215", "dg1a20261219", "gr1a20261220", "gr2a20261220", "gr3a20261220", "mw8a20261221", "wj5a20261223"]
 HEAD_REVISION = FOLGE_REVISIONEN[-1]
 
 
@@ -406,3 +406,29 @@ def test_mahnposten_vorgaenger_hin_und_zurueck(basis_datei, basis_engine):
     assert pruefungen <= {c["name"] for c in inspect(basis_engine).get_check_constraints("mahnposten")}
     command.upgrade(cfg, "head")
     assert "vorgaenger_id" in {s["name"] for s in inspect(basis_engine).get_columns("mahnposten")}
+
+
+def test_wirtschaftsplan_fassung_hin_und_zurueck(basis_datei, basis_engine):
+    plan = ("INSERT INTO wirtschaftsplaene (id, einheit_id, gueltig_ab, {}hausgeld_monat, ruecklage_jahr, ausgleich_monate, erstellt_am) "
+            "VALUES ({}, 1, '2026-01-01', {}28000, 60000, 0, '2026-01-01')")
+    cfg = _alembic_config(basis_datei)
+    command.downgrade(cfg, "mw8a20261221")
+    with basis_engine.begin() as conn:
+        conn.exec_driver_sql("INSERT INTO immobilien (id, name, adresse) VALUES (1, 'TEST-Haus', 'TEST-Anschrift')")
+        conn.exec_driver_sql("INSERT INTO einheiten (id, immobilie_id, typ) VALUES (1, 1, 'Wohnung')")
+        conn.exec_driver_sql(plan.format("", 1, ""))
+    command.upgrade(cfg, "head")
+    with basis_engine.begin() as conn:
+        assert conn.exec_driver_sql("SELECT id, fassung FROM wirtschaftsplaene").all() == [(1, 1)]
+        conn.exec_driver_sql(plan.format("fassung, ", 2, "2, "))
+    with pytest.raises(IntegrityError), basis_engine.begin() as conn:
+        conn.exec_driver_sql(plan.format("fassung, ", 3, "2, "))
+    # Ersetzte Fassungen gehen beim Downgrade nicht still verloren.
+    with pytest.raises(RuntimeError, match="neueren Fassungen"):
+        command.downgrade(cfg, "mw8a20261221")
+    with basis_engine.begin() as conn:
+        assert conn.exec_driver_sql("SELECT COUNT(*) FROM wirtschaftsplaene").scalar() == 2
+        conn.exec_driver_sql("DELETE FROM wirtschaftsplaene WHERE id = 2")
+    command.downgrade(cfg, "mw8a20261221")
+    assert "fassung" not in {c["name"] for c in inspect(basis_engine).get_columns("wirtschaftsplaene")}
+    command.upgrade(cfg, "head")

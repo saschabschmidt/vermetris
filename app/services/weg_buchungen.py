@@ -10,7 +10,7 @@ Kosten aus dem Hausgeld (Review #51).
 """
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 
 from fastapi import HTTPException
@@ -21,6 +21,7 @@ from app.geld import auf_cent
 from app.models import Ausgabe, AusgabePosition, Einheit, KostenVorlage
 from app.models_weg import WegAbrechnung, Wirtschaftsplan
 from app.services import weg_abrechnung
+from app.services.darlehensplan import plus_monate
 from app.services.wirtschaftsplan import NICHT_UMLAGEFAEHIG, RUECKLAGE, TEXTE, UMLAGEFAEHIG, monatsanteile
 
 NULL = Decimal("0.00")
@@ -41,8 +42,11 @@ def _monatsersten(von: date, bis: date) -> list[date]:
 
 
 def vorschuesse_laut_plan(db: Session, einheit_id: int, von: date, bis: date) -> dict[str, Decimal] | None:
-    """Summe der Monatsanteile laut Wirtschaftsplan im Zeitraum; None, wenn ein Monat ohne Plan ist."""
-    plaene = sorted(db.scalars(select(Wirtschaftsplan).where(Wirtschaftsplan.einheit_id == einheit_id)), key=lambda p: p.gueltig_ab)
+    """Summe der Monatsanteile laut Wirtschaftsplan im Zeitraum; None, wenn ein Monat ohne Plan ist.
+
+    Bei einem rückwirkend neu beschlossenen Plan zählt dessen Fassung: Raten zum alten Betrag und Ausgleich ergeben zusammen sein Soll.
+    """
+    plaene = sorted(db.scalars(select(Wirtschaftsplan).where(Wirtschaftsplan.einheit_id == einheit_id)), key=lambda p: (p.gueltig_ab, p.fassung))
     summe = {UMLAGEFAEHIG: NULL, NICHT_UMLAGEFAEHIG: NULL, RUECKLAGE: NULL}
     for monat in _monatsersten(von, bis):
         gueltig = [p for p in plaene if p.gueltig_ab <= monat]
@@ -121,10 +125,14 @@ def ausgleich_buchen(db: Session, plan: Wirtschaftsplan, datum: date) -> Ausgabe
         raise HTTPException(status_code=422, detail="Zu diesem Plan gibt es keinen Ausgleich.")
     einheit = db.get(Einheit, plan.einheit_id)
     monate = ausgleich["monate"]
+    # Der Leistungszeitraum hält den Ausgleich von den laufenden Raten getrennt: Ohne ihn gälte er im Monat
+    # des Belegdatums als mögliche Dublette der Hausgeldrate.
+    bis = plus_monate(plan.gueltig_ab, monate) - timedelta(days=1)
     a = _ausgabe(db, einheit, datum, {UMLAGEFAEHIG: ausgleich["umlagefaehig"], NICHT_UMLAGEFAEHIG: ausgleich["nicht_umlagefaehig"],
                                       RUECKLAGE: ausgleich["ruecklage"]},
                  lieferant=_lieferant(db, einheit.id, plan.kosten_vorlage_id), dokument_id=plan.dokument_id,
-                 beschreibung=f"Ausgleich Wirtschaftsplan ab {_datum(plan.gueltig_ab)} für {monate} {'Monat' if monate == 1 else 'Monate'}")
+                 leistung_von=plan.gueltig_ab, leistung_bis=bis,
+                 beschreibung=f"{'Nachzahlung' if ausgleich['summe'] > 0 else 'Erstattung' if ausgleich['summe'] < 0 else 'Ausgleich'} laut Wirtschaftsplan ab {_datum(plan.gueltig_ab)} für {monate} {'Monat' if monate == 1 else 'Monate'}")
     plan.ausgleich_ausgabe_id = a.id
     db.flush()
     return a
