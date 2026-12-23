@@ -97,3 +97,22 @@ export function mengenCsvUrl(einheitId: number, fassung: GrundrissKurz): string 
 export function zeichnungUrl(einheitId: number, fassung: GrundrissKurz): string {
   return `/api/einheiten/${einheitId}/grundrisse/${fassung.id}/zeichnung.svg?stand=${encodeURIComponent(fassung.geaendert_am)}`;
 }
+
+export type GrundrissVergleich = Schemas["GrundrissVergleich"];
+export type RaumVergleich = Schemas["RaumVergleich"];
+
+export function useGrundrissVergleich(einheitId: number, grundrissId: number, mit: number | null) {
+  return useQuery({
+    queryKey: ["grundrisse", einheitId, grundrissId, "vergleich", mit],
+    enabled: mit !== null,
+    queryFn: () => auspacken(api.GET("/einheiten/{einheit_id}/grundrisse/{grundriss_id}/vergleich", {
+      params: { path: { einheit_id: einheitId, grundriss_id: grundrissId }, query: { mit: mit ?? 0 } },
+    })),
+  });
+}
+
+export function vergleichUrl(einheitId: number, vergleich: GrundrissVergleich): string {
+  const { vorher, nachher } = vergleich;
+  const stand = encodeURIComponent(`${vorher.geaendert_am}|${nachher.geaendert_am}`);
+  return `/api/einheiten/${einheitId}/grundrisse/${nachher.id}/vergleich.svg?mit=${vorher.id}&stand=${stand}`;
+}

@@ -308,6 +308,21 @@ class VollstreckungskostenEingabe(BaseModel):
         return self
 
 
+class EinbehaltEingabe(BaseModel):
+    """Vom Gerichtsvollzieher aus dem eingezogenen Geld einbehaltene Kosten."""
+    datum: date
+    betrag: Annotated[Geldbetrag, Field(gt=0)]
+    lieferant: Datumstext | None = None
+
+
+class EinbehaltAnsicht(BaseModel):
+    mahnzahlung_id: int
+    zahlung_id: int | None
+    datum: date
+    betrag: Decimal
+    ausgabe_angelegt: bool
+
+
 class VollstreckungskostenAnsicht(VollstreckungskostenEingabe, ErstattungAnsicht):
     model_config = ConfigDict(from_attributes=True)
 
@@ -315,6 +330,7 @@ class VollstreckungskostenAnsicht(VollstreckungskostenEingabe, ErstattungAnsicht
     massnahme_id: int
     ausgabe_id: int | None
     ausgabe: MahnausgabeAnsicht | None = None
+    einbehalt: EinbehaltAnsicht | None = None
 
 
 class VollstreckungsmassnahmeEingabe(BaseModel):
@@ -346,6 +362,7 @@ class MahnvorgangAnsicht(MahnvorgangKurz):
     gerichtskosten_vorschlaege: list[GerichtskostenVorschlag]
     vollstreckung: list[VollstreckungsmassnahmeAnsicht]
     vollstreckung_hinweise: list[str]
+    verjaehrung_hinweise: list[str] = []
     stufen: list[MahnstufeAnsicht]
     zahlungen: list[MahnzahlungAnsicht]
     fehlende_mietzahlungen: list[FehlendeMietzahlung]

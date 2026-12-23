@@ -2448,6 +2448,7 @@ class BankAusgabeNeu(BaseModel):
     kategorie: str
     beschreibung: Optional[str] = None
     rechnungsnummer: Optional[str] = None
+    dokument_id: Optional[int] = None  # vorhandener Beleg des Objekts
     model_config = ConfigDict(extra="forbid")
 
 
@@ -2563,6 +2564,19 @@ class BankVorschlag(BaseModel):
     erwerb_kaufpreis: bool = False
     bankentgelt_art: Optional[str] = None
     einheit_ids: Optional[list[int]] = None
+    doppelt_moeglich: bool = False  # vorhandene Ausgabe, neben der eine neue wohl doppelt zählt
+    hinweis: Optional[str] = None  # z. B. mögliche Doppelerfassung; ein solcher Vorschlag ist nie sicher
+
+
+class BankBelegvorschlag(BaseModel):
+    """Abgelegter Beleg ohne Ausgabe, der zum Umsatz passt."""
+    dokument_id: int
+    dateiname: str
+    beschreibung: Optional[str] = None
+    dokument_datum: Optional[date] = None
+    immobilie_id: int
+    einheit_id: Optional[int] = None
+    gruende: list[str]
 
 
 class BankSammelEintrag(BaseModel):

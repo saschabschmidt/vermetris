@@ -1,9 +1,9 @@
 // Finanzierung: Beleihung je Objekt, Darlehen mit berechnetem Plan, Bankplan-Abgleich und Zinsübernahme.
 // Ersetzt die bisherige Ansicht; alle Funktionen von dort sind enthalten (Funktionsinventar 6–8).
 import { FinanzierungsvorschlagLink, VorschlagLink } from "../components/VorschlagLink";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { Auswahl, Betrag, BetragEingabe, Block, BlockAnordnenKnopf, BlockListe, BlockSeite, Button, Datum, Dialog, Eingabe, FehlerAnzeige, Feld, Hinweis, Laden, Leer, Panel, SeitenKopf, Tabelle } from "../design";
 import type { Spalte } from "../design";
 import {
@@ -47,7 +47,10 @@ export default function Finanzierung() {
   const [sicht, setSicht] = useState<"objekt" | "einheit">("objekt");
   const [filter, setFilter] = useState<number | undefined>(undefined);
   const darlehen = useDarlehen(filter);
-  const [auswahl, setAuswahl] = useState<number | null>(null);
+  // Sprung aus den offenen Eingaben: /finanzierung?darlehen=ID öffnet das Darlehen direkt.
+  const [params] = useSearchParams();
+  const angesprungen = Number(params.get("darlehen")) || null;
+  const [auswahl, setAuswahl] = useState<number | null>(angesprungen);
   const [neu, setNeu] = useState(false);
   const gewaehlt = darlehen.data?.find((d) => d.id === auswahl);
   const objektName = (id: number) => immobilien.data?.find((i) => i.id === id)?.name ?? `Objekt ${id}`;
@@ -173,7 +176,7 @@ export default function Finanzierung() {
       <Block id="darlehensgruppen" titel="Darlehensgruppen">
         <DarlehensgruppenBereich />
       </Block>
-      {gewaehlt ? <DarlehenDetail key={gewaehlt.id} d={gewaehlt} objektName={objektName(gewaehlt.immobilie_id)} schliessen={() => setAuswahl(null)} /> : null}
+      {gewaehlt ? <DarlehenDetail key={gewaehlt.id} d={gewaehlt} anspringen={gewaehlt.id === angesprungen} objektName={objektName(gewaehlt.immobilie_id)} schliessen={() => setAuswahl(null)} /> : null}
       {neu ? <NeuesDarlehen vorbelegt={filter} schliessen={(id) => { setNeu(false); if (id) setAuswahl(id); }} /> : null}
       </BlockListe>
     </BlockSeite>
@@ -203,7 +206,9 @@ function NeuesDarlehen({ vorbelegt, schliessen }: { vorbelegt?: number; schliess
 }
 
 // --- Detail eines Darlehens ---
-function DarlehenDetail({ d, objektName, schliessen }: { d: Darlehen; objektName: string; schliessen: () => void }) {
+function DarlehenDetail({ d, objektName, anspringen, schliessen }: { d: Darlehen; objektName: string; anspringen: boolean; schliessen: () => void }) {
+  const bereich = useRef<HTMLElement>(null);
+  useEffect(() => { if (anspringen) bereich.current?.scrollIntoView({ block: "start" }); }, [anspringen]);
   const plan = usePlan(d.id);
   const aendern = useDarlehenAendern();
   const loeschen = useDarlehenLoeschen();
@@ -225,7 +230,7 @@ function DarlehenDetail({ d, objektName, schliessen }: { d: Darlehen; objektName
         {d.hinweise?.map((h) => <Hinweis key={h} art="warnung">{h}</Hinweis>)}
         {!loeschen.isError ? <DarlehensgruppeVerweis darlehenId={d.id} schliessen={schliessen} /> : null}
 
-        <section aria-label="Konditionen" className="flex flex-col gap-3">
+        <section ref={bereich} aria-label="Konditionen" className="flex flex-col gap-3">
           <h3 className="m-0 text-[13px] font-semibold">Konditionen</h3>
           <Konditionen w={w} setW={setW} objektWaehlbar={false} />
           {aendern.isError ? <Hinweis art="fehler">{aendern.error.message}</Hinweis> : null}

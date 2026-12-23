@@ -196,11 +196,16 @@ def gewicht(e: Einheit, gruppe: list[Einheit]) -> tuple[Decimal, Optional[str]]:
     return Decimal(1) / len(gruppe), "gleichen Teilen"
 
 
-def darlehen_einheiten(db: Session, d: Darlehen) -> list[Einheit]:
-    """Ausdrücklich zugeordnete Einheiten, sonst die des Erwerbs im Objekt, sonst alle des Objekts."""
+def darlehen_einheiten(db: Session, d: Darlehen, objekt_einheiten: list[Einheit] | None = None) -> list[Einheit]:
+    """Ausdrücklich zugeordnete Einheiten, sonst die des Erwerbs im Objekt, sonst alle des Objekts.
+
+    `objekt_einheiten`: schon geladene Einheiten des Objekts, spart bei Listen eine Abfrage je Darlehen.
+    """
     if d.einheiten:
         return list(d.einheiten)
-    alle = db.query(Einheit).filter(Einheit.immobilie_id == d.immobilie_id).order_by(Einheit.id).all()
+    alle = objekt_einheiten
+    if alle is None:
+        alle = db.query(Einheit).filter(Einheit.immobilie_id == d.immobilie_id).order_by(Einheit.id).all()
     if d.erwerb_id is not None:
         aus_erwerb = [e for e in alle if e.erwerb_id == d.erwerb_id]
         if aus_erwerb:

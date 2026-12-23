@@ -7,15 +7,32 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Offene Eingaben je Einheit:** Die Seite einer Einheit zeigt, welche Angaben für das laufende Mietkonto, die nächste WEG-Abrechnung und das Kanzleipaket fehlen; jeder Punkt führt zur passenden Eingabe. Die Liste der Einheiten nennt die Anzahl. Die Punkte des Erwerbsassistenten sind enthalten. Was nicht nötig ist, etwa das Mietkonto bei Leerstand oder die WEG-Abrechnung bei einem Haus ohne WEG, zählt nicht mit. Der Erwerbsassistent meldet zusätzlich fehlende Zahlungsdaten sofort abziehbarer Nebenkosten.
 - **Grundriss bearbeiten:** Ein Editor korrigiert gezeichnete Grundrisse, etwa wenn im Plan Wände fehlen oder ein Raum falsch erkannt wurde. Wände zeichnen, verschieben und löschen; Räume zeichnen, Ecken ziehen, Räume teilen (wahlweise mit Trennwand), mit dem Nachbarraum zusammenfassen oder entfernen, wenn sie nicht zur Wohnung gehören; Türen und Fenster setzen und entlang der Wand verschieben. Endpunkte und Ecken werden gefangen, Werte lassen sich auch eintippen. Jede Änderung wird sofort wie ein Import geprüft, mit Wohnfläche nach WoFlV und Meldungen. Rückgängig und Wiederholen; Speichern in derselben Fassung oder als neue Fassung mit eigenem Datum.
+- **Grundriss im Bankbericht:** Der Objektbericht zeigt bei jeder Einheit die Zeichnung der heute gültigen, geprüften Fassung des digitalen Grundrisses neben dem Foto, mit Raumnamen, Flächen und Gültigkeitsdatum. Entwürfe kommen nicht in den Bericht; ohne geprüfte Zeichnung bleibt es beim hochgeladenen Grundriss. Bericht und Anzeige zeichnen aus denselben Formen.
+- **Fassungen eines Grundrisses vergleichen:** Zwei Fassungen einer Einheit, etwa vor und nach einem Umbau, lassen sich vergleichen: Wohnfläche, Nutzfläche und Zimmer vorher und nachher, neue, entfallene und geänderte Räume mit Flächendifferenz und Grund, dazu neue, entfallene und geänderte Wände, Türen und Fenster. Die Zeichnung markiert die Änderungen farbig, entfallene Wände und Räume gestrichelt in ihrer früheren Lage. Bei neu umgewandelten Plänen mit anderen Kennungen werden Räume über den Namen und Wände über die Lage zugeordnet.
+- **Zahlungsverzug im Mietkonto:** Das Mietkonto warnt bei einem Rückstand von einer Monatsmiete und zeigt, wann der Rückstand die Kündigungsschwelle nach § 543 Abs. 2 Satz 1 Nr. 3 BGB erreicht hat und ob er danach vollständig ausgeglichen wurde. Betroffene Verträge erscheinen in den Hinweisen auf der Startseite. Dazu rechnet das Mietkonto Verzugszinsen nach § 288 BGB auf Forderungen, die in keinem Mahnvorgang erfasst sind, mit wählbarem Stichtag und Aufschlag.
+- **Mahnwesen: Einbehalt des Gerichtsvollziehers:** Behält der Gerichtsvollzieher seine Kosten vom eingezogenen Geld ein, erfasst „Einbehalt erfassen“ an den Vollstreckungskosten in einem Schritt die Zahlung des Mieters ohne Bankumsatz, die gebuchte Mahnzahlung und die bezahlte Ausgabe.
+- **Mahnwesen: Hinweise zur Verjährung:** Der Vorgang nennt die Verjährung titulierter Ansprüche, die Frist für danach laufende Zinsen samt Neubeginn durch Vollstreckungsanträge und ohne Titel das Ende der Regelverjährung.
+- **Bankabgleich: vorhandene Ausgaben und Belege wiederfinden:** Zu einem Ausgang schlägt Vermetris jetzt auch Ausgabengruppen, den offenen Rest teilweise bezahlter Ausgaben und Ausgaben ohne Lieferant vor, wenn Betrag und Datum passen. Lieferanten werden trotz Rechtsform, Umlauten in Umschrift oder Zahlungsdienst als Gegenseite erkannt, Rechnungsnummern auch mit anderen Trennzeichen. Abgelegte Belege ohne Ausgabe erscheinen als **Passende Belege** und lassen sich direkt in eine neue Ausgabe übernehmen.
+- **Schutz vor doppelt erfassten Rechnungen:** Ist eine passende Ausgabe schon erfasst, warnt der Bankabgleich beim Anlegen einer neuen Ausgabe; die Sammelprüfung markiert einen solchen Vorschlag nicht mehr vorab.
 
 ### Geändert
+- Bankabgleich: Eine vorhandene Ausgabe gilt nur noch als sicherer Vorschlag, wenn der Betrag gleich ist, das Datum passt und keine zweite Ausgabe ebenso gut passt.
 - WEG-Jahresabrechnung erfassen: Die Kostenart wird aus der Bezeichnung erkannt (änderbar), ohne Bezeichnung gilt der Name der Kostenart.
 - Der Schlüssel wird ausgewählt (MEA, Wohnfläche, Einheiten, Personen, Verbrauch, direkt der Einheit oder ein eigener); Zähler und Nenner werden vorbelegt, bei MEA aus den Daten der Einheit.
 - Die Belegstelle ist optional; ohne Angabe gilt die Positionsnummer („Pos. 3“).
 
+### Hinweise zum Update
+
+- Die Datenbank erhält eine Migration für den Einbehalt bei Vollstreckungskosten. Vor dem Update wie immer sichern.
+
 ### Behoben
 
+- Sammelprüfung: Eine schon als bezahlt markierte Ausgabe desselben Lieferanten mit anderem Betrag war als sicherer Vorschlag vorab markiert.
+- Bankabgleich: Belastungen am Darlehenskonto werden nicht mehr vorgeschlagen; sie ließen sich ohnehin nicht zuordnen.
+- Wirtschaftsplan: Ein früherer Plan lässt sich nachträglich erfassen, auch wenn schon ein späterer besteht. Seine Hausgeld-Serie endet vor dem späteren Plan, dessen Serie unverändert bleibt.
+- Zahlungsverzug im Mietkonto: Eine früher erreichte Kündigungsschwelle erschien weiter als Warnung, auch wenn der Rückstand inzwischen deutlich gesunken war. Gewarnt wird jetzt nur, solange die Schwelle heute noch erreicht ist; ein vollständiger Ausgleich bleibt 90 Tage als Hinweis sichtbar.
 - Auswahllisten für Objekte (etwa beim Anlegen eines Mietvertrags) zeigten nur die ersten 100 Objekte; jetzt erscheinen alle.
 - WEG-Jahresabrechnung: Zuführung zur Rücklage und Entnahme verfälschten die Abrechnungsspitze. Beide sind verteilungsneutral: Die Zuführung wird mit dem Hausgeld bezahlt, als Vorschüsse zählt deshalb das Hausgeld ohne Rücklagenanteil. Die Entnahme gleicht nur dann Kosten aus, wenn die aus der Rücklage finanzierten Maßnahmen in den Positionen stehen; das wird jetzt ausdrücklich angegeben und gegen die nicht umlagefähigen Kosten geprüft. Die Maske zeigt die Rechnung zur Spitze Zeile für Zeile, und ein Hinweis erscheint, wenn die Vorschüsse laut Wirtschaftsplan den Rücklagenanteil enthalten. Bei bereits erfassten Abrechnungen mit Zuführung oder Entnahme bitte Vorschüsse und Angabe zur Entnahme prüfen.
 

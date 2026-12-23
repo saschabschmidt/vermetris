@@ -62,6 +62,12 @@ def offene_punkte(db: Session, erwerbe: list[Erwerb]) -> dict[int, list[ErwerbOf
         if geschaetzt:
             positionen = "1 Position" if geschaetzt == 1 else f"{geschaetzt} Positionen"
             punkt("nebenkosten_geschaetzt", f"{positionen} nur geschätzt.", 4)
+        ohne_datum = sum(p.traeger == "kaeufer" and p.steuer in ("finanzierung", "sofort") and p.betrag is not None and p.bezahlt_am is None
+                         for p in erwerb.nebenkosten_positionen)
+        if ohne_datum:
+            # Diese Kosten zählen in der Steueraufstellung erst mit dem Jahr der Zahlung.
+            positionen = "1 sofort abziehbare Position" if ohne_datum == 1 else f"{ohne_datum} sofort abziehbare Positionen"
+            punkt("nebenkosten_ohne_datum", f"Zahlungsdatum für {positionen} der Nebenkosten ergänzen.", 4)
         if erwerb.id in kauf_ids:
             erfasste_arten = {p.art for p in erwerb.nebenkosten_positionen}
             for art in ("grunderwerbsteuer", "notar_kaufvertrag", "grundbuch_eigentum"):

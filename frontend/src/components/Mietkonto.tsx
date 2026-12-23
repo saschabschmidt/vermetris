@@ -7,6 +7,7 @@ import { monatText, useAnKonditionAngleichen, useErlassZuruecknehmen, useForderu
 import type { KontoForderung, KontoZahlung, Mietkonto } from "../api/mietkonto";
 import { ZuordnungsDialog } from "./Zuordnung";
 import { RueckzahlungenBereich } from "./Mietrueckzahlung";
+import { Zahlungsverzug } from "./Zahlungsverzug";
 import { StichtagZeile } from "./MietkontoStichtag";
 import { forderungTyp } from "../lib/stichtag";
 import { betragAlsText, heute, parseBetrag } from "../lib/zahlen";
@@ -177,6 +178,7 @@ export function MietkontoBereich({ vertragId }: { vertragId: number }) {
           </Hinweis>
         ))}
 
+        <Zahlungsverzug vertragId={vertragId} />
         <RueckzahlungenBereich konto={k} />
         <section aria-label="Forderungen" className="flex flex-col">
           <div className="mb-1 flex flex-wrap items-center justify-between gap-2">

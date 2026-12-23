@@ -163,3 +163,35 @@ test("Wirtschaftsplan aus der Jahresabrechnung vorbelegen und Hausgeld-Serie for
   expect(neu.erster_termin).toBe("2026-01-03");
   expect(neu.summe).toBe(280);
 });
+
+test("Früheren Wirtschaftsplan nachträglich erfassen", async ({ page, request }) => {
+  const objekt = await (await request.post("/api/immobilien/", { data: { name: "TEST-WEG-Nachtrag", adresse: "TEST-Weg 12" } })).json();
+  const einheit = await (await request.post("/api/einheiten/", {
+    data: { immobilie_id: objekt.id, typ: "Wohnung", bezeichnung: "WE Nachtrag" },
+  })).json();
+  const spaet = await request.post("/api/wirtschaftsplaene", { data: {
+    einheit_id: einheit.id, gueltig_ab: "2026-07-01", hausgeld_monat: "280.00", ruecklage_jahr: "600.00",
+    positionen: [{ kategorie: "allgemeinstrom", bezeichnung: "Allgemeinstrom", jahresbetrag: "2160.00", umlagefaehig: true }],
+  } });
+  expect(spaet.status()).toBe(201);
+
+  await page.goto(`/einheiten/${einheit.id}`);
+  const plaene = page.getByRole("list", { name: "Wirtschaftspläne" });
+  await expect(plaene).toContainText("ab 01.07.2026");
+  await page.getByRole("button", { name: "Wirtschaftsplan erfassen" }).click();
+  const dialog = page.getByRole("dialog", { name: "Wirtschaftsplan erfassen" });
+  await dialog.getByLabel("Gültig ab").fill("2026-01-01");
+  await expect(dialog).toContainText("Ab 01.07.2026 gilt schon ein späterer Plan.");
+  await dialog.getByLabel("Beschlossen am").fill("2025-11-20");
+  await dialog.getByLabel("Hausgeld je Monat (€)").fill("250");
+  // Die Kostenart aus dem späteren Plan steht erst fest, wenn die Kostenarten geladen sind;
+  // vorher hält die Formularprüfung des Browsers das Speichern ohne Meldung an.
+  await expect(dialog.getByLabel("Kostenart Planposition 1")).toHaveValue("allgemeinstrom");
+  await dialog.getByRole("button", { name: "Speichern" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(plaene).toContainText(/ab 01\.01\.2026 · Hausgeld 250,00\s€ je Monat/);
+
+  const vorlagen = await (await request.get(`/api/vorlagen?immobilie_id=${objekt.id}`)).json();
+  const serie = vorlagen.find((v: { bezeichnung: string }) => v.bezeichnung === "Hausgeld laut Wirtschaftsplan ab 01.01.2026");
+  expect([serie.erster_termin, serie.letzter_termin]).toEqual(["2026-01-01", "2026-06-01"]);
+});

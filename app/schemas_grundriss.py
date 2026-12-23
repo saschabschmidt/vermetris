@@ -309,3 +309,50 @@ class MassnahmeRaeumeSetzen(BaseModel):
     model_config = ConfigDict(extra="forbid")
     grundriss_id: Optional[int] = Field(None, description="Fassung des Grundrisses; bei leerer Raumliste ohne Bedeutung")
     raum_ids: list[Id] = Field(default_factory=list, max_length=200)
+
+
+class RaumVergleich(BaseModel):
+    """Ein Raum im Vergleich zweier Fassungen."""
+    art: Literal["neu", "entfallen", "geaendert", "gleich"]
+    zuordnung: Optional[Literal["id", "name"]] = Field(
+        default=None, description="Wie der Raum der früheren Fassung gefunden wurde: über die ID oder, wenn die ID fehlt, über den Namen")
+    geschoss: str
+    id: str = Field(description="ID in der späteren Fassung, bei entfallenen Räumen in der früheren")
+    id_vorher: Optional[str] = None
+    name: str
+    name_vorher: Optional[str] = None
+    nutzung: str
+    nutzung_vorher: Optional[str] = None
+    grundflaeche_vorher: Optional[Decimal] = None
+    grundflaeche: Optional[Decimal] = None
+    angerechnet_vorher: Optional[Decimal] = Field(default=None, description="Wohnfläche nach WoFlV in der früheren Fassung")
+    angerechnet: Optional[Decimal] = None
+    differenz: Decimal = Field(description="Änderung der angerechneten Wohnfläche")
+    aenderungen: list[str] = Field(default_factory=list)
+
+
+class ElementVergleich(BaseModel):
+    """Eine neue, entfallene oder geänderte Wand oder Öffnung."""
+    art: Literal["neu", "entfallen", "geaendert"]
+    geschoss: str
+    id: str
+    beschreibung: str
+
+
+class GrundrissVergleich(BaseModel):
+    """Unterschiede zwischen einer früheren und einer späteren Fassung, etwa nach einem Umbau."""
+    vorher: GrundrissKurz
+    nachher: GrundrissKurz
+    wohnflaeche_vorher: Decimal
+    wohnflaeche: Decimal
+    differenz: Decimal
+    nutzflaeche_vorher: Decimal
+    nutzflaeche: Decimal
+    zimmer_vorher: Decimal
+    zimmer: Decimal
+    raeume: list[RaumVergleich]
+    waende: list[ElementVergleich]
+    oeffnungen: list[ElementVergleich]
+    grob: bool = Field(False, description="Kein Raum ließ sich zuordnen; nur die Summen sind vergleichbar")
+    gezeichnet: bool = Field(False, description="Es gibt eine Zeichnung mit den markierten Änderungen")
+    hinweise: list[str] = Field(default_factory=list)

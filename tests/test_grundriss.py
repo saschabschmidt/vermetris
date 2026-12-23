@@ -10,6 +10,7 @@ from app.schemas_grundriss import GrundrissModell, json_schema
 from app.services import grundriss as g
 
 BEISPIEL = json.loads((Path(__file__).parent / "fixtures" / "grundriss_test_wohnung.json").read_text(encoding="utf-8"))
+UMBAU = json.loads((Path(__file__).parent / "fixtures" / "grundriss_test_wohnung_umbau.json").read_text(encoding="utf-8"))
 
 
 def _beispiel() -> dict:
@@ -518,3 +519,118 @@ def test_api_mengen_und_csv(client, einheit):
     assert zeilen[0].startswith("Geschoss;Raum;Nutzung;Boden m²")
     assert zeilen[1].startswith("1. Obergeschoss;'=TEST Wohnen;Wohnen;14,00;14,00;15,00;12,23;2,50;31,84;3;0;")
     assert zeilen[-1] == "Grobe Mengen aus dem Grundriss, kein Aufmaß."
+
+
+# --- Vergleich von Fassungen und Bankbericht ---------------------------------
+
+def _umbau() -> dict:
+    """Beispiel nach einem erfundenen Umbau: Schlafen geteilt (neues Bad), Fenster breiter, Balkon entfällt."""
+    return copy.deepcopy(UMBAU)
+
+
+def test_vergleich_zweier_fassungen():
+    from app.services.grundriss_vergleich import vergleichen
+    e = vergleichen(GrundrissModell.model_validate(_beispiel()), GrundrissModell.model_validate(_umbau()))
+    arten = {r.id: r.art for r in e.raeume}
+    assert arten == {"bad": "neu", "balkon": "entfallen", "schlafen": "geaendert", "wohnen": "gleich"}
+    schlafen = next(r for r in e.raeume if r.id == "schlafen")
+    assert schlafen.angerechnet_vorher == Decimal("8.34") and schlafen.differenz == schlafen.angerechnet - Decimal("8.34")
+    assert any(a.startswith("Grundfläche 9,54 m²") for a in schlafen.aenderungen)
+    assert [(w.art, w.id) for w in e.waende] == [("neu", "i-2")]
+    assert {(o.art, o.id) for o in e.oeffnungen} == {("neu", "t-2"), ("geaendert", "f-1")}
+    assert "Breite 1,20 m → 1,50 m" in next(o.beschreibung for o in e.oeffnungen if o.id == "f-1")
+    assert e.wohnflaeche_vorher == Decimal("23.47") and not e.grob
+    m = e.markierung
+    assert ("og1", "i-2") in m.waende_neu and ("og1", "bad") in m.raeume_neu and ("og1", "f-1") in m.oeffnungen_geaendert
+    assert [r.id for r in m.raeume_entfallen["og1"]] == ["balkon"]
+
+
+def test_vergleich_nach_neuem_import_mit_anderen_ids():
+    from app.services.grundriss_vergleich import vergleichen
+    neu = _beispiel()
+    g0 = neu["geschosse"][0]
+    g0["id"] = "eg"
+    umbenennen = {w["id"]: f"w{i}" for i, w in enumerate(g0["waende"])}
+    for w in g0["waende"]:
+        w["id"] = umbenennen[w["id"]]
+        w["von"], w["bis"] = w["bis"], w["von"]  # andere Laufrichtung, gleiche Lage
+    for o in g0["oeffnungen"]:
+        o["wand_id"] = umbenennen[o["wand_id"]]
+    for r in g0["raeume"]:
+        r["id"] = "r-" + r["id"]
+    e = vergleichen(GrundrissModell.model_validate(_beispiel()), GrundrissModell.model_validate(neu))
+    # Räume über den Namen, Wände über die Lage gefunden; Öffnungen gelten als verschoben, weil die Wand andersherum läuft
+    assert {r.art for r in e.raeume} == {"gleich"} and {r.zuordnung for r in e.raeume} == {"name"}
+    assert e.waende == []
+    # Ohne passende Namen bleibt nur der grobe Vergleich
+    for r in g0["raeume"]:
+        r["name"] = "TEST " + r["id"]
+    e = vergleichen(GrundrissModell.model_validate(_beispiel()), GrundrissModell.model_validate(neu))
+    assert e.grob and any("nur die Summen" in h for h in e.hinweise)
+
+
+def test_vergleichszeichnung_markiert_aenderungen():
+    from app.services.grundriss_svg import zeichnen
+    from app.services.grundriss_vergleich import vergleichen
+    neu = GrundrissModell.model_validate(_umbau())
+    e = vergleichen(GrundrissModell.model_validate(_beispiel()), neu)
+    svg = zeichnen(neu, markierung=e.markierung)
+    assert 'class="markiert-neu"' in svg and 'class="markiert-geaendert"' in svg and 'class="raum-neu"' in svg
+    assert "Balkon (entfallen)" in svg and 'class="raum-entfallen"' in svg
+    # Ohne Markierung keine Vergleichsstile
+    assert "markiert-" not in zeichnen(neu)
+
+
+def test_api_vergleich(client, einheit):
+    alt = client.post(f"/einheiten/{einheit}/grundrisse", json={"inhalt": json.dumps(_beispiel()), "gueltig_ab": "2025-01-01"}).json()["id"]
+    neu = client.post(f"/einheiten/{einheit}/grundrisse", json={"inhalt": json.dumps(_umbau()), "gueltig_ab": "2026-01-01"}).json()["id"]
+    # Reihenfolge egal: verglichen wird immer früher → später
+    for gid, mit in ((neu, alt), (alt, neu)):
+        r = client.get(f"/einheiten/{einheit}/grundrisse/{gid}/vergleich", params={"mit": mit})
+        assert r.status_code == 200, r.text
+        v = r.json()
+        assert v["vorher"]["id"] == alt and v["nachher"]["id"] == neu
+        assert v["wohnflaeche_vorher"] == "23.47" and Decimal(v["differenz"]) == Decimal(v["wohnflaeche"]) - Decimal("23.47")
+        assert v["gezeichnet"] is True
+    svg = client.get(f"/einheiten/{einheit}/grundrisse/{neu}/vergleich.svg", params={"mit": alt})
+    assert svg.status_code == 200 and "markiert-neu" in svg.text
+    assert client.get(f"/einheiten/{einheit}/grundrisse/{neu}/vergleich", params={"mit": neu}).status_code == 422
+    assert client.get(f"/einheiten/{einheit}/grundrisse/{neu}/vergleich", params={"mit": 99999}).status_code == 404
+
+
+def _bankbericht_text(client, einheit, monkeypatch) -> bytes:
+    from reportlab import rl_config
+    monkeypatch.setattr(rl_config, "pageCompression", 0)
+    objekt = client.get(f"/einheiten/{einheit}").json()["immobilie_id"]
+    r = client.get(f"/reports/immobilien/{objekt}/bank")
+    assert r.status_code == 200, r.text
+    return r.content
+
+
+def test_bankbericht_zeigt_nur_gepruefte_digitale_fassung(client, einheit, monkeypatch):
+    gid = client.post(f"/einheiten/{einheit}/grundrisse", json={"inhalt": json.dumps(_beispiel()), "gueltig_ab": "2025-01-01"}).json()["id"]
+    pdf = _bankbericht_text(client, einheit, monkeypatch)
+    assert b"Digitaler Grundriss" not in pdf  # Entwurf kommt nicht in den Bericht
+    client.patch(f"/einheiten/{einheit}/grundrisse/{gid}", json={"status": "geprueft"})
+    pdf = _bankbericht_text(client, einheit, monkeypatch)
+    assert b"Digitaler Grundriss, g" in pdf and b"01.01.2025" in pdf
+    assert b"Wohnen/Kochen" in pdf and b"14,00 m" in pdf
+    # Nur mit Maßen erfasst: keine Zeichnung, kein Abbruch
+    client.post(f"/einheiten/{einheit}/grundrisse", json={"inhalt": json.dumps(_von_hand()), "gueltig_ab": "2025-06-01"})
+    hand = client.get(f"/einheiten/{einheit}/grundrisse").json()[0]["id"]
+    client.patch(f"/einheiten/{einheit}/grundrisse/{hand}", json={"status": "geprueft"})
+    assert b"Digitaler Grundriss" not in _bankbericht_text(client, einheit, monkeypatch)
+
+
+def test_pdf_zeichnung_aus_denselben_formen():
+    from reportlab.graphics.shapes import PolyLine, String
+
+    from app.reports.grundriss_zeichnung import MIN_SCHRIFT, als_drawing
+    from app.services.grundriss_svg import szene
+    s = szene(GrundrissModell.model_validate(_beispiel()))
+    d = als_drawing(s, 200, 150)
+    assert d.width <= 200.001 and d.height <= 150.001
+    texte = [c.text for c in d.contents if isinstance(c, String)]
+    assert "Wohnen/Kochen" in texte and "14,00 m²" in texte
+    assert all(c.fontSize >= MIN_SCHRIFT for c in d.contents if isinstance(c, String))
+    assert sum(isinstance(c, PolyLine) for c in d.contents) == 3  # drei Türschwenks

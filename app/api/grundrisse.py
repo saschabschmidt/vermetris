@@ -19,10 +19,10 @@ from app.db import get_db
 from app.models import Einheit
 from app.models_grundriss import Grundriss
 from app.schemas_grundriss import (
-    VERSION, Flaechenabgleich, GrundrissCreate, GrundrissMassnahme, GrundrissKurz, GrundrissModell, GrundrissPruefen, GrundrissRead, GrundrissUpdate,
+    VERSION, Flaechenabgleich, GrundrissCreate, GrundrissVergleich, GrundrissMassnahme, GrundrissKurz, GrundrissModell, GrundrissPruefen, GrundrissRead, GrundrissUpdate,
     Pruefbericht, json_schema,
 )
-from app.services import audit, grundriss_mengen, grundriss_svg, massnahme_raeume
+from app.services import audit, grundriss_mengen, grundriss_svg, grundriss_vergleich, massnahme_raeume
 from app.services import grundriss as dienst
 from app.zugriff import nur_admin
 
@@ -228,6 +228,52 @@ def zeichnung(einheit_id: int, grundriss_id: int, db: Session = Depends(get_db))
     svg = grundriss_svg.zeichnen(GrundrissModell.model_validate(f.modell), _faktor(f.faktor_aussenflaechen))
     if svg is None:
         raise HTTPException(status_code=404, detail="Die Räume dieser Fassung haben keine Lage im Plan; es gibt keine Zeichnung.")
+    return Response(content=svg, media_type="image/svg+xml", headers={
+        "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'",
+        "Cache-Control": "no-store",
+    })
+
+
+def _vergleich(db: Session, einheit_id: int, grundriss_id: int, mit: int) -> tuple[Grundriss, Grundriss, grundriss_vergleich.Ergebnis]:
+    """(frühere, spätere Fassung, Ergebnis); die Reihenfolge ergibt sich aus „gültig ab“."""
+    a, b = _fassung(db, einheit_id, mit), _fassung(db, einheit_id, grundriss_id)
+    if a.id == b.id:
+        raise HTTPException(status_code=422, detail="Bitte zwei verschiedene Fassungen wählen.")
+    if (a.gueltig_ab, a.id) > (b.gueltig_ab, b.id):
+        a, b = b, a
+    ergebnis = grundriss_vergleich.vergleichen(GrundrissModell.model_validate(a.modell), GrundrissModell.model_validate(b.modell),
+                                               _faktor(a.faktor_aussenflaechen), _faktor(b.faktor_aussenflaechen))
+    return a, b, ergebnis
+
+
+@router.get("/einheiten/{einheit_id}/grundrisse/{grundriss_id}/vergleich", response_model=GrundrissVergleich)
+def vergleich(einheit_id: int, grundriss_id: int, mit: int, db: Session = Depends(get_db)):
+    """Unterschiede zwischen zwei Fassungen: Räume, Flächen, Wände und Öffnungen.
+
+    Verglichen wird immer die frühere mit der späteren Fassung, gleich in welcher Reihenfolge sie
+    angegeben sind.
+    """
+    a, b, e = _vergleich(db, einheit_id, grundriss_id, mit)
+    einheit = _einheit(db, einheit_id)
+    aktuell = aktuelle_fassung(db, einheit_id)
+    aktuell_id = aktuell.id if aktuell else 0
+    return GrundrissVergleich(
+        vorher=_kurz(db, a, einheit, aktuell_id), nachher=_kurz(db, b, einheit, aktuell_id),
+        wohnflaeche_vorher=e.wohnflaeche_vorher, wohnflaeche=e.wohnflaeche, differenz=e.wohnflaeche - e.wohnflaeche_vorher,
+        nutzflaeche_vorher=e.nutzflaeche_vorher, nutzflaeche=e.nutzflaeche, zimmer_vorher=e.zimmer_vorher, zimmer=e.zimmer,
+        raeume=e.raeume, waende=e.waende, oeffnungen=e.oeffnungen, grob=e.grob, hinweise=e.hinweise,
+        gezeichnet=_gezeichnet(b.modell),
+    )
+
+
+@router.get("/einheiten/{einheit_id}/grundrisse/{grundriss_id}/vergleich.svg", response_class=Response,
+            responses={200: {"content": {"image/svg+xml": {}}}})
+def vergleich_zeichnung(einheit_id: int, grundriss_id: int, mit: int, db: Session = Depends(get_db)):
+    """Zeichnung der späteren Fassung mit markierten Änderungen gegenüber der früheren."""
+    _, b, e = _vergleich(db, einheit_id, grundriss_id, mit)
+    svg = grundriss_svg.zeichnen(GrundrissModell.model_validate(b.modell), _faktor(b.faktor_aussenflaechen), e.markierung)
+    if svg is None:
+        raise HTTPException(status_code=404, detail="Die Räume der späteren Fassung haben keine Lage im Plan; es gibt keine Zeichnung.")
     return Response(content=svg, media_type="image/svg+xml", headers={
         "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'",
         "Cache-Control": "no-store",

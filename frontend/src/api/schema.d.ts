@@ -963,6 +963,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/bankumsaetze/{umsatz_id}/belege": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Belegvorschlaege
+         * @description Abgelegte Belege ohne Ausgabe, die zum Umsatz passen; nichts wird gebucht.
+         */
+        get: operations["belegvorschlaege_bankumsaetze__umsatz_id__belege_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/bankumsaetze/{umsatz_id}/vorschlaege": {
         parameters: {
             query?: never;
@@ -1934,6 +1954,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/einheiten/offene-eingaben": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Eingaben
+         * @description Fehlende Angaben je Einheit für Mietkonto, WEG-Abrechnung und Kanzleipaket; ohne Auswahl für alle Einheiten.
+         */
+        get: operations["eingaben_einheiten_offene_eingaben_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/einheiten/{einheit_id}": {
         parameters: {
             query?: never;
@@ -2066,6 +2106,49 @@ export interface paths {
          * @description Grobe Mengen je Raum als CSV (Semikolon, Dezimalkomma) für Angebote.
          */
         get: operations["mengen_csv_einheiten__einheit_id__grundrisse__grundriss_id__mengen_csv_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/einheiten/{einheit_id}/grundrisse/{grundriss_id}/vergleich": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Vergleich
+         * @description Unterschiede zwischen zwei Fassungen: Räume, Flächen, Wände und Öffnungen.
+         *
+         *     Verglichen wird immer die frühere mit der späteren Fassung, gleich in welcher Reihenfolge sie
+         *     angegeben sind.
+         */
+        get: operations["vergleich_einheiten__einheit_id__grundrisse__grundriss_id__vergleich_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/einheiten/{einheit_id}/grundrisse/{grundriss_id}/vergleich.svg": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Vergleich Zeichnung
+         * @description Zeichnung der späteren Fassung mit markierten Änderungen gegenüber der früheren.
+         */
+        get: operations["vergleich_zeichnung_einheiten__einheit_id__grundrisse__grundriss_id__vergleich_svg_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3930,6 +4013,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/mahnwesen/rueckstandswarnungen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rueckstandswarnungen */
+        get: operations["rueckstandswarnungen_mahnwesen_rueckstandswarnungen_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/mahnwesen/stufen/{stufe_id}": {
         parameters: {
             query?: never;
@@ -4033,6 +4133,24 @@ export interface paths {
         /** Vollstreckungskosten Ausgabe Verknuepfen */
         post: operations["vollstreckungskosten_ausgabe_verknuepfen_mahnwesen_vollstreckung_kosten__kosten_id__ausgabe_verknuepfen_post"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mahnwesen/vollstreckung/kosten/{kosten_id}/einbehalt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Vollstreckungskosten Einbehalt */
+        post: operations["vollstreckungskosten_einbehalt_mahnwesen_vollstreckung_kosten__kosten_id__einbehalt_post"];
+        /** Vollstreckungskosten Einbehalt Entfernen */
+        delete: operations["vollstreckungskosten_einbehalt_entfernen_mahnwesen_vollstreckung_kosten__kosten_id__einbehalt_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -5350,6 +5468,23 @@ export interface paths {
          * @description Staffeln als künftige Kaltmieten anlegen (Nebenkosten und Stellplatz bleiben); Wohnraum: je mindestens ein Jahr Abstand.
          */
         post: operations["staffeln_anlegen_miete_vertraege__vertrag_id__staffeln_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/miete/vertraege/{vertrag_id}/zahlungsverzug": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Vertrag Zahlungsverzug */
+        get: operations["vertrag_zahlungsverzug_miete_vertraege__vertrag_id__zahlungsverzug_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -7593,6 +7728,28 @@ export interface components {
             /** Wohnflaeche */
             wohnflaeche?: number | null;
         };
+        /** Arbeitsschritt */
+        Arbeitsschritt: {
+            /**
+             * Eingaben
+             * @default []
+             */
+            eingaben: components["schemas"]["OffeneEingabe"][];
+            /** Hinweis */
+            hinweis?: string | null;
+            /**
+             * Schluessel
+             * @enum {string}
+             */
+            schluessel: "mietkonto" | "weg" | "kanzlei";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "offen" | "vollstaendig" | "entfaellt";
+            /** Titel */
+            titel: string;
+        };
         /**
          * AssistentDarlehen
          * @description Neues Darlehen im geführten Ablauf; gehört zum Objekt `objekt_index` aus `objekte`.
@@ -8389,6 +8546,8 @@ export interface components {
         BankAusgabeNeu: {
             /** Beschreibung */
             beschreibung?: string | null;
+            /** Dokument Id */
+            dokument_id?: number | null;
             /** Einheit Id */
             einheit_id?: number | null;
             /** Immobilie Id */
@@ -8406,6 +8565,26 @@ export interface components {
             immobilie_id: number;
             /** Kategorie */
             kategorie: string;
+        };
+        /**
+         * BankBelegvorschlag
+         * @description Abgelegter Beleg ohne Ausgabe, der zum Umsatz passt.
+         */
+        BankBelegvorschlag: {
+            /** Beschreibung */
+            beschreibung?: string | null;
+            /** Dateiname */
+            dateiname: string;
+            /** Dokument Datum */
+            dokument_datum?: string | null;
+            /** Dokument Id */
+            dokument_id: number;
+            /** Einheit Id */
+            einheit_id?: number | null;
+            /** Gruende */
+            gruende: string[];
+            /** Immobilie Id */
+            immobilie_id: number;
         };
         /** BankImportLaufRead */
         BankImportLaufRead: {
@@ -8711,6 +8890,11 @@ export interface components {
             darlehen_id?: number | null;
             /** Darlehensgruppe Id */
             darlehensgruppe_id?: number | null;
+            /**
+             * Doppelt Moeglich
+             * @default false
+             */
+            doppelt_moeglich: boolean;
             /** Einheit Ids */
             einheit_ids?: number[] | null;
             /** Erwerb Id */
@@ -8724,6 +8908,8 @@ export interface components {
             erwerb_nebenkosten_id?: number | null;
             /** Gruende */
             gruende: string[];
+            /** Hinweis */
+            hinweis?: string | null;
             /** Mietmonat */
             mietmonat?: string | null;
             /** Mietvertrag Id */
@@ -10833,6 +11019,37 @@ export interface components {
             /** Gueltig Bis */
             gueltig_bis?: string | null;
         };
+        /** EinbehaltAnsicht */
+        EinbehaltAnsicht: {
+            /** Ausgabe Angelegt */
+            ausgabe_angelegt: boolean;
+            /** Betrag */
+            betrag: string;
+            /**
+             * Datum
+             * Format: date
+             */
+            datum: string;
+            /** Mahnzahlung Id */
+            mahnzahlung_id: number;
+            /** Zahlung Id */
+            zahlung_id: number | null;
+        };
+        /**
+         * EinbehaltEingabe
+         * @description Vom Gerichtsvollzieher aus dem eingezogenen Geld einbehaltene Kosten.
+         */
+        EinbehaltEingabe: {
+            /** Betrag */
+            betrag: number | string;
+            /**
+             * Datum
+             * Format: date
+             */
+            datum: string;
+            /** Lieferant */
+            lieferant?: string | null;
+        };
         /** Einheit */
         Einheit: {
             /** Besonderheit */
@@ -10936,6 +11153,15 @@ export interface components {
             typ: string;
             /** Zimmeranzahl */
             zimmeranzahl?: number | null;
+        };
+        /** EinheitEingaben */
+        EinheitEingaben: {
+            /** Anzahl */
+            anzahl: number;
+            /** Einheit Id */
+            einheit_id: number;
+            /** Schritte */
+            schritte: components["schemas"]["Arbeitsschritt"][];
         };
         /** EinheitEinstellung */
         "EinheitEinstellung-Input": {
@@ -11118,6 +11344,23 @@ export interface components {
             /** Schluessel */
             schluessel: string;
             wert: components["schemas"]["BloeckeEinstellung"];
+        };
+        /**
+         * ElementVergleich
+         * @description Eine neue, entfallene oder geänderte Wand oder Öffnung.
+         */
+        ElementVergleich: {
+            /**
+             * Art
+             * @enum {string}
+             */
+            art: "neu" | "entfallen" | "geaendert";
+            /** Beschreibung */
+            beschreibung: string;
+            /** Geschoss */
+            geschoss: string;
+            /** Id */
+            id: string;
         };
         /** EmpfangskontoIn */
         EmpfangskontoIn: {
@@ -12481,6 +12724,48 @@ export interface components {
             inhalt?: string | null;
             /** Status */
             status?: ("entwurf" | "geprueft") | null;
+        };
+        /**
+         * GrundrissVergleich
+         * @description Unterschiede zwischen einer früheren und einer späteren Fassung, etwa nach einem Umbau.
+         */
+        GrundrissVergleich: {
+            /** Differenz */
+            differenz: string;
+            /**
+             * Gezeichnet
+             * @description Es gibt eine Zeichnung mit den markierten Änderungen
+             * @default false
+             */
+            gezeichnet: boolean;
+            /**
+             * Grob
+             * @description Kein Raum ließ sich zuordnen; nur die Summen sind vergleichbar
+             * @default false
+             */
+            grob: boolean;
+            /** Hinweise */
+            hinweise?: string[];
+            nachher: components["schemas"]["GrundrissKurz"];
+            /** Nutzflaeche */
+            nutzflaeche: string;
+            /** Nutzflaeche Vorher */
+            nutzflaeche_vorher: string;
+            /** Oeffnungen */
+            oeffnungen: components["schemas"]["ElementVergleich"][];
+            /** Raeume */
+            raeume: components["schemas"]["RaumVergleich"][];
+            vorher: components["schemas"]["GrundrissKurz"];
+            /** Waende */
+            waende: components["schemas"]["ElementVergleich"][];
+            /** Wohnflaeche */
+            wohnflaeche: string;
+            /** Wohnflaeche Vorher */
+            wohnflaeche_vorher: string;
+            /** Zimmer */
+            zimmer: string;
+            /** Zimmer Vorher */
+            zimmer_vorher: string;
         };
         /** GrundsteuerAltbestand */
         GrundsteuerAltbestand: {
@@ -14095,6 +14380,30 @@ export interface components {
             /** Kreis Id */
             kreis_id: number;
         };
+        /** Kuendigungsschwelle */
+        Kuendigungsschwelle: {
+            /** Ausgeglichen Am */
+            ausgeglichen_am?: string | null;
+            /** Erreicht Am */
+            erreicht_am?: string | null;
+            /** Hinweise */
+            hinweise?: string[];
+            /** Monatsmiete */
+            monatsmiete: string;
+            /** Rueckstand */
+            rueckstand: string;
+            /** Rueckstand Bei Erreichen */
+            rueckstand_bei_erreichen?: string | null;
+            /** Stand */
+            stand: string;
+            /**
+             * Stichtag
+             * Format: date
+             */
+            stichtag: string;
+            /** Tatbestand */
+            tatbestand?: string | null;
+        };
         /** LoginIn */
         LoginIn: {
             /** Benutzername */
@@ -14367,6 +14676,11 @@ export interface components {
             stufen: components["schemas"]["MahnstufeAnsicht"][];
             /** Summe Seit Mahnbescheid */
             summe_seit_mahnbescheid: string;
+            /**
+             * Verjaehrung Hinweise
+             * @default []
+             */
+            verjaehrung_hinweise: string[];
             /** Vollstreckung */
             vollstreckung: components["schemas"]["VollstreckungsmassnahmeAnsicht"][];
             /** Vollstreckung Hinweise */
@@ -15625,6 +15939,22 @@ export interface components {
             /** Eigentuemer Id */
             eigentuemer_id?: number | null;
         };
+        /** OffeneEingabe */
+        OffeneEingabe: {
+            /** Schluessel */
+            schluessel: string;
+            /** Schritt */
+            schritt?: number | null;
+            /** Text */
+            text: string;
+            /**
+             * Ziel
+             * @enum {string}
+             */
+            ziel: "einheit" | "objekt" | "vertrag" | "erwerb" | "erwerb_neu" | "weg" | "finanzierung";
+            /** Ziel Id */
+            ziel_id?: number | null;
+        };
         /** OffeneVorauszahlung */
         OffeneVorauszahlung: {
             /** Betrag */
@@ -16223,6 +16553,57 @@ export interface components {
              */
             wandflaeche?: string | null;
         };
+        /**
+         * RaumVergleich
+         * @description Ein Raum im Vergleich zweier Fassungen.
+         */
+        RaumVergleich: {
+            /** Aenderungen */
+            aenderungen?: string[];
+            /** Angerechnet */
+            angerechnet?: string | null;
+            /**
+             * Angerechnet Vorher
+             * @description Wohnfläche nach WoFlV in der früheren Fassung
+             */
+            angerechnet_vorher?: string | null;
+            /**
+             * Art
+             * @enum {string}
+             */
+            art: "neu" | "entfallen" | "geaendert" | "gleich";
+            /**
+             * Differenz
+             * @description Änderung der angerechneten Wohnfläche
+             */
+            differenz: string;
+            /** Geschoss */
+            geschoss: string;
+            /** Grundflaeche */
+            grundflaeche?: string | null;
+            /** Grundflaeche Vorher */
+            grundflaeche_vorher?: string | null;
+            /**
+             * Id
+             * @description ID in der späteren Fassung, bei entfallenen Räumen in der früheren
+             */
+            id: string;
+            /** Id Vorher */
+            id_vorher?: string | null;
+            /** Name */
+            name: string;
+            /** Name Vorher */
+            name_vorher?: string | null;
+            /** Nutzung */
+            nutzung: string;
+            /** Nutzung Vorher */
+            nutzung_vorher?: string | null;
+            /**
+             * Zuordnung
+             * @description Wie der Raum der früheren Fassung gefunden wurde: über die ID oder, wenn die ID fehlt, über den Namen
+             */
+            zuordnung?: ("id" | "name") | null;
+        };
         /** RegelIn */
         RegelIn: {
             /**
@@ -16406,6 +16787,19 @@ export interface components {
             gueltig_bis: string;
             /** Token */
             token: string;
+        };
+        /** Rueckstandswarnung */
+        Rueckstandswarnung: {
+            /** Erreicht Am */
+            erreicht_am: string | null;
+            /** Mietvertrag Id */
+            mietvertrag_id: number;
+            /** Monatsmiete */
+            monatsmiete: string;
+            /** Rueckstand */
+            rueckstand: string;
+            /** Stand */
+            stand: string;
         };
         /**
          * RueckzahlungVorschlag
@@ -17941,6 +18335,44 @@ export interface components {
             /** Mittelverwendung */
             mittelverwendung: number | string;
         };
+        /** Verzugszinsen */
+        Verzugszinsen: {
+            /** Aufschlag */
+            aufschlag: string;
+            /** Hinweise */
+            hinweise?: string[];
+            /**
+             * Stichtag
+             * Format: date
+             */
+            stichtag: string;
+            /** Summe */
+            summe: string;
+            /** Zeilen */
+            zeilen: components["schemas"]["Verzugszinszeile"][];
+            /** Zinsmethode */
+            zinsmethode: string;
+        };
+        /** Verzugszinszeile */
+        Verzugszinszeile: {
+            /** Betrag */
+            betrag: string;
+            /** Bezeichnung */
+            bezeichnung: string;
+            /**
+             * Faellig Am
+             * Format: date
+             */
+            faellig_am: string;
+            /** Forderung Id */
+            forderung_id: number;
+            /** Offen */
+            offen: string;
+            /** Zinsen */
+            zinsen: string;
+            /** Zinstage */
+            zinstage: number;
+        };
         /** VollstreckungskostenAnsicht */
         VollstreckungskostenAnsicht: {
             ausgabe?: components["schemas"]["MahnausgabeAnsicht"] | null;
@@ -17954,6 +18386,7 @@ export interface components {
             betrag: string;
             /** Bezeichnung */
             bezeichnung: string;
+            einbehalt?: components["schemas"]["EinbehaltAnsicht"] | null;
             /**
              * Entstanden Am
              * Format: date
@@ -18785,6 +19218,13 @@ export interface components {
             mietvertrag_id?: number | null;
             /** Status */
             status?: string | null;
+        };
+        /** Zahlungsverzug */
+        Zahlungsverzug: {
+            kuendigungsschwelle: components["schemas"]["Kuendigungsschwelle"];
+            /** Standard Aufschlag */
+            standard_aufschlag: string;
+            verzugszinsen: components["schemas"]["Verzugszinsen"];
         };
         /**
          * ZinsAbweichung
@@ -21337,6 +21777,37 @@ export interface operations {
             };
         };
     };
+    belegvorschlaege_bankumsaetze__umsatz_id__belege_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                umsatz_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankBelegvorschlag"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     vorschlaege_bankumsaetze__umsatz_id__vorschlaege_get: {
         parameters: {
             query?: never;
@@ -23452,6 +23923,37 @@ export interface operations {
             };
         };
     };
+    eingaben_einheiten_offene_eingaben_get: {
+        parameters: {
+            query?: {
+                einheit_id?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EinheitEingaben"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_einheiten__einheit_id__get: {
         parameters: {
             query?: never;
@@ -23869,6 +24371,74 @@ export interface operations {
                 };
                 content: {
                     "text/csv": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    vergleich_einheiten__einheit_id__grundrisse__grundriss_id__vergleich_get: {
+        parameters: {
+            query: {
+                mit: number;
+            };
+            header?: never;
+            path: {
+                einheit_id: number;
+                grundriss_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GrundrissVergleich"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    vergleich_zeichnung_einheiten__einheit_id__grundrisse__grundriss_id__vergleich_svg_get: {
+        parameters: {
+            query: {
+                mit: number;
+            };
+            header?: never;
+            path: {
+                einheit_id: number;
+                grundriss_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/svg+xml": unknown;
                 };
             };
             /** @description Validation Error */
@@ -28319,6 +28889,26 @@ export interface operations {
             };
         };
     };
+    rueckstandswarnungen_mahnwesen_rueckstandswarnungen_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Rueckstandswarnung"][];
+                };
+            };
+        };
+    };
     stufe_lesen_mahnwesen_stufen__stufe_id__get: {
         parameters: {
             query?: never;
@@ -28700,6 +29290,70 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["VollstreckungskostenAnsicht"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    vollstreckungskosten_einbehalt_mahnwesen_vollstreckung_kosten__kosten_id__einbehalt_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kosten_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EinbehaltEingabe"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VollstreckungskostenAnsicht"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    vollstreckungskosten_einbehalt_entfernen_mahnwesen_vollstreckung_kosten__kosten_id__einbehalt_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kosten_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -31904,6 +32558,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MietartUebersicht"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    vertrag_zahlungsverzug_miete_vertraege__vertrag_id__zahlungsverzug_get: {
+        parameters: {
+            query?: {
+                stichtag?: string | null;
+                aufschlag?: number | string | null;
+            };
+            header?: never;
+            path: {
+                vertrag_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Zahlungsverzug"];
                 };
             };
             /** @description Validation Error */

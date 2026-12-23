@@ -24,11 +24,12 @@ from app.db import get_db, sqlite_schreibsperre
 from app.geld import auf_cent
 from app.models import AusgabeGruppe, Einheit, KostenVorlage, Mietvertrag, Zahlung
 from app.models_extensions import Bankkonto, BankImportLauf, BankUmsatz, BankZuordnung, Eigentuemer
-from app.schemas import (BankAbgleich, BankAbgleichIn, BankAnteilIn, BankImportLaufRead, BankkontoIn, BankkontoRead, BankkontoUpdate,
+from app.schemas import (BankAbgleich, BankAbgleichIn, BankAnteilIn, BankBelegvorschlag, BankImportLaufRead, BankkontoIn, BankkontoRead, BankkontoUpdate,
                          BankMietmonatIn, BankSammelEintrag, BankSammelUebernehmenErgebnis, BankSammelUebernehmenIn, BankStornoIn,
                          BankUmsatzDetail, BankUmsatzRead, BankVorschau, BankVorschlag, BankZuordnungIn, BankZuordnungRead,
                          MietzahlungVorschau, MietzahlungVorschauIn)
 from app.services import ausgabengruppen as gruppen
+from app.services import bankbelege
 from app.services import bankimport as bi
 from app.services import bankvorschlag as bv
 from app.services import bankzuordnung as bz
@@ -433,6 +434,12 @@ def vorschlaege(umsatz_id: int, db: Session = Depends(get_db)):
     return bv.vorschlaege(db, _umsatz(db, umsatz_id))
 
 
+@router.get("/bankumsaetze/{umsatz_id}/belege", dependencies=[nur_admin], response_model=List[BankBelegvorschlag])
+def belegvorschlaege(umsatz_id: int, db: Session = Depends(get_db)):
+    """Abgelegte Belege ohne Ausgabe, die zum Umsatz passen; nichts wird gebucht."""
+    return bankbelege.vorschlaege(db, _umsatz(db, umsatz_id))
+
+
 @router.post("/bank/mietzahlung/vorschau", dependencies=[nur_admin], response_model=MietzahlungVorschau)
 def mietzahlung_vorschau(payload: MietzahlungVorschauIn, db: Session = Depends(get_db)):
     """Vorschau einer Mietzahlung: Zielmonat, Deckung je Forderung, Überschuss und
@@ -454,9 +461,11 @@ def sammelvorschlaege(bankkonto_id: int, importlauf_id: Optional[int] = None, db
     if importlauf_id is not None:
         q = q.filter(BankUmsatz.importlauf_id == importlauf_id)
     eintraege = []
-    for u in q.order_by(BankUmsatz.buchungstag.desc(), BankUmsatz.id.desc()).all():
+    umsaetze = q.order_by(BankUmsatz.buchungstag.desc(), BankUmsatz.id.desc()).all()
+    erfasst = bv.kandidaten_laden(db, umsaetze[-1].buchungstag, umsaetze[0].buchungstag) if umsaetze else []
+    for u in umsaetze:
         rest = abs(auf_cent(u.betrag)) - bz.zugeordnet(u, db)
-        v = bv.bester(bv.vorschlaege(db, u))
+        v = bv.bester(bv.vorschlaege(db, u, erfasst))
         eintraege.append({"umsatz": BankUmsatzRead.model_validate(u).model_dump(), "rest": float(rest), "vorschlag": v,
                           "vorschlag_hash": bv.vorschlag_hash(u, v, db) if v is not None else None})
     return eintraege
