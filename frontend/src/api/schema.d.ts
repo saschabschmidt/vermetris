@@ -19051,6 +19051,11 @@ export interface components {
             /** Einheit Id */
             einheit_id: number;
             /**
+             * Ersetzen
+             * @default false
+             */
+            ersetzen: boolean;
+            /**
              * Gueltig Ab
              * Format: date
              */
@@ -19082,11 +19087,15 @@ export interface components {
             dokument_id: number | null;
             /** Einheit Id */
             einheit_id: number;
+            /** Ersetzt */
+            ersetzt: boolean;
             /**
              * Erstellt Am
              * Format: date-time
              */
             erstellt_am: string;
+            /** Fassung */
+            fassung: number;
             /**
              * Gueltig Ab
              * Format: date
