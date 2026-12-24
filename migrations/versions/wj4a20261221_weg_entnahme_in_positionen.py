@@ -10,10 +10,12 @@ depends_on = None
 
 
 def upgrade() -> None:
-    # Bestehende Abrechnungen: Die Entnahme bleibt eingetragen, wirkt aber erst wieder auf die Abrechnungsspitze,
-    # wenn beim Bearbeiten angegeben wird, dass die finanzierten Kosten in den Positionen stehen.
     with op.batch_alter_table("weg_abrechnungen") as batch:
         batch.add_column(sa.Column("entnahme_in_positionen", sa.Boolean(), nullable=False, server_default=sa.false()))
+    # Bestehende Abrechnungen rechnen weiter wie bisher: Eine eingetragene Entnahme mindert die Abrechnungsspitze.
+    t = sa.table("weg_abrechnungen", sa.column("entnahme_in_positionen", sa.Boolean()),
+                 sa.column("ruecklage_entnahme_erhaltung", sa.Numeric()))
+    op.execute(t.update().where(t.c.ruecklage_entnahme_erhaltung > 0).values(entnahme_in_positionen=True))
 
 
 def downgrade() -> None:

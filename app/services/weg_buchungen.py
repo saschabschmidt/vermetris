@@ -1,9 +1,9 @@
 """Abrechnungsspitze der WEG-Jahresabrechnung und Ausgleich zum Wirtschaftsplan als Ausgabe.
 
-Die Nachzahlung oder Erstattung an die WEG entsteht als Ausgabe mit den Hausgeldanteilen. Der umlagefähige
-Anteil ist der umlagefähige Kostenanteil der Einheit abzüglich der umlagefähigen Vorschüsse laut Wirtschaftsplan
-im Wirtschaftsjahr; der Rest ist nicht umlagefähig. Die Rücklage ergibt keine Spitze: Ihre Zuführung wird mit
-dem Rücklagenanteil des Hausgelds bezahlt. Fehlt für einen Monat ein Plan, wird alles nicht umlagefähig
+Die Nachzahlung oder Erstattung an die WEG entsteht als Ausgabe mit den drei Hausgeld-
+anteilen. Der umlagefähige Anteil ist der umlagefähige Kostenanteil der Einheit abzüglich der umlagefähigen
+Vorschüsse laut Wirtschaftsplan im Wirtschaftsjahr, die Rücklage die Zuführung abzüglich der Rücklagen-
+vorschüsse; der Rest ist nicht umlagefähig. Fehlt für einen Monat ein Plan, wird alles nicht umlagefähig
 gebucht und ein Hinweis gezeigt. Die Entnahme für Erhaltung mindert den nicht umlagefähigen Rest: Aus der
 Rücklage bezahlte Erhaltungskosten sind nicht umlagefähig, umlagefähige Positionen gelten als laufende
 Kosten aus dem Hausgeld (Review #51).
@@ -69,22 +69,30 @@ def spitze_aufteilen(db: Session, a: WegAbrechnung) -> tuple[dict[str, Decimal],
     if vor is None:
         return {UMLAGEFAEHIG: NULL, NICHT_UMLAGEFAEHIG: s["abrechnungsspitze"], RUECKLAGE: NULL}, [OHNE_PLAN]
     u = auf_cent(s["umlagefaehig"] - vor[UMLAGEFAEHIG])
-    return {UMLAGEFAEHIG: u, NICHT_UMLAGEFAEHIG: auf_cent(s["abrechnungsspitze"] - u), RUECKLAGE: NULL}, _plausibel(a, vor)
+    r = auf_cent((a.ruecklage_zufuehrung or NULL) - vor[RUECKLAGE])
+    return {UMLAGEFAEHIG: u, NICHT_UMLAGEFAEHIG: auf_cent(s["abrechnungsspitze"] - u - r), RUECKLAGE: r}, _plausibel(a, vor)
 
 
 def _plausibel(a: WegAbrechnung, vor: dict[str, Decimal]) -> list[str]:
-    """Hinweis, wenn die Vorschüsse nicht zu den Wirtschaftsplänen passen, vor allem wenn der Rücklagenanteil darin steckt."""
-    if a.vorschuesse_soll is None:
-        return []
-    ohne = auf_cent(vor[UMLAGEFAEHIG] + vor[NICHT_UMLAGEFAEHIG])
-    if a.vorschuesse_soll == ohne:
-        return []
-    if vor[RUECKLAGE] and a.vorschuesse_soll == auf_cent(ohne + vor[RUECKLAGE]):
-        return [f"Die Hausgeld-Vorschüsse ({fmt_euro(a.vorschuesse_soll)}) enthalten laut Wirtschaftsplänen den Rücklagenanteil "
-                f"von {fmt_euro(vor[RUECKLAGE])}. Für die Abrechnungsspitze bitte die Vorschüsse ohne Rücklage eintragen "
-                f"({fmt_euro(ohne)}), sonst ist die Spitze um die Zuführung zu niedrig."]
-    return [f"Die Hausgeld-Vorschüsse ({fmt_euro(a.vorschuesse_soll)}) weichen von den Wirtschaftsplänen für das Wirtschaftsjahr "
-            f"ab ({fmt_euro(ohne)} ohne Rücklage). Bitte prüfen."]
+    """Hinweise, wenn Vorschüsse oder Zuführung nicht zu den Wirtschaftsplänen passen.
+
+    Die Vorschüsse sind das ganze Hausgeld laut Plan einschließlich Rücklagenanteil; ihm steht die Zuführung gegenüber.
+    Fehlt eins von beiden, ist die Spitze um den Rücklagenanteil falsch.
+    """
+    hinweise = []
+    plan = auf_cent(sum(vor.values(), NULL))
+    if a.vorschuesse_soll is not None and a.vorschuesse_soll != plan:
+        if vor[RUECKLAGE] and a.vorschuesse_soll == plan - vor[RUECKLAGE]:
+            hinweise.append(f"Die Hausgeld-Vorschüsse ({fmt_euro(a.vorschuesse_soll)}) entsprechen den Wirtschaftsplänen ohne den "
+                            f"Rücklagenanteil. Bitte das ganze Hausgeld einschließlich Rücklage eintragen ({fmt_euro(plan)}).")
+        else:
+            hinweise.append(f"Die Hausgeld-Vorschüsse ({fmt_euro(a.vorschuesse_soll)}) weichen von den Wirtschaftsplänen für das "
+                            f"Wirtschaftsjahr ab ({fmt_euro(plan)}). Bitte prüfen.")
+    if vor[RUECKLAGE] and not a.ruecklage_zufuehrung:
+        hinweise.append(f"Die Zuführung zur Rücklage fehlt. Laut Wirtschaftsplänen beträgt sie {fmt_euro(vor[RUECKLAGE])}; "
+                        "ohne sie ist die Abrechnungsspitze um diesen Betrag zu niedrig.")
+    return hinweise
+
 
 def _lieferant(db: Session, einheit_id: int, vorlage_id: int | None = None) -> str | None:
     if vorlage_id is not None and (v := db.get(KostenVorlage, vorlage_id)) is not None and v.lieferant:
@@ -114,7 +122,7 @@ def spitze_buchen(db: Session, ja: WegAbrechnung, datum: date) -> Ausgabe:
         raise HTTPException(status_code=409, detail="Die Abrechnungsspitze ist schon als Ausgabe gebucht.")
     aufteilung = spitze_aufteilen(db, ja)
     if aufteilung is None:
-        raise HTTPException(status_code=422, detail="Für die Abrechnungsspitze bitte die Hausgeld-Vorschüsse ohne Rücklage eintragen.")
+        raise HTTPException(status_code=422, detail="Für die Abrechnungsspitze bitte die Hausgeld-Vorschüsse laut Plan eintragen.")
     einheit = db.get(Einheit, ja.einheit_id)
     spitze = weg_abrechnung.summen(ja)["abrechnungsspitze"]
     if spitze == 0:

@@ -18,7 +18,7 @@ test("WEG-Jahresabrechnung an der Einheit erfassen und in die Betriebskostenabre
   const dialog = page.getByRole("dialog", { name: "WEG-Jahresabrechnung erfassen" });
   await dialog.getByLabel("Wirtschaftsjahr von").fill("2025-01-01");
   await dialog.getByLabel("Wirtschaftsjahr bis").fill("2025-12-31");
-  await dialog.getByLabel("Hausgeld-Vorschüsse ohne Rücklage (€)").fill("3000");
+  await dialog.getByLabel("Hausgeld-Vorschüsse laut Plan (€)").fill("3000");
   await dialog.getByLabel("Zuführung zur Erhaltungsrücklage (€)").fill("600");
   await dialog.getByLabel("Jahresabrechnung (Beleg) hochladen").setInputFiles({
     name: "TEST-WEG-2025.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n%TEST-WEG-Jahresabrechnung\n%%EOF\n"),
@@ -56,14 +56,17 @@ test("WEG-Jahresabrechnung an der Einheit erfassen und in die Betriebskostenabre
   await expect(dialog.getByLabel("Anteil Position 3")).toHaveAttribute("placeholder", "40,00");
   // Die Maßnahme wurde aus der Rücklage finanziert und steht in den Positionen: Die Entnahme gleicht sie aus.
   await dialog.getByLabel("Entnahme aus der Rücklage (€)").fill("40");
-  const ergebnisVorher = dialog.getByLabel("Ergebnis für die Einheit");
-  await expect(ergebnisVorher).toContainText(/Erstattung 2\.458,00/);
-  await dialog.getByLabel(/finanzierten Maßnahmen stehen unten bei den Positionen/).check();
-
+  const finanziert = dialog.getByLabel(/finanzierten Maßnahmen stehen unten bei den Positionen/);
+  await expect(finanziert).toBeChecked();
+  // Steht die Maßnahme nur in der Entwicklung der Rücklage, zählt die Entnahme nicht: 542 + 600 − 3.000.
+  await finanziert.uncheck();
+  await expect(dialog.getByLabel("Ergebnis für die Einheit")).toContainText(/Erstattung 1\.858,00/);
+  await finanziert.check();
   const ergebnis = dialog.getByLabel("Ergebnis für die Einheit");
   await expect(ergebnis).toContainText("542,00");
-  // 542 − 40 aus der Rücklage finanziert − 3.000 Vorschüsse; die Zuführung ist mit dem Hausgeld bezahlt und zählt nicht.
-  await expect(ergebnis).toContainText(/Erstattung 2\.498,00/);
+  // 542 − 40 Entnahme + 600 Zuführung = 1.102 laut Abrechnung, − 3.000 Vorschüsse einschließlich Rücklage
+  await expect(ergebnis).toContainText("1.102,00");
+  await expect(ergebnis).toContainText(/Erstattung 1\.898,00/);
   await dialog.getByRole("button", { name: "Speichern" }).click();
   await expect(dialog).toBeHidden();
   const liste = page.getByRole("list", { name: "WEG-Jahresabrechnungen" });
@@ -74,7 +77,7 @@ test("WEG-Jahresabrechnung an der Einheit erfassen und in die Betriebskostenabre
   await expect(liste).toContainText("nicht für jeden Monat ein Wirtschaftsplan");
   await liste.getByRole("button", { name: "Als Ausgabe buchen" }).click();
   const buchen = page.getByRole("dialog", { name: "Abrechnungsspitze als Ausgabe buchen" });
-  await expect(buchen).toContainText(/Erstattung der WEG über 2\.498,00/);
+  await expect(buchen).toContainText(/Erstattung der WEG über 1\.898,00/);
   await buchen.getByLabel("Belegdatum").fill("2026-05-20");
   await buchen.getByRole("button", { name: "Buchen" }).click();
   await expect(buchen).toBeHidden();

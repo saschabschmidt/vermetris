@@ -94,8 +94,8 @@ class WegAbrechnungRead(BaseModel):
     kosten: Decimal
     umlagefaehig: Decimal
     nicht_umlagefaehig: Decimal
-    # Kosten − aus der Rücklage finanziert (nur wenn diese Kosten in den Positionen stehen) − Vorschüsse ohne Rücklage;
-    # positiv = Nachzahlung an die WEG. Zuführung und Entnahme sind sonst verteilungsneutral. Ohne Vorschüsse nicht berechenbar.
+    # Kosten − Entnahme (nur wenn die finanzierten Maßnahmen in den Positionen stehen) + Zuführung − Vorschüsse einschließlich
+    # Rücklagenanteil; positiv = Nachzahlung an die WEG. Ohne Vorschüsse nicht berechenbar.
     abrechnungsspitze: Decimal | None
     # Aufteilung der Spitze auf die Hausgeldanteile (Vorschüsse laut Wirtschaftsplan) und gebuchte Ausgabe
     spitze_aufteilung: HausgeldAnteile | None

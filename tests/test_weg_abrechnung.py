@@ -47,9 +47,8 @@ def test_anlegen_mit_anteilen_und_summen(client):
     assert Decimal(a["kosten"]) == Decimal("2102.55")
     assert Decimal(a["umlagefaehig"]) == Decimal("1452.55")
     assert Decimal(a["nicht_umlagefaehig"]) == Decimal("650.00")
-    # Kosten 2.102,55 − aus der Rücklage finanziert 250 − Vorschüsse ohne Rücklage 3.000 = Erstattung 1.147,45;
-    # die Zuführung von 600 ist mit dem Hausgeld bezahlt und ergibt keine Spitze.
-    assert Decimal(a["abrechnungsspitze"]) == Decimal("-1147.45")
+    # Kosten 2.102,55 − Entnahme 250 + Zuführung 600 − Vorschüsse einschließlich Rücklage 3.000 = Erstattung 547,45
+    assert Decimal(a["abrechnungsspitze"]) == Decimal("-547.45")
     assert [x["id"] for x in client.get(PFAD, params={"einheit_id": einheit}).json()] == [a["id"]]
 
 
@@ -102,6 +101,9 @@ def test_pruefungen(client):
     fehler(mit_position(kategorie="kabel_grundgebuehren"), "Telekommunikationskosten")
     fehler(mit_position(zaehler=None, nenner=None, schluessel=None, anteil="1000.00"), "direkt der Einheit zugeordnet")
     fehler(_daten(einheit, ruecklage_entnahme_erhaltung="700.00"), "größer als die nicht umlagefähigen Kosten")
+    # Zuführung und Entnahme stehen in eigenen Feldern, als Position würden sie doppelt zählen.
+    fehler(mit_position(bezeichnung="Zuführung Erhaltungsrücklage", umlagefaehig=False), "in die Felder zur Rücklage")
+    fehler(mit_position(bezeichnung="Entnahme aus der Ruecklage", gesamt="-100.00", umlagefaehig=False), "in die Felder zur Rücklage")
     fehler(_daten(einheit, ruecklage_entnahme_erhaltung=None), "Entnahme aus der Rücklage eintragen")
 
     assert client.post(PFAD, json=_daten(einheit, dokument_id=_beleg(client, "immobilie", objekt))).status_code == 201
@@ -119,7 +121,7 @@ def test_aendern_loeschen_und_sperren(client):
     r = client.put(pfad, json=neu)
     assert r.status_code == 200, r.text
     assert len(r.json()["positionen"]) == 1 and Decimal(r.json()["kosten"]) == Decimal("102.00")
-    assert Decimal(r.json()["abrechnungsspitze"]) == Decimal("-2898.00")
+    assert Decimal(r.json()["abrechnungsspitze"]) == Decimal("-2298.00")
 
     # Beleg und Einheit lassen sich nicht löschen, solange die Abrechnung sie nutzt.
     assert client.delete(f"/dokumente/{beleg}").status_code == 409
@@ -138,9 +140,9 @@ def test_entnahme_ohne_finanzierte_kosten_in_den_positionen_ist_verteilungsneutr
     d["positionen"] = d["positionen"][:3]
     r = client.post(PFAD, json=d)
     assert r.status_code == 201, r.text
-    # Die Maßnahme steht nur in der Rücklagenentwicklung: Kosten 1.852,55 − Vorschüsse 3.000, die Entnahme zählt nicht.
+    # Die Maßnahme steht nur in der Rücklagenentwicklung: Kosten 1.852,55 + Zuführung 600 − Vorschüsse 3.000, die Entnahme zählt nicht.
     assert Decimal(r.json()["ruecklage_entnahme_erhaltung"]) == Decimal("250.00")
-    assert Decimal(r.json()["abrechnungsspitze"]) == Decimal("-1147.45")
+    assert Decimal(r.json()["abrechnungsspitze"]) == Decimal("-547.45")
 
 
 def test_liste_braucht_einheiten(client):

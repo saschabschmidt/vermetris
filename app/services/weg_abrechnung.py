@@ -74,6 +74,11 @@ def pruefen(db: Session, daten: WegAbrechnungIn, abrechnung_id: int | None = Non
         if p.kategorie in HAUSGELD or p.kategorie == "weg_ruecklage":
             _fehler(f"{wo}: Hausgeld und Zuführung zur Rücklage sind keine Kostenpositionen der Jahresabrechnung. "
                     "Die Zuführung steht in den Angaben zur Rücklage.")
+        text = p.bezeichnung.casefold().replace("ue", "ü")
+        if "rücklage" in text and any(w in text for w in ("zuführung", "entnahme", "einstellung", "zahlung")):
+            # Die Abrechnung führt Zuführung und Entnahme oft in der Kostenliste; hier stehen sie in eigenen Feldern.
+            _fehler(f"{wo}: Zuführung und Entnahme der Rücklage bitte in die Felder zur Rücklage eintragen, nicht als Position. "
+                    "Sonst zählen sie doppelt.")
         if p.umlagefaehig and p.kategorie in TELEKOMMUNIKATION:
             # Review #49: Die Betriebskostenabrechnung verlangt dafür Angaben zur Anlage, die hier fehlen.
             _fehler(f"{wo}: Telekommunikationskosten bitte in der Betriebskostenabrechnung als eigene Zeile mit den Angaben "
@@ -135,11 +140,10 @@ def summen(a: WegAbrechnung) -> dict:
     umlagefaehig = sum((p.anteil for p in a.positionen if p.umlagefaehig), NULL)
     spitze = None
     if a.vorschuesse_soll is not None:
-        # Zuführung und Entnahme sind verteilungsneutral und fließen nicht in die Spitze: Die Zuführung wird mit dem
-        # Rücklagenanteil des Hausgelds bezahlt, deshalb zählen nur die Vorschüsse ohne Rücklagenanteil. Stehen die aus der
-        # Rücklage finanzierten Kosten in den Positionen, nimmt die Entnahme sie als Korrekturposition wieder heraus,
-        # sonst würden sie doppelt verlangt.
-        spitze = auf_cent(kosten - entnahme_in_kosten(a) - a.vorschuesse_soll)
+        # Ergebnis laut Abrechnung = Kosten − Entnahme + Zuführung; die Vorschüsse enthalten den Rücklagenanteil laut Plan.
+        # Zuführung und Entnahme stehen nur in den Feldern zur Rücklage, nicht als Position, sonst zählen sie doppelt.
+        # Die Entnahme zählt nur, wenn die finanzierten Maßnahmen in den Positionen stehen; sonst ist sie verteilungsneutral.
+        spitze = auf_cent(kosten - entnahme_in_kosten(a) + (a.ruecklage_zufuehrung or NULL) - a.vorschuesse_soll)
     return {"kosten": kosten, "umlagefaehig": umlagefaehig, "nicht_umlagefaehig": kosten - umlagefaehig, "abrechnungsspitze": spitze}
 
 
