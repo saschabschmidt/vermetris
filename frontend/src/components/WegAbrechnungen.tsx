@@ -86,7 +86,7 @@ export function WegAbrechnungenBereich({ einheitId, immobilieId }: { einheitId: 
                       Kosten der Einheit {formatEUR(Number(a.kosten))}, davon umlagefähig {formatEUR(Number(a.umlagefaehig))}
                       {a.abrechnungsspitze != null ? ` · ${spitzeText(Number(a.abrechnungsspitze))}` : ""}
                       {a.ruecklage_entnahme_erhaltung != null && Number(a.ruecklage_entnahme_erhaltung) > 0
-                        ? ` · Entnahme aus der Rücklage ${formatEUR(Number(a.ruecklage_entnahme_erhaltung))}${a.entnahme_in_positionen ? "" : " (verteilungsneutral)"}` : ""}
+                        ? ` · Entnahme aus der Rücklage für Erhaltung ${formatEUR(Number(a.ruecklage_entnahme_erhaltung))}` : ""}
                     </span>
                   </span>
                   <span className="flex items-center gap-2">
@@ -145,8 +145,6 @@ function WegAbrechnungDialog({ einheitId, immobilieId, abrechnung: a, vorlage, s
     beschluss_am: a?.beschluss_am ?? "", bemerkung: a?.bemerkung ?? "",
     vorschuesse_soll: euro(a?.vorschuesse_soll), ruecklage_zufuehrung: euro(a?.ruecklage_zufuehrung),
     ruecklage_entnahme_erhaltung: euro(a?.ruecklage_entnahme_erhaltung), ruecklage_anteil_ende: euro(a?.ruecklage_anteil_ende),
-    // Üblich: Die Abrechnung führt die finanzierte Maßnahme bei den Kosten und gleicht sie über die Entnahme aus.
-    entnahme_in_positionen: a?.entnahme_in_positionen ?? true,
   });
   const [beleg, setBeleg] = useState<number | null>(a?.dokument_id ?? null);
   const [positionen, setPositionen] = useState<Pos[]>(() => {
@@ -219,17 +217,8 @@ function WegAbrechnungDialog({ einheitId, immobilieId, abrechnung: a, vorlage, s
   const kosten = anteile.reduce<number>((s, x) => s + (x ?? 0), 0);
   const umlagefaehig = positionen.reduce<number>((s, p, i) => s + (p.umlagefaehig ? anteile[i] ?? 0 : 0), 0);
   const vorschuesse = kopf.vorschuesse_soll.trim() ? parseBetrag(kopf.vorschuesse_soll) : null;
-  // Die Entnahme gleicht nur Kosten aus, die in den Positionen stehen; sonst ist sie verteilungsneutral.
-  const entnahme = kopf.entnahme_in_positionen ? parseBetrag(kopf.ruecklage_entnahme_erhaltung) ?? 0 : 0;
-  const zufuehrung = parseBetrag(kopf.ruecklage_zufuehrung) ?? 0;
-  // Ergebnis laut Abrechnung: Kosten − Entnahme + Zuführung; die Vorschüsse enthalten den Rücklagenanteil laut Plan.
-  const ergebnisLautAbrechnung = aufCent(kosten - entnahme + zufuehrung);
-  const spitze = vorschuesse !== null ? aufCent(ergebnisLautAbrechnung - vorschuesse) : null;
-  // Zuführung und Entnahme gehören in die Felder zur Rücklage, nicht in die Positionen (sonst doppelt gezählt).
-  const ruecklagenzeile = (p: Pos) => {
-    const text = p.bezeichnung.toLocaleLowerCase("de").replace(/ue/g, "ü");
-    return text.includes("rücklage") && ["zuführung", "entnahme", "einstellung", "zahlung"].some((w) => text.includes(w));
-  };
+  // Wie in der Einzelabrechnung: Kostenzeilen − Vorschüsse laut Plan; Zuführung und Entnahme wirken nicht auf die Spitze.
+  const spitze = vorschuesse !== null ? aufCent(kosten - vorschuesse) : null;
 
   const aendern = (id: number, teil: Partial<Pos>) => {
     speichern.reset();
@@ -250,8 +239,7 @@ function WegAbrechnungDialog({ einheitId, immobilieId, abrechnung: a, vorlage, s
         einheit_id: einheitId, von: kopf.von, bis: kopf.bis, beschluss_am: kopf.beschluss_am || null, dokument_id: beleg,
         vorschuesse_soll: betrag(kopf.vorschuesse_soll, "Hausgeld-Vorschüsse"),
         ruecklage_zufuehrung: betrag(kopf.ruecklage_zufuehrung, "Zuführung zur Rücklage"),
-        ruecklage_entnahme_erhaltung: betrag(kopf.ruecklage_entnahme_erhaltung, "Entnahme aus der Rücklage"),
-        entnahme_in_positionen: kopf.entnahme_in_positionen,
+        ruecklage_entnahme_erhaltung: betrag(kopf.ruecklage_entnahme_erhaltung, "Entnahme für Erhaltung"),
         ruecklage_anteil_ende: betrag(kopf.ruecklage_anteil_ende, "Anteil an der Rücklage"),
         bemerkung: kopf.bemerkung.trim() || null,
         positionen: positionen.map((p, i) => {
@@ -295,22 +283,15 @@ function WegAbrechnungDialog({ einheitId, immobilieId, abrechnung: a, vorlage, s
           <Feld label="Hausgeld-Vorschüsse laut Plan (€)" hinweis="Summe des Jahres einschließlich Rücklagenanteil">
             <BetragEingabe value={kopf.vorschuesse_soll} onChange={(e) => kopfAendern({ vorschuesse_soll: e.target.value })} />
           </Feld>
-          <Feld label="Zuführung zur Erhaltungsrücklage (€)" hinweis="Anteil der Einheit laut Abrechnung">
+          <Feld label="Zuführung zur Erhaltungsrücklage (€)" hinweis="Anteil der Einheit; nur Angabe, ohne Einfluss auf die Spitze">
             <BetragEingabe value={kopf.ruecklage_zufuehrung} onChange={(e) => kopfAendern({ ruecklage_zufuehrung: e.target.value })} />
           </Feld>
-          <Feld label="Entnahme aus der Rücklage (€)" hinweis="Anteil der Einheit, für Erhaltung">
+          <Feld label="Entnahme für Erhaltung (€)" hinweis="Anteil der Einheit; nur Angabe (Steuer), ohne Einfluss auf die Spitze">
             <BetragEingabe value={kopf.ruecklage_entnahme_erhaltung} onChange={(e) => kopfAendern({ ruecklage_entnahme_erhaltung: e.target.value })} />
           </Feld>
           <Feld label="Anteil an der Rücklage am Jahresende (€)" hinweis="laut Vermögensbericht, optional">
             <BetragEingabe value={kopf.ruecklage_anteil_ende} onChange={(e) => kopfAendern({ ruecklage_anteil_ende: e.target.value })} />
           </Feld>
-          <label className="flex items-start gap-2 text-sm sm:col-span-4">
-            <input type="checkbox" className="mt-1" checked={kopf.entnahme_in_positionen}
-              onChange={(e) => kopfAendern({ entnahme_in_positionen: e.target.checked })} />
-            <span>Die aus der Rücklage finanzierten Maßnahmen stehen unten bei den Positionen (in der Abrechnung meist als Korrektur
-              „aus der Erhaltungsrücklage finanziert“). Dann gleicht die Entnahme sie in der Abrechnungsspitze aus. Stehen sie nur in der
-              Entwicklung der Rücklage, ist die Entnahme verteilungsneutral und ändert die Spitze nicht.</span>
-          </label>
           <Feld label="Bemerkung" hinweis="optional"><Eingabe maxLength={4000} value={kopf.bemerkung} onChange={(e) => kopfAendern({ bemerkung: e.target.value })} /></Feld>
           <div className="sm:col-span-4">
             <BelegAuswahl label="Jahresabrechnung (Beleg)" hinweis="Dokument der Einheit oder des Objekts" leer="Kein Beleg" wert={beleg}
@@ -322,8 +303,8 @@ function WegAbrechnungDialog({ einheitId, immobilieId, abrechnung: a, vorlage, s
         <section aria-label="Positionen" className="flex flex-col gap-2">
           <h3 className="m-0 text-base font-semibold">Positionen der Einzelabrechnung</h3>
           <p className="m-0 text-[12.5px] text-muted">
-            Alle Kosten der Einzelabrechnung, aber ohne Zuführung und Entnahme der Rücklage: Die stehen oben in eigenen Feldern,
-            auch wenn die Verwaltung sie in der Kostenliste führt. Die Kostenart wird aus der Bezeichnung erkannt
+            Alle Kostenzeilen der Einzelabrechnung, wie die Verwaltung sie aufführt, auch Maßnahmen, die teilweise aus der Rücklage
+            bezahlt wurden. Die Kostenart wird aus der Bezeichnung erkannt
             und steuert Umlagefähigkeit und Steuerzuordnung; ohne Bezeichnung gilt der Name der Kostenart. Beim Schlüssel werden Zähler (Einheit)
             und Nenner (gesamt) vorbelegt, bei MEA aus den Daten der Einheit. Ohne Schlüssel, etwa bei Heizkosten laut Messdienst, den Anteil
             direkt eintragen. Die Belegstelle (Seite oder Nummer in der Abrechnung) ist optional, ohne Angabe gilt die Positionsnummer. Erträge mit Minus.
@@ -354,7 +335,6 @@ function WegAbrechnungDialog({ einheitId, immobilieId, abrechnung: a, vorlage, s
                           {auswahl.map((k) => <option key={k.schluessel} value={k.schluessel}>{k.name}</option>)}
                         </Auswahl>
                         {p.kategorieErkannt ? <span className="block text-[11.5px] text-muted">aus der Bezeichnung erkannt</span> : null}
-                        {ruecklagenzeile(p) ? <span className="block text-[11.5px] text-warn">Zuführung und Entnahme bitte oben bei der Rücklage eintragen</span> : null}
                       </td>
                       <td className={zelle}><BetragEingabe aria-label={`Gesamt Position ${nr}`} className="w-28" required value={p.gesamt}
                         onChange={(e) => aendern(p.schluesselId, { gesamt: e.target.value })} /></td>
@@ -396,9 +376,6 @@ function WegAbrechnungDialog({ einheitId, immobilieId, abrechnung: a, vorlage, s
         <dl className="m-0 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-[auto_auto]" aria-label="Ergebnis für die Einheit">
           <dt className="text-muted">Kosten der Einheit</dt><dd className="m-0"><Betrag wert={kosten} waehrung /></dd>
           <dt className="text-muted">davon umlagefähig</dt><dd className="m-0"><Betrag wert={umlagefaehig} waehrung /></dd>
-          {entnahme ? <><dt className="text-muted">− Entnahme aus der Rücklage</dt><dd className="m-0"><Betrag wert={entnahme} waehrung /></dd></> : null}
-          {zufuehrung ? <><dt className="text-muted">+ Zuführung zur Rücklage</dt><dd className="m-0"><Betrag wert={zufuehrung} waehrung /></dd></> : null}
-          {entnahme || zufuehrung ? <><dt className="text-muted">= Ergebnis laut Abrechnung</dt><dd className="m-0"><Betrag wert={ergebnisLautAbrechnung} waehrung /></dd></> : null}
           {vorschuesse !== null ? <><dt className="text-muted">− Hausgeld-Vorschüsse laut Plan</dt><dd className="m-0"><Betrag wert={vorschuesse} waehrung /></dd></> : null}
           <dt className="text-muted">= Abrechnungsspitze</dt>
           <dd className="m-0">{spitze !== null ? spitzeText(spitze) : "Für die Abrechnungsspitze die Hausgeld-Vorschüsse laut Plan eintragen."}</dd>

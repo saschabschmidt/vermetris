@@ -8,7 +8,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Boolean, CheckConstraint, Date, DateTime, ForeignKey, Integer, Numeric, String, Text, UniqueConstraint, false
+from sqlalchemy import Boolean, CheckConstraint, Date, DateTime, ForeignKey, Integer, Numeric, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app import zeitbasis
@@ -32,14 +32,11 @@ class WegAbrechnung(Base):
     bis: Mapped[date] = mapped_column(Date, nullable=False)
     beschluss_am: Mapped[date | None] = mapped_column(Date)
     dokument_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("dokumente.id"), index=True)
-    # Hausgeld-Vorschüsse laut Wirtschaftsplan für den Zeitraum (Soll) einschließlich Rücklagenanteil, Grundlage der Abrechnungsspitze
+    # Hausgeld-Vorschüsse laut Wirtschaftsplan für den Zeitraum (Soll, einschließlich Rücklagenanteil), Grundlage der Abrechnungsspitze
+    # Zuführung, Entnahme und Anteil an der Rücklage: Angaben aus der Rücklagenentwicklung, ohne Einfluss auf die Spitze
     vorschuesse_soll: Mapped[Decimal | None] = mapped_column(Geld())
     ruecklage_zufuehrung: Mapped[Decimal | None] = mapped_column(Geld())
-    # Entnahme aus der Erhaltungsrücklage für Erhaltung, Anteil der Einheit
     ruecklage_entnahme_erhaltung: Mapped[Decimal | None] = mapped_column(Geld())
-    # Die aus der Rücklage finanzierten Kosten stehen in den Positionen; dann gleicht die Entnahme sie in der Spitze aus.
-    # Sonst ist sie verteilungsneutral und wirkt nicht auf die Spitze.
-    entnahme_in_positionen: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=false())
     ruecklage_anteil_ende: Mapped[Decimal | None] = mapped_column(Geld())
     bemerkung: Mapped[str | None] = mapped_column(Text)
     erstellt_am: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=lambda: zeitbasis.jetzt())

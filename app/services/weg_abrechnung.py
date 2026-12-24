@@ -74,11 +74,6 @@ def pruefen(db: Session, daten: WegAbrechnungIn, abrechnung_id: int | None = Non
         if p.kategorie in HAUSGELD or p.kategorie == "weg_ruecklage":
             _fehler(f"{wo}: Hausgeld und Zuführung zur Rücklage sind keine Kostenpositionen der Jahresabrechnung. "
                     "Die Zuführung steht in den Angaben zur Rücklage.")
-        text = p.bezeichnung.casefold().replace("ue", "ü")
-        if "rücklage" in text and any(w in text for w in ("zuführung", "entnahme", "einstellung", "zahlung")):
-            # Die Abrechnung führt Zuführung und Entnahme oft in der Kostenliste; hier stehen sie in eigenen Feldern.
-            _fehler(f"{wo}: Zuführung und Entnahme der Rücklage bitte in die Felder zur Rücklage eintragen, nicht als Position. "
-                    "Sonst zählen sie doppelt.")
         if p.umlagefaehig and p.kategorie in TELEKOMMUNIKATION:
             # Review #49: Die Betriebskostenabrechnung verlangt dafür Angaben zur Anlage, die hier fehlen.
             _fehler(f"{wo}: Telekommunikationskosten bitte in der Betriebskostenabrechnung als eigene Zeile mit den Angaben "
@@ -106,14 +101,6 @@ def pruefen(db: Session, daten: WegAbrechnungIn, abrechnung_id: int | None = Non
                 _fehler(f"{wo}: Bitte den Anteil der Einheit oder Zähler und Nenner angeben.")
             anteil = auf_cent(p.gesamt * p.zaehler / p.nenner)
         ergebnis.append({**p.model_dump(exclude={"anteil"}), "belegstelle": belegstelle, "nummer": nummer, "anteil": auf_cent(anteil)})
-    if daten.entnahme_in_positionen:
-        if not daten.ruecklage_entnahme_erhaltung:
-            _fehler("Bitte die Entnahme aus der Rücklage eintragen oder angeben, dass die finanzierten Kosten nicht in den Positionen stehen.")
-        nicht_umlagefaehig = sum((p["anteil"] for p in ergebnis if not p["umlagefaehig"]), NULL)
-        if daten.ruecklage_entnahme_erhaltung > nicht_umlagefaehig:
-            # Aus der Rücklage finanzierte Erhaltung ist nicht umlagefähig (Review #51); mehr kann die Entnahme nicht ausgleichen.
-            _fehler("Die Entnahme aus der Rücklage ist größer als die nicht umlagefähigen Kosten in den Positionen. "
-                    "Stehen die finanzierten Maßnahmen nicht in den Positionen, ist die Entnahme verteilungsneutral.")
     return ergebnis
 
 
@@ -131,19 +118,15 @@ def speichern(db: Session, daten: WegAbrechnungIn, a: WegAbrechnung | None = Non
     return a
 
 
-def entnahme_in_kosten(a: WegAbrechnung) -> Decimal:
-    return (a.ruecklage_entnahme_erhaltung or NULL) if a.entnahme_in_positionen else NULL
-
-
 def summen(a: WegAbrechnung) -> dict:
     kosten = sum((p.anteil for p in a.positionen), NULL)
     umlagefaehig = sum((p.anteil for p in a.positionen if p.umlagefaehig), NULL)
     spitze = None
     if a.vorschuesse_soll is not None:
-        # Ergebnis laut Abrechnung = Kosten − Entnahme + Zuführung; die Vorschüsse enthalten den Rücklagenanteil laut Plan.
-        # Zuführung und Entnahme stehen nur in den Feldern zur Rücklage, nicht als Position, sonst zählen sie doppelt.
-        # Die Entnahme zählt nur, wenn die finanzierten Maßnahmen in den Positionen stehen; sonst ist sie verteilungsneutral.
-        spitze = auf_cent(kosten - entnahme_in_kosten(a) + (a.ruecklage_zufuehrung or NULL) - a.vorschuesse_soll)
+        # Wie in der Einzelabrechnung: Summe der Kostenzeilen − Hausgeld-Vorschüsse laut Plan (einschließlich Rücklagenanteil).
+        # Zuführung und Entnahme der Rücklage sind Angaben aus der Rücklagenentwicklung und wirken nicht auf die Spitze;
+        # vorher wurden sie zusätzlich verrechnet und verfälschten die Spitze.
+        spitze = auf_cent(kosten - a.vorschuesse_soll)
     return {"kosten": kosten, "umlagefaehig": umlagefaehig, "nicht_umlagefaehig": kosten - umlagefaehig, "abrechnungsspitze": spitze}
 
 
@@ -152,7 +135,7 @@ def lesen(db: Session, a: WegAbrechnung) -> dict:
     from app.services.wirtschaftsplan import NICHT_UMLAGEFAEHIG, RUECKLAGE, UMLAGEFAEHIG
 
     felder = ("id", "einheit_id", "von", "bis", "beschluss_am", "dokument_id", "vorschuesse_soll", "ruecklage_zufuehrung",
-              "ruecklage_entnahme_erhaltung", "entnahme_in_positionen", "ruecklage_anteil_ende", "bemerkung", "erstellt_am", "positionen")
+              "ruecklage_entnahme_erhaltung", "ruecklage_anteil_ende", "bemerkung", "erstellt_am", "positionen")
     aufteilung = spitze_aufteilen(db, a)
     gebucht = a.spitze_ausgabe_id if a.spitze_ausgabe_id is not None and db.get(Ausgabe, a.spitze_ausgabe_id) is not None else None
     return {

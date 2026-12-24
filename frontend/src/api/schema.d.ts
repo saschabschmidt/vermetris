@@ -18916,11 +18916,6 @@ export interface components {
             dokument_id?: number | null;
             /** Einheit Id */
             einheit_id: number;
-            /**
-             * Entnahme In Positionen
-             * @default false
-             */
-            entnahme_in_positionen: boolean;
             /** Positionen */
             positionen: components["schemas"]["WegPositionIn"][];
             /** Ruecklage Anteil Ende */
@@ -18954,8 +18949,6 @@ export interface components {
             dokument_id: number | null;
             /** Einheit Id */
             einheit_id: number;
-            /** Entnahme In Positionen */
-            entnahme_in_positionen: boolean;
             /**
              * Erstellt Am
              * Format: date-time

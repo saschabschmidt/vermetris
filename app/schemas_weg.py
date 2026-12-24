@@ -40,8 +40,6 @@ class WegAbrechnungIn(BaseModel):
     vorschuesse_soll: NichtNegativ | None = None
     ruecklage_zufuehrung: NichtNegativ | None = None
     ruecklage_entnahme_erhaltung: NichtNegativ | None = None
-    # Die aus der Rücklage finanzierten Kosten stehen in den Positionen (Korrekturposition „aus der Rücklage finanziert“)
-    entnahme_in_positionen: bool = False
     ruecklage_anteil_ende: Betrag | None = None
     bemerkung: Notiz | None = None
     positionen: Annotated[list[WegPositionIn], Field(min_length=1, max_length=200)]
@@ -85,7 +83,6 @@ class WegAbrechnungRead(BaseModel):
     vorschuesse_soll: Decimal | None
     ruecklage_zufuehrung: Decimal | None
     ruecklage_entnahme_erhaltung: Decimal | None
-    entnahme_in_positionen: bool
     ruecklage_anteil_ende: Decimal | None
     bemerkung: str | None
     erstellt_am: datetime
@@ -94,8 +91,7 @@ class WegAbrechnungRead(BaseModel):
     kosten: Decimal
     umlagefaehig: Decimal
     nicht_umlagefaehig: Decimal
-    # Kosten − Entnahme (nur wenn die finanzierten Maßnahmen in den Positionen stehen) + Zuführung − Vorschüsse einschließlich
-    # Rücklagenanteil; positiv = Nachzahlung an die WEG. Ohne Vorschüsse nicht berechenbar.
+    # Kosten − Vorschüsse laut Plan (einschließlich Rücklagenanteil); positiv = Nachzahlung an die WEG. Ohne Vorschüsse nicht berechenbar.
     abrechnungsspitze: Decimal | None
     # Aufteilung der Spitze auf die Hausgeldanteile (Vorschüsse laut Wirtschaftsplan) und gebuchte Ausgabe
     spitze_aufteilung: HausgeldAnteile | None

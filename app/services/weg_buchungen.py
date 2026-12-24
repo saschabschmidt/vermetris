@@ -1,12 +1,10 @@
 """Abrechnungsspitze der WEG-Jahresabrechnung und Ausgleich zum Wirtschaftsplan als Ausgabe.
 
-Die Nachzahlung oder Erstattung an die WEG entsteht als Ausgabe mit den drei Hausgeld-
-anteilen. Der umlagefähige Anteil ist der umlagefähige Kostenanteil der Einheit abzüglich der umlagefähigen
-Vorschüsse laut Wirtschaftsplan im Wirtschaftsjahr, die Rücklage die Zuführung abzüglich der Rücklagen-
-vorschüsse; der Rest ist nicht umlagefähig. Fehlt für einen Monat ein Plan, wird alles nicht umlagefähig
-gebucht und ein Hinweis gezeigt. Die Entnahme für Erhaltung mindert den nicht umlagefähigen Rest: Aus der
-Rücklage bezahlte Erhaltungskosten sind nicht umlagefähig, umlagefähige Positionen gelten als laufende
-Kosten aus dem Hausgeld (Review #51).
+Die Nachzahlung oder Erstattung an die WEG entsteht als Ausgabe mit den Hausgeldanteilen. Der umlagefähige
+Anteil ist der umlagefähige Kostenanteil der Einheit abzüglich der umlagefähigen Vorschüsse laut Wirtschaftsplan
+im Wirtschaftsjahr; der Rest ist nicht umlagefähig. Die Rücklage ergibt keinen Anteil: Zuführung und Entnahme
+wirken nicht auf die Spitze. Fehlt für einen Monat ein Plan, wird alles nicht umlagefähig
+gebucht und ein Hinweis gezeigt.
 """
 from __future__ import annotations
 
@@ -69,29 +67,19 @@ def spitze_aufteilen(db: Session, a: WegAbrechnung) -> tuple[dict[str, Decimal],
     if vor is None:
         return {UMLAGEFAEHIG: NULL, NICHT_UMLAGEFAEHIG: s["abrechnungsspitze"], RUECKLAGE: NULL}, [OHNE_PLAN]
     u = auf_cent(s["umlagefaehig"] - vor[UMLAGEFAEHIG])
-    r = auf_cent((a.ruecklage_zufuehrung or NULL) - vor[RUECKLAGE])
-    return {UMLAGEFAEHIG: u, NICHT_UMLAGEFAEHIG: auf_cent(s["abrechnungsspitze"] - u - r), RUECKLAGE: r}, _plausibel(a, vor)
+    return {UMLAGEFAEHIG: u, NICHT_UMLAGEFAEHIG: auf_cent(s["abrechnungsspitze"] - u), RUECKLAGE: NULL}, _plausibel(a, vor)
 
 
 def _plausibel(a: WegAbrechnung, vor: dict[str, Decimal]) -> list[str]:
-    """Hinweise, wenn Vorschüsse oder Zuführung nicht zu den Wirtschaftsplänen passen.
-
-    Die Vorschüsse sind das ganze Hausgeld laut Plan einschließlich Rücklagenanteil; ihm steht die Zuführung gegenüber.
-    Fehlt eins von beiden, ist die Spitze um den Rücklagenanteil falsch.
-    """
-    hinweise = []
+    """Hinweis, wenn die Vorschüsse nicht zu den Wirtschaftsplänen passen (vor allem ohne Rücklagenanteil eingetragen)."""
     plan = auf_cent(sum(vor.values(), NULL))
-    if a.vorschuesse_soll is not None and a.vorschuesse_soll != plan:
-        if vor[RUECKLAGE] and a.vorschuesse_soll == plan - vor[RUECKLAGE]:
-            hinweise.append(f"Die Hausgeld-Vorschüsse ({fmt_euro(a.vorschuesse_soll)}) entsprechen den Wirtschaftsplänen ohne den "
-                            f"Rücklagenanteil. Bitte das ganze Hausgeld einschließlich Rücklage eintragen ({fmt_euro(plan)}).")
-        else:
-            hinweise.append(f"Die Hausgeld-Vorschüsse ({fmt_euro(a.vorschuesse_soll)}) weichen von den Wirtschaftsplänen für das "
-                            f"Wirtschaftsjahr ab ({fmt_euro(plan)}). Bitte prüfen.")
-    if vor[RUECKLAGE] and not a.ruecklage_zufuehrung:
-        hinweise.append(f"Die Zuführung zur Rücklage fehlt. Laut Wirtschaftsplänen beträgt sie {fmt_euro(vor[RUECKLAGE])}; "
-                        "ohne sie ist die Abrechnungsspitze um diesen Betrag zu niedrig.")
-    return hinweise
+    if a.vorschuesse_soll is None or a.vorschuesse_soll == plan:
+        return []
+    if vor[RUECKLAGE] and a.vorschuesse_soll == plan - vor[RUECKLAGE]:
+        return [f"Die Hausgeld-Vorschüsse ({fmt_euro(a.vorschuesse_soll)}) entsprechen den Wirtschaftsplänen ohne den "
+                f"Rücklagenanteil. Bitte das ganze Hausgeld laut Plan eintragen ({fmt_euro(plan)})."]
+    return [f"Die Hausgeld-Vorschüsse ({fmt_euro(a.vorschuesse_soll)}) weichen von den Wirtschaftsplänen für das "
+            f"Wirtschaftsjahr ab ({fmt_euro(plan)}). Bitte prüfen."]
 
 
 def _lieferant(db: Session, einheit_id: int, vorlage_id: int | None = None) -> str | None:
