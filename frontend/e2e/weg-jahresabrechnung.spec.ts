@@ -195,3 +195,46 @@ test("Früheren Wirtschaftsplan nachträglich erfassen", async ({ page, request 
   const serie = vorlagen.find((v: { bezeichnung: string }) => v.bezeichnung === "Hausgeld laut Wirtschaftsplan ab 01.01.2026");
   expect([serie.erster_termin, serie.letzter_termin]).toEqual(["2026-01-01", "2026-06-01"]);
 });
+
+test("Rückwirkend neu beschlossenen Wirtschaftsplan zum selben Datum erfassen", async ({ page, request }) => {
+  const objekt = await (await request.post("/api/immobilien/", { data: { name: "TEST-WEG-Neubeschluss", adresse: "TEST-Weg 13" } })).json();
+  const einheit = await (await request.post("/api/einheiten/", {
+    data: { immobilie_id: objekt.id, typ: "Wohnung", bezeichnung: "WE Neubeschluss" },
+  })).json();
+  const alt = await request.post("/api/wirtschaftsplaene", { data: {
+    einheit_id: einheit.id, gueltig_ab: "2026-01-01", hausgeld_monat: "280.00", ruecklage_jahr: "600.00", lieferant: "TEST-WEG",
+    positionen: [{ kategorie: "allgemeinstrom", bezeichnung: "Allgemeinstrom", jahresbetrag: "2160.00", umlagefaehig: true }],
+  } });
+  expect(alt.status()).toBe(201);
+  const serie = (await alt.json()).serie.id;
+  for (const monat of ["01", "02", "03"]) {
+    const rate = await request.post("/api/ausgaben", { data: {
+      datum: `2026-${monat}-01`, immobilie_id: objekt.id, einheit_id: einheit.id, vorlage_id: serie, vorlage_termin: `2026-${monat}-01`,
+      lieferant: "TEST-WEG", positionen: [
+        { kategorie: "hausgeld_umlagefaehig", betrag: 180, umlagefaehig: true }, { kategorie: "hausgeld_nicht_umlagefaehig", betrag: 50 },
+        { kategorie: "weg_ruecklage", betrag: 50 },
+      ],
+    } });
+    expect(rate.status()).toBe(201);
+  }
+
+  await page.goto(`/einheiten/${einheit.id}`);
+  const plaene = page.getByRole("list", { name: "Wirtschaftspläne" });
+  await expect(plaene).toContainText("ab 01.01.2026");
+  await page.getByRole("button", { name: "Wirtschaftsplan erfassen" }).click();
+  const dialog = page.getByRole("dialog", { name: "Wirtschaftsplan erfassen" });
+  await dialog.getByLabel("Gültig ab").fill("2026-01-01");
+  await dialog.getByLabel("Beschlossen am").fill("2026-03-20");
+  await dialog.getByLabel("Hausgeld je Monat (€)").fill("310");
+  await dialog.getByLabel("Zuführung zur Rücklage je Jahr (€)").fill("840");
+  await dialog.getByRole("checkbox", { name: /Rückwirkend neu beschlossen/ }).check();
+  await dialog.getByRole("button", { name: "Speichern" }).click();
+  await expect(dialog).toBeHidden();
+  // Drei Monate: Hausgeld +30 €, davon Rücklage +20 € und nicht umlagefähig +10 €
+  await expect(plaene).toContainText(/Nachzahlung 90,00\s€ \(umlagefähig 0,00\s€, nicht umlagefähig 30,00\s€, Rücklage 60,00\s€\)/);
+  await expect(plaene.getByRole("listitem").filter({ hasText: "ersetzt durch neueren Beschluss" })).toContainText(/280,00\s€/);
+  await plaene.getByRole("button", { name: "Als Ausgabe buchen" }).click();
+  await page.getByRole("dialog", { name: "Ausgleich als Ausgabe buchen" }).getByRole("button", { name: "Buchen" }).click();
+  await expect(plaene).toContainText("als Ausgabe gebucht");
+  if (process.env.BILD) await plaene.screenshot({ path: process.env.BILD });
+});

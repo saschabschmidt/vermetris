@@ -1,5 +1,11 @@
 """Wirtschaftsplan der WEG und Fortschreibung der Hausgeld-Serie."""
+import json
+from datetime import date
 from decimal import Decimal
+
+import pytest
+
+from app.services.weg_buchungen import vorschuesse_laut_plan
 
 PFAD = "/wirtschaftsplaene"
 HAUSGELD = [
@@ -130,7 +136,7 @@ def test_pruefungen(client):
     client.delete(f"/vorlagen/{quartal}")
 
     assert client.post(PFAD, json=_plan(einheit)).status_code == 201
-    fehler(_plan(einheit), "Bitte diesen bearbeiten")
+    fehler(_plan(einheit), "sonst den vorhandenen bearbeiten")
 
 
 def test_aendern_und_loeschsperren(client):
@@ -382,3 +388,196 @@ def test_frueherer_plan_mit_unveraenderten_betraegen_ohne_ausgleich(client):
     frueh = client.post(PFAD, json=_plan(einheit)).json()
     assert _anteile(frueh)["umlagefaehig"] == 180
     assert frueh["ausgleich"] is None and frueh["serie"] is None and frueh["hinweise"] == []
+
+
+def _neu_beschlossen(client, einheit, **mehr):
+    r = client.post(PFAD, json=_plan(einheit, ersetzen=True, beschluss_am="2026-06-15", **mehr))
+    assert r.status_code == 201, r.text
+    return r.json()
+
+
+def _lesen(client, plan):
+    return client.get(f"{PFAD}/{plan['id']}").json()
+
+
+def _raten_des_plans(client, objekt, einheit, plan, anzahl):
+    """Fällige Raten der Plan-Serie mit den Beträgen des Plans erfassen."""
+    m = plan["monat"]
+    for monat in range(1, anzahl + 1):
+        termin = f"2026-{monat:02d}-01"
+        r = client.post("/ausgaben", json={
+            "datum": termin, "immobilie_id": objekt, "einheit_id": einheit, "vorlage_id": plan["serie"]["id"], "vorlage_termin": termin,
+            "lieferant": "TEST-WEG", "positionen": [
+                {"kategorie": "hausgeld_umlagefaehig", "betrag": m["umlagefaehig"], "umlagefaehig": True},
+                {"kategorie": "hausgeld_nicht_umlagefaehig", "betrag": m["nicht_umlagefaehig"]},
+                {"kategorie": "weg_ruecklage", "betrag": m["ruecklage"]}]})
+        assert r.status_code == 201, r.text
+
+
+def _ausgleich(plan):
+    return [Decimal(plan["ausgleich"][k]) for k in ("umlagefaehig", "nicht_umlagefaehig", "ruecklage", "summe")]
+
+
+def test_rueckwirkend_neu_beschlossener_plan_mit_nachzahlung(client):
+    """Plan ab Januar, sechs Raten gezahlt, im Juni rückwirkend zum 1. Januar neu beschlossen."""
+    objekt, einheit = _stamm(client)
+    alt = client.post(PFAD, json=_plan(einheit, lieferant="TEST-WEG")).json()
+    _raten_des_plans(client, objekt, einheit, alt, 6)
+    positionen = _plan(einheit)["positionen"]
+    positionen[0] = {**positionen[0], "jahresbetrag": "1200.00"}
+    positionen[2] = {**positionen[2], "jahresbetrag": "720.00"}
+    neu = _neu_beschlossen(client, einheit, hausgeld_monat="330.00", ruecklage_jahr="840.00", positionen=positionen)
+
+    # umlagefähig 200 statt 180, Rücklage 70 statt 50, Rest 60 statt 50, je sechs Monate
+    assert neu["fassung"] == 2 and neu["ausgleich"]["monate"] == 6
+    assert _ausgleich(neu) == [Decimal("120.00"), Decimal("60.00"), Decimal("120.00"), Decimal("300.00")]
+    assert neu["serie"]["erster_termin"] == "2026-07-01" and neu["hinweise"] == []
+    ersetzt = _lesen(client, alt)
+    assert ersetzt["ersetzt"] and Decimal(ersetzt["hausgeld_monat"]) == 280 and ersetzt["hinweise"] == []
+    assert ersetzt["serie"]["letzter_termin"] == "2026-06-01"
+    assert [p["id"] for p in client.get(PFAD, params={"einheit_id": einheit}).json()] == [neu["id"], alt["id"]]
+    assert client.put(f"{PFAD}/{alt['id']}", json=_plan(einheit)).status_code == 409
+    assert client.delete(f"{PFAD}/{alt['id']}").status_code == 409
+
+    gebucht = client.post(f"{PFAD}/{neu['id']}/ausgleich-buchen", json={"datum": "2026-07-10"}).json()
+    ausgabe = client.get(f"/ausgaben/{gebucht['ausgleich_ausgabe_id']}").json()
+    assert ausgabe["summe"] == 300 and ausgabe["beschreibung"].startswith("Nachzahlung laut Wirtschaftsplan ab 01.01.2026")
+    assert (ausgabe["leistung_von"], ausgabe["leistung_bis"]) == ("2026-01-01", "2026-06-30")
+
+
+def test_vorschuesse_der_jahresabrechnung_nach_neuer_fassung(client, db_session):
+    """Raten zum alten Betrag, Ausgleich und neue Raten ergeben zusammen das Soll, mit dem die Jahresabrechnung rechnet."""
+    objekt, einheit = _stamm(client)
+    alt = client.post(PFAD, json=_plan(einheit, lieferant="TEST-WEG")).json()
+    _raten_des_plans(client, objekt, einheit, alt, 6)
+    neu = _neu_beschlossen(client, einheit, hausgeld_monat="330.00", ruecklage_jahr="840.00")
+    soll = vorschuesse_laut_plan(db_session, einheit, date(2026, 1, 1), date(2026, 12, 31))
+    for kurz, lang in (("umlagefaehig", "hausgeld_umlagefaehig"), ("nicht_umlagefaehig", "hausgeld_nicht_umlagefaehig"), ("ruecklage", "weg_ruecklage")):
+        gezahlt = 6 * Decimal(alt["monat"][kurz]) + Decimal(neu["ausgleich"][kurz]) + 6 * Decimal(neu["monat"][kurz])
+        assert soll[lang] == gezahlt
+
+
+@pytest.mark.parametrize("hausgeld,ruecklage,anteile,umsatz,art", [
+    ("330.00", "840.00", ("0.00", "180.00", "120.00", "300.00"), "-300,00", "Nachzahlung"),
+    ("250.00", "480.00", ("0.00", "-120.00", "-60.00", "-180.00"), "180,00", "Erstattung"),
+])
+def test_ausgleich_im_bankabgleich_zuordnen(client, hausgeld, ruecklage, anteile, umsatz, art):
+    objekt, einheit = _stamm(client)
+    alt = client.post(PFAD, json=_plan(einheit, lieferant="TEST-WEG")).json()
+    _raten_des_plans(client, objekt, einheit, alt, 6)
+    neu = _neu_beschlossen(client, einheit, hausgeld_monat=hausgeld, ruecklage_jahr=ruecklage)
+    assert _ausgleich(neu) == [Decimal(x) for x in anteile]
+    ausgabe_id = client.post(f"{PFAD}/{neu['id']}/ausgleich-buchen", json={"datum": "2026-07-10"}).json()["ausgleich_ausgabe_id"]
+    ausgabe = client.get(f"/ausgaben/{ausgabe_id}").json()
+    assert ausgabe["summe"] == Decimal(anteile[3]) and ausgabe["beschreibung"].startswith(art)
+
+    konto = client.post("/bankkonten", json={"name": "TEST-Giro"}).json()["id"]
+    zeilen = f"Buchungstag;Betrag;Name;IBAN;Verwendungszweck\n15.07.2026;{umsatz};TEST-WEG;DE89370400440532013000;{art} Wirtschaftsplan\n"
+    dateien = {"datei": ("a.csv", zeilen.encode(), "text/csv")}
+    profil = client.post("/bankimporte/vorschau", data={"bankkonto_id": str(konto)}, files=dateien).json()["profil"]
+    assert client.post("/bankimporte", data={"bankkonto_id": str(konto), "profil": json.dumps(profil)}, files=dateien).status_code == 201
+    buchung = client.get("/bankumsaetze", params={"bankkonto_id": konto}).json()[0]["id"]
+    vorschlaege = client.get(f"/bankumsaetze/{buchung}/vorschlaege").json()
+    treffer = next(v for v in vorschlaege if v.get("ausgabe_id") == ausgabe_id)
+    r = client.post(f"/bankumsaetze/{buchung}/zuordnungen", json={"anteile": [
+        {"ziel": "ausgabe", "betrag": treffer["betrag"], "ausgabe_id": ausgabe_id}]})
+    assert r.status_code == 201, r.text
+    assert client.get(f"/ausgaben/{ausgabe_id}").json()["bezahlt_am"] == "2026-07-15"
+
+
+def test_neue_fassung_ohne_erfasste_raten_uebernimmt_die_serie(client):
+    objekt, einheit = _stamm(client)
+    alt = client.post(PFAD, json=_plan(einheit)).json()
+    neu = _neu_beschlossen(client, einheit, hausgeld_monat="300.00")
+    assert neu["serie"]["id"] == alt["serie"]["id"] and neu["ausgleich"] is None
+    assert _vorlage(client, objekt, neu["serie"]["id"])["summe"] == 300
+    assert _lesen(client, alt)["serie"] is None and _lesen(client, alt)["hinweise"] == []
+    # Löschen gibt dem ersetzten Plan die Serie mit seinen Beträgen zurück.
+    assert client.delete(f"{PFAD}/{neu['id']}").status_code == 204
+    zurueck = _lesen(client, alt)
+    assert zurueck["serie"]["id"] == alt["serie"]["id"] and not zurueck["ersetzt"]
+    assert _vorlage(client, objekt, alt["serie"]["id"])["summe"] == 280
+
+
+def test_neue_fassung_neben_eigenem_ausgleich_des_ersetzten_plans(client):
+    """Zwei Raten zur Serie vor dem Plan, zwei zum Plan: Der neue Beschluss gleicht alle vier gegen den ersetzten Plan aus."""
+    objekt, einheit = _stamm(client)
+    serie = _serie(client, objekt, einheit)
+    for termin in ("2026-01-03", "2026-02-03"):
+        _rate(client, objekt, einheit, serie, termin)
+    alt = client.post(PFAD, json=_plan(einheit)).json()
+    for termin in ("2026-03-03", "2026-04-03"):
+        _rate(client, objekt, einheit, alt["serie"]["id"], termin)
+    neu = _neu_beschlossen(client, einheit, hausgeld_monat="300.00")
+    assert neu["ausgleich"]["monate"] == 4 and Decimal(neu["ausgleich"]["summe"]) == 80
+    assert _lesen(client, alt)["ausgleich"] == alt["ausgleich"]  # weiterhin 2 × 30 €
+    assert neu["serie"]["erster_termin"] == "2026-05-03"
+    dritte = _neu_beschlossen(client, einheit, hausgeld_monat="310.00")
+    assert dritte["fassung"] == 3 and dritte["ausgleich"]["monate"] == 4 and Decimal(dritte["ausgleich"]["summe"]) == 40
+    for plan in (dritte, neu, alt):
+        assert client.delete(f"{PFAD}/{plan['id']}").status_code == (409 if plan is alt else 204)
+    assert _lesen(client, alt)["serie"]["letzter_termin"] is None
+
+
+def test_neue_fassung_vor_einem_spaeteren_plan(client):
+    """Die Raten reichen über den Beginn des späteren Plans hinaus; die neue Fassung braucht keine eigene Serie."""
+    objekt, einheit = _stamm(client)
+    serie = _serie(client, objekt, einheit)
+    for monat in range(1, 9):
+        _rate(client, objekt, einheit, serie, f"2026-{monat:02d}-03")
+    spaet = client.post(PFAD, json=_plan(einheit, gueltig_ab="2026-07-01", hausgeld_monat="320.00")).json()
+    alt = client.post(PFAD, json=_plan(einheit)).json()
+    neu = _neu_beschlossen(client, einheit, hausgeld_monat="300.00")
+    assert neu["serie"] is None and "gelöscht" not in str(neu["hinweise"]) and neu["ausgleich"]["monate"] == 6
+    assert Decimal(neu["ausgleich"]["summe"]) == 120
+    assert _lesen(client, spaet) == spaet
+
+    # Ein Plan ab April kürzt den Ausgleich beider Fassungen.
+    mitte = client.post(PFAD, json=_plan(einheit, gueltig_ab="2026-04-01", hausgeld_monat="310.00")).json()
+    assert [_lesen(client, p)["ausgleich"]["monate"] for p in (alt, neu, mitte)] == [3, 3, 3]
+    assert client.delete(f"{PFAD}/{spaet['id']}").status_code == 204
+    assert _lesen(client, mitte)["ausgleich"]["monate"] == 5
+    assert client.delete(f"{PFAD}/{mitte['id']}").status_code == 204
+    assert [_lesen(client, p)["ausgleich"]["monate"] for p in (alt, neu)] == [8, 8]
+    assert client.delete(f"{PFAD}/{neu['id']}").status_code == 204
+    alt = _lesen(client, alt)
+    assert alt["serie"]["erster_termin"] == "2026-09-03" and alt["ausgleich"]["monate"] == 8
+
+
+def test_neue_fassung_setzt_serie_vor_spaeterem_plan_fort(client):
+    objekt, einheit = _stamm(client)
+    alt = client.post(PFAD, json=_plan(einheit, lieferant="TEST-WEG")).json()
+    _raten_des_plans(client, objekt, einheit, alt, 3)
+    spaet = client.post(PFAD, json=_plan(einheit, gueltig_ab="2026-07-01")).json()
+    neu = _neu_beschlossen(client, einheit, hausgeld_monat="300.00")
+    assert neu["ausgleich"]["monate"] == 3
+    assert (neu["serie"]["erster_termin"], neu["serie"]["letzter_termin"]) == ("2026-04-01", "2026-06-01")
+    assert _lesen(client, spaet)["serie"] == spaet["serie"]
+    for plan in (spaet, neu):
+        assert client.delete(f"{PFAD}/{plan['id']}").status_code == 204
+    assert _lesen(client, alt)["serie"]["letzter_termin"] is None
+
+
+def test_plan_zu_serie_die_am_selben_tag_begonnen_hat(client):
+    """Bisher gab es nur eine von Hand angelegte Serie ab Januar mit Raten, keinen Plan."""
+    objekt, einheit = _stamm(client)
+    serie = _serie(client, objekt, einheit, erster_termin="2026-01-03")
+    for termin in ("2026-01-03", "2026-02-03"):
+        _rate(client, objekt, einheit, serie, termin)
+    plan = client.post(PFAD, json=_plan(einheit)).json()
+    assert plan["ausgleich"]["monate"] == 2 and plan["serie"]["erster_termin"] == "2026-03-03"
+    assert client.delete(f"{PFAD}/{plan['id']}").status_code == 204
+    assert _vorlage(client, objekt, serie)["letzter_termin"] is None
+
+
+def test_gebuchter_ausgleich_ist_keine_dublette_der_laufenden_rate(client):
+    objekt, einheit = _stamm(client)
+    alt = client.post(PFAD, json=_plan(einheit, lieferant="TEST-WEG")).json()
+    _raten_des_plans(client, objekt, einheit, alt, 6)
+    positionen = _plan(einheit)["positionen"]
+    positionen[0] = {**positionen[0], "jahresbetrag": "1200.00"}
+    neu = _neu_beschlossen(client, einheit, hausgeld_monat="330.00", ruecklage_jahr="840.00", positionen=positionen)
+    assert client.post(f"{PFAD}/{neu['id']}/ausgleich-buchen", json={"datum": "2026-07-10"}).status_code == 200
+    r = client.get(f"/kostenserien/einzel/{neu['serie']['id']}", params={"bis": "2026-08-31"})
+    assert r.status_code == 200, r.text
+    assert {t["termin"]: t["status"] for t in r.json()["termine"]}["2026-07-01"] != "pruefen"

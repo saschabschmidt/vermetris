@@ -16,6 +16,7 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 - **Mahnwesen: Hinweise zur Verjährung:** Der Vorgang nennt die Verjährung titulierter Ansprüche, die Frist für danach laufende Zinsen samt Neubeginn durch Vollstreckungsanträge und ohne Titel das Ende der Regelverjährung.
 - **Bankabgleich: vorhandene Ausgaben und Belege wiederfinden:** Zu einem Ausgang schlägt Vermetris jetzt auch Ausgabengruppen, den offenen Rest teilweise bezahlter Ausgaben und Ausgaben ohne Lieferant vor, wenn Betrag und Datum passen. Lieferanten werden trotz Rechtsform, Umlauten in Umschrift oder Zahlungsdienst als Gegenseite erkannt, Rechnungsnummern auch mit anderen Trennzeichen. Abgelegte Belege ohne Ausgabe erscheinen als **Passende Belege** und lassen sich direkt in eine neue Ausgabe übernehmen.
 - **Schutz vor doppelt erfassten Rechnungen:** Ist eine passende Ausgabe schon erfasst, warnt der Bankabgleich beim Anlegen einer neuen Ausgabe; die Sammelprüfung markiert einen solchen Vorschlag nicht mehr vorab.
+- **Wirtschaftsplan rückwirkend neu beschlossen:** Beschließt die WEG zum selben Datum einen neuen Plan, ersetzt er den bisherigen. Der alte Plan und die gezahlten Raten bleiben erhalten; Vermetris weist die Nachzahlung oder Erstattung nach umlagefähig, nicht umlagefähig und Rücklage getrennt aus und bucht sie auf Wunsch als Ausgabe für den Bankabgleich.
 
 ### Geändert
 - Bankabgleich: Eine vorhandene Ausgabe gilt nur noch als sicherer Vorschlag, wenn der Betrag gleich ist, das Datum passt und keine zweite Ausgabe ebenso gut passt.
@@ -25,10 +26,12 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Hinweise zum Update
 
-- Die Datenbank erhält eine Migration für den Einbehalt bei Vollstreckungskosten. Vor dem Update wie immer sichern.
+- Die Datenbank erhält zwei Migrationen (Einbehalt bei Vollstreckungskosten, Fassungen des Wirtschaftsplans). Vor dem Update wie immer sichern.
 
 ### Behoben
 
+- Wirtschaftsplan: Ein als Ausgabe gebuchter Ausgleich galt im Monat seines Belegdatums als mögliche Dublette der Hausgeldrate. Er trägt jetzt die ausgeglichenen Monate als Leistungszeitraum.
+- Wirtschaftsplan: Ein Plan lässt sich auch erfassen, wenn die von Hand angelegte Hausgeld-Serie erst ab dem Gültigkeitsdatum begonnen hat und schon Raten erfasst sind.
 - Sammelprüfung: Eine schon als bezahlt markierte Ausgabe desselben Lieferanten mit anderem Betrag war als sicherer Vorschlag vorab markiert.
 - Bankabgleich: Belastungen am Darlehenskonto werden nicht mehr vorgeschlagen; sie ließen sich ohnehin nicht zuordnen.
 - Wirtschaftsplan: Ein früherer Plan lässt sich nachträglich erfassen, auch wenn schon ein späterer besteht. Seine Hausgeld-Serie endet vor dem späteren Plan, dessen Serie unverändert bleibt.

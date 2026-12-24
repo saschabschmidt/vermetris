@@ -33,7 +33,7 @@ export function vorauszahlungVorschlagen(
   const planDaten: string[] = [];
   const kategorien = new Set<string>();
   for (const einheitId of new Set(eingabe.positionen.map((p) => p.einheit_id))) {
-    const plan = plaene.filter((p) => p.einheit_id === einheitId && p.gueltig_ab > eingabe.von)
+    const plan = plaene.filter((p) => p.einheit_id === einheitId && !p.ersetzt && p.gueltig_ab > eingabe.von)
       .sort((a, b) => b.gueltig_ab.localeCompare(a.gueltig_ab))[0];
     if (!plan) continue;
     const ist = new Map<string, number>();

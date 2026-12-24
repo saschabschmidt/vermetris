@@ -77,13 +77,15 @@ class Wirtschaftsplan(Base):
     Beim Anlegen endet die bisherige monatliche Hausgeld-Serie der Einheit, eine neue Serie mit den drei
     Hausgeldanteilen (umlagefähig, nicht umlagefähig, Rücklage) beginnt. Die Monatsbeträge der alten Serie
     und die Zahl der schon erfassten Monate ab dem Gültigkeitsdatum bleiben für den Ausgleich gespeichert.
+    Wird ein Plan rückwirkend zum selben Datum neu beschlossen, entsteht eine weitere Fassung; es gilt die höchste.
     """
     __tablename__ = "wirtschaftsplaene"
-    __table_args__ = (UniqueConstraint("einheit_id", "gueltig_ab", name="uq_wirtschaftsplan_einheit_ab"),)
+    __table_args__ = (UniqueConstraint("einheit_id", "gueltig_ab", "fassung", name="uq_wirtschaftsplan_einheit_ab_fassung"),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     einheit_id: Mapped[int] = mapped_column(Integer, ForeignKey("einheiten.id"), nullable=False, index=True)
     gueltig_ab: Mapped[date] = mapped_column(Date, nullable=False)
+    fassung: Mapped[int] = mapped_column(Integer, nullable=False, default=1, server_default="1")
     beschluss_am: Mapped[date | None] = mapped_column(Date)
     dokument_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("dokumente.id"), index=True)
     weg_abrechnung_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("weg_abrechnungen.id", ondelete="SET NULL"), index=True)
