@@ -18339,8 +18339,16 @@ export interface components {
         Verzugszinsen: {
             /** Aufschlag */
             aufschlag: string;
+            /** Fehler */
+            fehler?: string | null;
+            /** Frueher */
+            frueher: components["schemas"]["Verzugszinszeile"][];
+            /** Guthaben Angerechnet */
+            guthaben_angerechnet: string;
             /** Hinweise */
             hinweise?: string[];
+            /** Hinweise Frueher */
+            hinweise_frueher?: string[];
             /**
              * Stichtag
              * Format: date

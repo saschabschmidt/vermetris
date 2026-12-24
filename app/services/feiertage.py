@@ -79,6 +79,13 @@ def ist_werktag(tag: date, land: Optional[str] = None) -> bool:
     return tag.weekday() < 5 and tag not in feiertage(tag.year, land)
 
 
+def naechster_werktag(tag: date, land: Optional[str] = None) -> date:
+    """Der Tag selbst oder, wenn er auf Samstag, Sonntag oder einen Feiertag fällt, der nächste Werktag (§ 193 BGB)."""
+    while not ist_werktag(tag, land):
+        tag += timedelta(days=1)
+    return tag
+
+
 def nter_werktag(jahr: int, monat: int, n: int = 3, land: Optional[str] = None) -> date:
     tag = date(jahr, monat, 1)
     gezaehlt = 0
