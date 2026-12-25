@@ -56,6 +56,12 @@ export const test = basis.extend<{ browserFehler: string[] }, { anmeldung: Anmel
 
 export { expect };
 
+/** Erster Tag des übernächsten Monats in der Zeitzone der Tests, wie beim Vorschlag für die Vorauszahlung. */
+export function uebernaechsterMonat() {
+  const [jahr, monat] = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Berlin" }).split("-").map(Number);
+  return new Date(Date.UTC(jahr, monat + 1, 1)).toISOString().slice(0, 10);
+}
+
 /** Schließt die nach einem Bankimport automatisch geöffnete Sammelprüfung. */
 export async function sammelpruefungSchliessen(page: import("@playwright/test").Page) {
   const dialog = page.getByRole("dialog", { name: /Sammelpr\u00fcfung/ });

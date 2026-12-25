@@ -240,11 +240,15 @@ Sind in der Jahresabrechnung die Hausgeld-Vorschüsse eingetragen, zeigt Vermetr
 
 #### Vorschlag für die neue Vorauszahlung
 
-Nach **Berechnung prüfen** schlägt die Betriebskostenabrechnung eine neue monatliche Vorauszahlung vor (§ 560 Abs. 4 BGB):
+Die Betriebskostenabrechnung schlägt eine neue monatliche Vorauszahlung vor (§ 560 Abs. 4 BGB). Beim **Erstellen** erscheint der Vorschlag nach **Berechnung prüfen** unter dem Ergebnis, beim **Erfassen** einer vorhandenen Abrechnung unter **Anpassung der Vorauszahlung**, sobald der Kostenanteil eingetragen ist. Daneben steht die bisherige Vorauszahlung mit der Differenz.
 
-- **Ergebnis der Abrechnung:** die Kosten des Mieters, tagesgenau auf einen Monat umgerechnet (Tage des Abrechnungsjahres ÷ 12).
-- **Erwartete Änderungen laut Wirtschaftsplan:** Gibt es für eine Einheit einen Plan, der nach Beginn des Abrechnungszeitraums gilt, zählt je umlagefähiger Kostenart, die als WEG-Zeile abgerechnet wurde, die Differenz zwischen Plan und Abrechnung, geteilt durch 12. Ein pauschaler Zuschlag kommt nicht hinzu.
-- Die Summe wird auf volle Euro gerundet. **In das Anschreiben übernehmen** trägt Betrag und Begründung unter „Vorauszahlung im Anschreiben anpassen“ ein; das Datum „Neue Vorauszahlung ab“ trägst du selbst ein und prüfst die Berechnung erneut. Beim Bestätigen der Abrechnung entsteht wie bisher die neue Mietkondition.
+- **Ergebnis der Abrechnung:** die Kosten des Mieters, tagesgenau auf einen Monat umgerechnet (Tage des Abrechnungsjahres ÷ 12). Eine Mietzeit von wenigen Monaten wird so auf ein Jahr hochgerechnet; bei Heizkosten, die nicht nach Gradtagszahlen umgerechnet sind, weist Vermetris auf den Einfluss der Jahreszeit hin.
+- **Erwartete Änderungen laut Wirtschaftsplan** (nur beim Erstellen): Gibt es für eine Einheit einen Plan, der nach Beginn des Abrechnungszeitraums gilt, zählt je umlagefähiger Kostenart, die als WEG-Zeile abgerechnet wurde, die Differenz zwischen Plan und Abrechnung, geteilt durch 12. Ein pauschaler Zuschlag kommt nicht hinzu.
+- **Beginn:** der Erste des übernächsten Monats. Das Gesetz nennt für die Vorauszahlung keine Frist; die Anpassung wirkt aber nur für die Zukunft, und das Schreiben muss vorher zugegangen sein. Beginnt an diesem Tag schon eine andere Mietkondition, etwa eine Staffel, rückt der Vorschlag einen Monat weiter.
+- Die Summe wird auf volle Euro gerundet. **In das Anschreiben übernehmen** trägt Betrag, Beginn und Begründung ein und prüft die Berechnung gleich neu; danach speicherst du wie gewohnt. Betrag und Beginn kannst du unter „Vorauszahlung im Anschreiben anpassen“ ändern, **Zurücknehmen** entfernt die Anpassung wieder.
+- Beim Erfassen übernimmt **Vorschlag übernehmen** die Werte in die Fassung. Die Anpassung musst du dem Mieter in Textform erklären; das Schreiben hinterlegst du als Anschreiben.
+- Ist die Abrechnung ins Mietkonto übernommen und der Zugang eingetragen, legt **Vorauszahlung übernehmen** die neue Mietkondition an.
+- **Kein Vorschlag** erscheint, wenn der Mietvertrag vor dem Beginn endet, wenn es schon eine neuere Abrechnung gibt oder die erfasste Abrechnung nur Betriebs- oder nur Heizkosten umfasst. Entspricht der Vorschlag der bisherigen Vorauszahlung, ist keine Anpassung nötig.
 
 #### Steuer
 

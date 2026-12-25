@@ -8,10 +8,12 @@ import BelegAuswahl from "./BelegAuswahl";
 import BerechnungsDialog, { BerechnungErgebnis } from "./BetriebskostenErstellen";
 import { useEigentuemer } from "../api/eigentum";
 import { useMietkonto } from "../api/mietkonto";
-import { einheitName, useZahlungenDesVertrags } from "../api/stammdaten";
+import { einheitName, useKonditionen, useZahlungenDesVertrags } from "../api/stammdaten";
 import type { Einheit, Mietvertrag } from "../api/stammdaten";
 import { Auswahl, Betrag, BetragEingabe, Button, Datum, Dialog, Eingabe, Feld, Hinweis, Laden, Panel, formatEUR } from "../design";
+import { vorauszahlungAusSumme, vorauszahlungsRahmen } from "../lib/vorauszahlung";
 import { betragAlsText, heute, parseBetrag } from "../lib/zahlen";
+import VorauszahlungVorschlag from "./VorauszahlungVorschlag";
 
 const rollen = {
   anschreiben_id: "Anschreiben",
@@ -71,6 +73,20 @@ function FassungFormular({ vertrag, einheiten, a, schliessen, korrektur = false,
   const saldo = kosten !== null && kosten >= 0 && vorauszahlungen !== null && vorauszahlungen >= 0
     ? (Math.round(kosten * 100) - Math.round(vorauszahlungen * 100)) / 100 : alterSaldo;
   const einheitIds = vertrag.einheit_ids.length ? vertrag.einheit_ids : [vertrag.einheit_id];
+  // Neue Vorauszahlung: Vorschlag aus dem Kostenanteil, nur wenn die Abrechnung alle Kosten umfasst
+  const [vorschuss, setVorschuss] = useState({
+    betrag: betragAlsText(vorher?.vorschuss_neu), ab: vorher?.vorschuss_ab ?? "", grund: vorher?.vorschuss_grund ?? "",
+  });
+  const konditionen = useKonditionen(vertrag.id);
+  const abrechnungen = useBetriebskosten(vertrag.id);
+  const mietbeginn = vertrag.startdatum > zeitraum.von ? vertrag.startdatum : zeitraum.von;
+  const mietende = vertrag.enddatum && vertrag.enddatum < zeitraum.bis ? vertrag.enddatum : zeitraum.bis;
+  const anpassung = !berechnet && umfang === "gesamt" && kosten !== null && zeitraum.von && zeitraum.bis
+    && (vertrag.nebenkosten_art ?? "vorauszahlung") === "vorauszahlung"
+    ? vorauszahlungAusSumme(kosten, zeitraum.von, zeitraum.nutzung_von || mietbeginn, zeitraum.nutzung_bis || mietende) : null;
+  const rahmen = anpassung && konditionen.data && abrechnungen.data
+    ? vorauszahlungsRahmen(vertrag, konditionen.data, abrechnungen.data, { id: a?.id, bis: zeitraum.bis }, heute()) : null;
+  const anpassungOffen = anpassung && rahmen && !rahmen.entfaellt && rahmen.bisher !== anpassung.vorschlag;
   const datumSetzen = (feld: keyof typeof zeitraum, datum: string) => setZeitraum((alt) => ({ ...alt, [feld]: datum }));
 
   function absenden(e: FormEvent<HTMLFormElement>) {
@@ -177,11 +193,20 @@ function FassungFormular({ vertrag, einheiten, a, schliessen, korrektur = false,
             dokumente={dateien.data ?? []} ziel={{ typ: "mietvertrag", id: vertrag.id, kategorie: "betriebskosten" }} />)}
         </fieldset>
         {!berechnet && <details open={vorher?.vorschuss_neu != null} className="rounded-md border border-line p-3">
-          <summary className="cursor-pointer text-sm font-medium">Anpassung der Vorauszahlung</summary>
+          <summary className="cursor-pointer text-sm font-medium">Anpassung der Vorauszahlung
+            {anpassungOffen ? <span className="font-normal text-muted"> · Vorschlag {formatEUR(anpassung.vorschlag)} je Monat</span> : null}</summary>
           <div className="mt-2 grid gap-2 sm:grid-cols-2">
-            <Feld label="Neue monatliche Vorauszahlung (€)"><BetragEingabe name="vorschuss_neu" defaultValue={betragAlsText(vorher?.vorschuss_neu)} /></Feld>
-            <Feld label="Neue Vorauszahlung ab"><Eingabe name="vorschuss_ab" type="date" defaultValue={vorher?.vorschuss_ab ?? ""} /></Feld>
-            <Feld label="Grundlage der Anpassung"><Eingabe name="vorschuss_grund" maxLength={2000} defaultValue={vorher?.vorschuss_grund ?? ""} /></Feld>
+            {anpassung && rahmen ? <div className="sm:col-span-2"><VorauszahlungVorschlag vorschlag={anpassung} rahmen={rahmen}
+              uebernommen={vorschuss.ab && parseBetrag(vorschuss.betrag) === anpassung.vorschlag ? vorschuss.ab : null}
+              knopf="Vorschlag übernehmen"
+              uebernehmen={() => setVorschuss({ betrag: betragAlsText(anpassung.vorschlag), ab: rahmen.ab, grund: anpassung.grund })}
+              zuruecknehmen={() => setVorschuss({ betrag: "", ab: "", grund: "" })}>
+              <p className="m-0 text-[12.5px] text-muted">Grundlage ist der Kostenanteil laut Abrechnung (§ 560 Abs. 4 BGB). Die Anpassung musst du dem Mieter in Textform erklären;
+                hinterlege das Schreiben oben als Anschreiben.</p>
+            </VorauszahlungVorschlag></div> : null}
+            <Feld label="Neue monatliche Vorauszahlung (€)"><BetragEingabe name="vorschuss_neu" value={vorschuss.betrag} onChange={(e) => setVorschuss({ ...vorschuss, betrag: e.target.value })} /></Feld>
+            <Feld label="Neue Vorauszahlung ab"><Eingabe name="vorschuss_ab" type="date" value={vorschuss.ab} onChange={(e) => setVorschuss({ ...vorschuss, ab: e.target.value })} /></Feld>
+            <Feld label="Grundlage der Anpassung"><Eingabe name="vorschuss_grund" maxLength={2000} value={vorschuss.grund} onChange={(e) => setVorschuss({ ...vorschuss, grund: e.target.value })} /></Feld>
           </div>
         </details>}
         <details open={!!(vorher?.pruefvermerk || vorher?.fehlende_belege || vorher?.verspaetungsgrund || vorher?.vermieter_id || vorher?.eigentumsuebergang)} className="rounded-md border border-line p-3">
