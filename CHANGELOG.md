@@ -21,6 +21,7 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 - **Heizkosten auf die Mietzeit umrechnen:** Umfasst die Heizkostenabrechnung des Messdienstes mehr als die Mietzeit, etwa bei einem späteren Einzug ohne verwertbaren Zählerstand, rechnet die Betriebskostenabrechnung die Heizung nach Gradtagszahlen und das Warmwasser nach Tagen um. Rechenweg und Grund stehen als Schätzung in der Abrechnung; der Vorschlag für die neue Vorauszahlung berücksichtigt die Jahreszeit der Mietzeit.
 
 ### Geändert
+- **Vorschlag für die neue Vorauszahlung** in der Betriebskostenabrechnung: Er nennt jetzt auch den Beginn und die bisherige Vorauszahlung. Ein Klick übernimmt Betrag, Beginn und Begründung ins Anschreiben und prüft die Berechnung neu. Den Vorschlag gibt es auch beim Erfassen einer vorhandenen Abrechnung. Endet der Mietvertrag vorher oder gibt es eine neuere Abrechnung, erscheint keiner.
 - Betriebskostenabrechnung erstellen: Die Vorauszahlungen aus dem Mietkonto erscheinen wie beim Erfassen sofort zum gewählten Zeitraum, nicht erst nach „Berechnung prüfen“. Der Abgleich der Vorauszahlungen ist vorbelegt und muss nicht mehr von Hand geschrieben werden, wenn das Mietkonto den Zeitraum abdeckt.
 - Bankabgleich: Eine vorhandene Ausgabe gilt nur noch als sicherer Vorschlag, wenn der Betrag gleich ist, das Datum passt und keine zweite Ausgabe ebenso gut passt.
 - WEG-Jahresabrechnung erfassen: Die Kostenart wird aus der Bezeichnung erkannt (änderbar), ohne Bezeichnung gilt der Name der Kostenart.

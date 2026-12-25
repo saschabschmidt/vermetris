@@ -1,17 +1,18 @@
-import { Fragment, useState } from "react";
+import { Fragment, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { useAusgaben, useKategorien } from "../api/ausgaben";
-import { saldoText, useBetriebskostenAendern, useBetriebskostenEntwurf, useBetriebskostenVorauszahlungsvorschlag, useBetriebskostenVorschau } from "../api/betriebskosten";
+import { saldoText, useBetriebskosten, useBetriebskostenAendern, useBetriebskostenEntwurf, useBetriebskostenVorauszahlungsvorschlag, useBetriebskostenVorschau } from "../api/betriebskosten";
 import type { BerechnungIn, BerechnungsEntwurf, BerechnungsErgebnis, BetriebskostenAbrechnung, KostenzeileIn } from "../api/betriebskosten";
 import { dateiUrl, useDokumente, useDokumenteAnZielen } from "../api/dokumente";
 import { useGrundsteuerbescheide } from "../api/grundsteuer";
-import { einheitName } from "../api/stammdaten";
+import { einheitName, useKonditionen } from "../api/stammdaten";
 import { HEIZUNG, useWegAbrechnungen, useWirtschaftsplaene, zahlText } from "../api/weg";
-import { vorauszahlungVorschlagen } from "../lib/vorauszahlung";
+import { vorauszahlungVorschlagen, vorauszahlungsRahmen } from "../lib/vorauszahlung";
 import type { Einheit, Mietvertrag } from "../api/stammdaten";
-import { Auswahl, Betrag, BetragEingabe, Button, Datum, Dialog, Eingabe, Feld, Hinweis, formatEUR } from "../design";
-import { betragAlsText, parseBetrag } from "../lib/zahlen";
+import { Auswahl, Betrag, BetragEingabe, Button, Datum, Dialog, Eingabe, Feld, Hinweis } from "../design";
+import { betragAlsText, heute, parseBetrag } from "../lib/zahlen";
 import BelegAuswahl from "./BelegAuswahl";
+import VorauszahlungVorschlag from "./VorauszahlungVorschlag";
 
 const tkArten = new Set(["kabel_grundgebuehren", "tk_betriebsstrom", "glasfaser_bereitstellung"]);
 const inEuro = (wert: string | number | null | undefined) => betragAlsText(wert == null ? null : Number(wert));
@@ -154,10 +155,15 @@ function BerechnungsFormular({ vertrag, einheiten, a, schliessen, entwurf }: {
   const [wegMeldung, setWegMeldung] = useState("");
   const plaene = useWirtschaftsplaene(vertrag.einheit_ids);
   const [vorschussOffen, setVorschussOffen] = useState(vorher?.vorschuss_neu != null);
-  const [vorschlagMeldung, setVorschlagMeldung] = useState("");
+  const konditionen = useKonditionen(vertrag.id);
+  const abrechnungen = useBetriebskosten(vertrag.id);
+  const vorschlagRef = useRef<HTMLDivElement>(null);
   const vorschlag = eingabe && vorschau.data
     ? vorauszahlungVorschlagen(eingabe, vorschau.data.ergebnis, plaene.data ?? [],
       (k) => kategorien.data?.grund.find((x) => x.schluessel === k)?.name ?? k)
+    : null;
+  const rahmen = vorschlag && konditionen.data && abrechnungen.data
+    ? vorauszahlungsRahmen(vertrag, konditionen.data, abrechnungen.data, { id: a?.id, bis: kopf.bis }, heute())
     : null;
 
   function wegUebernehmen() {
@@ -225,6 +231,19 @@ function BerechnungsFormular({ vertrag, einheiten, a, schliessen, entwurf }: {
   function kopfAendern(teil: Partial<typeof kopf>) {
     bearbeitung();
     setKopf((k) => ({ ...k, ...teil }));
+  }
+
+  // Übernehmen oder Zurücknehmen ändert nur das Anschreiben: gleich neu prüfen, damit gespeichert werden kann.
+  function vorschussSetzen(neu: { betrag: number; ab: string; grund: string } | null) {
+    if (!eingabe) return;
+    const daten: BerechnungIn = { ...eingabe, vorschuss_neu: neu?.betrag ?? null, vorschuss_ab: neu?.ab ?? null, vorschuss_grund: neu?.grund.slice(0, 500) ?? null };
+    kopfAendern({ vorschuss_neu: betragAlsText(neu?.betrag), vorschuss_ab: neu?.ab ?? "", vorschuss_grund: daten.vorschuss_grund ?? "" });
+    setVorschussOffen(!!neu);
+    vorschau.mutate(daten, { onSuccess: () => {
+      setEingabe(daten);
+      // Die Vorschau war während der Prüfung ausgeblendet: zurück an dieselbe Stelle
+      requestAnimationFrame(() => vorschlagRef.current?.scrollIntoView({ block: "center" }));
+    } });
   }
 
   function berechnen(e: FormEvent<HTMLFormElement>) {
@@ -506,9 +525,9 @@ function BerechnungsFormular({ vertrag, einheiten, a, schliessen, entwurf }: {
         <BelegAuswahl label="Zahlungsnachweis" wert={zahlungsbeleg} setzen={(id) => { bearbeitung(); setZahlungsbeleg(id); }}
           dokumente={dokumente.data ?? []} ziel={{ typ: "mietvertrag", id: vertrag.id, kategorie: "betriebskosten" }} />
       </fieldset>
-      {vorschlagMeldung ? <p className="m-0 text-sm" role="status">{vorschlagMeldung}</p> : null}
       <details open={vorschussOffen} onToggle={(e) => setVorschussOffen(e.currentTarget.open)} className="rounded-md border border-line p-3">
-        <summary className="cursor-pointer text-sm font-medium">Vorauszahlung im Anschreiben anpassen</summary>
+        <summary className="cursor-pointer text-sm font-medium">Vorauszahlung im Anschreiben anpassen
+          <span className="font-normal text-muted"> · Vorschlag für Betrag und Beginn nach „Berechnung prüfen“</span></summary>
         <fieldset disabled={gesperrt} className="m-0 mt-2 grid min-w-0 gap-2 border-0 p-0 sm:grid-cols-2">
           <Feld label="Neue monatliche Vorauszahlung (€)"><BetragEingabe value={kopf.vorschuss_neu} onChange={(e) => kopfAendern({ vorschuss_neu: e.target.value })} /></Feld>
           <Feld label="Neue Vorauszahlung ab"><Eingabe type="date" value={kopf.vorschuss_ab} onChange={(e) => kopfAendern({ vorschuss_ab: e.target.value })} /></Feld>
@@ -521,20 +540,17 @@ function BerechnungsFormular({ vertrag, einheiten, a, schliessen, entwurf }: {
     {eingabe && vorschau.data && <section className="mt-4 flex flex-col gap-3 border-t border-line pt-4" aria-label="Berechnungsvorschau">
       <h3 className="m-0 text-base font-semibold">Berechnungsvorschau</h3>
       <BerechnungErgebnis ergebnis={vorschau.data.ergebnis} />
-      {vorschlag ? <div role="group" aria-label="Vorschlag für die Vorauszahlung" className="flex flex-col gap-1 rounded-md border border-line p-3 text-sm">
-        <p className="m-0 font-medium">Vorschlag für die neue monatliche Vorauszahlung: {formatEUR(vorschlag.vorschlag)}</p>
-        <p className="m-0 text-muted">{vorschlag.grund}</p>
-        <p className="m-0 text-[12.5px] text-muted">Grundlage ist das Ergebnis dieser Abrechnung (§ 560 Abs. 4 BGB); berücksichtigt sind nur konkret erwartete
-          Änderungen laut Wirtschaftsplan, kein pauschaler Zuschlag.</p>
-        {!vorschlag.planAb && eingabe?.positionen.some((p) => p.quelle === "weg")
+      {vorschlag && rahmen ? <div ref={vorschlagRef}><VorauszahlungVorschlag vorschlag={vorschlag} rahmen={rahmen} gesperrt={gesperrt}
+        uebernommen={eingabe.vorschuss_ab && Number(eingabe.vorschuss_neu) === vorschlag.vorschlag ? eingabe.vorschuss_ab : null}
+        knopf="In das Anschreiben übernehmen"
+        uebernehmen={() => vorschussSetzen({ betrag: vorschlag.vorschlag, ab: rahmen.ab, grund: vorschlag.grund })}
+        zuruecknehmen={() => vorschussSetzen(null)}>
+        {!vorschlag.planAb && eingabe.positionen.some((p) => p.quelle === "weg")
           ? <p className="m-0 text-[12.5px] text-muted">Gibt es schon einen neuen Wirtschaftsplan der WEG, erfasse ihn an der Einheit; dann fließen die erwarteten Änderungen ein.</p>
           : null}
-        {parseBetrag(kopf.vorschuss_neu) === vorschlag.vorschlag ? null : <Button groesse="klein" className="self-start" disabled={gesperrt} onClick={() => {
-          setVorschussOffen(true);
-          kopfAendern({ vorschuss_neu: betragAlsText(vorschlag.vorschlag), vorschuss_grund: vorschlag.grund.slice(0, 500) });
-          setVorschlagMeldung("Vorschlag übernommen. Bitte „Neue Vorauszahlung ab“ eintragen und die Berechnung erneut prüfen.");
-        }}>In das Anschreiben übernehmen</Button>}
-      </div> : null}
+        <p className="m-0 text-[12.5px] text-muted">Grundlage ist das Ergebnis dieser Abrechnung (§ 560 Abs. 4 BGB); berücksichtigt sind nur konkret erwartete
+          Änderungen laut Wirtschaftsplan, kein pauschaler Zuschlag. Betrag und Beginn kannst du oben ändern.</p>
+      </VorauszahlungVorschlag></div> : null}
       <Button variante="primaer" className="self-start" disabled={gesperrt} onClick={() => speichern.mutate({
         art: "erstellen", vertragId: vertrag.id, abrechnungId: a?.id,
         body: { eingabe, pruefsumme: vorschau.data.pruefsumme, erwartete_fassung_id: letzte?.id },

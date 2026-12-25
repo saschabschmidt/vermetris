@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { expect, test, uebernaechsterMonat } from "./fixtures";
 
 test("Vorhandene Betriebskostenabrechnung mit drei Belegen und Teilzahlung erfassen", async ({ page, request }) => {
   const o = await (await request.post("/api/immobilien/", { data: { name: "BK Testhaus", adresse: "Weg 7" } })).json();
@@ -249,6 +249,66 @@ test("Vorauszahlungen aus dem Mietkonto beim Erstellen übernehmen", async ({ pa
   const vorschau = dialog.getByRole("region", { name: "Berechnungsvorschau" });
   await expect(vorschau).toContainText(/Angerechnete Vorauszahlungen\s*200,00/);
   await expect(vorschau).toContainText(/Nachforderung\s*100,00/);
+});
+
+test("Vorauszahlung beim Erfassen einer vorhandenen Abrechnung vorschlagen", async ({ page, request }) => {
+  const objekt = await (await request.post("/api/immobilien/", { data: { name: "TEST-BK Anpassung", adresse: "TEST-Weg 12" } })).json();
+  const einheit = await (await request.post("/api/einheiten/", {
+    data: { immobilie_id: objekt.id, typ: "Wohnung", bezeichnung: "TEST-WE Anpassung" },
+  })).json();
+  const mieter = await (await request.post("/api/miete/mieter", { data: { vorname: "TEST", nachname: "Anpassung" } })).json();
+  const beginn = uebernaechsterMonat();
+  const vertragMit = async (daten: object) => {
+    const antwort = await request.post("/api/miete/vertraege", { data: {
+      einheit_id: einheit.id, mieter_id: mieter.id, nebenkosten_art: "vorauszahlung",
+      erste_kondition: { kaltmiete: 800, nk_vorauszahlung: 100 }, ...daten,
+    } });
+    expect(antwort.status()).toBe(201);
+    return antwort.json();
+  };
+  const beendet = await vertragMit({ startdatum: "2024-01-01", enddatum: "2025-06-30" });
+  const laufend = await vertragMit({ startdatum: "2025-07-01" });
+
+  await page.goto(`/vertraege/${laufend.id}`);
+  await page.getByRole("button", { name: "Abrechnung erfassen", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Vorhandene Abrechnung erfassen" });
+  await dialog.getByLabel("Abrechnungszeitraum von").fill("2025-01-01");
+  await dialog.getByLabel("Abrechnungszeitraum bis").fill("2025-12-31");
+  await dialog.getByLabel("Kostenanteil laut Abrechnung (€)", { exact: true }).fill("736");
+  await dialog.getByLabel("Angerechnete Vorauszahlungen (€)", { exact: true }).fill("600");
+  // 736 € für 184 Tage Mietzeit sind 4 € am Tag, also 1.460 € im Jahr und 121,67 € im Monat
+  await dialog.getByText(/Anpassung der Vorauszahlung · Vorschlag 122,00/).click();
+  const vorschlag = dialog.getByRole("group", { name: "Vorschlag für die Vorauszahlung" });
+  await expect(vorschlag).toContainText(/Bisher\s+100,00.*das sind\s+22,00.*mehr/);
+  await expect(vorschlag).toContainText("121,67 € je Monat");
+  await expect(vorschlag).toContainText("nur 184 Tage");
+  await vorschlag.getByRole("button", { name: "Vorschlag übernehmen" }).click();
+  await expect(dialog.getByLabel("Neue monatliche Vorauszahlung (€)")).toHaveValue("122,00");
+  await expect(dialog.getByLabel("Neue Vorauszahlung ab")).toHaveValue(beginn);
+  // Betrag bleibt gleich: kein Grund für eine Anpassung
+  await vorschlag.getByRole("button", { name: "Zurücknehmen" }).click();
+  await dialog.getByLabel("Kostenanteil laut Abrechnung (€)", { exact: true }).fill("605");
+  await expect(vorschlag).toContainText("eine Anpassung ist nicht nötig");
+  await expect(vorschlag.getByRole("button")).toHaveCount(0);
+  await dialog.getByLabel("Kostenanteil laut Abrechnung (€)", { exact: true }).fill("736");
+  await vorschlag.getByRole("button", { name: "Vorschlag übernehmen" }).click();
+  await dialog.getByRole("button", { name: "Fassung speichern" }).click();
+  await expect(dialog).toBeHidden();
+  const gespeichert = await (await request.get(`/api/betriebskosten/vertraege/${laufend.id}`)).json();
+  expect(gespeichert[0].fassungen[0]).toMatchObject({ vorschuss_neu: 122, vorschuss_ab: beginn });
+
+  // Ältere Abrechnung nachtragen: Grundlage bleibt die letzte. Beendeter Vertrag: keine Anpassung.
+  await page.getByRole("button", { name: "Abrechnung erfassen", exact: true }).click();
+  await dialog.getByLabel("Abrechnungszeitraum von").fill("2025-07-01");
+  await dialog.getByLabel("Abrechnungszeitraum bis").fill("2025-09-30");
+  await dialog.getByLabel("Kostenanteil laut Abrechnung (€)", { exact: true }).fill("300");
+  await dialog.getByText("Anpassung der Vorauszahlung", { exact: true }).click();
+  await expect(dialog).toContainText("Grundlage ist die letzte Abrechnung, hier die bis 31.12.2025");
+  await page.goto(`/vertraege/${beendet.id}`);
+  await page.getByRole("button", { name: "Abrechnung erfassen", exact: true }).click();
+  await dialog.getByLabel("Kostenanteil laut Abrechnung (€)", { exact: true }).fill("900");
+  await dialog.getByText("Anpassung der Vorauszahlung", { exact: true }).click();
+  await expect(dialog).toContainText("Der Mietvertrag endet am 30.06.2025");
 });
 
 test("Grundsteuerbescheid mit nachgereichtem PDF als Betriebskostenquelle wählen", async ({ page, request }) => {

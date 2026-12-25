@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { expect, test, uebernaechsterMonat } from "./fixtures";
 
 test("WEG-Jahresabrechnung an der Einheit erfassen und in die Betriebskostenabrechnung übernehmen", async ({ page, request }) => {
   const objekt = await (await request.post("/api/immobilien/", { data: { name: "TEST-WEG-Jahr", adresse: "TEST-Weg 9" } })).json();
@@ -100,11 +100,25 @@ test("WEG-Jahresabrechnung an der Einheit erfassen und in die Betriebskostenabre
   await expect(bk.getByRole("region", { name: "Berechnungsvorschau" })).toContainText(/85,51/);
   // Vorschlag: 85,51 € für 306 Tage, auf einen Monat umgerechnet 8,50 €, gerundet 8 €
   const vorschlag = bk.getByRole("group", { name: "Vorschlag für die Vorauszahlung" });
+  const beginn = uebernaechsterMonat();
   await expect(vorschlag).toContainText(/monatliche Vorauszahlung: 8,00/);
+  await expect(vorschlag).toContainText(`ab ${beginn.split("-").reverse().join(".")}`);
+  await expect(vorschlag).toContainText(/Bisher\s+50,00.*das sind\s+42,00.*weniger/);
   await expect(vorschlag).toContainText("Ergebnis der Abrechnung 8,50 € je Monat; auf volle Euro gerundet.");
+  // Ein Klick trägt Betrag, Beginn und Begründung ein und prüft die Berechnung gleich neu
   await vorschlag.getByRole("button", { name: "In das Anschreiben übernehmen" }).click();
   await expect(bk.getByLabel("Neue monatliche Vorauszahlung (€)")).toHaveValue("8,00");
+  await expect(bk.getByLabel("Neue Vorauszahlung ab")).toHaveValue(beginn);
   await expect(bk.getByLabel("Grundlage der Anpassung")).toHaveValue("Ergebnis der Abrechnung 8,50 € je Monat; auf volle Euro gerundet.");
+  await expect(vorschlag).toContainText("Übernommen ab");
+  await vorschlag.getByRole("button", { name: "Zurücknehmen" }).click();
+  await expect(bk.getByLabel("Neue Vorauszahlung ab")).toHaveValue("");
+  await vorschlag.getByRole("button", { name: "In das Anschreiben übernehmen" }).click();
+  await expect(vorschlag).toContainText("Übernommen ab");
+  await bk.getByRole("button", { name: "PDFs erstellen und als Fassung speichern" }).click();
+  await expect(bk).toBeHidden();
+  const abrechnungen = await (await request.get(`/api/betriebskosten/vertraege/${vertrag.id}`)).json();
+  expect(abrechnungen[0].fassungen[0]).toMatchObject({ vorschuss_neu: 8, vorschuss_ab: beginn });
 });
 
 test("Wirtschaftsplan aus der Jahresabrechnung vorbelegen und Hausgeld-Serie fortschreiben", async ({ page, request }) => {
