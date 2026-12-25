@@ -7,12 +7,13 @@ import { dateiUrl, useDokumente, useDokumenteAnZielen } from "../api/dokumente";
 import { useGrundsteuerbescheide } from "../api/grundsteuer";
 import { einheitName, useKonditionen } from "../api/stammdaten";
 import { HEIZUNG, useWegAbrechnungen, useWirtschaftsplaene, zahlText } from "../api/weg";
-import { vorauszahlungVorschlagen, vorauszahlungsRahmen } from "../lib/vorauszahlung";
+import { fehlendeGrundsteuer, grundsteuerLautBescheid, vorauszahlungVorschlagen, vorauszahlungsRahmen, weitereAlsAenderung } from "../lib/vorauszahlung";
+import type { WeitereKosten } from "../lib/vorauszahlung";
 import type { Einheit, Mietvertrag } from "../api/stammdaten";
 import { Auswahl, Betrag, BetragEingabe, Button, Datum, Dialog, Eingabe, Feld, Hinweis } from "../design";
 import { betragAlsText, heute, parseBetrag } from "../lib/zahlen";
 import BelegAuswahl from "./BelegAuswahl";
-import VorauszahlungVorschlag from "./VorauszahlungVorschlag";
+import VorauszahlungVorschlag, { DirekteKosten } from "./VorauszahlungVorschlag";
 
 const tkArten = new Set(["kabel_grundgebuehren", "tk_betriebsstrom", "glasfaser_bereitstellung"]);
 const inEuro = (wert: string | number | null | undefined) => betragAlsText(wert == null ? null : Number(wert));
@@ -158,9 +159,33 @@ function BerechnungsFormular({ vertrag, einheiten, a, schliessen, entwurf }: {
   const konditionen = useKonditionen(vertrag.id);
   const abrechnungen = useBetriebskosten(vertrag.id);
   const vorschlagRef = useRef<HTMLDivElement>(null);
+  // Direkte Kosten im Vorschlag: künftiger Betrag je abgerechneter Zeile (von Hand oder laut neuerem Grundsteuerbescheid) und weitere
+  const [kuenftig, setKuenftig] = useState<Record<number, string>>({});
+  const [weitereKosten, setWeitereKosten] = useState<WeitereKosten[]>([]);
+  const lautBescheid = eingabe && vorschau.data ? grundsteuerLautBescheid(eingabe, vorschau.data.ergebnis, bescheide.data ?? []) : [];
+  const direkteZeilen = eingabe && vorschau.data ? eingabe.positionen.flatMap((p, i) => {
+    const id = zeilen[i]?.id;
+    if (p.quelle !== "direkt" || !p.umlagefaehig || id === undefined) return [];
+    return [{
+      id, bezeichnung: p.bezeichnung, bisher: Number(vorschau.data.ergebnis.positionen[i].einheitsanteil),
+      kuenftig: kuenftig[id] ?? inEuro(lautBescheid[i]), lautBescheid: lautBescheid[i] != null && kuenftig[id] === undefined,
+      setzen: (wert: string) => setKuenftig((alt) => ({ ...alt, [id]: wert })),
+    }];
+  }) : [];
+  const fehlend = eingabe ? fehlendeGrundsteuer(eingabe, bescheide.data ?? [], vertrag.einheit_ids, (immobilieId) => {
+    const imObjekt = einheiten.filter((e) => e.immobilie_id === immobilieId);
+    return imObjekt.length === 1 ? imObjekt[0].id : null;
+  }) : [];
+  const kostenaenderungen = [
+    ...direkteZeilen.flatMap((z) => {
+      const betrag = parseBetrag(z.kuenftig);
+      return betrag !== null && betrag >= 0 ? [{ bezeichnung: z.bezeichnung, bisher: z.bisher, kuenftig: betrag }] : [];
+    }),
+    ...weitereAlsAenderung(weitereKosten),
+  ];
   const vorschlag = eingabe && vorschau.data
     ? vorauszahlungVorschlagen(eingabe, vorschau.data.ergebnis, plaene.data ?? [],
-      (k) => kategorien.data?.grund.find((x) => x.schluessel === k)?.name ?? k)
+      (k) => kategorien.data?.grund.find((x) => x.schluessel === k)?.name ?? k, kostenaenderungen)
     : null;
   const rahmen = vorschlag && konditionen.data && abrechnungen.data
     ? vorauszahlungsRahmen(vertrag, konditionen.data, abrechnungen.data, { id: a?.id, bis: kopf.bis }, heute())
@@ -542,14 +567,21 @@ function BerechnungsFormular({ vertrag, einheiten, a, schliessen, entwurf }: {
       <BerechnungErgebnis ergebnis={vorschau.data.ergebnis} />
       {vorschlag && rahmen ? <div ref={vorschlagRef}><VorauszahlungVorschlag vorschlag={vorschlag} rahmen={rahmen} gesperrt={gesperrt}
         uebernommen={eingabe.vorschuss_ab && Number(eingabe.vorschuss_neu) === vorschlag.vorschlag ? eingabe.vorschuss_ab : null}
+        grundVeraltet={eingabe.vorschuss_grund !== vorschlag.grund.slice(0, 500)}
         knopf="In das Anschreiben übernehmen"
         uebernehmen={() => vorschussSetzen({ betrag: vorschlag.vorschlag, ab: rahmen.ab, grund: vorschlag.grund })}
         zuruecknehmen={() => vorschussSetzen(null)}>
+        <DirekteKosten zeilen={direkteZeilen} weitere={weitereKosten} setWeitere={setWeitereKosten} gesperrt={gesperrt}
+          vorschlaege={fehlend.map((b) => ({
+            bezeichnung: `Grundsteuer${fehlend.length > 1 && b.referenz ? ` ${b.referenz}` : ""}`.slice(0, 60), betrag: Number(b.jahresbetrag),
+            text: `Grundsteuer ist in dieser Abrechnung nicht enthalten; laut Bescheid ab ${datumText(b.leistung_von)} ${inEuro(b.jahresbetrag)} € im Jahr${b.referenz ? ` (${b.referenz})` : ""}.`
+              + (b.leistung_von <= eingabe.bis ? " Gehört sie zu diesem Zeitraum, ergänze sie oben als Kostenzeile." : " Nimm sie nur auf, wenn sie laut Mietvertrag umgelegt wird."),
+          }))} />
         {!vorschlag.planAb && eingabe.positionen.some((p) => p.quelle === "weg")
           ? <p className="m-0 text-[12.5px] text-muted">Gibt es schon einen neuen Wirtschaftsplan der WEG, erfasse ihn an der Einheit; dann fließen die erwarteten Änderungen ein.</p>
           : null}
         <p className="m-0 text-[12.5px] text-muted">Grundlage ist das Ergebnis dieser Abrechnung (§ 560 Abs. 4 BGB); berücksichtigt sind nur konkret erwartete
-          Änderungen laut Wirtschaftsplan, kein pauschaler Zuschlag. Betrag und Beginn kannst du oben ändern.</p>
+          Änderungen, kein pauschaler Zuschlag. Betrag und Beginn kannst du oben ändern.</p>
       </VorauszahlungVorschlag></div> : null}
       <Button variante="primaer" className="self-start" disabled={gesperrt} onClick={() => speichern.mutate({
         art: "erstellen", vertragId: vertrag.id, abrechnungId: a?.id,

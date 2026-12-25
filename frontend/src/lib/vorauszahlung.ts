@@ -4,7 +4,9 @@
 // Beide Teile werden deshalb getrennt ausgewiesen. Gerundet wird auf volle Euro.
 import type { BerechnungIn, BerechnungsErgebnis, BetriebskostenAbrechnung } from "../api/betriebskosten";
 import type { Kondition, Mietvertrag } from "../api/stammdaten";
+import type { Schemas } from "../api/client";
 import type { Wirtschaftsplan } from "../api/weg";
+import { parseBetrag } from "./zahlen";
 
 export type VorauszahlungsVorschlag = {
   ergebnisMonat: number;
@@ -64,19 +66,91 @@ export function vorauszahlungsRahmen(
   };
 }
 
+/** Erwartete Kosten, die nicht über den Wirtschaftsplan laufen: Anteil der Einheit im Jahr, bisher laut Abrechnung und künftig. */
+export type KostenAenderung = { bezeichnung: string; bisher: number; kuenftig: number };
+
+/** Von Hand ergänzte Kosten im Vorschlag, wie eingetippt. */
+export type WeitereKosten = { id: number; bezeichnung: string; bisher: string; kuenftig: string };
+
+/** Vollständig ausgefüllte Zeilen als erwartete Änderungen; ein leeres „bisher“ heißt: nicht enthalten. */
+export function weitereAlsAenderung(zeilen: WeitereKosten[]): KostenAenderung[] {
+  return zeilen.flatMap((z) => {
+    const kuenftig = parseBetrag(z.kuenftig);
+    const bisher = z.bisher.trim() ? parseBetrag(z.bisher) : 0;
+    return z.bezeichnung.trim() && kuenftig !== null && kuenftig >= 0 && bisher !== null && bisher >= 0
+      ? [{ bezeichnung: z.bezeichnung.trim(), bisher, kuenftig }] : [];
+  });
+}
+
+const kuerzen = (text: string) => text.length > 150 ? `${text.slice(0, 149)}…` : text;
+const mitVorzeichen = (x: number) => `${x >= 0 ? "+" : "−"}${euro(Math.abs(x))}`;
+
+function direkteKosten(aenderungen: KostenAenderung[]): { monat: number; text: string | null } {
+  const wirksam = aenderungen.filter((a) => Math.abs(a.kuenftig - a.bisher) >= 0.005);
+  if (!wirksam.length) return { monat: 0, text: null };
+  const monat = wirksam.reduce((summe, a) => summe + a.kuenftig - a.bisher, 0) / 12;
+  const liste = wirksam.map((a) => `${a.bezeichnung} ${euro(a.kuenftig)} € im Jahr, ${a.bisher ? `bisher ${euro(a.bisher)} €` : "bisher nicht enthalten"}`);
+  return { monat, text: `erwartete Änderung direkter Kosten ${mitVorzeichen(monat)} € je Monat (${kuerzen(liste.join("; "))})` };
+}
+
+type Bescheid = Schemas["GrundsteuerbescheidRead"];
+const ganzesJahr = (b: Bescheid) => tag(b.leistung_bis) - tag(b.leistung_von) + 1 >= 360;
+function neuesterZeitraum(bescheide: Bescheid[]): Bescheid[] {
+  const beginn = bescheide.map((b) => b.leistung_von).sort().at(-1);
+  return bescheide.filter((b) => b.leistung_von === beginn);
+}
+
+/**
+ * Künftiger Anteil der Einheit je direkt abgerechneter Grundsteuerzeile laut neuerem Bescheid, sonst null.
+ * Ist nicht eindeutig, welcher neuere Bescheid zur Zeile gehört (z. B. Wohnung und Stellplatz), bleibt es bei null.
+ */
+export function grundsteuerLautBescheid(eingabe: BerechnungIn, ergebnis: BerechnungsErgebnis, bescheide: Bescheid[]): (number | null)[] {
+  return eingabe.positionen.map((p, i) => {
+    const zeile = ergebnis.positionen[i];
+    if (!zeile || p.quelle !== "direkt" || p.kategorie !== "grundsteuer" || !p.umlagefaehig) return null;
+    const alt = bescheide.find((b) => b.id === p.grundsteuerbescheid_id);
+    // Ohne verknüpften Bescheid nur, wenn die Einheit genau eine Grundsteuerzeile hat
+    if (!alt && eingabe.positionen.filter((x) => x.einheit_id === p.einheit_id && x.kategorie === "grundsteuer").length > 1) return null;
+    const gleicherBezug = bescheide.filter((b) => alt ? b.immobilie_id === alt.immobilie_id && b.einheit_id === alt.einheit_id : b.einheit_id === p.einheit_id);
+    const neuere = neuesterZeitraum(gleicherBezug.filter((b) => ganzesJahr(b) && b.leistung_von > (alt?.leistung_bis ?? eingabe.bis)));
+    // Gleiche Referenz geht vor; sonst muss es damals wie heute nur einen Bescheid geben
+    const mitReferenz = alt?.referenz ? neuere.filter((b) => b.referenz === alt.referenz) : [];
+    const bisherEinziger = !alt || gleicherBezug.filter((b) => b.leistung_von <= alt.leistung_bis && b.leistung_bis >= alt.leistung_von).length === 1;
+    const neu = mitReferenz.length === 1 ? mitReferenz[0] : bisherEinziger && neuere.length === 1 ? neuere[0] : null;
+    if (!neu) return null;
+    const quote = alt && p.zaehler != null && p.nenner != null ? Number(p.zaehler) / Number(p.nenner) : 1;
+    // Differenz zum abgerechneten Betrag, damit eine WEG-Abdeckung der Zeile erhalten bleibt
+    const kuenftig = Number(zeile.einheitsanteil) + (Number(neu.jahresbetrag) - Number(zeile.gesamt)) * quote;
+    return Math.max(0, Math.round(kuenftig * 100) / 100);
+  });
+}
+
+/** Neueste Grundsteuerbescheide von Einheiten, für die diese Abrechnung keine Grundsteuerzeile enthält. */
+export function fehlendeGrundsteuer(
+  eingabe: BerechnungIn, bescheide: Bescheid[], einheitIds: number[], einzigeEinheit: (immobilieId: number) => number | null,
+): Bescheid[] {
+  const mitZeile = new Set(eingabe.positionen.filter((p) => p.kategorie === "grundsteuer").map((p) => p.einheit_id));
+  return einheitIds.filter((id) => !mitZeile.has(id)).flatMap((id) => neuesterZeitraum(
+    bescheide.filter((b) => ganzesJahr(b) && b.leistung_bis >= eingabe.von && (b.einheit_id ?? einzigeEinheit(b.immobilie_id)) === id),
+  ));
+}
+
 /** Vorschlag aus den Summen einer vorhandenen Abrechnung: ohne Kostenzeilen, also ohne Wirtschaftsplan und Gradtagszahlen. */
-export function vorauszahlungAusSumme(kosten: number, abrechnungVon: string, nutzungVon: string, nutzungBis: string): VorauszahlungsVorschlag | null {
+export function vorauszahlungAusSumme(kosten: number, abrechnungVon: string, nutzungVon: string, nutzungBis: string,
+  aenderungen: KostenAenderung[] = []): VorauszahlungsVorschlag | null {
   const tage = tag(nutzungBis) - tag(nutzungVon) + 1;
   if (!(tage > 0) || !(kosten > 0)) return null;
   const ergebnisMonat = kosten / tage * jahrestageAb(abrechnungVon) / 12;
+  const direkt = direkteKosten(aenderungen);
   return {
-    ergebnisMonat, aenderungMonat: 0, vorschlag: Math.round(ergebnisMonat), planAb: null, kategorien: [],
-    grund: `Ergebnis der Abrechnung ${euro(ergebnisMonat)} € je Monat; auf volle Euro gerundet.`, kurzeMietzeit: kurz(tage),
+    ergebnisMonat, aenderungMonat: direkt.monat, vorschlag: Math.max(0, Math.round(ergebnisMonat + direkt.monat)), planAb: null, kategorien: [],
+    grund: `${[`Ergebnis der Abrechnung ${euro(ergebnisMonat)} € je Monat`, direkt.text].filter(Boolean).join("; ")}; auf volle Euro gerundet.`, kurzeMietzeit: kurz(tage),
   };
 }
 
 export function vorauszahlungVorschlagen(
   eingabe: BerechnungIn, ergebnis: BerechnungsErgebnis, plaene: Wirtschaftsplan[], name: (kategorie: string) => string,
+  aenderungen: KostenAenderung[] = [],
 ): VorauszahlungsVorschlag | null {
   const tage = tag(ergebnis.nutzung_bis) - tag(ergebnis.nutzung_von) + 1;
   if (!(tage > 0)) return null;
@@ -123,14 +197,16 @@ export function vorauszahlungVorschlagen(
     planDaten.push(plan.gueltig_ab);
   }
   const planAb = planDaten.sort().at(-1) ?? null;
-  const aenderungMonat = aenderungJahr / 12;
+  const planMonat = aenderungJahr / 12;
+  // Teil C: direkte Kosten außerhalb des Wirtschaftsplans, z. B. Grundsteuer
+  const direkt = direkteKosten(aenderungen);
+  const aenderungMonat = planMonat + direkt.monat;
   const vorschlag = Math.max(0, Math.round(ergebnisMonat + aenderungMonat));
   const teile = [`Ergebnis der Abrechnung ${euro(ergebnisMonat)} € je Monat`];
   if (planAb && kategorien.size) {
-    const liste = [...kategorien].join(", ");
-    teile.push(`erwartete Änderung laut Wirtschaftsplan ab ${datum(planAb)} ${aenderungMonat >= 0 ? "+" : "−"}${euro(Math.abs(aenderungMonat))} € je Monat`
-      + ` (${liste.length > 200 ? `${liste.slice(0, 197)}…` : liste})`);
+    teile.push(`erwartete Änderung laut Wirtschaftsplan ab ${datum(planAb)} ${mitVorzeichen(planMonat)} € je Monat (${kuerzen([...kategorien].join(", "))})`);
   }
+  if (direkt.text) teile.push(direkt.text);
   const grund = `${teile.join("; ")}; auf volle Euro gerundet.`;
   // Nicht umgerechnete Heizkosten einer kurzen Mietzeit hängen an der Jahreszeit
   const heizungNachTagen = ergebnis.positionen.some((p, i) => !p.umrechnung && eingabe.positionen[i]?.quelle === "messdienst");

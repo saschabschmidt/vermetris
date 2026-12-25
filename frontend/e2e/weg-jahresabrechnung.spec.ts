@@ -12,6 +12,12 @@ test("WEG-Jahresabrechnung an der Einheit erfassen und in die Betriebskostenabre
   } });
   expect(erstellt.status()).toBe(201);
   const vertrag = await erstellt.json();
+  const bescheid = await request.post("/api/grundsteuerbescheide", { data: {
+    anlage_id: crypto.randomUUID(), immobilie_id: objekt.id, einheit_id: einheit.id,
+    jahresbetrag: 240, leistung_von: "2026-01-01", leistung_bis: "2026-12-31", lieferant: "TEST-Stadtkasse",
+    raten: [{ termin: "2026-07-01", betrag: 240 }],
+  } });
+  expect(bescheid.status()).toBe(201);
 
   await page.goto(`/einheiten/${einheit.id}`);
   await page.getByRole("button", { name: "Jahresabrechnung erfassen" }).click();
@@ -105,6 +111,13 @@ test("WEG-Jahresabrechnung an der Einheit erfassen und in die Betriebskostenabre
   await expect(vorschlag).toContainText(`ab ${beginn.split("-").reverse().join(".")}`);
   await expect(vorschlag).toContainText(/Bisher\s+50,00.*das sind\s+42,00.*weniger/);
   await expect(vorschlag).toContainText("Ergebnis der Abrechnung 8,50 € je Monat; auf volle Euro gerundet.");
+  // Grundsteuer läuft nicht über die WEG und fehlt hier: Der Bescheid der Einheit wird angeboten, zählt aber erst nach „Hinzufügen“
+  await expect(vorschlag).toContainText("Grundsteuer ist in dieser Abrechnung nicht enthalten; laut Bescheid ab 01.01.2026 240,00 € im Jahr");
+  await vorschlag.getByRole("button", { name: "Hinzufügen", exact: true }).click();
+  await expect(vorschlag).toContainText(/monatliche Vorauszahlung: 28,00/);
+  await expect(vorschlag).toContainText("Grundsteuer 240,00 € im Jahr, bisher nicht enthalten");
+  await vorschlag.getByRole("button", { name: "Weitere Kosten 1 entfernen" }).click();
+  await expect(vorschlag).toContainText(/monatliche Vorauszahlung: 8,00/);
   // Ein Klick trägt Betrag, Beginn und Begründung ein und prüft die Berechnung gleich neu
   await vorschlag.getByRole("button", { name: "In das Anschreiben übernehmen" }).click();
   await expect(bk.getByLabel("Neue monatliche Vorauszahlung (€)")).toHaveValue("8,00");
