@@ -32,7 +32,7 @@ export function BerechnungErgebnis({ ergebnis }: { ergebnis: BerechnungsErgebnis
           </td>
           <td className="p-2"><Betrag wert={Number(p.gesamt)} waehrung /><br />{p.schluessel}
             <br /><Datum iso={p.zeitraum_von} /> bis <Datum iso={p.zeitraum_bis} />
-            {p.umrechnung && <><br />Schätzung:{Number(p.umrechnung.heizung) > 0 && <> Heizung <Betrag wert={Number(p.umrechnung.heizung)} waehrung /> × {zahlText(p.umrechnung.gradtage)}/{zahlText(p.umrechnung.gradtage_gesamt)} Promille Gradtagszahlen = <Betrag wert={Number(p.umrechnung.heizung_anteil)} waehrung /></>}
+            {p.umrechnung && <><br />Umrechnung auf die Mietzeit:{Number(p.umrechnung.heizung) > 0 && <> Heizung <Betrag wert={Number(p.umrechnung.heizung)} waehrung /> × {zahlText(p.umrechnung.gradtage)}/{zahlText(p.umrechnung.gradtage_gesamt)} Promille Gradtagszahlen = <Betrag wert={Number(p.umrechnung.heizung_anteil)} waehrung /></>}
               {Number(p.umrechnung.warmwasser) > 0 && <><br />Warmwasser <Betrag wert={Number(p.umrechnung.warmwasser)} waehrung /> × {p.umrechnung.tage}/{p.umrechnung.gesamttage} Tage = <Betrag wert={Number(p.umrechnung.warmwasser_anteil)} waehrung /></>}</>}
             {p.heizkosten && <>
               {Number(p.heizkosten.kaltwasser) > 0 && <><br />Kaltwasser <Betrag wert={Number(p.heizkosten.kaltwasser)} waehrung />
@@ -491,7 +491,7 @@ function BerechnungsFormular({ vertrag, einheiten, a, schliessen, entwurf }: {
                       <legend>Auf die Mietzeit umrechnen</legend>
                       <p className="m-0 text-[12.5px] text-muted sm:col-span-2">
                         Die Heizkostenabrechnung umfasst nicht genau die Mietzeit ({datumText(nutzungVon)} bis {datumText(nutzungBis)}). Vermetris rechnet
-                        Heizung nach Gradtagszahlen, Warmwasser und Kaltwasser nach Tagen um und weist das in der Abrechnung als Schätzung aus. Gibt es einen
+                        Heizung nach Gradtagszahlen, Warmwasser und Kaltwasser nach Tagen um und erläutert den Rechenweg in der Abrechnung. Gibt es einen
                         verwertbaren Zählerstand zum Ein- oder Auszug, geht dieser vor.
                       </p>
                       <Feld label="Davon Warmwasser (€)" hinweis="Betrag laut Abrechnung, ohne Kaltwasser; 0, wenn kein Warmwasser enthalten ist">

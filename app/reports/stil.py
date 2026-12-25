@@ -31,6 +31,9 @@ RAHMEN = 0.8
 # Schreiben an Dritte (Betriebskostenabrechnung, Zinsbescheinigung)
 FLAECHE_HELL = colors.HexColor("#EAEFF4")
 LINIE_BLAUGRAU = colors.HexColor("#B9C4CE")
+AKZENT = colors.HexColor("#23425C")  # Absender, Überschriften, Ergebnis
+BRIEF_TEXT = colors.HexColor("#1F2328")
+BRIEF_GRAU = colors.HexColor("#5B6670")  # Beschriftungen und Fußzeile
 HINWEIS_RAHMEN = colors.HexColor("#8A6D1D")
 HINWEIS_FLAECHE = colors.HexColor("#FBF6E4")
 
