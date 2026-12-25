@@ -73,7 +73,7 @@ def pdfs(vertrag: Mietvertrag, daten: BerechnungIn, ergebnis: BerechnungRead, da
         schluessel = f"{p.schluessel}\n{zeitraum}\nAnteil {fmt_euro(p.einheitsanteil)}"
         if p.abgedeckt:
             schluessel += f" · WEG-Abdeckung {fmt_euro(p.abgedeckt)}"
-        if p.gesamttage != p.tage:
+        if p.gesamttage != p.tage and p.umrechnung is None:
             schluessel += f" · {p.tage}/{p.gesamttage} Tage"
         if p.schluessel.startswith("Mieteranteil laut"):
             gesamtkosten = "siehe Anlage"
@@ -81,25 +81,59 @@ def pdfs(vertrag: Mietvertrag, daten: BerechnungIn, ergebnis: BerechnungRead, da
             gesamtkosten = fmt_euro(p.gesamt)
         zeilen.append([absatz(f"{p.bezeichnung}\n{p.einheit}"), absatz(schluessel),
                        absatz(gesamtkosten), absatz(fmt_euro(p.mieteranteil))])
-    tabelle = LongTable(zeilen, colWidths=[42 * mm, 66 * mm, 29 * mm, 27 * mm], repeatRows=1, splitInRow=1)
-    tabelle.setStyle(TableStyle([
+    tabellenstil = TableStyle([
         ("BACKGROUND", (0, 0), (-1, 0), hell),
         ("VALIGN", (0, 0), (-1, -1), "TOP"),
         ("LINEBELOW", (0, 0), (-1, -1), berichtsstil.LINIE_DUENN, berichtsstil.LINIE_BLAUGRAU),
         ("TOPPADDING", (0, 0), (-1, -1), 6),
         ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
-    ]))
+    ])
+
+    def tabelle_aus(inhalt):
+        tabelle = LongTable(inhalt, colWidths=[42 * mm, 66 * mm, 29 * mm, 27 * mm], repeatRows=1, splitInRow=1)
+        tabelle.setStyle(tabellenstil)
+        return tabelle
+
+    def zahl(wert):
+        return f"{wert:.2f}".replace(".", ",")
+
+    umrechnungen = []
+    for p in ergebnis.positionen:
+        u = p.umrechnung
+        if u is None:
+            continue
+        grundlage = ("Maßstab ist § 9b Abs. 3 der Heizkostenverordnung: Heizung nach Gradtagszahlen, Warmwasser nach Tagen."
+                     if u.nutzerwechsel else "Heizung ist nach Gradtagszahlen aufgeteilt, Warmwasser nach Tagen.")
+        rechenweg = [[absatz(k) for k in ("Kostenteil", "Maßstab", "Laut Anlage", "Ihr Anteil")]]
+        if u.heizung:
+            rechenweg.append([absatz("Heizung"), absatz(f"{zahl(u.gradtage)} von {zahl(u.gradtage_gesamt)} Promille Gradtagszahlen"),
+                              absatz(fmt_euro(u.heizung)), absatz(fmt_euro(u.heizung_anteil))])
+        if u.warmwasser:
+            rechenweg.append([absatz("Warmwasser"), absatz(f"{u.tage} von {u.gesamttage} Tagen"),
+                              absatz(fmt_euro(u.warmwasser)), absatz(fmt_euro(u.warmwasser_anteil))])
+        umrechnungen.extend([
+            absatz(f"Schätzung: Heizkosten auf Ihre Mietzeit umgerechnet ({p.einheit})", stile["Heading3"]),
+            absatz(f"Die Heizkostenabrechnung umfasst {fmt_datum(p.zeitraum_von)} bis {fmt_datum(p.zeitraum_bis)}, "
+                   f"Ihre Mietzeit {nutzung}. Für Ihre Mietzeit liegt kein verwertbarer Zählerstand vor. Grund: {u.grund}"),
+            *([absatz("Den Verbrauch in der beigefügten Heizkostenabrechnung hat der Messdienst geschätzt.")]
+              if u.verbrauch_geschaetzt else []),
+            absatz(grundlage), Spacer(1, 2 * mm), tabelle_aus(rechenweg), Spacer(1, 2 * mm),
+            absatz("Gradtagszahlen in Promille: Januar 170, Februar 150, März 130, April 80, Mai 40, Juni bis August zusammen 40, "
+                   "September 30, Oktober 80, November 120, Dezember 160. Angefangene Monate zählen nach Tagen."),
+            Spacer(1, 5 * mm),
+        ])
     abrechnung = [
         *parteien, Spacer(1, 5 * mm),
         absatz(f"Abrechnungszeitraum {periode}"), absatz(f"Ihr Nutzungszeitraum {nutzung}"),
         absatz(f"Mietobjekt {vertrag.einheit.immobilie.adresse}"
                + (f", {wohnungsnummer}" if (wohnungsnummer := (vertrag.einheit.nummer_im_haus or "").strip()) else "")),
-        Spacer(1, 5 * mm), tabelle, Spacer(1, 5 * mm),
+        Spacer(1, 5 * mm), tabelle_aus(zeilen), Spacer(1, 5 * mm), *umrechnungen,
         absatz(f"Ihr Betriebskostenanteil {fmt_euro(ergebnis.kosten)}"),
         absatz(f"Abzüglich angerechneter Vorauszahlungen {fmt_euro(ergebnis.anrechnung)}"),
         absatz(saldo, stile["Heading3"]),
         absatz("Sie können Einsicht in die Belege dieser Abrechnung verlangen."),
     ]
     if daten.heizung == "messdienst":
-        abrechnung.append(absatz("Verbrauchsverteilung, Nutzerwechsel und CO2-Aufteilung sind in der Heizkostenanlage ausgewiesen."))
+        ausgewiesen = "Verbrauchsverteilung" if umrechnungen else "Verbrauchsverteilung, Nutzerwechsel"
+        abrechnung.append(absatz(f"{ausgewiesen} und CO2-Aufteilung sind in der Heizkostenanlage ausgewiesen."))
     return erzeugen("Anschreiben zur Betriebskostenabrechnung", schreiben), erzeugen("Betriebskostenabrechnung", abrechnung)

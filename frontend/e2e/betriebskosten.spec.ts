@@ -130,6 +130,61 @@ test("WEG-Kosten berechnen und Anschreiben und Abrechnung als PDFs ablegen", asy
   await expect(dialog.getByLabel("Absender mit Anschrift")).toHaveValue("Verwaltung, Weg 2");
 });
 
+test("Geschätzte Heizkosten bei späterem Einzug nach Gradtagszahlen umrechnen", async ({ page, request }) => {
+  const objekt = await (await request.post("/api/immobilien/", { data: { name: "TEST-Heizung", adresse: "TEST-Weg 8" } })).json();
+  const einheit = await (await request.post("/api/einheiten/", {
+    data: { immobilie_id: objekt.id, typ: "Wohnung", bezeichnung: "TEST-WE Heizung" },
+  })).json();
+  const mieter = await (await request.post("/api/miete/mieter", { data: { vorname: "TEST", nachname: "Einzug" } })).json();
+  const erstellt = await request.post("/api/miete/vertraege", { data: {
+    einheit_id: einheit.id, mieter_id: mieter.id, startdatum: "2025-07-01",
+    nebenkosten_art: "vorauszahlung", erste_kondition: { kaltmiete: 800, nk_vorauszahlung: 25 },
+  } });
+  expect(erstellt.status()).toBe(201);
+  const vertrag = await erstellt.json();
+
+  await page.goto(`/vertraege/${vertrag.id}`);
+  await page.getByRole("button", { name: "Abrechnung erstellen", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Betriebskostenabrechnung erstellen" });
+  await dialog.getByLabel("Abrechnungszeitraum von").fill("2025-01-01");
+  await dialog.getByLabel("Abrechnungszeitraum bis").fill("2025-12-31");
+  await dialog.getByLabel("Absender mit Anschrift").fill("TEST-Verwaltung, TEST-Weg 2");
+  await dialog.getByLabel("Anschrift des Mieters").fill("TEST-Weg 8");
+  await dialog.getByLabel("Geprüfte Umlagegrundlage").fill("Betriebskosten laut Mietvertrag.");
+  await dialog.getByLabel("Abgleich der Vorauszahlungen").fill("Zahlungen für das Beispiel sind vollständig abgeglichen.");
+  await dialog.getByLabel("Beleg für alle Zeilen ohne Beleg hochladen").setInputFiles({
+    name: "TEST-Messdienst.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n%TEST-Messdienst\n%%EOF\n"),
+  });
+  await dialog.getByLabel("Quelle Zeile 1").selectOption("messdienst");
+  await dialog.getByLabel("Bezeichnung Zeile 1").fill("Heizkosten");
+  await dialog.getByLabel("Belegstelle Zeile 1").fill("S. 1");
+  await dialog.getByLabel("Gesamtbetrag Zeile 1").fill("1000,00");
+
+  // Zeitraum gleich der Mietzeit: Betrag gilt unverändert, keine Umrechnung
+  const umrechnung = dialog.getByRole("group", { name: "Auf die Mietzeit umrechnen" });
+  await dialog.getByLabel("Leistungszeitraum von").fill("2025-07-01");
+  await dialog.getByLabel("Leistungszeitraum bis").fill("2025-12-31");
+  await expect(umrechnung).toBeHidden();
+  // Abrechnung des Messdienstes ab Übernahme der Einheit am 1. März
+  await dialog.getByLabel("Leistungszeitraum von").fill("2025-03-01");
+  await expect(umrechnung).toContainText("01.07.2025 bis 31.12.2025");
+  await umrechnung.getByLabel("Davon Warmwasser (€)").fill("200,00");
+  await umrechnung.getByLabel("Grund der Umrechnung").fill("TEST Zählerstand zum Einzug nicht verwertbar.");
+  await umrechnung.getByLabel("Der Messdienst hat den Verbrauch geschätzt").check();
+  await dialog.getByRole("button", { name: "Berechnung prüfen", exact: true }).click();
+
+  // Heizung 800 × 416,96/680 = 490,54; Warmwasser 200 × 184/306 = 120,26
+  const vorschau = dialog.getByRole("region", { name: "Berechnungsvorschau" });
+  await expect(vorschau).toContainText("416,96/680 Promille Gradtagszahlen");
+  await expect(vorschau).toContainText("184/306 Tage");
+  await expect(vorschau).toContainText(/610,80/);
+  // Vorschlag: Heizung über Gradtagszahlen auf ein Jahr hochgerechnet statt nach Tagen
+  await expect(dialog.getByRole("group", { name: "Vorschlag für die Vorauszahlung" })).toContainText("117,92 € je Monat");
+  await dialog.getByRole("button", { name: "PDFs erstellen und als Fassung speichern" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole("article").filter({ hasText: "Betriebs- und Heizkosten" })).toContainText(/Nachforderung\s+610,80/);
+});
+
 test("Vorauszahlungen aus dem Mietkonto beim Erstellen übernehmen", async ({ page, request }) => {
   const objekt = await (await request.post("/api/immobilien/", { data: { name: "TEST-BK Vorauszahlung", adresse: "TEST-Weg 7" } })).json();
   const einheit = await (await request.post("/api/einheiten/", {

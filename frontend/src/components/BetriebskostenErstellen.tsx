@@ -31,11 +31,13 @@ export function BerechnungErgebnis({ ergebnis }: { ergebnis: BerechnungsErgebnis
           </td>
           <td className="p-2"><Betrag wert={Number(p.gesamt)} waehrung /><br />{p.schluessel}
             <br /><Datum iso={p.zeitraum_von} /> bis <Datum iso={p.zeitraum_bis} />
+            {p.umrechnung && <><br />Schätzung:{Number(p.umrechnung.heizung) > 0 && <> Heizung <Betrag wert={Number(p.umrechnung.heizung)} waehrung /> × {zahlText(p.umrechnung.gradtage)}/{zahlText(p.umrechnung.gradtage_gesamt)} Promille Gradtagszahlen = <Betrag wert={Number(p.umrechnung.heizung_anteil)} waehrung /></>}
+              {Number(p.umrechnung.warmwasser) > 0 && <><br />Warmwasser <Betrag wert={Number(p.umrechnung.warmwasser)} waehrung /> × {p.umrechnung.tage}/{p.umrechnung.gesamttage} Tage = <Betrag wert={Number(p.umrechnung.warmwasser_anteil)} waehrung /></>}</>}
             {Number(p.abgedeckt) > 0 && <><br />WEG-Abdeckung <Betrag wert={Number(p.abgedeckt)} waehrung /></>}
           </td>
           <td className="p-2">{p.umlagefaehig && <Betrag wert={Number(p.einheitsanteil)} waehrung />}</td>
           <td className="p-2">{p.umlagefaehig
-            ? <><Betrag wert={Number(p.mieteranteil)} waehrung /><br />{p.tage}/{p.gesamttage} Tage</>
+            ? <><Betrag wert={Number(p.mieteranteil)} waehrung />{!p.umrechnung && <><br />{p.tage}/{p.gesamttage} Tage</>}</>
             : "Ausgeschlossen"}</td>
         </tr>)}</tbody>
       </table>
@@ -64,11 +66,13 @@ type Zeile = {
   id: number; quelle: KostenzeileIn["quelle"]; kategorie: string; beleg: number | null; belegzeile: string; bezeichnung: string;
   gesamt: string; umlagefaehig: boolean; einheit?: number; von: string; bis: string; schluessel: string; zaehler: string; nenner: string;
   ausgabePosition: string; grundsteuer: number | null; abdeckung: number | null; abdeckungBetrag: string; fachvermerk: string; tk: Tk; details: boolean;
+  warmwasser: string; umrechnungsgrund: string; verbrauchGeschaetzt: boolean;
 };
 const leerTk: Tk = { errichtet_am: "", erhebung_von: "", erhebung_bis: "", betrag_jahr: "", betrag_gesamt: "", anbieterwahl: false, modernisierung: false };
 const neueZeile = (id: number, beleg: number | null = null): Zeile => ({
   id, quelle: "weg", kategorie: "", beleg, belegzeile: "", bezeichnung: "", gesamt: "", umlagefaehig: true, von: "", bis: "",
   schluessel: "", zaehler: "", nenner: "", ausgabePosition: "", grundsteuer: null, abdeckung: null, abdeckungBetrag: "", fachvermerk: "", tk: leerTk, details: false,
+  warmwasser: "", umrechnungsgrund: "", verbrauchGeschaetzt: false,
 });
 const kurzQuelle = { weg: "WEG", direkt: "Direkt", messdienst: "Messdienst" };
 const tage = (von: string, bis: string) => Math.round((Date.parse(bis) - Date.parse(von)) / 86400000) + 1;
@@ -82,6 +86,7 @@ function ausEingabe(p: KostenzeileIn, id: number): Zeile {
     schluessel: p.schluessel ?? "", zaehler: p.zaehler != null ? String(p.zaehler).replace(".", ",") : "", nenner: p.nenner != null ? String(p.nenner).replace(".", ",") : "",
     ausgabePosition: p.ausgabe_position_id ? String(p.ausgabe_position_id) : "", grundsteuer: p.grundsteuerbescheid_id ?? null,
     abdeckung: p.abdeckung_weg_zeile ?? null, abdeckungBetrag: inEuro(p.abdeckung_betrag), fachvermerk: p.fachvermerk ?? "",
+    warmwasser: inEuro(p.umrechnung?.warmwasser), umrechnungsgrund: p.umrechnung?.grund ?? "", verbrauchGeschaetzt: p.umrechnung?.verbrauch_geschaetzt ?? false,
     tk: tk ? { errichtet_am: tk.errichtet_am, erhebung_von: tk.erhebung_von ?? "", erhebung_bis: tk.erhebung_bis ?? "",
       betrag_jahr: inEuro(tk.betrag_jahr), betrag_gesamt: inEuro(tk.betrag_gesamt), anbieterwahl: tk.faser_und_anbieterwahl, modernisierung: tk.modernisierungserhoehung } : leerTk,
   };
@@ -194,6 +199,9 @@ function BerechnungsFormular({ vertrag, einheiten, a, schliessen, entwurf }: {
   const nutzungBis = kopf.bis && vertrag.enddatum && vertrag.enddatum < kopf.bis ? vertrag.enddatum : kopf.bis;
   const teilzeit = !!(kopf.von && kopf.bis && nutzungVon <= nutzungBis && (nutzungVon !== kopf.von || nutzungBis !== kopf.bis));
 
+  // Heizkostenabrechnung über einen anderen Zeitraum als die Mietzeit: auf die Mietzeit umrechnen
+  const umrechnen = (z: Zeile) => z.quelle === "messdienst" && !!z.von && !!z.bis && (z.von !== nutzungVon || z.bis !== nutzungBis);
+
   // Zugeordnete Vorauszahlungen aus dem Mietkonto, wie beim Erfassen; angerechnet werden sie in der Berechnung.
   const mietkonto = useBetriebskostenVorauszahlungsvorschlag(vertrag.id, { von: kopf.von, bis: kopf.bis }, true);
   const mietkontoBetrag = mietkonto.data?.betrag;
@@ -238,6 +246,10 @@ function BerechnungsFormular({ vertrag, einheiten, a, schliessen, entwurf }: {
         if (!z.bezeichnung.trim() || !z.belegzeile.trim()) throw new Error(`${wo}: Bitte Bezeichnung und Seite/Zeile im Beleg eintragen.`);
         const abdeckungIndex = zeilen.findIndex((p) => p.id === z.abdeckung);
         const tk = z.quelle !== "messdienst" && z.umlagefaehig && tkArten.has(z.kategorie);
+        const warmwasser = umrechnen(z) ? betrag(z.warmwasser, wo) : null;
+        if (umrechnen(z) && (warmwasser === null || !z.umrechnungsgrund.trim())) {
+          throw new Error(`${wo}: Bitte Warmwasseranteil und Grund der Umrechnung eintragen.`);
+        }
         return {
           einheit_id: z.einheit ?? vertrag.einheit_id, beleg_id: z.beleg, belegzeile: z.belegzeile.trim(), bezeichnung: z.bezeichnung.trim(),
           kategorie: z.quelle === "messdienst" ? "heizung_warmwasser" : z.kategorie,
@@ -252,6 +264,7 @@ function BerechnungsFormular({ vertrag, einheiten, a, schliessen, entwurf }: {
             betrag_jahr: betrag(z.tk.betrag_jahr, wo), betrag_gesamt: betrag(z.tk.betrag_gesamt, wo),
             faser_und_anbieterwahl: z.tk.anbieterwahl, modernisierungserhoehung: z.tk.modernisierung,
           } : null,
+          umrechnung: warmwasser !== null ? { warmwasser, grund: z.umrechnungsgrund.trim(), verbrauch_geschaetzt: z.verbrauchGeschaetzt } : null,
         };
       });
       const daten: BerechnungIn = {
@@ -378,7 +391,7 @@ function BerechnungsFormular({ vertrag, einheiten, a, schliessen, entwurf }: {
                 {offen && <tr className="border-b border-line-soft"><td colSpan={10} className="px-1 pb-3">
                   <div className="grid gap-2 rounded-md border border-line-soft p-2 sm:grid-cols-3">
                     {messdienst && <p className="m-0 text-[12.5px] text-muted sm:col-span-3">
-                      Gesamtbetrag = Heizkosten des Mieters laut Messdienstabrechnung, nach Abzug des Vermieteranteils an den CO₂-Kosten.
+                      {umrechnen(z) ? "Gesamtbetrag = Heizkosten der Einheit für den ganzen Zeitraum laut" : "Gesamtbetrag = Heizkosten des Mieters laut"} Messdienstabrechnung, nach Abzug des Vermieteranteils an den CO₂-Kosten.
                       Die Abrechnung des Messdienstes ist der Beleg und wird als Anlage beigefügt.
                     </p>}
                     {mehrereEinheiten && <Feld label="Einheit"><Auswahl value={z.einheit ?? vertrag.einheit_id}
@@ -393,6 +406,24 @@ function BerechnungsFormular({ vertrag, einheiten, a, schliessen, entwurf }: {
                         <Eingabe type="date" required={messdienst} value={z.bis} onChange={(e) => zeileAendern(z.id, { bis: e.target.value })} />
                       </Feld>
                     </>}
+                    {umrechnen(z) && <fieldset className="m-0 grid min-w-0 gap-2 rounded-md border border-line p-3 sm:col-span-3 sm:grid-cols-2">
+                      <legend>Auf die Mietzeit umrechnen</legend>
+                      <p className="m-0 text-[12.5px] text-muted sm:col-span-2">
+                        Die Heizkostenabrechnung umfasst nicht genau die Mietzeit ({datumText(nutzungVon)} bis {datumText(nutzungBis)}). Vermetris rechnet
+                        Heizung nach Gradtagszahlen und Warmwasser nach Tagen um und weist das in der Abrechnung als Schätzung aus. Gibt es einen
+                        verwertbaren Zählerstand zum Ein- oder Auszug, geht dieser vor.
+                      </p>
+                      <Feld label="Davon Warmwasser (€)" hinweis="0, wenn die Abrechnung nur Heizung enthält">
+                        <BetragEingabe required value={z.warmwasser} onChange={(e) => zeileAendern(z.id, { warmwasser: e.target.value })} />
+                      </Feld>
+                      <Feld label="Grund der Umrechnung" hinweis="Steht in der Abrechnung, z. B. „Zählerstand zum Einzug nicht verwertbar“.">
+                        <Eingabe required maxLength={500} value={z.umrechnungsgrund} onChange={(e) => zeileAendern(z.id, { umrechnungsgrund: e.target.value })} />
+                      </Feld>
+                      <label className="flex items-center gap-2 sm:col-span-2">
+                        <input type="checkbox" checked={z.verbrauchGeschaetzt} onChange={(e) => zeileAendern(z.id, { verbrauchGeschaetzt: e.target.checked })} />
+                        Der Messdienst hat den Verbrauch geschätzt
+                      </label>
+                    </fieldset>}
                     {passendeBescheide.length > 0 && <Feld label="Gespeicherter Grundsteuerbescheid">
                       <Auswahl value={z.grundsteuer ?? ""} onChange={(e) => zeileAendern(z.id, { grundsteuer: Number(e.target.value) || null })}>
                         <option value="">Bitte wählen</option>

@@ -26,7 +26,15 @@ export function vorauszahlungVorschlagen(
   // Teil A: Kosten des Mieters laut Abrechnung, tagesgenau auf einen Monat des Abrechnungsjahres umgerechnet
   const jahr = Number(eingabe.von.slice(0, 4));
   const jahrestage = (jahr % 4 === 0 && jahr % 100 !== 0) || jahr % 400 === 0 ? 366 : 365;
-  const ergebnisMonat = Number(ergebnis.kosten) / tage * jahrestage / 12;
+  // Umgerechnete Heizkosten über Gradtagszahlen (1000 Promille je Jahr) hochrechnen, sonst verzerrt die Jahreszeit der Mietzeit
+  let kostenNachTagen = Number(ergebnis.kosten);
+  let heizungJahr = 0;
+  for (const { umrechnung: u } of ergebnis.positionen) {
+    if (!u || !(Number(u.gradtage) > 0)) continue;
+    kostenNachTagen -= Number(u.heizung_anteil);
+    heizungJahr += Number(u.heizung_anteil) / Number(u.gradtage) * 1000;
+  }
+  const ergebnisMonat = (kostenNachTagen / tage * jahrestage + heizungJahr) / 12;
 
   // Teil B: Änderung laut neuestem Wirtschaftsplan je Einheit, nur für Kostenarten, die als WEG-Zeile abgerechnet wurden
   let aenderungJahr = 0;
