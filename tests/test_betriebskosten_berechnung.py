@@ -331,3 +331,67 @@ def test_umrechnung_lehnt_unpassende_angaben_ab(client, aenderung, meldung):
     daten["positionen"][0].update(aenderung)
     antwort = _vorschau(client, vid, daten)
     assert antwort.status_code == 422 and meldung in antwort.text
+
+
+def test_heizkostenabrechnung_mit_kaltwasser_nutzerwechsel_und_co2_anteil(client):
+    """Zeitraum gleich der Mietzeit: Beträge des Mieters wie auf dem Papier, Abzüge getrennt."""
+    vid, daten = _heizung_bei_spaeterem_einzug(client)
+    p = daten["positionen"][0]
+    p.update(zeitraum_von="2023-07-01", umrechnung=None, gesamt="1000.00", heizkosten={
+        "kaltwasser": "150.00", "nicht_umlagefaehig": "35.00", "nicht_umlagefaehig_grund": "TEST Nutzerwechsel",
+        "co2_vermieter": "40.00", "co2_abgezogen": False,
+    })
+    zeile = _daten(_vorschau(client, vid, daten))["ergebnis"]["positionen"][0]
+    assert (zeile["gesamt"], zeile["einheitsanteil"], zeile["mieteranteil"], zeile["rest_einheit"]) == (
+        "1000.00", "925.00", "925.00", "0.00")
+    assert (zeile["heizkosten"]["heizkosten"], zeile["heizkosten"]["kaltwasser_anteil"]) == ("775.00", "150.00")
+    a = _daten(_erstellen(client, vid, daten), 201)
+    assert a["fassungen"][0]["kosten"] == 925
+    assert a["fassungen"][0]["berechnung"]["eingabe"]["positionen"][0]["heizkosten"]["kaltwasser"] == "150.00"
+    text = _pdf_norm(client.get(f"/dokumente/{a['fassungen'][0]['abrechnung_dokument_id']}/datei").content)
+    for teil in ("Kaltwasser", "TEST Nutzerwechsel", "-35,00", "Vermieteranteil an den CO2-Kosten", "-40,00", "775,00", "150,00"):
+        assert teil.replace(" ", "") in text, teil
+
+    # Schon abgezogener CO₂-Anteil wird nur ausgewiesen, nicht ein zweites Mal abgezogen
+    p["heizkosten"]["co2_abgezogen"] = True
+    assert _daten(_vorschau(client, vid, daten))["ergebnis"]["kosten"] == "965.00"
+    b = _daten(_erstellen(client, vid, {**daten, "korrekturgrund": "TEST CO2-Ausweis"}, a=a), 201)
+    text = _pdf_norm(client.get(f"/dokumente/{b['fassungen'][-1]['abrechnung_dokument_id']}/datei").content)
+    assert "imGesamtbetragbereitsabgezogen" in text and "-40,00" not in text
+
+
+def test_umrechnung_mit_kaltwasser_nutzerwechsel_und_co2_anteil(client):
+    vid, daten = _heizung_bei_spaeterem_einzug(client)
+    # 1.235 € auf dem Papier = 800 Heizung + 200 Warmwasser + 200 Kaltwasser + 35 Nutzerwechsel; davon 50 € CO₂-Anteil
+    daten["positionen"][0].update(gesamt="1235.00", heizkosten={
+        "kaltwasser": "200.00", "nicht_umlagefaehig": "35.00", "nicht_umlagefaehig_grund": "TEST Nutzerwechsel",
+        "co2_vermieter": "50.00",
+    })
+    p = _daten(_vorschau(client, vid, daten))["ergebnis"]["positionen"][0]
+    u, h = p["umrechnung"], p["heizkosten"]
+    # CO₂-Anteil im Verhältnis 800 : 200, danach 416,96 Promille und 184 von 365 Tagen
+    assert (h["co2_heizung"], h["co2_warmwasser"], u["heizung"], u["warmwasser"]) == ("40.00", "10.00", "760.00", "190.00")
+    assert (u["heizung_anteil"], u["warmwasser_anteil"], h["kaltwasser_anteil"]) == ("316.89", "95.78", "100.82")
+    assert (h["heizkosten_anteil"], p["mieteranteil"], p["einheitsanteil"]) == ("412.67", "513.49", "1150.00")
+    a = _daten(_erstellen(client, vid, daten), 201)
+    text = _pdf_norm(client.get(f"/dokumente/{a['fassungen'][0]['abrechnung_dokument_id']}/datei").content)
+    for teil in ("Nach CO2-Abzug", "Heizung 40,00 €, Warmwasser 10,00 €", "Kaltwasser ist nach Tagen aufgeteilt", "412,67", "100,82"):
+        assert teil.replace(" ", "") in text, teil
+
+    # Ohne die neuen Angaben bleibt die Rechnung unverändert
+    daten["positionen"][0].update(gesamt="1000.00", heizkosten=None)
+    p = _daten(_vorschau(client, vid, daten))["ergebnis"]["positionen"][0]
+    assert (p["mieteranteil"], p["heizkosten"]) == ("434.39", None)
+
+
+@pytest.mark.parametrize(("aenderung", "heizkosten", "meldung"), [
+    ({}, {"nicht_umlagefaehig": "35.00"}, "wofür"),
+    ({}, {"kaltwasser": "900.00", "co2_vermieter": "101.00"}, "übersteigen zusammen"),
+    ({}, {"kaltwasser": "900.00"}, "Warmwasseranteil"),
+    ({"quelle": "direkt", "umrechnung": None}, {"kaltwasser": "10.00"}, "Messdienstes"),
+])
+def test_heizkostenaufteilung_lehnt_unpassende_angaben_ab(client, aenderung, heizkosten, meldung):
+    vid, daten = _heizung_bei_spaeterem_einzug(client)
+    daten["positionen"][0].update(aenderung, heizkosten=heizkosten)
+    antwort = _vorschau(client, vid, daten)
+    assert antwort.status_code == 422 and meldung in antwort.text
