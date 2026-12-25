@@ -432,7 +432,7 @@ def erstellen(db: Session, vertrag_id: int, payload: BerechnungSpeichern, *, abr
     datum = zeitbasis.heute()
     nummer = len(abrechnung.fassungen) + 1 if abrechnung is not None else 1
     anschreiben, abrechnungs_pdf = pdfs(
-        vertrag, daten, ergebnis, datum, nummer, _zahlungskonto(db, vertrag) if ergebnis.zahlungskonto else None)
+        vertrag, daten, ergebnis, datum, _zahlungskonto(db, vertrag) if ergebnis.zahlungskonto else None)
     stand = Berechnungsstand(
         eingabe=daten, ergebnis=ergebnis, abrechnungs_sha256=sha256(abrechnungs_pdf).hexdigest(),
         anschreiben_sha256=sha256(anschreiben).hexdigest(),

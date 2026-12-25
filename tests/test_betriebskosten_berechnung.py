@@ -250,6 +250,15 @@ def test_abrechnung_zeigt_nummer_im_haus_statt_eigener_bezeichnung(client, stamm
     assert ohne == "Wohnung" and ohne != bezeichnung
     assert client.patch(f"/einheiten/{eid}", json={"nummer_im_haus": "Whg. 7"}).status_code == 200
     assert _daten(_vorschau(client, vid, daten))["ergebnis"]["positionen"][0]["einheit"] == "Whg. 7"
+    a = None
+    for nummer, text_einheit in (("Whg. 7", "Whg. 7"), ("12", "Wohnung 12")):
+        assert client.patch(f"/einheiten/{eid}", json={"nummer_im_haus": nummer}).status_code == 200
+        a = _daten(_erstellen(client, vid, {**daten, "korrekturgrund": "TEST Nummer" if a else None}, a=a), 201)
+        f = a["fassungen"][-1]
+        for feld in ("anschreiben_id", "abrechnung_dokument_id"):
+            text = _pdf_norm(client.get(f"/dokumente/{f[feld]}/datei").content)
+            assert "Weg1," + text_einheit.replace(" ", "") in text and bezeichnung.replace(" ", "") not in text
+            assert "Nr." not in text and f"{vid}/1" not in text
 
 
 @pytest.mark.parametrize("anschrift", ["TEST Einzug\nTEST-Weg 2\n12345 TEST-Stadt", "TEST-Weg 2\n12345 TEST-Stadt"])

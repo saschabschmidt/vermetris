@@ -611,6 +611,9 @@ function BerechnungsFormular({ vertrag, einheiten, a, schliessen, entwurf }: {
         {vorschau.data.ergebnis.zahlungskonto ? <>Das Anschreiben nennt das Empfangskonto der Miete mit der IBAN {vorschau.data.ergebnis.zahlungskonto}.</>
           : <>Am Mietvertrag ist kein Empfangskonto mit IBAN hinterlegt. Das Anschreiben verweist auf das Konto, auf das der Mieter die Miete zahlt.</>}
       </p>}
+      {!vertragseinheiten.find((e) => e.id === vertrag.einheit_id)?.nummer_im_haus && <p className="m-0 text-[12.5px] text-muted">
+        Für die Einheit ist keine Nummer im Haus hinterlegt. Die Schreiben nennen dann nur die Anschrift; ergänzen kannst du die Nummer unter „Einheit bearbeiten“.
+      </p>}
       {vorschlag && rahmen ? <div ref={vorschlagRef}><VorauszahlungVorschlag vorschlag={vorschlag} rahmen={rahmen} gesperrt={gesperrt}
         uebernommen={eingabe.vorschuss_ab && Number(eingabe.vorschuss_neu) === vorschlag.vorschlag ? eingabe.vorschuss_ab : null}
         knopf="In das Anschreiben übernehmen"
