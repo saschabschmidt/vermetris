@@ -19,14 +19,15 @@ from sqlalchemy.orm import Session
 from app import zeitbasis
 from app.geld import auf_cent
 from app.models import AusgabePosition, Grundsteuerbescheid, KostenVorlage, Mietvertrag
-from app.models_extensions import Dokument
+from app.models_extensions import Bankkonto, Dokument
 from app.reports.report_betriebskosten import pdfs
 from app.schemas_betriebskosten import (
     BerechnungIn, BerechnungRead, BerechnungSpeichern, BerechnungVorschau, Berechnungsstand, HeizkostenAufteilungRead, HeizkostenUmrechnungRead, KostenzeileIn, KostenzeileRead, VorauszahlungRead,
 )
 from app.services import betriebskosten, dokumente, gradtage, mietkonto
 from app.services.kategorien import grundkategorie
-from app.services import einheitsnamen
+from app.services import einheitsnamen, empfangskonten
+from app.services.banktabellen import iban_anzeige
 
 NULL = Decimal("0.00")
 HEIZUNG = "heizung_warmwasser"
@@ -208,6 +209,13 @@ def _heizkosten_umrechnen(p: KostenzeileIn, aufteilung: HeizkostenAufteilungRead
     )
 
 
+def _zahlungskonto(db: Session, vertrag: Mietvertrag) -> Bankkonto | None:
+    """Heutiges Empfangskonto der Miete, nach Vertragsende das zuletzt gültige; None ohne IBAN oder bei stillgelegtem Konto."""
+    tag = min(vertrag.enddatum or zeitbasis.heute(), zeitbasis.heute())
+    konto = empfangskonten.empfangskonto_am(db, vertrag.id, tag)
+    return konto if konto is not None and konto.iban and konto.aktiv else None
+
+
 def berechnen(db: Session, vertrag: Mietvertrag, daten: BerechnungIn, *, sperren: bool = False) -> BerechnungRead:
     if vertrag.nebenkosten_art not in (None, "vorauszahlung"):
         _fehler("Der Mietvertrag braucht vereinbarte Betriebskostenvorauszahlungen.")
@@ -385,10 +393,12 @@ def berechnen(db: Session, vertrag: Mietvertrag, daten: BerechnungIn, *, sperren
     anrechnung = ist + daten.gezahlt_extern
     if not 0 <= kosten <= Decimal("9999999999.99") or anrechnung > Decimal("9999999999.99"):
         _fehler("Der Gesamtkostenanteil oder die Vorauszahlungssumme liegt außerhalb des zulässigen Betragsbereichs.")
+    konto = _zahlungskonto(db, vertrag) if kosten > anrechnung else None
     return BerechnungRead(
         nutzung_von=nutzung_von, nutzung_bis=nutzung_bis, positionen=positionen, kosten=kosten,
         voraus_soll=_soll(vertrag, nutzung_von, nutzung_bis), voraus_ist=ist, zahlungszuordnungen=zuordnungen,
         anrechnung=anrechnung, saldo=kosten - anrechnung,
+        zahlungskonto=iban_anzeige(konto.iban, voll=False) if konto is not None else None,
     )
 
 
@@ -421,7 +431,8 @@ def erstellen(db: Session, vertrag_id: int, payload: BerechnungSpeichern, *, abr
     ergebnis = pruefung.ergebnis
     datum = zeitbasis.heute()
     nummer = len(abrechnung.fassungen) + 1 if abrechnung is not None else 1
-    anschreiben, abrechnungs_pdf = pdfs(vertrag, daten, ergebnis, datum, nummer)
+    anschreiben, abrechnungs_pdf = pdfs(
+        vertrag, daten, ergebnis, datum, nummer, _zahlungskonto(db, vertrag) if ergebnis.zahlungskonto else None)
     stand = Berechnungsstand(
         eingabe=daten, ergebnis=ergebnis, abrechnungs_sha256=sha256(abrechnungs_pdf).hexdigest(),
         anschreiben_sha256=sha256(anschreiben).hexdigest(),

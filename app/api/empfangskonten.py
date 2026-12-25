@@ -74,15 +74,6 @@ def _pruefen(db: Session, vertrag: Mietvertrag, payload: EmpfangskontoIn, ausser
         raise HTTPException(409, "Für diesen Zeitraum ist bereits ein Empfangskonto hinterlegt.")
 
 
-def empfangskonto_am(db: Session, vertrag_id: int, tag: date) -> Bankkonto | None:
-    z = db.scalar(select(MietvertragEmpfangskonto).where(
-        MietvertragEmpfangskonto.mietvertrag_id == vertrag_id,
-        MietvertragEmpfangskonto.gueltig_ab <= tag,
-        or_(MietvertragEmpfangskonto.gueltig_bis.is_(None), MietvertragEmpfangskonto.gueltig_bis >= tag),
-    ))
-    return z.bankkonto if z is not None else None
-
-
 @router.get("", response_model=list[EmpfangskontoOut])
 def liste(vertrag_id: int, db: Session = Depends(get_db)):
     _vertrag(db, vertrag_id)

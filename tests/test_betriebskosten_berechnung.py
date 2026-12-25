@@ -1,6 +1,7 @@
 """Vom WEG-Beleg über die Berechnung und die PDFs bis zum Mietkonto."""
 
 from copy import deepcopy
+from datetime import date, timedelta
 from decimal import Decimal
 import hashlib
 import json
@@ -273,6 +274,47 @@ def test_lange_kostentabelle_beginnt_auf_der_ersten_seite(client, stamm):
     assert text.index("TEST-Position0") < text.index("Seite1von") < text.index("TEST-Position39")
 
 
+def test_anschreiben_nennt_frist_und_empfangskonto_nur_mit_iban(client, stamm):
+    _, vid = stamm
+    daten = _eingabe(_vertrag(client, vid)["einheit_id"], _beleg(client, vid, "WEG-Einzelabrechnung"), zahlungsfrist_tage=14)
+
+    def brief(a):
+        text = _pdf_norm(client.get(f"/dokumente/{a['fassungen'][-1]['anschreiben_id']}/datei").content)
+        assert "innerhalbvon14TagennachErhalt" in text
+        return text
+
+    assert _daten(_vorschau(client, vid, daten))["ergebnis"]["zahlungskonto"] is None
+    a = _daten(_erstellen(client, vid, daten), 201)
+    text = brief(a)
+    assert "aufdasSieauchIhreMietezahlen" in text and "IBAN" not in text
+
+    # Konto ohne IBAN: weiterhin der Verweis, kein Platzhalter
+    konto = _daten(client.post("/bankkonten", json={"name": "TEST-Mietkonto"}), 201)["id"]
+    _daten(client.post(f"/miete/vertraege/{vid}/empfangskonten", json={"bankkonto_id": konto, "gueltig_ab": VON}), 201)
+    assert _daten(_vorschau(client, vid, daten))["ergebnis"]["zahlungskonto"] is None
+
+    assert client.patch(f"/bankkonten/{konto}", json={"iban": "DE02120300000000202051"}).status_code == 200
+    assert _daten(_vorschau(client, vid, daten))["ergebnis"]["zahlungskonto"] == "DE…2051"
+    a = _daten(_erstellen(client, vid, {**daten, "korrekturgrund": "TEST Konto ergänzt"}, a=a), 201)
+    text = brief(a)
+    assert "DE02120300000000202051" in text and "Verwendungszweck" in text and "IhreMietezahlen" not in text
+
+    # Bei einem Guthaben steht weder Frist noch Konto im Brief
+    daten.update(gezahlt_extern=900, zahlungsnachweis_id=_beleg(client, vid, "TEST-Zahlungen"), korrekturgrund="TEST Guthaben")
+    assert _daten(_vorschau(client, vid, daten))["ergebnis"]["zahlungskonto"] is None
+
+
+def test_nachforderung_wird_erst_nach_der_zahlungsfrist_faellig(client, stamm):
+    _, vid = stamm
+    daten = _eingabe(_vertrag(client, vid)["einheit_id"], _beleg(client, vid, "WEG-Einzelabrechnung"), zahlungsfrist_tage=14)
+    a = _daten(_erstellen(client, vid, daten), 201)
+    a = _daten(_quittieren(client, a), 201)
+    zugang = date.fromisoformat(a["fassungen"][-1]["zugegangen_am"])
+    _daten(_uebernahme(client, a))
+    f = next(f for f in _konto(client, vid)["forderungen"] if f["typ"] == "nk_nachforderung")
+    assert date.fromisoformat(f["faellig_am"]) == zugang + timedelta(days=14)
+
+
 def test_zwanzig_positionen_mit_umrechnung_passen_auf_eine_seite(client):
     vid, daten = _heizung_bei_spaeterem_einzug(client)
     heizung = daten["positionen"][0]
@@ -298,8 +340,6 @@ def test_namen_in_der_anschrift_erkennen():
 
 
 def test_gradtagszahlen_volles_jahr_und_centgenaue_nachbarzeitraeume():
-    from datetime import date
-
     from app.services import gradtage
 
     assert gradtage.summe(date(2025, 1, 1), date(2025, 12, 31)) == 1000

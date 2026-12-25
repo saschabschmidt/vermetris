@@ -208,7 +208,7 @@ def test_empfangskonto_je_vertrag_mit_gueltigkeit(client, db_session):
     liste = client.get(pfad).json()
     assert [z["id"] for z in liste] == [erster, zweiter] and liste[0]["bankkonto_name"] == "TEST-Mietkonto"
 
-    from app.api.empfangskonten import empfangskonto_am
+    from app.services.empfangskonten import empfangskonto_am
 
     assert empfangskonto_am(db_session, vertrag, date(2024, 6, 1)).id == konto
     assert empfangskonto_am(db_session, vertrag, date(2023, 6, 1)) is None

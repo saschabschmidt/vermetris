@@ -87,6 +87,8 @@ class BerechnungIn(BaseModel):
     umlagegrundlage: Text
     absender: Text
     empfaengeranschrift: Text
+    # Frist für eine Nachzahlung ab Zugang; leer = das Anschreiben nennt keine
+    zahlungsfrist_tage: Annotated[int, Field(ge=1, le=90)] | None = None
     vorschuss_neu: Annotated[Betrag, Field(ge=0)] | None = None
     vorschuss_ab: date | None = None
     vorschuss_grund: Text | None = None
@@ -162,6 +164,8 @@ class BerechnungRead(BaseModel):
     zahlungszuordnungen: list[VorauszahlungRead]
     anrechnung: Decimal
     saldo: Decimal
+    # Maskierte IBAN des Empfangskontos, das bei einer Nachzahlung im Anschreiben steht; leer = Verweis auf das Mietkonto
+    zahlungskonto: str | None = None
 
 
 class Berechnungsstand(BaseModel):

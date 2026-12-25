@@ -20,8 +20,10 @@ from reportlab.platypus import (
 )
 
 from app.models import Mietvertrag
+from app.models_extensions import Bankkonto
 from app.reports import stil
 from app.schemas_betriebskosten import BerechnungIn, BerechnungRead, KostenzeileRead
+from app.services.banktabellen import iban_anzeige
 from app.services.mietkonto import fmt_datum, fmt_euro
 from app.services.vertragsparteien import namen_vertrag
 
@@ -283,7 +285,9 @@ def _kostentabelle(daten: BerechnungIn, ergebnis: BerechnungRead) -> tuple[LongT
     return tabelle, fussnoten
 
 
-def pdfs(vertrag: Mietvertrag, daten: BerechnungIn, ergebnis: BerechnungRead, datum: date, nummer: int) -> tuple[bytes, bytes]:
+def pdfs(vertrag: Mietvertrag, daten: BerechnungIn, ergebnis: BerechnungRead, datum: date, nummer: int,
+         konto: Bankkonto | None = None) -> tuple[bytes, bytes]:
+    """Anschreiben und Abrechnung; ``konto`` nennt bei einer Nachzahlung die IBAN, sonst verweist der Brief auf das Mietkonto."""
     namen = [n for n in namen_vertrag(vertrag, datum).split(" / ") if n]  # alle Parteien am Ausstellungstag
     nachnamen = [p.mieter.nachname for p in vertrag.parteien if p.mieter is not None]
     periode = f"{fmt_datum(daten.von)} bis {fmt_datum(daten.bis)}"
@@ -308,9 +312,21 @@ def pdfs(vertrag: Mietvertrag, daten: BerechnungIn, ergebnis: BerechnungRead, da
                                    ("TOPPADDING", (0, 0), (-1, -1), 0), ("BOTTOMPADDING", (0, 0), (-1, -1), 0)]))
     hoehe = brieffeld.wrap(BREITE, A4[1])[1]
     ausgezogen = vertrag.enddatum is not None and vertrag.enddatum < datum
+    kontodaten: list[Flowable] = []
     if ergebnis.saldo > 0:
-        zahlung = ("Bitte überweisen Sie die Nachzahlung auf das Konto, auf das Sie auch Ihre Miete "
-                   + ("gezahlt haben." if ausgezogen else "zahlen."))
+        frist = daten.zahlungsfrist_tage
+        zahlung = "Bitte überweisen Sie die Nachzahlung "
+        if frist is not None:
+            zahlung += f"innerhalb von {frist} {'Tag' if frist == 1 else 'Tagen'} nach Erhalt dieses Schreibens "
+        if konto is not None:
+            zahlung += "auf folgendes Konto:"
+            inhaber = _aufzaehlung([e.name for e in konto.inhaber])
+            kontodaten = [_angaben([
+                *([("Kontoinhaber", inhaber)] if inhaber else []), ("IBAN", iban_anzeige(konto.iban, voll=True) or ""),
+                ("Verwendungszweck", f"{titel}, Nr. {kennung}"),
+            ], BREITE, 33), Spacer(1, 4 * mm)]
+        else:
+            zahlung += "auf das Konto, auf das Sie auch Ihre Miete " + ("gezahlt haben." if ausgezogen else "zahlen.")
     elif ergebnis.saldo < 0:
         zahlung = "Ihr Guthaben wird Ihnen überwiesen" + ("." if ausgezogen else " oder mit Ihrer Miete verrechnet.")
     else:
@@ -320,7 +336,7 @@ def pdfs(vertrag: Mietvertrag, daten: BerechnungIn, ergebnis: BerechnungRead, da
         _absatz(titel, BETREFF), _absatz(f"Abrechnungszeitraum {periode}\n{mietobjekt}", ABSATZ), Spacer(1, 3 * mm),
         _absatz(f"Guten Tag {_aufzaehlung(namen)}," if namen else "Guten Tag,", ABSATZ),
         _absatz("mit diesem Schreiben erhalten Sie die Abrechnung Ihrer Betriebskosten. Zusammengefasst ergibt sich:", ABSATZ),
-        _ergebnis(ergebnis), Spacer(1, 5 * mm), _absatz(zahlung, ABSATZ),
+        _ergebnis(ergebnis), Spacer(1, 5 * mm), _absatz(zahlung, ABSATZ), *kontodaten,
     ]
     if daten.vorschuss_neu is not None:
         schreiben.append(_absatz(
