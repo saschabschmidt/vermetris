@@ -273,6 +273,20 @@ def test_lange_kostentabelle_beginnt_auf_der_ersten_seite(client, stamm):
     assert text.index("TEST-Position0") < text.index("Seite1von") < text.index("TEST-Position39")
 
 
+def test_zwanzig_positionen_mit_umrechnung_passen_auf_eine_seite(client):
+    vid, daten = _heizung_bei_spaeterem_einzug(client)
+    heizung = daten["positionen"][0]
+    daten["positionen"] = [{
+        "einheit_id": heizung["einheit_id"], "beleg_id": heizung["beleg_id"], "belegzeile": f"TEST {i}",
+        "bezeichnung": f"TEST-Position {i}", "kategorie": "versicherung", "quelle": "weg", "gesamt": "12500.00",
+        "umlagefaehig": True, "schluessel": "Miteigentumsanteile", "zaehler": "123.45", "nenner": "10000",
+    } for i in range(19)] + [heizung]
+    f = _daten(_erstellen(client, vid, daten), 201)["fassungen"][0]
+    text = _pdf_norm(client.get(f"/dokumente/{f['abrechnung_dokument_id']}/datei").content)
+    assert "Miteigentumsanteile123,45/10.000" in text and "×184/365TageIhrerMietzeit" in text
+    assert "Seite1von1" in text
+
+
 def test_namen_in_der_anschrift_erkennen():
     from app.reports.report_betriebskosten import _empfaenger
 
@@ -331,7 +345,7 @@ def test_heizkosten_bei_spaeterem_einzug_nach_gradtagszahlen(client):
     a = _daten(_erstellen(client, vid, daten), 201)
     pdf = client.get(f"/dokumente/{a['fassungen'][0]['abrechnung_dokument_id']}/datei")
     text = _pdf_norm(pdf.content)
-    for teil in ("§ 9b Abs. 3", "416,96 von 1000,00 Promille", "184 von 365 Tagen", "333,57", "100,82",
+    for teil in ("§ 9b Abs. 3", "416,96/1000,00 Gradtagszahlen", "184/365 Tage", "333,57", "100,82",
                  "TEST Zählerstand nicht verwertbar.", "hat der Messdienst geschätzt"):
         assert teil.replace(" ", "") in text, teil
     assert text.count("geschätzt") == 1 and "Schätzung" not in text
@@ -346,7 +360,7 @@ def test_heizkostenabrechnung_seit_uebernahme_vor_dem_abrechnungszeitraum(client
     assert (u["tage"], u["gesamttage"], u["nutzerwechsel"]) == (306, 426, False)
     a = _daten(_erstellen(client, vid, daten), 201)
     text = _pdf_norm(client.get(f"/dokumente/{a['fassungen'][0]['abrechnung_dokument_id']}/datei").content)
-    assert "§9b" not in text and "680,00von1280,00Promille" in text
+    assert "§9b" not in text and "680,00/1280,00Gradtagszahlen" in text
 
 
 @pytest.mark.parametrize(("aenderung", "meldung"), [
@@ -381,7 +395,7 @@ def test_heizkostenabrechnung_mit_kaltwasser_nutzerwechsel_und_co2_anteil(client
     assert a["fassungen"][0]["kosten"] == 925
     assert a["fassungen"][0]["berechnung"]["eingabe"]["positionen"][0]["heizkosten"]["kaltwasser"] == "150.00"
     text = _pdf_norm(client.get(f"/dokumente/{a['fassungen'][0]['abrechnung_dokument_id']}/datei").content)
-    for teil in ("Kaltwasser", "TEST Nutzerwechsel", "-35,00", "Vermieteranteil an den CO2-Kosten", "-40,00", "775,00", "150,00"):
+    for teil in ("Kaltwasser", "TEST Nutzerwechsel", "getragene Kosten 35,00", "Vermieteranteil an den CO2-Kosten 40,00", "775,00", "150,00"):
         assert teil.replace(" ", "") in text, teil
 
     # Schon abgezogener CO₂-Anteil wird nur ausgewiesen, nicht ein zweites Mal abgezogen
@@ -389,7 +403,7 @@ def test_heizkostenabrechnung_mit_kaltwasser_nutzerwechsel_und_co2_anteil(client
     assert _daten(_vorschau(client, vid, daten))["ergebnis"]["kosten"] == "965.00"
     b = _daten(_erstellen(client, vid, {**daten, "korrekturgrund": "TEST CO2-Ausweis"}, a=a), 201)
     text = _pdf_norm(client.get(f"/dokumente/{b['fassungen'][-1]['abrechnung_dokument_id']}/datei").content)
-    assert "imGesamtbetragbereitsabgezogen" in text and "-40,00" not in text
+    assert "imGesamtbetragbereitsabgezogen" in text and "abzüglichKaltwasser150,00€undvom" in text
 
 
 def test_umrechnung_mit_kaltwasser_nutzerwechsel_und_co2_anteil(client):
@@ -407,7 +421,7 @@ def test_umrechnung_mit_kaltwasser_nutzerwechsel_und_co2_anteil(client):
     assert (h["heizkosten_anteil"], p["mieteranteil"], p["einheitsanteil"]) == ("412.67", "513.49", "1150.00")
     a = _daten(_erstellen(client, vid, daten), 201)
     text = _pdf_norm(client.get(f"/dokumente/{a['fassungen'][0]['abrechnung_dokument_id']}/datei").content)
-    for teil in ("Kosten nach CO2-Abzug", "Heizung 40,00 €, Warmwasser 10,00 €", "Warmwasser und Kaltwasser nach Tagen", "412,67", "100,82"):
+    for teil in ("Heizung 40,00 €, Warmwasser 10,00 €", "316,89", "95,78", "412,67", "100,82"):
         assert teil.replace(" ", "") in text, teil
 
     # Ohne die neuen Angaben bleibt die Rechnung unverändert

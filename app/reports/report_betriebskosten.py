@@ -1,11 +1,10 @@
 """Anschreiben und nachvollziehbare Mieterabrechnung aus einer Berechnung.
 
-Beide Schreiben gehen an den Mieter: Briefkopf, Beträge rechtsbündig, jede Angabe einmal. Umrechnungen und
-Abzüge stehen gesammelt unter „Erläuterungen“, nicht als Vermerk an jeder Zeile.
+Beide Schreiben gehen an den Mieter: Briefkopf, Beträge rechtsbündig, jede Angabe einmal. Eine Position braucht
+in der Regel eine Zeile, damit rund 20 Positionen auf eine Seite passen; Rechenwege stehen als Fußnoten darunter.
 """
 
 import re
-from collections.abc import Callable
 from datetime import date
 from decimal import Decimal
 from io import BytesIO
@@ -36,7 +35,8 @@ CO2 = "CO₂" if stil.UNICODE else "CO2"  # die Ersatzschrift Helvetica kennt ke
 TEXT = ParagraphStyle("Text", fontName=stil.SCHRIFT, fontSize=10, leading=14, textColor=stil.BRIEF_TEXT)
 ABSATZ = ParagraphStyle("Absatz", parent=TEXT, spaceAfter=3 * mm)
 KLEIN = ParagraphStyle("Klein", parent=TEXT, fontSize=8, leading=10.5, textColor=stil.BRIEF_GRAU)
-ZELLE = ParagraphStyle("Zelle", parent=TEXT, fontSize=9, leading=12)
+FUSSNOTE = ParagraphStyle("Fussnote", parent=KLEIN, leading=10, spaceAfter=1.2 * mm)
+ZELLE = ParagraphStyle("Zelle", parent=TEXT, fontSize=8.5, leading=11)
 ZAHL = ParagraphStyle("Zahl", parent=ZELLE, alignment=TA_RIGHT)
 ZELLE_FETT = ParagraphStyle("ZelleFett", parent=ZELLE, fontName=stil.SCHRIFT_FETT)
 ZAHL_FETT = ParagraphStyle("ZahlFett", parent=ZAHL, fontName=stil.SCHRIFT_FETT)
@@ -45,20 +45,22 @@ KOPF_ZAHL = ParagraphStyle("KopfZahl", parent=KOPF, alignment=TA_RIGHT)
 ERGEBNIS = ParagraphStyle("Ergebnis", parent=ZELLE_FETT, fontSize=11, leading=14, textColor=stil.AKZENT)
 ERGEBNIS_ZAHL = ParagraphStyle("ErgebnisZahl", parent=ERGEBNIS, alignment=TA_RIGHT)
 BETREFF = ParagraphStyle("Betreff", parent=TEXT, fontName=stil.SCHRIFT_FETT, fontSize=12, leading=16)
-TITEL = ParagraphStyle("Titel", parent=BETREFF, fontSize=17, leading=22, textColor=stil.AKZENT, spaceAfter=4 * mm)
-ABSCHNITT = ParagraphStyle("Abschnitt", parent=BETREFF, fontSize=11, leading=14, textColor=stil.AKZENT,
-                           spaceBefore=7 * mm, spaceAfter=2 * mm, keepWithNext=True)
-UNTERABSCHNITT = ParagraphStyle("Unterabschnitt", parent=ZELLE_FETT, spaceBefore=3 * mm, spaceAfter=1 * mm, keepWithNext=True)
-ERLAEUTERUNG = ParagraphStyle("Erlaeuterung", parent=ZELLE, leading=12.5, spaceAfter=2 * mm)
+TITEL = ParagraphStyle("Titel", parent=BETREFF, fontSize=16, leading=20, textColor=stil.AKZENT, spaceAfter=3 * mm)
 ABSENDER = ParagraphStyle("Absender", parent=TEXT, fontName=stil.SCHRIFT_FETT, fontSize=13, leading=17, textColor=stil.AKZENT)
 
 
-def _absatz(text: object, variante: ParagraphStyle = TEXT) -> Paragraph:
-    return Paragraph(escape(str(text)).replace("\r", "").replace("\n", "<br/>"), variante)
+def _hochgestellt(nummer: int) -> str:
+    return f'<super rise="3" size="6">{nummer}</super>'
+
+
+def _absatz(text: object, variante: ParagraphStyle = TEXT, *, note: int | None = None) -> Paragraph:
+    """Absatz aus reinem Text; ``note`` hängt eine hochgestellte Fußnotennummer an."""
+    hochgestellt = _hochgestellt(note) if note else ""
+    return Paragraph(escape(str(text)).replace("\r", "").replace("\n", "<br/>") + hochgestellt, variante)
 
 
 def _euro(betrag: Decimal) -> str:
-    return fmt_euro(betrag).replace("-", "−" if stil.UNICODE else "-")
+    return fmt_euro(betrag).replace("-", "−" if stil.UNICODE else "-").replace(" ", "\u00a0")
 
 
 def _zahl(wert: Decimal) -> str:
@@ -147,34 +149,15 @@ def _erzeugen(titel: str, fusszeile: str, absender: str, inhalt: list[Flowable],
     return buf.getvalue()
 
 
-def _tabelle(kopf: list[str], zeilen: list[list], breiten: list[float], *, zahlen: set[int], summe: bool = False) -> LongTable:
-    """Spalten in ``zahlen`` rechtsbündig, letzte Zeile bei ``summe`` hervorgehoben."""
-    daten: list[list] = [[_absatz(k, KOPF_ZAHL if i in zahlen else KOPF) for i, k in enumerate(kopf)]]
-    for nr, zeile in enumerate(zeilen, 1):
-        fett = summe and nr == len(zeilen)
-        rechts, links = (ZAHL_FETT, ZELLE_FETT) if fett else (ZAHL, ZELLE)
-        daten.append([z if isinstance(z, list) else _absatz(z, rechts if i in zahlen else links) for i, z in enumerate(zeile)])
-    tabelle = LongTable(daten, colWidths=[b * mm for b in breiten], repeatRows=1, splitInRow=1, hAlign="LEFT")
-    format_: list[tuple] = [
-        ("VALIGN", (0, 0), (-1, -1), "TOP"), ("VALIGN", (0, 0), (-1, 0), "BOTTOM"),
-        ("BACKGROUND", (0, 0), (-1, 0), stil.FLAECHE_HELL),
-        ("LINEBELOW", (0, 0), (-1, -1), stil.LINIE_DUENN, stil.LINIE_BLAUGRAU),
-        ("LINEBELOW", (0, 0), (-1, 0), stil.LINIE_STARK, stil.AKZENT),
-        ("LEFTPADDING", (0, 0), (-1, -1), 4), ("RIGHTPADDING", (0, 0), (-1, -1), 4),
-        ("TOPPADDING", (0, 0), (-1, -1), 3.5), ("BOTTOMPADDING", (0, 0), (-1, -1), 3.5),
-    ]
-    if summe:
-        format_.append(("LINEABOVE", (0, -1), (-1, -1), stil.LINIE_STARK, stil.AKZENT))
-    tabelle.setStyle(TableStyle(format_))
-    return tabelle
+def _saldoart(ergebnis: BerechnungRead) -> str:
+    return "Nachzahlung" if ergebnis.saldo > 0 else "Ihr Guthaben" if ergebnis.saldo < 0 else "Ausgeglichen"
 
 
 def _ergebnis(ergebnis: BerechnungRead) -> Table:
-    saldoart = "Nachzahlung" if ergebnis.saldo > 0 else "Ihr Guthaben" if ergebnis.saldo < 0 else "Ausgeglichen"
     tabelle = Table([
         [_absatz("Ihr Anteil an den Betriebskosten", ZELLE), _absatz(_euro(ergebnis.kosten), ZAHL)],
         [_absatz("abzüglich Ihrer Vorauszahlungen", ZELLE), _absatz(_euro(-ergebnis.anrechnung), ZAHL)],
-        [_absatz(saldoart, ERGEBNIS), _absatz(_euro(abs(ergebnis.saldo)), ERGEBNIS_ZAHL)],
+        [_absatz(_saldoart(ergebnis), ERGEBNIS), _absatz(_euro(abs(ergebnis.saldo)), ERGEBNIS_ZAHL)],
     ], colWidths=[BREITE - 40 * mm, 40 * mm], hAlign="LEFT")
     tabelle.setStyle(TableStyle([
         ("LINEBELOW", (0, 0), (-1, 0), stil.LINIE_DUENN, stil.LINIE_BLAUGRAU),
@@ -196,110 +179,108 @@ def _angaben(paare: list[tuple[str, str]], breite: float, beschriftung: float) -
     return tabelle
 
 
-def _aufteilung(p: KostenzeileRead) -> list[Flowable]:
-    """Vom Endbetrag der Heizkostenabrechnung zu den umlagefähigen Beträgen."""
-    h = p.heizkosten
-    if h is None or not (h.kaltwasser or h.nicht_umlagefaehig or h.co2_vermieter):
-        return []
-    abzug = h.co2_heizung + h.co2_warmwasser
-    zeilen = [["Gesamtbetrag laut Heizkostenabrechnung (Anlage)", _euro(p.gesamt)]]
-    if h.nicht_umlagefaehig:
-        zeilen.append([f"Vom Vermieter getragen: {h.nicht_umlagefaehig_grund}", _euro(-h.nicht_umlagefaehig)])
-    if abzug:
-        zeilen.append([f"Vermieteranteil an den {CO2}-Kosten", _euro(-abzug)])
-    if h.kaltwasser:
-        zeilen.append(["Kaltwasser, als eigene Position abgerechnet", _euro(-h.kaltwasser)])
-    zeilen.append(["Heizung und Warmwasser", _euro(h.heizkosten)])
-    inhalt: list[Flowable] = [
-        _absatz("Beträge aus der Heizkostenabrechnung", UNTERABSCHNITT),
-        _tabelle(["Bestandteil", "Betrag"], zeilen, [135, 30], zahlen={1}, summe=True), Spacer(1, 2 * mm),
-    ]
-    if h.co2_abgezogen and h.co2_vermieter:
-        inhalt.append(_absatz(f"Der Vermieteranteil an den {CO2}-Kosten von {_euro(h.co2_vermieter)} ist im Gesamtbetrag "
-                              "bereits abgezogen.", ERLAEUTERUNG))
-    return inhalt
-
-
-def _umrechnung(p: KostenzeileRead, nutzung: str) -> list[Flowable]:
-    """Verteilung auf die Mietzeit: einmal Zeitraum, Maßstab, Anlass und Rechenweg."""
+def _heizkosten_fussnote(p: KostenzeileRead) -> str:
+    """Rechenweg vom Endbetrag der Heizkostenabrechnung zum Anteil des Mieters; leer ohne Abzüge und Umrechnung."""
     u, h = p.umrechnung, p.heizkosten
-    if u is None:
-        return []
-    kaltwasser = h is not None and h.kaltwasser
-    co2 = h.co2_heizung + h.co2_warmwasser if h is not None else NULL
-    nach_tagen = "Warmwasser und Kaltwasser" if kaltwasser else "Warmwasser"
-    text = (f"Die beigefügte Heizkostenabrechnung umfasst den Zeitraum {fmt_datum(p.zeitraum_von)} bis {fmt_datum(p.zeitraum_bis)}. "
-            f"Sie tragen davon nur den Anteil für Ihre Mietzeit vom {nutzung}. ")
-    text += ("Die Aufteilung folgt den Maßstäben des § 9b Abs. 3 der Heizkostenverordnung für den Nutzerwechsel: "
-             if u.nutzerwechsel else "Aufgeteilt ist ")
-    text += f"Heizung nach Gradtagszahlen, {nach_tagen} nach Tagen."
-    herkunft = f"Anlass der Aufteilung: {u.grund}"
-    if u.verbrauch_geschaetzt:
-        herkunft += ("" if herkunft.endswith((".", "!", "?")) else ".") + " Den Verbrauch in der Anlage hat der Messdienst geschätzt."
-    zeilen, summe = [], NULL
-    tage = f"{u.tage} von {u.gesamttage} Tagen"
-    for name, massstab, betrag, anteil in (
-        ("Heizung", f"{_zahl(u.gradtage)} von {_zahl(u.gradtage_gesamt)} Promille", u.heizung, u.heizung_anteil),
-        ("Warmwasser", tage, u.warmwasser, u.warmwasser_anteil),
-        ("Kaltwasser", tage, h.kaltwasser if h is not None else NULL, h.kaltwasser_anteil if h is not None else NULL),
-    ):
-        if betrag:
-            zeilen.append([name, _euro(betrag), massstab, _euro(anteil)])
-            summe += anteil
-    zeilen.append(["Summe", "", "", _euro(summe)])
-    inhalt: list[Flowable] = [
-        _absatz("Heizkosten für Ihre Mietzeit", UNTERABSCHNITT), _absatz(text, ERLAEUTERUNG), _absatz(herkunft, ERLAEUTERUNG),
-        _tabelle(["Kostenteil", f"Kosten nach {CO2}-Abzug" if co2 else "Kosten laut Anlage", "Anteil Ihrer Mietzeit", "Ihr Anteil"],
-                 zeilen, [45, 38, 52, 30], zahlen={1, 3}, summe=True), Spacer(1, 2 * mm),
-    ]
-    if h is not None and co2:
-        inhalt.append(_absatz(f"Der Vermieteranteil an den {CO2}-Kosten ist im Verhältnis der Kosten abgezogen: "
-                              f"Heizung {_euro(h.co2_heizung)}, Warmwasser {_euro(h.co2_warmwasser)}.", KLEIN))
-    if u.heizung:
-        inhalt.append(_absatz("Gradtagszahlen in Promille des Jahres: Januar 170, Februar 150, März 130, April 80, Mai 40, Juni bis August "
-                              "zusammen 40, September 30, Oktober 80, November 120, Dezember 160; angefangene Monate nach Tagen.", KLEIN))
-    return inhalt
+    saetze = []
+    if h is not None:
+        abzuege = []
+        if h.kaltwasser:
+            abzuege.append(f"Kaltwasser {_euro(h.kaltwasser)}")
+        if co2 := h.co2_heizung + h.co2_warmwasser:
+            teile = f" (Heizung {_euro(h.co2_heizung)}, Warmwasser {_euro(h.co2_warmwasser)})" if u is not None else ""
+            abzuege.append(f"Vermieteranteil an den {CO2}-Kosten {_euro(co2)}{teile}")
+        if h.nicht_umlagefaehig:
+            abzuege.append(f"vom Vermieter getragene Kosten {_euro(h.nicht_umlagefaehig)} ({h.nicht_umlagefaehig_grund})")
+        if abzuege:
+            saetze.append(f"Gesamtbetrag laut Anlage {_euro(p.gesamt)} abzüglich {_aufzaehlung(abzuege)} = {_euro(h.heizkosten)}.")
+        if h.co2_abgezogen and h.co2_vermieter:
+            saetze.append(f"Der Vermieteranteil an den {CO2}-Kosten von {_euro(h.co2_vermieter)} ist im Gesamtbetrag bereits abgezogen.")
+    if u is not None:
+        rechnung = []
+        if u.heizung:
+            rechnung.append(f"Heizung {_euro(u.heizung)} × {_zahl(u.gradtage)}/{_zahl(u.gradtage_gesamt)} "
+                            f"Gradtagszahlen = {_euro(u.heizung_anteil)}")
+        if u.warmwasser:
+            rechnung.append(f"Warmwasser {_euro(u.warmwasser)} × {u.tage}/{u.gesamttage} Tage = {_euro(u.warmwasser_anteil)}")
+        massstab = " nach § 9b Abs. 3 Heizkostenverordnung" if u.nutzerwechsel else ""
+        anlass = f"Anlass: {u.grund}" + ("" if u.grund.endswith((".", "!", "?")) else ".")
+        if u.verbrauch_geschaetzt:
+            anlass += " Den Verbrauch in der Anlage hat der Messdienst geschätzt."
+        saetze.append(f"Anteil Ihrer Mietzeit am Zeitraum {fmt_datum(p.zeitraum_von)} bis {fmt_datum(p.zeitraum_bis)}{massstab}: "
+                      f"{_aufzaehlung(rechnung)}. {anlass}")
+        if u.heizung:
+            saetze.append("Gradtagszahlen in Promille: Jan. 170, Feb. 150, März 130, April 80, Mai 40, Juni bis Aug. zusammen 40, "
+                          "Sept. 30, Okt. 80, Nov. 120, Dez. 160; angefangene Monate nach Tagen.")
+    return "\n".join(saetze)
 
 
-def _kostentabelle(daten: BerechnungIn, ergebnis: BerechnungRead) -> LongTable:
+def _kostentabelle(daten: BerechnungIn, ergebnis: BerechnungRead) -> tuple[LongTable, list[str]]:
+    """Positionen, Summe und Ergebnis in einer Tabelle, dazu die Texte der Fußnoten 1, 2, …"""
     # berechnen() liefert je Eingabezeile genau eine Position in gleicher Reihenfolge
     positionen = [(e, p) for e, p in zip(daten.positionen, ergebnis.positionen, strict=True) if p.umlagefaehig]
     mehrere_einheiten = len({p.einheit for _, p in positionen}) > 1
-    mit_tagen = any(p.umrechnung is None and p.tage != p.gesamttage for _, p in positionen)
-    zeilen = []
+    fussnoten: list[str] = []
+    # Gilt für alle Kosten außer der Heizung dieselbe Mietzeit, genügt eine Fußnote statt einer Spalte „Tage“
+    zeitanteile = {(p.tage, p.gesamttage) for e, p in positionen if e.quelle != "messdienst"}
+    mit_tagen = len(zeitanteile) > 1
+    teilzeit = next(((t, g) for t, g in zeitanteile if t != g), None) if not mit_tagen else None
+    if teilzeit is not None:
+        fussnoten.append(f"Anteil Einheit × {teilzeit[0]}/{teilzeit[1]} Tage Ihrer Mietzeit"
+                         + (", Heizkosten gesondert." if daten.heizung == "messdienst" else "."))
+
+    kopf = ["Kostenart", "Gesamtkosten", "Verteilerschlüssel", "Anteil Einheit", *(["Tage"] if mit_tagen else []), "Ihr Anteil"]
+    breiten = [38, 24, 48, 21, 15, 19] if mit_tagen else [47, 24, 51, 22, 21]
+    rechts = {1, *range(3, len(kopf))}
+    zeilen: list[list] = [[_absatz(k, KOPF_ZAHL if i in rechts else KOPF, note=1 if teilzeit and i == len(kopf) - 1 else None)
+                           for i, k in enumerate(kopf)]]
     for eingabe, p in positionen:
         zusatz = [p.einheit] if mehrere_einheiten else []
-        if (p.zeitraum_von, p.zeitraum_bis) != (daten.von, daten.bis):
+        if (p.zeitraum_von, p.zeitraum_bis) != (daten.von, daten.bis) and p.umrechnung is None:
             zusatz.append(f"{fmt_datum(p.zeitraum_von)} bis {fmt_datum(p.zeitraum_bis)}")
         if p.abgedeckt:
             zusatz.append(f"ohne {_euro(p.abgedeckt)}, bereits in den Kosten der WEG enthalten")
-
-        def bezeichnung(name: str, zusatz: list[str] = zusatz) -> list[Flowable]:
-            return [_absatz(name, ZELLE), *(_absatz(z, KLEIN) for z in zusatz)]
-
-        h = p.heizkosten
+        gesamt, schluessel, tage = _euro(p.gesamt), eingabe.schluessel or "direkt zugeordnet", f"{p.tage}/{p.gesamttage}"
+        if eingabe.schluessel and eingabe.zaehler is not None and eingabe.nenner is not None:
+            schluessel = f"{eingabe.schluessel} {_schluesselzahl(eingabe.zaehler)}/{_schluesselzahl(eingabe.nenner)}"
+        note, h, u = None, p.heizkosten, p.umrechnung
         if eingabe.quelle == "messdienst":
-            gesamt = "siehe Anlage"
-            schluessel = "laut Heizkosten\u00adabrechnung" if p.umrechnung is None else "siehe Erläuterungen"
-        else:
-            gesamt, schluessel = _euro(p.gesamt), eingabe.schluessel or "direkt zugeordnet"
-            if eingabe.schluessel and eingabe.zaehler is not None and eingabe.nenner is not None:
-                schluessel = f"{eingabe.schluessel}\n{_schluesselzahl(eingabe.zaehler)} von {_schluesselzahl(eingabe.nenner)}"
-        tage = f"{p.tage}/{p.gesamttage}" if p.umrechnung is None and p.tage != p.gesamttage else ""
-        betraege = [(p.bezeichnung, p.einheitsanteil, p.mieteranteil)]
+            gesamt, schluessel, tage = "siehe Anlage", "laut Heizkostenabrechnung" if u is None else "Gradtagszahlen, Tage", ""
+            if text := _heizkosten_fussnote(p):
+                fussnoten.append(text)
+                note = len(fussnoten)
+        betraege = [(p.bezeichnung, schluessel, p.einheitsanteil, p.mieteranteil, note)]
         if h is not None:
-            betraege = [(p.bezeichnung, h.heizkosten, h.heizkosten_anteil)]
+            betraege = [(p.bezeichnung, schluessel, h.heizkosten, h.heizkosten_anteil, note)]
             if h.kaltwasser:  # eigene Betriebskostenart, auch wenn der Messdienst es mit abrechnet
-                betraege.append(("Kaltwasser", h.kaltwasser, h.kaltwasser_anteil))
-        for name, einheitsanteil, anteil in betraege:
-            zeilen.append([bezeichnung(name), gesamt, schluessel, _euro(einheitsanteil), *([tage] if mit_tagen else []), _euro(anteil)])
-    zeilen.append(["Summe", "", "", "", *([""] if mit_tagen else []), _euro(ergebnis.kosten)])
-    kopf = ["Kostenart", "Gesamtkosten", "Verteilerschlüssel", "Anteil Einheit", "Tage", "Ihr Anteil"]
-    breiten: list[float] = [44, 25, 36, 23, 16, 21]
-    if not mit_tagen:
-        del kopf[4]
-        breiten = [50, 27, 38, 25, 25]
-    return _tabelle(kopf, zeilen, breiten, zahlen={1, *range(3, len(kopf))}, summe=True)
+                betraege.append(("Kaltwasser", schluessel if u is None else f"{u.tage}/{u.gesamttage} Tage", h.kaltwasser, h.kaltwasser_anteil, None))
+        for name, massstab, einheitsanteil, anteil, nummer in betraege:
+            zeilen.append([
+                [_absatz(name, ZELLE, note=nummer), *(_absatz(z, KLEIN) for z in zusatz)], _absatz(gesamt, ZAHL), _absatz(massstab, ZELLE),
+                _absatz(_euro(einheitsanteil), ZAHL), *([_absatz(tage, ZAHL)] if mit_tagen else []), _absatz(_euro(anteil), ZAHL),
+            ])
+    leer = [""] * (len(kopf) - 3)
+    for text, betrag, links, zahl in (
+        ("Ihr Anteil an den Betriebskosten", ergebnis.kosten, ZELLE_FETT, ZAHL_FETT),
+        ("abzüglich Ihrer Vorauszahlungen", -ergebnis.anrechnung, ZELLE, ZAHL),
+        (_saldoart(ergebnis), abs(ergebnis.saldo), ERGEBNIS, ERGEBNIS_ZAHL),
+    ):
+        # Betrag über die letzten beiden Spalten, damit auch große Summen in eine Zeile passen
+        zeilen.append([_absatz(text, links), *leer, _absatz(_euro(betrag), zahl), ""])
+    tabelle = LongTable(zeilen, colWidths=[b * mm for b in breiten], repeatRows=1, splitInRow=1, hAlign="LEFT")
+    tabelle.setStyle(TableStyle([
+        ("VALIGN", (0, 0), (-1, -1), "TOP"),
+        ("BACKGROUND", (0, 0), (-1, 0), stil.FLAECHE_HELL), ("BACKGROUND", (0, -1), (-1, -1), stil.FLAECHE_HELL),
+        ("LINEBELOW", (0, 0), (-1, -2), stil.LINIE_DUENN, stil.LINIE_BLAUGRAU),
+        ("LINEBELOW", (0, 0), (-1, 0), stil.LINIE_STARK, stil.AKZENT),
+        ("LINEABOVE", (0, -3), (-1, -3), stil.LINIE_STARK, stil.AKZENT), ("LINEABOVE", (0, -1), (-1, -1), stil.LINIE_STARK, stil.AKZENT),
+        ("LEFTPADDING", (0, 0), (-1, -1), 4), ("RIGHTPADDING", (0, 0), (-1, -1), 4),
+        ("TOPPADDING", (0, 0), (-1, -1), 1.8), ("BOTTOMPADDING", (0, 0), (-1, -1), 2.4),
+        ("TOPPADDING", (0, -1), (-1, -1), 4), ("BOTTOMPADDING", (0, -1), (-1, -1), 5),
+        ("NOSPLIT", (0, -3), (-1, -1)),
+        *(("SPAN", (0, z), (-3, z)) for z in (-3, -2, -1)), *(("SPAN", (-2, z), (-1, z)) for z in (-3, -2, -1)),
+    ]))
+    return tabelle, fussnoten
 
 
 def pdfs(vertrag: Mietvertrag, daten: BerechnungIn, ergebnis: BerechnungRead, datum: date, nummer: int) -> tuple[bytes, bytes]:
@@ -353,30 +334,22 @@ def pdfs(vertrag: Mietvertrag, daten: BerechnungIn, ergebnis: BerechnungRead, da
     ]))
 
     # Abrechnung
-    erlaeuterungen: list[Flowable] = []
-    umlagefaehig = [p for p in ergebnis.positionen if p.umlagefaehig]
-    if any(p.umrechnung is None and p.tage != p.gesamttage for p in umlagefaehig):
-        erlaeuterungen.append(_absatz("Kosten für einen längeren Zeitraum als Ihre Mietzeit sind nach Tagen aufgeteilt; "
-                                      "die Spalte „Tage“ nennt Ihre Miettage und die Tage des Kostenzeitraums.", ERLAEUTERUNG))
-    abschnitte: tuple[Callable[[KostenzeileRead], list[Flowable]], ...] = (_aufteilung, lambda p: _umrechnung(p, nutzung))
-    for p in umlagefaehig:
-        for abschnitt in abschnitte:
-            erlaeuterungen.extend(abschnitt(p))
+    tabelle, fussnoten = _kostentabelle(daten, ergebnis)
     belege = "Die Belege zu dieser Abrechnung können Sie einsehen."
     if daten.heizung == "messdienst":
-        belege = f"Verbrauch und {CO2}-Kosten sind in der beigefügten Heizkostenabrechnung ausgewiesen. {belege}"
-    erlaeuterungen.append(_absatz(belege, ParagraphStyle("Belege", parent=ERLAEUTERUNG, spaceBefore=2 * mm)))
+        belege = f"Anlage: Heizkostenabrechnung des Messdienstes mit Verbrauch und {CO2}-Kosten. {belege}"
+    links = _angaben([("Mieter", _aufzaehlung(namen)), ("Mietobjekt", mietobjekt)], 82 * mm, 19)
+    rechts = _angaben([
+        ("Abrechnungszeitraum", periode), *([("Ihre Mietzeit", nutzung)] if nutzung != periode else []),
+        ("Abrechnung vom", f"{fmt_datum(datum)}, Nr. {kennung}"),
+    ], BREITE - 82 * mm, 33)
+    angaben = Table([[links, rechts]], colWidths=[82 * mm, BREITE - 82 * mm], hAlign="LEFT")
+    angaben.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), *((seite, (0, 0), (-1, -1), 0) for seite in (
+        "LEFTPADDING", "RIGHTPADDING", "TOPPADDING", "BOTTOMPADDING"))]))
     abrechnung: list[Flowable] = [
-        _absatz(titel, TITEL),
-        _angaben([
-            ("Mieter", _aufzaehlung(namen)), ("Mietobjekt", mietobjekt), ("Abrechnungszeitraum", periode),
-            *([("Ihre Mietzeit", nutzung)] if nutzung != periode else []),
-            ("Abrechnung vom", f"{fmt_datum(datum)}, Nr. {kennung}"),
-        ], BREITE, 38),
-        # ohne keepWithNext, sonst rückt eine mehrseitige Tabelle als Ganzes auf Seite 2
-        _absatz("Betriebskosten", ParagraphStyle("Kosten", parent=ABSCHNITT, keepWithNext=False)), _kostentabelle(daten, ergebnis),
-        KeepTogether([_absatz("Ergebnis", ABSCHNITT), _ergebnis(ergebnis)]),
-        _absatz("Erläuterungen", ABSCHNITT), *erlaeuterungen,
+        _absatz(titel, TITEL), angaben, Spacer(1, 5 * mm), tabelle, Spacer(1, 4 * mm),
+        *(Paragraph(_hochgestellt(nr) + " " + escape(text).replace("\n", "<br/>"), FUSSNOTE) for nr, text in enumerate(fussnoten, 1)),
+        _absatz(belege, FUSSNOTE),
     ]
     return (_erzeugen(f"Anschreiben zur {titel}", fusszeile, daten.absender, schreiben, brief=True),
             _erzeugen(titel, fusszeile, daten.absender, abrechnung, brief=False))
