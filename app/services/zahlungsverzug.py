@@ -3,7 +3,8 @@
 - Kündigungsschwelle: Vermetris prüft an jedem Fälligkeitstermin, ob der Mietrückstand eine Höhe erreicht, die
   eine fristlose Kündigung nach § 543 Abs. 2 Satz 1 Nr. 3 BGB tragen kann, und ob er danach vollständig
   ausgeglichen wurde (§ 543 Abs. 2 Satz 2 BGB). Es bleibt ein Hinweis; über eine Kündigung entscheidet der Vermieter.
-- Verzugszinsen: Zinsen nach § 288 BGB auf Forderungen des Mietkontos, die in keinem Mahnvorgang erfasst sind.
+- Verzugszinsen: Zinsen nach § 288 BGB auf Forderungen des Mietkontos, die in keinem Mahnvorgang erfasst sind,
+  getrennt nach offenen und verspätet ausgeglichenen Forderungen.
   Vermetris rechnet nur nach und bucht nichts.
 """
 from __future__ import annotations
@@ -17,6 +18,7 @@ from app.geld import auf_cent
 from app.models import Forderung, Mietvertrag
 from app.services import mietkonto
 from app.services.basiszins import BasiszinsFehler, Satz
+from app.services.feiertage import naechster_werktag
 from app.services.mahnwesen import Posten, _Zinsen
 
 NULL = mietkonto.NULL
@@ -63,7 +65,14 @@ class Verzugszinsen:
     zinsmethode: str
     zeilen: list[Verzugszinszeile]
     summe: Decimal
+    # Verspätet, aber bis zum Stichtag vollständig ausgeglichen.
+    frueher: list[Verzugszinszeile]
+    # Nicht zugeordnete Zahlungen, die für die Zinsen auf offene Forderungen angerechnet sind.
+    guthaben_angerechnet: Decimal
+    # Gesetzt, wenn sich die Zinsen offener Forderungen nicht berechnen lassen.
+    fehler: str | None = None
     hinweise: list[str] = field(default_factory=list)
+    hinweise_frueher: list[str] = field(default_factory=list)
 
 
 def _minderungen(f: Forderung, stichtag: date) -> list[tuple[date, Decimal]]:
@@ -181,59 +190,112 @@ def standard_aufschlag(vertrag: Mietvertrag) -> Decimal:
     return AUFSCHLAG_GEWERBE if typ == "gewerbe" else AUFSCHLAG_WOHNRAUM
 
 
+def _guthaben_anrechnen(vertrag: Mietvertrag, forderungen: list[Forderung], stichtag: date,
+                        minderungen: Mapping[int, list[tuple[date, Decimal]]]) -> Decimal:
+    """Rechnet nicht zugeordnete Zahlungen für die Zinsen auf die ältesten offenen Forderungen an, mit dem Tag der
+    Zahlung. Das ergänzt nur `minderungen`; gebucht oder zugeordnet wird nichts. Rückgabe: angerechneter Betrag."""
+    offen = {f.id: _offen_am(f, stichtag, minderungen) for f in forderungen}
+    angerechnet = NULL
+    for zahlung in sorted(vertrag.zahlungen, key=lambda z: (z.datum, z.id)):
+        if zahlung.datum > stichtag or not mietkonto.tilgt_forderungen(zahlung):
+            continue
+        rest = mietkonto.verfuegbarer_rest(zahlung)
+        for f in forderungen:
+            if rest <= 0:
+                break
+            teil = min(rest, offen[f.id])
+            if teil > 0:
+                minderungen[f.id].append((zahlung.datum, teil))
+                minderungen[f.id].sort()
+                offen[f.id] -= teil
+                rest -= teil
+                angerechnet += teil
+    return angerechnet
+
+
+def _zinszeile(f: Forderung, beginn: date, stichtag: date, minderungen: list[tuple[date, Decimal]],
+               rechner: _Zinsen, aufschlag: Decimal) -> Verzugszinszeile:
+    from app.services.kontoauszug import forderung_text
+
+    posten = Posten(f.id, "hauptforderung", forderung_text(f), auf_cent(f.betrag), rang=0, zins_art="basis_plus",
+                    zins_wert=aufschlag, zinsen_ab=beginn)
+    offen = auf_cent(f.betrag)
+    von = beginn
+    zinsen = NULL
+    zinstage = 0
+    for tag, minderung in minderungen:
+        if tag > stichtag:
+            break
+        if tag > von and offen > 0:
+            zinsen += rechner.berechnen(posten, offen, von, tag)
+            zinstage += (tag - von).days
+            von = tag
+        offen = max(offen - minderung, NULL)
+    if offen > 0 and stichtag + TAG > von:
+        zinsen += rechner.berechnen(posten, offen, von, stichtag + TAG)
+        zinstage += (stichtag + TAG - von).days
+    return Verzugszinszeile(f.id, forderung_text(f), f.faellig_am, auf_cent(f.betrag), offen, zinsen, zinstage)
+
+
 def verzugszinsen(vertrag: Mietvertrag, stichtag: date, saetze: Mapping[date, Satz], aufschlag: Decimal,
                   ausgenommen: Iterable[int] = ()) -> Verzugszinsen:
     """Zinsen ab dem Tag nach der Fälligkeit bis zum Zahlungstag ausschließlich bzw. bis zum Stichtag
-    einschließlich, taggenau (act/365), ohne Zinseszins (§ 289 BGB)."""
-    from app.services.kontoauszug import forderung_text
+    einschließlich, taggenau (act/365), ohne Zinseszins (§ 289 BGB). Fällt die Fälligkeit auf ein Wochenende
+    oder einen Feiertag, beginnen sie erst nach dem nächsten Werktag (§ 193 BGB).
 
+    `zeilen` und `summe` enthalten nur Forderungen, die am Stichtag noch offen sind. Verspätet, aber vollständig
+    ausgeglichene Forderungen stehen in `frueher`."""
     ausgenommen = set(ausgenommen)
+    land = vertrag.einheit.immobilie.bundesland if vertrag.einheit and vertrag.einheit.immobilie else None
     rechner = _Zinsen("act/365", saetze)
+    faellig = sorted((f for f in vertrag.forderungen if f.typ not in KEINE_VERZUGSZINSEN and f.faellig_am < stichtag),
+                     key=lambda f: (f.faellig_am, f.id))
+    forderungen = [f for f in faellig if f.id not in ausgenommen]
+    im_vorgang = len(faellig) - len(forderungen)
+    minderungen = {f.id: _minderungen(f, stichtag) for f in forderungen}
+    angerechnet = _guthaben_anrechnen(vertrag, forderungen, stichtag, minderungen)
+
     zeilen: list[Verzugszinszeile] = []
-    hinweise: list[str] = []
-    im_vorgang = 0
-    for f in sorted(vertrag.forderungen, key=lambda f: (f.faellig_am, f.id)):
-        if f.typ in KEINE_VERZUGSZINSEN or f.faellig_am >= stichtag:
-            continue
-        if f.id in ausgenommen:
-            im_vorgang += 1
-            continue
-        beginn = f.faellig_am + TAG
-        posten = Posten(f.id, "hauptforderung", forderung_text(f), auf_cent(f.betrag), rang=0, zins_art="basis_plus",
-                        zins_wert=aufschlag, zinsen_ab=beginn)
-        offen = auf_cent(f.betrag)
-        von = beginn
-        zinsen = NULL
-        zinstage = 0
+    frueher: list[Verzugszinszeile] = []
+    fehler: str | None = None
+    fehler_frueher: str | None = None
+    for f in forderungen:
+        beginn = naechster_werktag(f.faellig_am, land) + TAG
         try:
-            for tag, minderung in _minderungen(f, stichtag):
-                if tag > stichtag:
-                    break
-                if tag > von and offen > 0:
-                    zinsen += rechner.berechnen(posten, offen, von, tag)
-                    zinstage += (tag - von).days
-                    von = tag
-                offen = max(offen - minderung, NULL)
-            if offen > 0 and stichtag + TAG > von:
-                zinsen += rechner.berechnen(posten, offen, von, stichtag + TAG)
-                zinstage += (stichtag + TAG - von).days
+            zeile = _zinszeile(f, beginn, stichtag, minderungen[f.id], rechner, aufschlag)
         except BasiszinsFehler as exc:
-            return Verzugszinsen(stichtag, aufschlag, "act/365", [], NULL, [
-                f"{exc} Bitte die Basiszinssätze in den Einstellungen abrufen oder ergänzen."])
-        if zinsen > 0:
-            zeilen.append(Verzugszinszeile(f.id, forderung_text(f), f.faellig_am, auf_cent(f.betrag), offen, zinsen,
-                                           zinstage))
+            text = f"{exc} Bitte die Basiszinssätze in den Einstellungen abrufen oder ergänzen."
+            if _offen_am(f, stichtag, minderungen) > 0:
+                fehler = fehler or text
+            else:
+                fehler_frueher = fehler_frueher or text
+            continue
+        if zeile.zinsen > 0:
+            (zeilen if zeile.offen > 0 else frueher).append(zeile)
+    if fehler:
+        # Eine Summe ohne die nicht berechenbaren Forderungen wäre zu niedrig.
+        zeilen = []
+
+    grundlage = (f"Basiszinssatz + {format(aufschlag.normalize(), 'f').replace('.', ',')} Prozentpunkte (§ 288 BGB), "
+                 "ab dem Tag nach der Fälligkeit bis zum Zahlungstag, taggenau. Vermetris rechnet nur nach und bucht "
+                 "nichts. " + OHNE_GEWAEHR)
+    nachforderungen = {f.id for f in forderungen if f.typ == mietkonto.NK_NACHFORDERUNG}
+
+    def hinweise_zu(liste: list[Verzugszinszeile]) -> list[str]:
+        if any(z.forderung_id in nachforderungen for z in liste):
+            return ["Bei Nachforderungen aus der Betriebskostenabrechnung setzt Verzug meist eine Mahnung oder den "
+                    "Ablauf von 30 Tagen nach Zugang voraus (§ 286 Abs. 3 BGB). Prüfe den Zinsbeginn.", grundlage]
+        return [grundlage]
+
+    hinweise: list[str] = []
     if im_vorgang:
         hinweise.append(f"{im_vorgang} {'Forderung ist' if im_vorgang == 1 else 'Forderungen sind'} in einem "
                         "Mahnvorgang erfasst; ihre Zinsen rechnet die Forderungsaufstellung des Vorgangs.")
-    nachforderungen = {f.id for f in vertrag.forderungen if f.typ == mietkonto.NK_NACHFORDERUNG}
-    if any(z.forderung_id in nachforderungen for z in zeilen):
-        hinweise.append("Bei Nachforderungen aus der Betriebskostenabrechnung setzt Verzug meist eine Mahnung oder den "
-                        "Ablauf von 30 Tagen nach Zugang voraus (§ 286 Abs. 3 BGB). Prüfe den Zinsbeginn.")
-    hinweise.append(f"Basiszinssatz + {format(aufschlag.normalize(), 'f').replace('.', ',')} Prozentpunkte (§ 288 BGB), "
-                    "ab dem Tag nach der Fälligkeit bis zum Zahlungstag, taggenau. Vermetris rechnet nur nach und bucht "
-                    "nichts. " + OHNE_GEWAEHR)
-    return Verzugszinsen(stichtag, aufschlag, "act/365", zeilen, sum((z.zinsen for z in zeilen), NULL), hinweise)
+    hinweise += hinweise_zu(zeilen)
+    hinweise_frueher = [fehler_frueher] if fehler_frueher else []
+    hinweise_frueher += hinweise_zu(frueher)
+    return Verzugszinsen(stichtag, aufschlag, "act/365", zeilen, sum((z.zinsen for z in zeilen), NULL), frueher,
+                         angerechnet, fehler, hinweise, hinweise_frueher)
 
 
 @dataclass(frozen=True)

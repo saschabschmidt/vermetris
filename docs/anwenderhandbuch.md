@@ -110,7 +110,11 @@ Gewarnt wird nur, solange der Rückstand die Schwelle heute noch erreicht. Steht
 
 Gezählt werden Kaltmiete, Vorauszahlungen und Stellplatzmiete, keine Nachforderungen aus Betriebskostenabrechnungen. Ein offener Anfangssaldo zählt nicht mit. Verträge mit erreichter Schwelle oder einer Monatsmiete Rückstand stehen auch in den Hinweisen auf der Startseite. Über eine Kündigung entscheidest du, gegebenenfalls mit rechtlicher Beratung.
 
-Unter **Verzugszinsen ohne Mahnvorgang** rechnet Vermetris Zinsen nach § 288 BGB auf verspätete und offene Forderungen. Die Zinsen laufen ab dem Tag nach der Fälligkeit bis zum Zahlungstag, taggenau. Der Aufschlag auf den Basiszinssatz beträgt 5 Prozentpunkte, bei Gewerbeeinheiten 9 Prozentpunkte. Du kannst ihn und den Stichtag ändern. Forderungen, die in einem Mahnvorgang erfasst sind, rechnet die Forderungsaufstellung des Vorgangs. Vermetris bucht die Zinsen nicht.
+Unter **Verzugszinsen ohne Mahnvorgang** rechnet Vermetris Zinsen nach § 288 BGB auf fällige Forderungen, die noch offen sind. Ist nichts offen, erscheint die Zeile nicht. Die Zinsen laufen ab dem Tag nach der Fälligkeit bis zum Zahlungstag, taggenau. Fällt die Fälligkeit auf ein Wochenende oder einen Feiertag, beginnen sie erst nach dem nächsten Werktag (§ 193 BGB). Der Aufschlag auf den Basiszinssatz beträgt 5 Prozentpunkte, bei Gewerbeeinheiten 9 Prozentpunkte. Du kannst ihn und den Stichtag ändern. Forderungen, die in einem Mahnvorgang erfasst sind, rechnet die Forderungsaufstellung des Vorgangs. Vermetris bucht die Zinsen nicht.
+
+Verspätet eingegangene, inzwischen ausgeglichene Forderungen stehen getrennt unter **Frühere verspätete Zahlungen**. Maßgeblich ist der Tag des Zahlungseingangs. Bei Wohnraum genügt es in der Regel, wenn der Mieter die Überweisung rechtzeitig beauftragt; wenige Tage Abstand müssen daher kein Verzug sein.
+
+Ist eine Zahlung keiner Forderung zugeordnet, obwohl fällige Forderungen offen sind, weist das Mietkonto darauf hin. Für die Zinsen rechnet Vermetris die Zahlung ab dem Zahlungstag auf die ältesten offenen Forderungen an. Ordne sie trotzdem zu, damit das Mietkonto stimmt.
 
 ### Mahnvorgänge und Forderungsaufstellung
 
