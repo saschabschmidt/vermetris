@@ -22,7 +22,7 @@ from app.models import AusgabePosition, Grundsteuerbescheid, KostenVorlage, Miet
 from app.models_extensions import Dokument
 from app.reports.report_betriebskosten import pdfs
 from app.schemas_betriebskosten import (
-    BerechnungIn, BerechnungRead, BerechnungSpeichern, BerechnungVorschau, Berechnungsstand, HeizkostenUmrechnungRead, KostenzeileIn, KostenzeileRead, VorauszahlungRead,
+    BerechnungIn, BerechnungRead, BerechnungSpeichern, BerechnungVorschau, Berechnungsstand, HeizkostenAufteilungRead, HeizkostenUmrechnungRead, KostenzeileIn, KostenzeileRead, VorauszahlungRead,
 )
 from app.services import betriebskosten, dokumente, gradtage, mietkonto
 from app.services.kategorien import grundkategorie
@@ -147,7 +147,32 @@ def _telekommunikation_pruefen(p: KostenzeileIn, von: date, bis: date, anteil: D
         _fehler("Der Erhebungszeitraum darf auch bei belegter Verlängerung höchstens neun Jahre dauern.")
 
 
-def _heizkosten_umrechnen(p: KostenzeileIn, von: date, bis: date, nutzung_von: date, nutzung_bis: date,
+def _heizkosten_aufteilen(p: KostenzeileIn) -> HeizkostenAufteilungRead:
+    """Kaltwasser trennen, nicht umlagefähige Beträge und den Vermieteranteil an den CO₂-Kosten abziehen."""
+    h = p.heizkosten
+    if h is None or p.quelle != "messdienst":
+        _fehler("Kaltwasser, nicht umlagefähige Beträge und CO₂-Anteil gehören nur zur Heizkostenabrechnung des Messdienstes.")
+    if h.nicht_umlagefaehig and not h.nicht_umlagefaehig_grund:
+        _fehler("Bitte angeben, wofür der nicht umlagefähige Betrag der Heizkostenabrechnung anfällt.")
+    abzug = NULL if h.co2_abgezogen else h.co2_vermieter or NULL
+    vor_abzug = p.gesamt - h.nicht_umlagefaehig - h.kaltwasser  # Heizung und Warmwasser laut Anlage
+    if p.gesamt <= 0 or vor_abzug < abzug:
+        _fehler("Kaltwasser, nicht umlagefähige Beträge und CO₂-Anteil übersteigen zusammen den Gesamtbetrag der Heizkostenabrechnung.")
+    # Der CO₂-Anteil betrifft den Brennstoff für beide Kostenteile: im Verhältnis ihrer Kosten abziehen
+    warmwasser = p.umrechnung.warmwasser if p.umrechnung is not None else NULL
+    co2_warmwasser = auf_cent(abzug * min(warmwasser, vor_abzug) / vor_abzug) if vor_abzug else NULL
+    return HeizkostenAufteilungRead(
+        heizkosten=vor_abzug - abzug, heizkosten_anteil=vor_abzug - abzug,
+        kaltwasser=h.kaltwasser, kaltwasser_anteil=h.kaltwasser,
+        nicht_umlagefaehig=h.nicht_umlagefaehig,
+        nicht_umlagefaehig_grund=h.nicht_umlagefaehig_grund if h.nicht_umlagefaehig else None,
+        co2_vermieter=h.co2_vermieter, co2_abgezogen=h.co2_abgezogen,
+        co2_heizung=abzug - co2_warmwasser, co2_warmwasser=co2_warmwasser,
+    )
+
+
+def _heizkosten_umrechnen(p: KostenzeileIn, aufteilung: HeizkostenAufteilungRead | None,
+                          von: date, bis: date, nutzung_von: date, nutzung_bis: date,
                           periode_von: date, periode_bis: date) -> HeizkostenUmrechnungRead:
     """Heizung nach Gradtagszahlen, Warmwasser nach Tagen (Maßstäbe des § 9b Abs. 2 und 3 HeizkostenV)."""
     u = p.umrechnung
@@ -159,10 +184,14 @@ def _heizkosten_umrechnen(p: KostenzeileIn, von: date, bis: date, nutzung_von: d
         _fehler("Die Heizkostenabrechnung umfasst genau die Mietzeit; eine Umrechnung ist nicht nötig.")
     if (bis - von).days >= 731:
         _fehler("Der Zeitraum der Heizkostenabrechnung ist länger als zwei Jahre. Bitte Beginn und Ende prüfen.")
-    if p.gesamt <= 0 or u.warmwasser > p.gesamt:
+    # Der Warmwasseranteil steht in der Anlage vor Abzug des CO₂-Anteils
+    warmwasser, heizung = u.warmwasser, p.gesamt - u.warmwasser
+    if aufteilung is not None:
+        warmwasser -= aufteilung.co2_warmwasser
+        heizung = aufteilung.heizkosten - warmwasser
+    if p.gesamt <= 0 or heizung < 0:
         _fehler("Der Warmwasseranteil darf die Heizkosten der Einheit nicht übersteigen.")
-    heizung = p.gesamt - u.warmwasser
-    warmwasser_anteil, tage = _anteil(u.warmwasser, von, bis, nutzung_von, nutzung_bis)
+    warmwasser_anteil, tage = _anteil(warmwasser, von, bis, nutzung_von, nutzung_bis)
 
     def promille(anfang: date, ende: date) -> Decimal:
         wert = gradtage.summe(anfang, ende)
@@ -171,7 +200,7 @@ def _heizkosten_umrechnen(p: KostenzeileIn, von: date, bis: date, nutzung_von: d
     return HeizkostenUmrechnungRead(
         heizung=heizung, heizung_anteil=gradtage.anteil(heizung, von, bis, nutzung_von, nutzung_bis),
         gradtage=promille(nutzung_von, nutzung_bis), gradtage_gesamt=promille(von, bis),
-        warmwasser=u.warmwasser, warmwasser_anteil=warmwasser_anteil, tage=tage, gesamttage=(bis - von).days + 1,
+        warmwasser=warmwasser, warmwasser_anteil=warmwasser_anteil, tage=tage, gesamttage=(bis - von).days + 1,
         grund=u.grund, verbrauch_geschaetzt=u.verbrauch_geschaetzt,
         # Liegt die Heizkostenabrechnung in der Abrechnungsperiode, weicht sie nur wegen Ein- oder Auszug ab.
         # Reicht sie darüber hinaus, trägt § 9b HeizkostenV die Umrechnung nicht allein.
@@ -224,7 +253,8 @@ def berechnen(db: Session, vertrag: Mietvertrag, daten: BerechnungIn, *, sperren
         }:
             _fehler("Der Beleg gehört weder zum Mietvertrag noch zur betroffenen Einheit oder ihrem Objekt.")
         von, bis = p.zeitraum_von or daten.von, p.zeitraum_bis or daten.bis
-        umrechnung = (_heizkosten_umrechnen(p, von, bis, nutzung_von, nutzung_bis, daten.von, daten.bis)
+        aufteilung = _heizkosten_aufteilen(p) if p.heizkosten is not None else None
+        umrechnung = (_heizkosten_umrechnen(p, aufteilung, von, bis, nutzung_von, nutzung_bis, daten.von, daten.bis)
                       if p.umrechnung is not None else None)
         if umrechnung is None and not daten.von <= von <= bis <= daten.bis:
             _fehler("Der belegte Zeitraum jeder Kostenzeile muss innerhalb der Abrechnungsperiode liegen.")
@@ -304,8 +334,10 @@ def berechnen(db: Session, vertrag: Mietvertrag, daten: BerechnungIn, *, sperren
                 _fehler("Die Heizkostenabrechnung umfasst nicht genau die Mietzeit. Bitte die Heizkosten auf die Mietzeit umrechnen.")
             heizeinheiten.add(p.einheit_id)
             heizbelege.add(p.beleg_id)
+            if aufteilung is not None:
+                einheitsanteil = aufteilung.heizkosten + aufteilung.kaltwasser
             schluessel = ("Mieteranteil laut beigefügter Heizkostenabrechnung" if umrechnung is None
-                          else "Auf die Mietzeit umgerechnet (Schätzung)")
+                          else "Nach Gradtagszahlen und Tagen auf die Mietzeit umgerechnet")
         elif p.kategorie == HEIZUNG and p.umlagefaehig:
             _fehler("Heizkosten aus der WEG oder einer Rechnung werden über die geprüfte Messdienstanlage abgerechnet.")
 
@@ -318,6 +350,10 @@ def berechnen(db: Session, vertrag: Mietvertrag, daten: BerechnungIn, *, sperren
         mieteranteil, tage = _anteil(einheitsanteil, von, bis, nutzung_von, nutzung_bis) if p.umlagefaehig else (NULL, 0)
         if umrechnung is not None:
             mieteranteil = umrechnung.heizung_anteil + umrechnung.warmwasser_anteil
+            if aufteilung is not None:
+                aufteilung.heizkosten_anteil = mieteranteil
+                aufteilung.kaltwasser_anteil = _anteil(aufteilung.kaltwasser, von, bis, nutzung_von, nutzung_bis)[0]
+                mieteranteil += aufteilung.kaltwasser_anteil
         positionen.append(KostenzeileRead(
             # Die Abrechnung geht an den Mieter: Nummer im Haus statt eigener Nummerierung
             bezeichnung=p.bezeichnung, einheit=einheitsnamen.extern(einheit),
@@ -326,6 +362,7 @@ def berechnen(db: Session, vertrag: Mietvertrag, daten: BerechnungIn, *, sperren
             schluessel=schluessel, einheitsanteil=einheitsanteil, mieteranteil=mieteranteil,
             rest_einheit=einheitsanteil - mieteranteil if p.umlagefaehig else NULL,
             tage=tage, gesamttage=(bis - von).days + 1, umlagefaehig=p.umlagefaehig, umrechnung=umrechnung,
+            heizkosten=aufteilung,
         ))
     if any(quote > 1 for quote in bescheidanteile.values()):
         _fehler("Die Schlüsselanteile eines Grundsteuerbescheids übersteigen zusammen das gesamte Objekt.")

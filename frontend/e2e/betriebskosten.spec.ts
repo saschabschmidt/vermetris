@@ -185,6 +185,77 @@ test("Geschätzte Heizkosten bei späterem Einzug nach Gradtagszahlen umrechnen"
   await expect(page.getByRole("article").filter({ hasText: "Betriebs- und Heizkosten" })).toContainText(/Nachforderung\s+610,80/);
 });
 
+test("Kaltwasser, Nutzerwechsel und CO₂-Anteil einer gespeicherten Heizkostenabrechnung ergänzen", async ({ page, request }) => {
+  const objekt = await (await request.post("/api/immobilien/", { data: { name: "TEST-Messdienst", adresse: "TEST-Weg 9" } })).json();
+  const einheit = await (await request.post("/api/einheiten/", {
+    data: { immobilie_id: objekt.id, typ: "Wohnung", bezeichnung: "TEST-WE Messdienst" },
+  })).json();
+  const mieter = await (await request.post("/api/miete/mieter", { data: { vorname: "TEST", nachname: "Wechsel" } })).json();
+  const erstellt = await request.post("/api/miete/vertraege", { data: {
+    einheit_id: einheit.id, mieter_id: mieter.id, startdatum: "2025-07-01",
+    nebenkosten_art: "vorauszahlung", erste_kondition: { kaltmiete: 800, nk_vorauszahlung: 25 },
+  } });
+  expect(erstellt.status()).toBe(201);
+  const vertrag = await erstellt.json();
+
+  await page.goto(`/vertraege/${vertrag.id}`);
+  await page.getByRole("button", { name: "Abrechnung erstellen", exact: true }).click();
+  const neu = page.getByRole("dialog", { name: "Betriebskostenabrechnung erstellen" });
+  await neu.getByLabel("Abrechnungszeitraum von").fill("2025-01-01");
+  await neu.getByLabel("Abrechnungszeitraum bis").fill("2025-12-31");
+  await neu.getByLabel("Absender mit Anschrift").fill("TEST-Verwaltung, TEST-Weg 2");
+  await neu.getByLabel("Anschrift des Mieters").fill("TEST-Weg 9");
+  await neu.getByLabel("Geprüfte Umlagegrundlage").fill("Betriebskosten laut Mietvertrag.");
+  await neu.getByLabel("Abgleich der Vorauszahlungen").fill("Zahlungen für das Beispiel sind vollständig abgeglichen.");
+  await neu.getByLabel("Beleg für alle Zeilen ohne Beleg hochladen").setInputFiles({
+    name: "TEST-Messdienst.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n%TEST-Messdienst 9\n%%EOF\n"),
+  });
+  await neu.getByLabel("Quelle Zeile 1").selectOption("messdienst");
+  await neu.getByLabel("Bezeichnung Zeile 1").fill("Heizkosten");
+  await neu.getByLabel("Belegstelle Zeile 1").fill("S. 1");
+  await neu.getByLabel("Gesamtbetrag Zeile 1").fill("925,00");
+  await neu.getByLabel("Leistungszeitraum von").fill("2025-07-01");
+  await neu.getByLabel("Leistungszeitraum bis").fill("2025-12-31");
+  await neu.getByRole("button", { name: "Berechnung prüfen", exact: true }).click();
+  await neu.getByRole("button", { name: "PDFs erstellen und als Fassung speichern" }).click();
+  await expect(neu).toBeHidden();
+  const artikel = page.getByRole("article").filter({ hasText: "Betriebs- und Heizkosten" });
+  await expect(artikel).toContainText(/Nachforderung\s+925,00/);
+
+  // Gespeicherte Fassung ohne Aufteilung öffnen und wie auf dem Papier ergänzen
+  await artikel.getByRole("button", { name: "Neu berechnen" }).first().click();
+  const dialog = page.getByRole("dialog", { name: "Abrechnung neu berechnen" });
+  await dialog.getByLabel("Korrekturgrund").fill("TEST Aufteilung ergänzt.");
+  const teile = dialog.getByRole("group", { name: "Im Gesamtbetrag enthalten" });
+  await expect(teile.getByLabel("Kaltwasser (€)")).toHaveValue("");
+  await expect(teile.getByLabel("Umlagefähiger Betrag")).toBeHidden();
+  await dialog.getByLabel("Gesamtbetrag Zeile 1").fill("1000,00");
+  await teile.getByLabel("Kaltwasser (€)").fill("150,00");
+  await teile.getByLabel("Nicht umlagefähig (€)").fill("35,00");
+  await teile.getByLabel("Wofür").fill("TEST Nutzerwechsel");
+  await teile.getByLabel("CO₂-Kosten: Anteil des Vermieters (€)").fill("40,00");
+  await expect(teile.getByLabel("Umlagefähiger Betrag")).toBeHidden();
+  const stand = teile.getByLabel("CO₂-Anteil im Gesamtbetrag");
+  await stand.selectOption("abgezogen");
+  await expect(teile.getByLabel("Umlagefähiger Betrag")).toContainText(/965,00/);
+  await stand.selectOption("enthalten");
+  await expect(teile.getByLabel("Umlagefähiger Betrag")).toContainText(/925,00.*775,00.*150,00/);
+  await dialog.getByRole("button", { name: "Berechnung prüfen", exact: true }).click();
+  const vorschau = dialog.getByRole("region", { name: "Berechnungsvorschau" });
+  await expect(vorschau).toContainText(/Trägt der Vermieter: TEST Nutzerwechsel\s+35,00/);
+  await expect(vorschau).toContainText("(hier abgezogen)");
+  await dialog.getByRole("button", { name: "PDFs erstellen und als Fassung speichern" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(artikel).toContainText("Fassungen und Belege (2)");
+  await expect(artikel).toContainText(/Nachforderung\s+925,00/);
+
+  // Beim nächsten Öffnen sind die Angaben vorbelegt
+  await artikel.getByRole("button", { name: "Neu berechnen" }).first().click();
+  await expect(teile.getByLabel("Kaltwasser (€)")).toHaveValue("150,00");
+  await expect(teile.getByLabel("Nicht umlagefähig (€)")).toHaveValue("35,00");
+  await expect(stand).toHaveValue("enthalten");
+});
+
 test("Vorauszahlungen aus dem Mietkonto beim Erstellen übernehmen", async ({ page, request }) => {
   const objekt = await (await request.post("/api/immobilien/", { data: { name: "TEST-BK Vorauszahlung", adresse: "TEST-Weg 7" } })).json();
   const einheit = await (await request.post("/api/einheiten/", {
@@ -375,7 +446,7 @@ test("Grundsteuerbescheid mit nachgereichtem PDF als Betriebskostenquelle wähle
   await expect(vorschlag.getByLabel("Künftig Grundsteuer", { exact: true })).toHaveValue("620,00");
   await expect(vorschlag).toContainText("neuer Bescheid");
   await expect(vorschlag).toContainText(/monatliche Vorauszahlung: 52,00/);
-  await expect(vorschlag).toContainText("erwartete Änderung direkter Kosten +10,00 € je Monat (Grundsteuer 620,00 € im Jahr, bisher 500,00 €)");
+  await expect(vorschlag).toContainText("durch weitere Kostenänderungen voraussichtlich 10,00 € je Monat mehr (Grundsteuer 620,00 € im Jahr, bisher 500,00 €)");
   await vorschlag.getByLabel("Künftig Grundsteuer", { exact: true }).fill("");
   await expect(vorschlag).toContainText(/monatliche Vorauszahlung: 42,00/);
   await vorschlag.getByLabel("Künftig Grundsteuer", { exact: true }).fill("620");

@@ -83,14 +83,15 @@ export function weitereAlsAenderung(zeilen: WeitereKosten[]): KostenAenderung[] 
 }
 
 const kuerzen = (text: string) => text.length > 150 ? `${text.slice(0, 149)}…` : text;
-const mitVorzeichen = (x: number) => `${x >= 0 ? "+" : "−"}${euro(Math.abs(x))}`;
+// Die Begründung steht im Anschreiben an den Mieter: ausgeschrieben statt mit Vorzeichen
+const mehrOderWeniger = (x: number) => `voraussichtlich ${euro(Math.abs(x))} € je Monat ${x >= 0 ? "mehr" : "weniger"}`;
 
 function direkteKosten(aenderungen: KostenAenderung[]): { monat: number; text: string | null } {
   const wirksam = aenderungen.filter((a) => Math.abs(a.kuenftig - a.bisher) >= 0.005);
   if (!wirksam.length) return { monat: 0, text: null };
   const monat = wirksam.reduce((summe, a) => summe + a.kuenftig - a.bisher, 0) / 12;
   const liste = wirksam.map((a) => `${a.bezeichnung} ${euro(a.kuenftig)} € im Jahr, ${a.bisher ? `bisher ${euro(a.bisher)} €` : "bisher nicht enthalten"}`);
-  return { monat, text: `erwartete Änderung direkter Kosten ${mitVorzeichen(monat)} € je Monat (${kuerzen(liste.join("; "))})` };
+  return { monat, text: `durch weitere Kostenänderungen ${mehrOderWeniger(monat)} (${kuerzen(liste.join("; "))})` };
 }
 
 type Bescheid = Schemas["GrundsteuerbescheidRead"];
@@ -204,7 +205,7 @@ export function vorauszahlungVorschlagen(
   const vorschlag = Math.max(0, Math.round(ergebnisMonat + aenderungMonat));
   const teile = [`Ergebnis der Abrechnung ${euro(ergebnisMonat)} € je Monat`];
   if (planAb && kategorien.size) {
-    teile.push(`erwartete Änderung laut Wirtschaftsplan ab ${datum(planAb)} ${mitVorzeichen(planMonat)} € je Monat (${kuerzen([...kategorien].join(", "))})`);
+    teile.push(`laut Wirtschaftsplan ab ${datum(planAb)} ${mehrOderWeniger(planMonat)} (${kuerzen([...kategorien].join(", "))})`);
   }
   if (direkt.text) teile.push(direkt.text);
   const grund = `${teile.join("; ")}; auf volle Euro gerundet.`;

@@ -33,6 +33,18 @@ class HeizkostenUmrechnungIn(BaseModel):
     verbrauch_geschaetzt: bool = False
 
 
+class HeizkostenAufteilungIn(BaseModel):
+    """Bestandteile der Heizkostenabrechnung, die neben Heizung und Warmwasser im Gesamtbetrag stehen."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    kaltwasser: Annotated[Betrag, Field(ge=0)] = Decimal("0.00")
+    nicht_umlagefaehig: Annotated[Betrag, Field(ge=0)] = Decimal("0.00")
+    nicht_umlagefaehig_grund: Text | None = None
+    co2_vermieter: Annotated[Betrag, Field(ge=0)] | None = None  # None = nicht angegeben
+    co2_abgezogen: bool = False  # True: im Gesamtbetrag nicht mehr enthalten, nur Ausweis
+
+
 class KostenzeileIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -56,6 +68,7 @@ class KostenzeileIn(BaseModel):
     fachvermerk: Text | None = None
     telekommunikation: TelekommunikationIn | None = None
     umrechnung: HeizkostenUmrechnungIn | None = None
+    heizkosten: HeizkostenAufteilungIn | None = None
 
 
 class BerechnungIn(BaseModel):
@@ -94,6 +107,21 @@ class HeizkostenUmrechnungRead(BaseModel):
     nutzerwechsel: bool
 
 
+class HeizkostenAufteilungRead(BaseModel):
+    """Beträge der Einheit laut Heizkostenabrechnung; heizkosten und kaltwasser sind umlagefähig."""
+
+    heizkosten: Decimal
+    heizkosten_anteil: Decimal
+    kaltwasser: Decimal
+    kaltwasser_anteil: Decimal
+    nicht_umlagefaehig: Decimal
+    nicht_umlagefaehig_grund: str | None
+    co2_vermieter: Decimal | None
+    co2_abgezogen: bool
+    co2_heizung: Decimal  # abgezogener Vermieteranteil, bei einer Umrechnung nach Kostenteilen
+    co2_warmwasser: Decimal
+
+
 class KostenzeileRead(BaseModel):
     bezeichnung: str
     einheit: str
@@ -113,6 +141,7 @@ class KostenzeileRead(BaseModel):
     gesamttage: int
     umlagefaehig: bool
     umrechnung: HeizkostenUmrechnungRead | None = None
+    heizkosten: HeizkostenAufteilungRead | None = None
 
 
 class VorauszahlungRead(BaseModel):
