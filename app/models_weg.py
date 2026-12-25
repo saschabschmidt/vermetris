@@ -32,7 +32,8 @@ class WegAbrechnung(Base):
     bis: Mapped[date] = mapped_column(Date, nullable=False)
     beschluss_am: Mapped[date | None] = mapped_column(Date)
     dokument_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("dokumente.id"), index=True)
-    # Hausgeld-Vorschüsse laut Wirtschaftsplan für den Zeitraum (Soll), Grundlage der Abrechnungsspitze
+    # Hausgeld-Vorschüsse laut Wirtschaftsplan für den Zeitraum (Soll, einschließlich Rücklagenanteil), Grundlage der Abrechnungsspitze
+    # Zuführung, Entnahme und Anteil an der Rücklage: Angaben aus der Rücklagenentwicklung, ohne Einfluss auf die Spitze
     vorschuesse_soll: Mapped[Decimal | None] = mapped_column(Geld())
     ruecklage_zufuehrung: Mapped[Decimal | None] = mapped_column(Geld())
     ruecklage_entnahme_erhaltung: Mapped[Decimal | None] = mapped_column(Geld())

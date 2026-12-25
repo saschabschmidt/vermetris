@@ -57,8 +57,8 @@ test("WEG-Jahresabrechnung an der Einheit erfassen und in die Betriebskostenabre
 
   const ergebnis = dialog.getByLabel("Ergebnis für die Einheit");
   await expect(ergebnis).toContainText("542,00");
-  // 542 + 600 Zuführung − 3.000 Vorschüsse
-  await expect(ergebnis).toContainText(/Erstattung 1\.858,00/);
+  // 542 − 3.000 Vorschüsse; die Zuführung von 600 ist nur eine Angabe und wirkt nicht auf die Spitze.
+  await expect(ergebnis).toContainText(/Erstattung 2\.458,00/);
   await dialog.getByRole("button", { name: "Speichern" }).click();
   await expect(dialog).toBeHidden();
   const liste = page.getByRole("list", { name: "WEG-Jahresabrechnungen" });
@@ -68,7 +68,7 @@ test("WEG-Jahresabrechnung an der Einheit erfassen und in die Betriebskostenabre
   await expect(liste).toContainText("nicht für jeden Monat ein Wirtschaftsplan");
   await liste.getByRole("button", { name: "Als Ausgabe buchen" }).click();
   const buchen = page.getByRole("dialog", { name: "Abrechnungsspitze als Ausgabe buchen" });
-  await expect(buchen).toContainText(/Erstattung der WEG über 1\.858,00/);
+  await expect(buchen).toContainText(/Erstattung der WEG über 2\.458,00/);
   await buchen.getByLabel("Belegdatum").fill("2026-05-20");
   await buchen.getByRole("button", { name: "Buchen" }).click();
   await expect(buchen).toBeHidden();

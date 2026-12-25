@@ -44,8 +44,8 @@ def test_anlegen_mit_anteilen_und_summen(client):
     assert Decimal(a["kosten"]) == Decimal("1852.55")
     assert Decimal(a["umlagefaehig"]) == Decimal("1452.55")
     assert Decimal(a["nicht_umlagefaehig"]) == Decimal("400.00")
-    # Kosten 1.852,55 − Entnahme 250 + Zuführung 600 − Vorschüsse 3.000 = Erstattung 797,45
-    assert Decimal(a["abrechnungsspitze"]) == Decimal("-797.45")
+    # Kostenzeilen 1.852,55 − Vorschüsse 3.000 = Erstattung 1.147,45; Zuführung und Entnahme wirken nicht auf die Spitze.
+    assert Decimal(a["abrechnungsspitze"]) == Decimal("-1147.45")
     assert [x["id"] for x in client.get(PFAD, params={"einheit_id": einheit}).json()] == [a["id"]]
 
 

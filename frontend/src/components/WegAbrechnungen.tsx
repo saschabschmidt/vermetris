@@ -217,9 +217,8 @@ function WegAbrechnungDialog({ einheitId, immobilieId, abrechnung: a, vorlage, s
   const kosten = anteile.reduce<number>((s, x) => s + (x ?? 0), 0);
   const umlagefaehig = positionen.reduce<number>((s, p, i) => s + (p.umlagefaehig ? anteile[i] ?? 0 : 0), 0);
   const vorschuesse = kopf.vorschuesse_soll.trim() ? parseBetrag(kopf.vorschuesse_soll) : null;
-  const zufuehrung = parseBetrag(kopf.ruecklage_zufuehrung) ?? 0;
-  const entnahme = parseBetrag(kopf.ruecklage_entnahme_erhaltung) ?? 0;
-  const spitze = vorschuesse !== null ? aufCent(kosten - entnahme + zufuehrung - vorschuesse) : null;
+  // Wie in der Einzelabrechnung: Kostenzeilen − Vorschüsse laut Plan; Zuführung und Entnahme wirken nicht auf die Spitze.
+  const spitze = vorschuesse !== null ? aufCent(kosten - vorschuesse) : null;
 
   const aendern = (id: number, teil: Partial<Pos>) => {
     speichern.reset();
@@ -281,13 +280,13 @@ function WegAbrechnungDialog({ einheitId, immobilieId, abrechnung: a, vorlage, s
           <Feld label="Wirtschaftsjahr von"><Eingabe type="date" required value={kopf.von} onChange={(e) => kopfAendern({ von: e.target.value })} /></Feld>
           <Feld label="Wirtschaftsjahr bis"><Eingabe type="date" required value={kopf.bis} onChange={(e) => kopfAendern({ bis: e.target.value })} /></Feld>
           <Feld label="Beschlossen am" hinweis="optional"><Eingabe type="date" value={kopf.beschluss_am} onChange={(e) => kopfAendern({ beschluss_am: e.target.value })} /></Feld>
-          <Feld label="Hausgeld-Vorschüsse laut Plan (€)" hinweis="für die Abrechnungsspitze">
+          <Feld label="Hausgeld-Vorschüsse laut Plan (€)" hinweis="Summe des Jahres einschließlich Rücklagenanteil">
             <BetragEingabe value={kopf.vorschuesse_soll} onChange={(e) => kopfAendern({ vorschuesse_soll: e.target.value })} />
           </Feld>
-          <Feld label="Zuführung zur Erhaltungsrücklage (€)" hinweis="Anteil der Einheit">
+          <Feld label="Zuführung zur Erhaltungsrücklage (€)" hinweis="Anteil der Einheit; nur Angabe, ohne Einfluss auf die Spitze">
             <BetragEingabe value={kopf.ruecklage_zufuehrung} onChange={(e) => kopfAendern({ ruecklage_zufuehrung: e.target.value })} />
           </Feld>
-          <Feld label="Entnahme für Erhaltung (€)" hinweis="Anteil der Einheit; mindert die Abrechnungsspitze">
+          <Feld label="Entnahme für Erhaltung (€)" hinweis="Anteil der Einheit; nur Angabe (Steuer), ohne Einfluss auf die Spitze">
             <BetragEingabe value={kopf.ruecklage_entnahme_erhaltung} onChange={(e) => kopfAendern({ ruecklage_entnahme_erhaltung: e.target.value })} />
           </Feld>
           <Feld label="Anteil an der Rücklage am Jahresende (€)" hinweis="laut Vermögensbericht, optional">
@@ -304,7 +303,8 @@ function WegAbrechnungDialog({ einheitId, immobilieId, abrechnung: a, vorlage, s
         <section aria-label="Positionen" className="flex flex-col gap-2">
           <h3 className="m-0 text-base font-semibold">Positionen der Einzelabrechnung</h3>
           <p className="m-0 text-[12.5px] text-muted">
-            Alle Kosten der Einzelabrechnung, auch solche, die aus der Rücklage bezahlt wurden. Die Kostenart wird aus der Bezeichnung erkannt
+            Alle Kostenzeilen der Einzelabrechnung, wie die Verwaltung sie aufführt, auch Maßnahmen, die teilweise aus der Rücklage
+            bezahlt wurden. Die Kostenart wird aus der Bezeichnung erkannt
             und steuert Umlagefähigkeit und Steuerzuordnung; ohne Bezeichnung gilt der Name der Kostenart. Beim Schlüssel werden Zähler (Einheit)
             und Nenner (gesamt) vorbelegt, bei MEA aus den Daten der Einheit. Ohne Schlüssel, etwa bei Heizkosten laut Messdienst, den Anteil
             direkt eintragen. Die Belegstelle (Seite oder Nummer in der Abrechnung) ist optional, ohne Angabe gilt die Positionsnummer. Erträge mit Minus.
@@ -376,7 +376,8 @@ function WegAbrechnungDialog({ einheitId, immobilieId, abrechnung: a, vorlage, s
         <dl className="m-0 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-[auto_auto]" aria-label="Ergebnis für die Einheit">
           <dt className="text-muted">Kosten der Einheit</dt><dd className="m-0"><Betrag wert={kosten} waehrung /></dd>
           <dt className="text-muted">davon umlagefähig</dt><dd className="m-0"><Betrag wert={umlagefaehig} waehrung /></dd>
-          <dt className="text-muted">Abrechnungsspitze</dt>
+          {vorschuesse !== null ? <><dt className="text-muted">− Hausgeld-Vorschüsse laut Plan</dt><dd className="m-0"><Betrag wert={vorschuesse} waehrung /></dd></> : null}
+          <dt className="text-muted">= Abrechnungsspitze</dt>
           <dd className="m-0">{spitze !== null ? spitzeText(spitze) : "Für die Abrechnungsspitze die Hausgeld-Vorschüsse laut Plan eintragen."}</dd>
         </dl>
 

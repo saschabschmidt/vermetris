@@ -123,8 +123,10 @@ def summen(a: WegAbrechnung) -> dict:
     umlagefaehig = sum((p.anteil for p in a.positionen if p.umlagefaehig), NULL)
     spitze = None
     if a.vorschuesse_soll is not None:
-        # Review #49: Die Positionen enthalten auch Kosten, die aus der Rücklage bezahlt wurden; die Entnahme mindert die Spitze.
-        spitze = auf_cent(kosten - (a.ruecklage_entnahme_erhaltung or NULL) + (a.ruecklage_zufuehrung or NULL) - a.vorschuesse_soll)
+        # Wie in der Einzelabrechnung: Summe der Kostenzeilen − Hausgeld-Vorschüsse laut Plan (einschließlich Rücklagenanteil).
+        # Zuführung und Entnahme der Rücklage sind Angaben aus der Rücklagenentwicklung und wirken nicht auf die Spitze;
+        # vorher wurden sie zusätzlich verrechnet und verfälschten die Spitze.
+        spitze = auf_cent(kosten - a.vorschuesse_soll)
     return {"kosten": kosten, "umlagefaehig": umlagefaehig, "nicht_umlagefaehig": kosten - umlagefaehig, "abrechnungsspitze": spitze}
 
 
