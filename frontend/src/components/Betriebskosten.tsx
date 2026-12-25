@@ -155,7 +155,7 @@ function FassungFormular({ vertrag, einheiten, a, schliessen, korrektur = false,
               {mietkontoBetrag != null && vorauszahlungenManuell !== null && vorauszahlungen !== mietkontoBetrag &&
                 <Button groesse="klein" variante="leise" onClick={() => setVorauszahlungenManuell(null)}>Betrag aus Mietkonto übernehmen</Button>}
               {vorschlag.isError && <span>Vorschlag aus dem Mietkonto nicht verfügbar. Bitte den Betrag laut Abrechnung eintragen.</span>}
-              {vorschlag.data?.hinweis && <span>{vorschlag.data.hinweis}</span>}
+              {vorschlag.data?.hinweis && <span>{vorschlag.data.hinweis}{mietkontoBetrag == null && " Bitte den Betrag laut Abrechnung eintragen."}</span>}
             </div>
             <output className="rounded-md border border-line px-3 py-2 text-sm font-medium sm:col-span-2" aria-label="Berechneter Saldo">
               {saldo === null ? "Der Saldo erscheint nach Eingabe beider Beträge."

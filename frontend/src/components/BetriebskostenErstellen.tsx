@@ -1,7 +1,7 @@
 import { Fragment, useState } from "react";
 import type { FormEvent } from "react";
 import { useAusgaben, useKategorien } from "../api/ausgaben";
-import { saldoText, useBetriebskostenAendern, useBetriebskostenEntwurf, useBetriebskostenVorschau } from "../api/betriebskosten";
+import { saldoText, useBetriebskostenAendern, useBetriebskostenEntwurf, useBetriebskostenVorauszahlungsvorschlag, useBetriebskostenVorschau } from "../api/betriebskosten";
 import type { BerechnungIn, BerechnungsEntwurf, BerechnungsErgebnis, BetriebskostenAbrechnung, KostenzeileIn } from "../api/betriebskosten";
 import { dateiUrl, useDokumente, useDokumenteAnZielen } from "../api/dokumente";
 import { useGrundsteuerbescheide } from "../api/grundsteuer";
@@ -117,9 +117,11 @@ function BerechnungsFormular({ vertrag, einheiten, a, schliessen, entwurf }: {
     von: a?.von ?? entwurf?.von ?? "", bis: a?.bis ?? entwurf?.bis ?? "", einheit_id: String(a?.einheit_id ?? vertrag.einheit_id),
     absender: vorher?.absender ?? entwurf?.absender ?? "", empfaengeranschrift: vorher?.empfaengeranschrift ?? entwurf?.empfaengeranschrift ?? "",
     umlagegrundlage: vorher?.umlagegrundlage ?? entwurf?.umlagegrundlage ?? "", korrekturgrund: "",
-    waerme_pruefung: vorher?.waerme_pruefung ?? "", zahlungsabgleich: vorher?.zahlungsabgleich ?? "",
+    waerme_pruefung: vorher?.waerme_pruefung ?? "",
     gezahlt_extern: inEuro(vorher?.gezahlt_extern), vorschuss_neu: inEuro(vorher?.vorschuss_neu), vorschuss_ab: vorher?.vorschuss_ab ?? "", vorschuss_grund: vorher?.vorschuss_grund ?? "",
   });
+  // null: Text folgt dem Betrag aus dem Mietkonto, bis er von Hand geändert wird
+  const [abgleichManuell, setAbgleichManuell] = useState<string | null>(vorher?.zahlungsabgleich ?? null);
   const [standardbeleg, setStandardbeleg] = useState<number | null>(null);
   const [zahlungsbeleg, setZahlungsbeleg] = useState<number | null>(vorher?.zahlungsnachweis_id ?? null);
   const [eingabe, setEingabe] = useState<BerechnungIn | null>(null);
@@ -192,6 +194,17 @@ function BerechnungsFormular({ vertrag, einheiten, a, schliessen, entwurf }: {
   const nutzungBis = kopf.bis && vertrag.enddatum && vertrag.enddatum < kopf.bis ? vertrag.enddatum : kopf.bis;
   const teilzeit = !!(kopf.von && kopf.bis && nutzungVon <= nutzungBis && (nutzungVon !== kopf.von || nutzungBis !== kopf.bis));
 
+  // Zugeordnete Vorauszahlungen aus dem Mietkonto, wie beim Erfassen; angerechnet werden sie in der Berechnung.
+  const mietkonto = useBetriebskostenVorauszahlungsvorschlag(vertrag.id, { von: kopf.von, bis: kopf.bis }, true);
+  const mietkontoBetrag = mietkonto.data?.betrag;
+  const zusaetzlich = parseBetrag(kopf.gezahlt_extern) ?? 0;
+  // Nur vorbelegen, wenn das Mietkonto den Zeitraum abdeckt; sonst muss der Abgleich dokumentiert werden.
+  const abgleichVorschlag = mietkontoBetrag && !mietkonto.data?.hinweis
+    ? `Zugeordnete Vorauszahlungen vom ${datumText(nutzungVon)} bis ${datumText(nutzungBis)} aus dem Mietkonto übernommen.`
+      + (zusaetzlich > 0 ? " Weitere Vorauszahlungen laut Zahlungsnachweis." : "")
+    : "";
+  const zahlungsabgleich = abgleichManuell ?? abgleichVorschlag;
+
   function bearbeitung() {
     setEingabe(null);
     vorschau.reset();
@@ -247,7 +260,7 @@ function BerechnungsFormular({ vertrag, einheiten, a, schliessen, entwurf }: {
         heizung: zeilen.some((z) => z.quelle === "messdienst") ? "messdienst" : "kein_vermieteraufwand",
         waerme_pruefung: kopf.waerme_pruefung.trim(),
         gezahlt_extern: betrag(kopf.gezahlt_extern, "Vorauszahlungen") ?? 0, zahlungsnachweis_id: zahlungsbeleg,
-        zahlungsabgleich: kopf.zahlungsabgleich.trim(), umlagegrundlage: kopf.umlagegrundlage.trim(),
+        zahlungsabgleich: zahlungsabgleich.trim(), umlagegrundlage: kopf.umlagegrundlage.trim(),
         absender: kopf.absender.trim(), empfaengeranschrift: kopf.empfaengeranschrift.trim(),
         korrekturgrund: a ? kopf.korrekturgrund.trim() || null : null,
         vorschuss_neu: betrag(kopf.vorschuss_neu, "Neue Vorauszahlung"), vorschuss_ab: kopf.vorschuss_ab || null, vorschuss_grund: kopf.vorschuss_grund.trim() || null,
@@ -444,8 +457,19 @@ function BerechnungsFormular({ vertrag, einheiten, a, schliessen, entwurf }: {
       {kategorien.isError && <Hinweis art="fehler">{kategorien.error.message}</Hinweis>}
       <fieldset disabled={gesperrt} className="m-0 grid min-w-0 gap-2 rounded-md border border-line p-3 sm:grid-cols-2">
         <legend>Vorauszahlungen</legend>
-        <div className="sm:col-span-2"><Feld label="Abgleich der Vorauszahlungen" hinweis="Nachweislich zugeordnete Vorauszahlungen zählt Vermetris automatisch. Zusätzliche Beträge nur mit Nachweis ergänzen.">
-          <Eingabe required maxLength={500} value={kopf.zahlungsabgleich} onChange={(e) => kopfAendern({ zahlungsabgleich: e.target.value })} />
+        <div className="flex flex-col gap-1 text-sm sm:col-span-2" role="group" aria-label="Vorauszahlungen aus dem Mietkonto" aria-live="polite">
+          {mietkonto.isFetching && mietkontoBetrag == null ? <span className="text-muted">Vorauszahlungen werden geladen …</span> : null}
+          {mietkontoBetrag != null ? <span>
+            Aus dem Mietkonto übernommen: <strong><Betrag wert={mietkontoBetrag} waehrung /></strong>
+            {zusaetzlich > 0 ? <> + zusätzlich belegt <Betrag wert={zusaetzlich} waehrung /> = angerechnet <strong><Betrag wert={mietkontoBetrag + zusaetzlich} waehrung /></strong></> : null}
+          </span> : null}
+          {mietkonto.isError ? <span className="text-muted">Vorauszahlungen aus dem Mietkonto nicht verfügbar: {mietkonto.error.message}</span> : null}
+          {mietkonto.data?.hinweis ? <span className="text-muted">
+            {mietkonto.data.hinweis} Fehlende Vorauszahlungen im Mietkonto zuordnen oder unten mit Zahlungsnachweis ergänzen.
+          </span> : null}
+        </div>
+        <div className="sm:col-span-2"><Feld label="Abgleich der Vorauszahlungen" hinweis="Interner Vermerk, steht nicht in der Abrechnung an den Mieter.">
+          <Eingabe required maxLength={500} value={zahlungsabgleich} onChange={(e) => { bearbeitung(); setAbgleichManuell(e.target.value); }} />
         </Feld></div>
         <Feld label="Zusätzlich belegte Vorauszahlungen (€)"><BetragEingabe value={kopf.gezahlt_extern} onChange={(e) => kopfAendern({ gezahlt_extern: e.target.value })} /></Feld>
         <BelegAuswahl label="Zahlungsnachweis" wert={zahlungsbeleg} setzen={(id) => { bearbeitung(); setZahlungsbeleg(id); }}

@@ -83,6 +83,9 @@ def test_belegte_weg_abdeckung_pdf_fassungen_und_mietkonto(client, stamm):
     vorschau = _daten(_vorschau(client, vid, daten))
     e = vorschau["ergebnis"]
     assert (e["kosten"], e["voraus_ist"], e["saldo"]) == ("470.00", "30.00", "440.00")
+    # Der Dialog zeigt denselben Betrag schon vor der Berechnung.
+    assert _daten(client.get(f"/betriebskosten/vertraege/{vid}/vorauszahlungsvorschlag",
+                             params={"von": VON, "bis": BIS}))["betrag"] == 30
     assert [(p["abgedeckt"], p["mieteranteil"]) for p in e["positionen"]] == [
         ("0.00", "420.00"), ("60", "50.00"), ("0.00", "0.00"),
     ]
