@@ -23,6 +23,16 @@ class TelekommunikationIn(BaseModel):
     modernisierungserhoehung: bool = False
 
 
+class HeizkostenUmrechnungIn(BaseModel):
+    """Heizkosten der Einheit ohne nutzbare Zwischenablesung auf die Mietzeit umrechnen."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    warmwasser: Annotated[Betrag, Field(ge=0)]  # im Gesamtbetrag enthalten; Rest = Heizung
+    grund: Text
+    verbrauch_geschaetzt: bool = False
+
+
 class KostenzeileIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -45,6 +55,7 @@ class KostenzeileIn(BaseModel):
     abdeckung_betrag: Annotated[Betrag, Field(gt=0)] | None = None
     fachvermerk: Text | None = None
     telekommunikation: TelekommunikationIn | None = None
+    umrechnung: HeizkostenUmrechnungIn | None = None
 
 
 class BerechnungIn(BaseModel):
@@ -69,6 +80,20 @@ class BerechnungIn(BaseModel):
     korrekturgrund: Text | None = None
 
 
+class HeizkostenUmrechnungRead(BaseModel):
+    heizung: Decimal
+    heizung_anteil: Decimal
+    gradtage: Decimal
+    gradtage_gesamt: Decimal
+    warmwasser: Decimal
+    warmwasser_anteil: Decimal
+    tage: int
+    gesamttage: int
+    grund: str
+    verbrauch_geschaetzt: bool
+    nutzerwechsel: bool
+
+
 class KostenzeileRead(BaseModel):
     bezeichnung: str
     einheit: str
@@ -87,6 +112,7 @@ class KostenzeileRead(BaseModel):
     tage: int
     gesamttage: int
     umlagefaehig: bool
+    umrechnung: HeizkostenUmrechnungRead | None = None
 
 
 class VorauszahlungRead(BaseModel):

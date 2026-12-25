@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 
 from test_betriebskosten import BIS, VON, _beleg, _daten, _konto, _uebernahme, stamm  # noqa: F401
+from test_ltv_wertbasis import _pdf_norm
 
 REFERENZ = Path(__file__).parents[1] / "docs/testdaten/b7-referenz-2025.json"
 
@@ -248,3 +249,85 @@ def test_abrechnung_zeigt_nummer_im_haus_statt_eigener_bezeichnung(client, stamm
     assert ohne == "Wohnung" and ohne != bezeichnung
     assert client.patch(f"/einheiten/{eid}", json={"nummer_im_haus": "Whg. 7"}).status_code == 200
     assert _daten(_vorschau(client, vid, daten))["ergebnis"]["positionen"][0]["einheit"] == "Whg. 7"
+
+
+def test_gradtagszahlen_volles_jahr_und_centgenaue_nachbarzeitraeume():
+    from datetime import date
+
+    from app.services import gradtage
+
+    assert gradtage.summe(date(2025, 1, 1), date(2025, 12, 31)) == 1000
+    assert gradtage.summe(date(2024, 1, 1), date(2024, 12, 31)) == 1000
+    assert gradtage.summe(date(2025, 6, 1), date(2025, 8, 31)) == 40
+    assert gradtage.summe(date(2024, 2, 1), date(2024, 2, 29)) == 150
+    zeitraum = date(2025, 3, 15), date(2025, 12, 31)
+    teile = [gradtage.anteil(Decimal("733.33"), *zeitraum, *map(date.fromisoformat, t)) for t in (
+        ("2025-03-15", "2025-06-10"), ("2025-06-11", "2025-10-02"), ("2025-10-03", "2025-12-31"),
+    )]
+    assert sum(teile) == Decimal("733.33") and all(t > 0 for t in teile)
+
+
+def _heizung_bei_spaeterem_einzug(client, *, einzug="2023-07-01", auszug=None):
+    immo = _daten(client.post("/immobilien/", json={"name": "TEST-Heizung", "adresse": "TEST-Weg 2", "bundesland": "NW"}), 201)
+    einheit = _daten(client.post("/einheiten/", json={
+        "immobilie_id": immo["id"], "typ": "Wohnung", "bezeichnung": "TEST-WE", "flaeche": 60}), 201)
+    mieter = _daten(client.post("/miete/mieter", json={"vorname": "TEST", "nachname": "Einzug"}), 201)
+    vid = _daten(client.post("/miete/vertraege", json={
+        "einheit_id": einheit["id"], "mieter_id": mieter["id"], "startdatum": einzug, "enddatum": auszug, "konto_ab": einzug,
+        "nebenkosten_art": "vorauszahlung", "erste_kondition": {"kaltmiete": 800, "nk_vorauszahlung": 100},
+    }), 201)["id"]
+    zeile = {
+        "einheit_id": einheit["id"], "beleg_id": _beleg(client, vid, "TEST-Messdienst"), "belegzeile": "S. 1",
+        "bezeichnung": "Heizkosten", "kategorie": "heizung_warmwasser", "quelle": "messdienst", "umlagefaehig": True,
+        "gesamt": "1000.00", "zeitraum_von": VON, "zeitraum_bis": BIS,
+        "umrechnung": {"warmwasser": "200.00", "grund": "TEST Zählerstand nicht verwertbar.", "verbrauch_geschaetzt": True},
+    }
+    return vid, _eingabe(einheit["id"], zeile["beleg_id"], heizung="messdienst", positionen=[zeile])
+
+
+def test_heizkosten_bei_spaeterem_einzug_nach_gradtagszahlen(client):
+    vid, daten = _heizung_bei_spaeterem_einzug(client)
+    p = _daten(_vorschau(client, vid, daten))["ergebnis"]["positionen"][0]
+    # Juli bis Dezember: 40 * 62/92 + 30 + 80 + 120 + 160 = 416,96 Promille; Warmwasser 184 von 365 Tagen
+    assert p["umrechnung"] == {
+        "heizung": "800.00", "heizung_anteil": "333.57", "gradtage": "416.96", "gradtage_gesamt": "1000.00",
+        "warmwasser": "200.00", "warmwasser_anteil": "100.82", "tage": 184, "gesamttage": 365,
+        "grund": "TEST Zählerstand nicht verwertbar.", "verbrauch_geschaetzt": True, "nutzerwechsel": True,
+    }
+    assert (p["mieteranteil"], p["rest_einheit"]) == ("434.39", "565.61")
+
+    a = _daten(_erstellen(client, vid, daten), 201)
+    pdf = client.get(f"/dokumente/{a['fassungen'][0]['abrechnung_dokument_id']}/datei")
+    text = _pdf_norm(pdf.content)
+    for teil in ("Schätzung", "§ 9b Abs. 3", "416,96 von 1000,00 Promille", "184 von 365 Tagen", "333,57", "100,82",
+                 "TEST Zählerstand nicht verwertbar.", "hat der Messdienst geschätzt"):
+        assert teil.replace(" ", "") in text, teil
+    assert "NutzerwechselundCO2" not in text
+
+
+def test_heizkostenabrechnung_seit_uebernahme_vor_dem_abrechnungszeitraum(client):
+    vid, daten = _heizung_bei_spaeterem_einzug(client, einzug="2023-03-01")
+    daten["positionen"][0]["zeitraum_von"] = "2022-11-01"
+    u = _daten(_vorschau(client, vid, daten))["ergebnis"]["positionen"][0]["umrechnung"]
+    # Nov./Dez. 2022 (280) + 2023 (1000); Mietzeit ohne Januar und Februar (680)
+    assert (u["gradtage"], u["gradtage_gesamt"], u["heizung_anteil"]) == ("680.00", "1280.00", "425.00")
+    assert (u["tage"], u["gesamttage"], u["nutzerwechsel"]) == (306, 426, False)
+    a = _daten(_erstellen(client, vid, daten), 201)
+    text = _pdf_norm(client.get(f"/dokumente/{a['fassungen'][0]['abrechnung_dokument_id']}/datei").content)
+    assert "§9b" not in text and "Schätzung" in text
+
+
+@pytest.mark.parametrize(("aenderung", "meldung"), [
+    ({"umrechnung": None}, "umrechnen"),
+    ({"zeitraum_von": "2023-08-01"}, "ganze Mietzeit"),
+    ({"zeitraum_bis": "2023-11-30"}, "ganze Mietzeit"),
+    ({"zeitraum_von": "2023-07-01"}, "nicht nötig"),
+    ({"zeitraum_von": "2013-01-01"}, "zwei Jahre"),
+    ({"gesamt": "100.00"}, "Warmwasseranteil"),
+    ({"quelle": "direkt"}, "Messdienst"),
+])
+def test_umrechnung_lehnt_unpassende_angaben_ab(client, aenderung, meldung):
+    vid, daten = _heizung_bei_spaeterem_einzug(client)
+    daten["positionen"][0].update(aenderung)
+    antwort = _vorschau(client, vid, daten)
+    assert antwort.status_code == 422 and meldung in antwort.text

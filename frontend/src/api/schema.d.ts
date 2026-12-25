@@ -13266,6 +13266,61 @@ export interface components {
             /** Umlagefaehig */
             umlagefaehig: string;
         };
+        /**
+         * HeizkostenUmrechnungIn
+         * @description Heizkosten der Einheit ohne nutzbare Zwischenablesung auf die Mietzeit umrechnen.
+         */
+        "HeizkostenUmrechnungIn-Input": {
+            /** Grund */
+            grund: string;
+            /**
+             * Verbrauch Geschaetzt
+             * @default false
+             */
+            verbrauch_geschaetzt: boolean;
+            /** Warmwasser */
+            warmwasser: number | string;
+        };
+        /**
+         * HeizkostenUmrechnungIn
+         * @description Heizkosten der Einheit ohne nutzbare Zwischenablesung auf die Mietzeit umrechnen.
+         */
+        "HeizkostenUmrechnungIn-Output": {
+            /** Grund */
+            grund: string;
+            /**
+             * Verbrauch Geschaetzt
+             * @default false
+             */
+            verbrauch_geschaetzt: boolean;
+            /** Warmwasser */
+            warmwasser: string;
+        };
+        /** HeizkostenUmrechnungRead */
+        HeizkostenUmrechnungRead: {
+            /** Gesamttage */
+            gesamttage: number;
+            /** Gradtage */
+            gradtage: string;
+            /** Gradtage Gesamt */
+            gradtage_gesamt: string;
+            /** Grund */
+            grund: string;
+            /** Heizung */
+            heizung: string;
+            /** Heizung Anteil */
+            heizung_anteil: string;
+            /** Nutzerwechsel */
+            nutzerwechsel: boolean;
+            /** Tage */
+            tage: number;
+            /** Verbrauch Geschaetzt */
+            verbrauch_geschaetzt: boolean;
+            /** Warmwasser */
+            warmwasser: string;
+            /** Warmwasser Anteil */
+            warmwasser_anteil: string;
+        };
         /** Immobilie */
         Immobilie: {
             /**
@@ -14245,6 +14300,7 @@ export interface components {
             telekommunikation?: components["schemas"]["TelekommunikationIn-Input"] | null;
             /** Umlagefaehig */
             umlagefaehig: boolean;
+            umrechnung?: components["schemas"]["HeizkostenUmrechnungIn-Input"] | null;
             /** Zaehler */
             zaehler?: number | string | null;
             /** Zeitraum Bis */
@@ -14288,6 +14344,7 @@ export interface components {
             telekommunikation?: components["schemas"]["TelekommunikationIn-Output"] | null;
             /** Umlagefaehig */
             umlagefaehig: boolean;
+            umrechnung?: components["schemas"]["HeizkostenUmrechnungIn-Output"] | null;
             /** Zaehler */
             zaehler?: string | null;
             /** Zeitraum Bis */
@@ -14327,6 +14384,7 @@ export interface components {
             tage: number;
             /** Umlagefaehig */
             umlagefaehig: boolean;
+            umrechnung?: components["schemas"]["HeizkostenUmrechnungRead"] | null;
             /**
              * Zeitraum Bis
              * Format: date
