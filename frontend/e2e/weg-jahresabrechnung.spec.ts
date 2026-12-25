@@ -232,3 +232,69 @@ test("Rückwirkend neu beschlossenen Wirtschaftsplan zum selben Datum erfassen",
   await expect(plaene).toContainText("als Ausgabe gebucht");
   if (process.env.BILD) await plaene.screenshot({ path: process.env.BILD });
 });
+
+test("Positionen in Jahresabrechnung und Wirtschaftsplan verschieben", async ({ page, request }) => {
+  const objekt = await (await request.post("/api/immobilien/", { data: { name: "TEST-WEG-Reihenfolge", adresse: "TEST-Weg 14" } })).json();
+  const einheit = await (await request.post("/api/einheiten/", {
+    data: { immobilie_id: objekt.id, typ: "Wohnung", bezeichnung: "WE Reihenfolge" },
+  })).json();
+  const ja = await request.post("/api/weg-abrechnungen", { data: {
+    einheit_id: einheit.id, von: "2025-01-01", bis: "2025-12-31",
+    positionen: [
+      { kategorie: "allgemeinstrom", bezeichnung: "Allgemeinstrom", gesamt: "2000.00", schluessel: "MEA", zaehler: "100", nenner: "1000", umlagefaehig: true },
+      { kategorie: "verwaltung", bezeichnung: "Verwaltervergütung", gesamt: "550.00", anteil: "550.00" },
+      { kategorie: "versicherung", bezeichnung: "Gebäudeversicherung", belegstelle: "S. 3", gesamt: "3000.00", schluessel: "MEA", zaehler: "100", nenner: "1000", umlagefaehig: true },
+    ],
+  } });
+  expect(ja.status()).toBe(201);
+  const abrechnungId = (await ja.json()).id;
+
+  await page.goto(`/einheiten/${einheit.id}`);
+  const abrechnungen = page.getByRole("list", { name: "WEG-Jahresabrechnungen" });
+  await abrechnungen.getByRole("button", { name: "Bearbeiten" }).click();
+  const dialog = page.getByRole("dialog", { name: "WEG-Jahresabrechnung bearbeiten" });
+  await expect(dialog.getByLabel("Kostenart Position 3")).toHaveValue("versicherung");
+  await expect(dialog.getByRole("button", { name: "Position 1 nach oben verschieben" })).toBeDisabled();
+  await expect(dialog.getByRole("button", { name: "Position 3 nach unten verschieben" })).toBeDisabled();
+  // Die Zeile wandert mit allen Eingaben, auch noch nicht gespeicherten.
+  await dialog.getByLabel("Gesamt Position 3").fill("3600");
+  await dialog.getByRole("button", { name: "Position 3 nach oben verschieben" }).click();
+  await dialog.getByRole("button", { name: "Position 2 nach oben verschieben" }).click();
+  await expect(dialog.getByLabel("Bezeichnung Position 1")).toHaveValue("Gebäudeversicherung");
+  await expect(dialog.getByLabel("Kostenart Position 1")).toHaveValue("versicherung");
+  await expect(dialog.getByLabel("Gesamt Position 1")).toHaveValue("3600");
+  await expect(dialog.getByLabel("Belegstelle Position 1")).toHaveValue("S. 3");
+  await dialog.getByRole("button", { name: "Position 2 nach unten verschieben" }).click();
+  await expect(dialog.getByLabel("Bezeichnung Position 3")).toHaveValue("Allgemeinstrom");
+  // Tastatur: Der Knopf behält beim Verschieben den Fokus und folgt der Zeile.
+  await dialog.getByRole("button", { name: "Position 1 nach unten verschieben" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(dialog.getByRole("button", { name: "Position 2 nach unten verschieben" })).toBeFocused();
+  await dialog.getByRole("button", { name: "Position 2 nach oben verschieben" }).click();
+  await expect(dialog.getByLabel("Bezeichnung Position 1")).toHaveValue("Gebäudeversicherung");
+  if (process.env.BILD) await dialog.getByRole("region", { name: "Positionen" }).screenshot({ path: process.env.BILD });
+  await dialog.getByRole("button", { name: "Speichern" }).click();
+  await expect(dialog).toBeHidden();
+  const gespeichert = await (await request.get(`/api/weg-abrechnungen/${abrechnungId}`)).json();
+  expect(gespeichert.positionen.map((p: { bezeichnung: string; belegstelle: string }) => [p.bezeichnung, p.belegstelle])).toEqual([
+    ["Gebäudeversicherung", "S. 3"], ["Verwaltervergütung", "Pos. 2"], ["Allgemeinstrom", "Pos. 3"],
+  ]);
+
+  // Der Wirtschaftsplan übernimmt die Reihenfolge der Abrechnung und lässt sich selbst umordnen.
+  await page.getByRole("button", { name: "Wirtschaftsplan erfassen" }).click();
+  const plan = page.getByRole("dialog", { name: "Wirtschaftsplan erfassen" });
+  await expect(plan.getByLabel("Kostenart Planposition 1")).toHaveValue("versicherung");
+  await plan.getByLabel("Gültig ab").fill("2026-01-01");
+  await plan.getByLabel("Hausgeld je Monat (€)").fill("120");
+  await plan.getByLabel("Empfänger").fill("TEST-WEG");
+  await plan.getByLabel("Plan je Jahr Planposition 1").fill("360");
+  await plan.getByLabel("Plan je Jahr Planposition 2").fill("600");
+  await plan.getByLabel("Plan je Jahr Planposition 3").fill("240");
+  await plan.getByRole("button", { name: "Planposition 3 nach oben verschieben" }).click();
+  await expect(plan.getByLabel("Bezeichnung Planposition 2")).toHaveValue("Allgemeinstrom");
+  await expect(plan.getByLabel("Plan je Jahr Planposition 2")).toHaveValue("240");
+  await plan.getByRole("button", { name: "Speichern" }).click();
+  await expect(plan).toBeHidden();
+  const plaene = await (await request.get(`/api/wirtschaftsplaene?einheit_id=${einheit.id}`)).json();
+  expect(plaene[0].positionen.map((p: { bezeichnung: string }) => p.bezeichnung)).toEqual(["Gebäudeversicherung", "Allgemeinstrom", "Verwaltervergütung"]);
+});

@@ -70,6 +70,22 @@ def test_belegstelle_ohne_angabe_ist_die_positionsnummer(client):
     assert r.status_code == 422 and "schon vergeben" in r.text, r.text
 
 
+def test_reihenfolge_aendern(client):
+    _, einheit = _stamm(client)
+    d = _daten(einheit)
+    del d["positionen"][0]["belegstelle"]
+    a = client.post(PFAD, json=d).json()
+    assert a["positionen"][0]["belegstelle"] == "Pos. 1"
+    d["positionen"] = [d["positionen"][i] for i in (2, 0, 1)]
+    r = client.put(f"{PFAD}/{a['id']}", json=d)
+    assert r.status_code == 200, r.text
+    neu = client.get(f"{PFAD}/{a['id']}").json()
+    # Positionen ohne eigene Belegstelle tragen die Nummer der neuen Reihenfolge.
+    assert [(p["nummer"], p["bezeichnung"], p["belegstelle"]) for p in neu["positionen"]] == [
+        (1, "Heizkosten laut Messdienst", "S. 3"), (2, "Allgemeinstrom", "Pos. 2"), (3, "Verwaltervergütung", "S. 2, Nr. 2")]
+    assert (neu["kosten"], neu["abrechnungsspitze"]) == (a["kosten"], a["abrechnungsspitze"])
+
+
 def test_pruefungen(client):
     objekt, einheit = _stamm(client)
     anderes = client.post("/immobilien/", json={"name": "TEST-Anderes", "adresse": "TEST-Weg 2", "bundesland": "NW"}).json()["id"]
