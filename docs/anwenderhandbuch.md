@@ -114,7 +114,7 @@ Unter **Verzugszinsen ohne Mahnvorgang** rechnet Vermetris Zinsen nach § 288 BG
 
 Verspätet eingegangene, inzwischen ausgeglichene Forderungen stehen getrennt unter **Frühere verspätete Zahlungen**. Maßgeblich ist der Tag des Zahlungseingangs. Bei Wohnraum genügt es in der Regel, wenn der Mieter die Überweisung rechtzeitig beauftragt; wenige Tage Abstand müssen daher kein Verzug sein.
 
-Ist eine Zahlung keiner Forderung zugeordnet, obwohl fällige Forderungen offen sind, weist das Mietkonto darauf hin. Für die Zinsen rechnet Vermetris die Zahlung ab dem Zahlungstag auf die ältesten offenen Forderungen an. Ordne sie trotzdem zu, damit das Mietkonto stimmt.
+Ist eine Zahlung keiner Forderung zugeordnet, obwohl fällige Forderungen offen sind, weist das Mietkonto darauf hin. Für die Rückstandswarnung, auch auf der Startseite, und für die Zinsen rechnet Vermetris die Zahlung ab dem Zahlungstag auf die ältesten offenen Forderungen an. Ordne sie trotzdem zu, damit das Mietkonto stimmt.
 
 ### Mahnvorgänge und Forderungsaufstellung
 

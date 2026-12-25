@@ -2,7 +2,7 @@
 
 - Kündigungsschwelle: Vermetris prüft an jedem Fälligkeitstermin, ob der Mietrückstand eine Höhe erreicht, die
   eine fristlose Kündigung nach § 543 Abs. 2 Satz 1 Nr. 3 BGB tragen kann, und ob er danach vollständig
-  ausgeglichen wurde (§ 543 Abs. 2 Satz 2 BGB). Es bleibt ein Hinweis; über eine Kündigung entscheidet der Vermieter.
+  ausgeglichen wurde (§ 543 Abs. 2 Satz 2 BGB). Nicht zugeordnete Zahlungen zählen dabei ab dem Zahlungstag mit. Es bleibt ein Hinweis; über eine Kündigung entscheidet der Vermieter.
 - Verzugszinsen: Zinsen nach § 288 BGB auf Forderungen des Mietkontos, die in keinem Mahnvorgang erfasst sind,
   getrennt nach offenen und verspätet ausgeglichenen Forderungen.
   Vermetris rechnet nur nach und bucht nichts.
@@ -44,6 +44,8 @@ class Kuendigungsschwelle:
     tatbestand: str | None = None  # zwei_termine | mehrere_termine
     rueckstand_bei_erreichen: Decimal | None = None
     ausgeglichen_am: date | None = None
+    # Nicht zugeordnete Zahlungen, die auf offene Mieten angerechnet sind.
+    guthaben_angerechnet: Decimal = NULL
     hinweise: list[str] = field(default_factory=list)
 
 
@@ -94,8 +96,34 @@ def _volle_monatsmiete(f: Forderung) -> Decimal:
     return auf_cent(f.betrag)
 
 
+def _guthaben_anrechnen(vertrag: Mietvertrag, forderungen: list[Forderung], stichtag: date,
+                        minderungen: Mapping[int, list[tuple[date, Decimal]]]) -> Decimal:
+    """Rechnet nicht zugeordnete Zahlungen auf die ältesten der übergebenen offenen Forderungen an, mit dem Tag der
+    Zahlung. Die Forderungen müssen nach Fälligkeit sortiert sein. Das ergänzt nur `minderungen`; gebucht oder zugeordnet wird nichts. Rückgabe: angerechneter Betrag."""
+    offen = {f.id: _offen_am(f, stichtag, minderungen) for f in forderungen}
+    angerechnet = NULL
+    if not any(offen.values()):
+        return angerechnet
+    for zahlung in sorted(vertrag.zahlungen, key=lambda z: (z.datum, z.id)):
+        if zahlung.datum > stichtag or not mietkonto.tilgt_forderungen(zahlung):
+            continue
+        rest = mietkonto.verfuegbarer_rest(zahlung)
+        for f in forderungen:
+            if rest <= 0:
+                break
+            teil = min(rest, offen[f.id])
+            if teil > 0:
+                minderungen[f.id].append((zahlung.datum, teil))
+                minderungen[f.id].sort()
+                offen[f.id] -= teil
+                rest -= teil
+                angerechnet += teil
+    return angerechnet
+
+
 def kuendigungsschwelle(vertrag: Mietvertrag, stichtag: date) -> Kuendigungsschwelle:
-    forderungen = [f for f in vertrag.forderungen if f.typ in MIETE and f.faellig_am <= stichtag]
+    forderungen = sorted((f for f in vertrag.forderungen if f.typ in MIETE and f.faellig_am <= stichtag),
+                         key=lambda f: (f.faellig_am, f.id))
     hinweise: list[str] = []
     anfangssaldo = [f for f in vertrag.forderungen if f.typ == mietkonto.ANFANGSSALDO and mietkonto.offen(f, stichtag) > 0]
     if anfangssaldo:
@@ -104,6 +132,7 @@ def kuendigungsschwelle(vertrag: Mietvertrag, stichtag: date) -> Kuendigungsschw
     if not forderungen:
         return Kuendigungsschwelle("keiner", stichtag, NULL, NULL, hinweise=hinweise)
     minderungen = {f.id: _minderungen(f, stichtag) for f in forderungen}
+    angerechnet = _guthaben_anrechnen(vertrag, forderungen, stichtag, minderungen)
     termine = sorted({f.faellig_am for f in forderungen})
     je_termin: dict[date, list[Forderung]] = {t: [] for t in termine}
     for f in forderungen:
@@ -182,35 +211,12 @@ def kuendigungsschwelle(vertrag: Mietvertrag, stichtag: date) -> Kuendigungsschw
                         "aus Betriebskostenabrechnungen. Für Gewerberaum gilt die Monatsgrenze nur als Richtwert. "
                         + OHNE_GEWAEHR)
     return Kuendigungsschwelle(stand, stichtag, aktuell, m_aktuell, erreicht_am, tatbestand, bei_erreichen,
-                               ausgeglichen_am, hinweise)
+                               ausgeglichen_am, angerechnet, hinweise)
 
 
 def standard_aufschlag(vertrag: Mietvertrag) -> Decimal:
     typ = (vertrag.einheit.typ or "").lower() if vertrag.einheit else ""
     return AUFSCHLAG_GEWERBE if typ == "gewerbe" else AUFSCHLAG_WOHNRAUM
-
-
-def _guthaben_anrechnen(vertrag: Mietvertrag, forderungen: list[Forderung], stichtag: date,
-                        minderungen: Mapping[int, list[tuple[date, Decimal]]]) -> Decimal:
-    """Rechnet nicht zugeordnete Zahlungen für die Zinsen auf die ältesten offenen Forderungen an, mit dem Tag der
-    Zahlung. Das ergänzt nur `minderungen`; gebucht oder zugeordnet wird nichts. Rückgabe: angerechneter Betrag."""
-    offen = {f.id: _offen_am(f, stichtag, minderungen) for f in forderungen}
-    angerechnet = NULL
-    for zahlung in sorted(vertrag.zahlungen, key=lambda z: (z.datum, z.id)):
-        if zahlung.datum > stichtag or not mietkonto.tilgt_forderungen(zahlung):
-            continue
-        rest = mietkonto.verfuegbarer_rest(zahlung)
-        for f in forderungen:
-            if rest <= 0:
-                break
-            teil = min(rest, offen[f.id])
-            if teil > 0:
-                minderungen[f.id].append((zahlung.datum, teil))
-                minderungen[f.id].sort()
-                offen[f.id] -= teil
-                rest -= teil
-                angerechnet += teil
-    return angerechnet
 
 
 def _zinszeile(f: Forderung, beginn: date, stichtag: date, minderungen: list[tuple[date, Decimal]],

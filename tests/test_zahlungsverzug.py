@@ -189,6 +189,28 @@ def test_nicht_zugeordnete_zahlung_loest_keine_zinsen_aus(client, vertrag, db_se
     assert Decimal(_verzug(client, vertrag, "2026-02-01")["verzugszinsen"]["guthaben_angerechnet"]) == 0
 
 
+def test_nicht_zugeordnete_zahlungen_zaehlen_fuer_die_kuendigungsschwelle(client, vertrag):
+    je_monat = _forderungen(client, vertrag)
+    _zahlen(client, vertrag, _termin(je_monat, MONATE[0]), MONATE[0], 600, je_monat)
+    assert _verzug(client, vertrag, "2026-03-20")["kuendigungsschwelle"]["stand"] == "erreicht"
+    # Pünktlich gezahlt, aber nicht zugeordnet: kein Rückstand, auch nicht rückblickend.
+    _ohne_zuordnung_zahlen(client, vertrag, _termin(je_monat, MONATE[1]), 600)
+    _ohne_zuordnung_zahlen(client, vertrag, _termin(je_monat, MONATE[2]), 600)
+    s = _verzug(client, vertrag, "2026-03-20")["kuendigungsschwelle"]
+    assert s["stand"] == "keiner" and Decimal(s["rueckstand"]) == 0 and Decimal(s["guthaben_angerechnet"]) == 1200
+
+
+def test_nicht_zugeordnete_teilzahlung_laesst_echten_rueckstand_stehen(client, vertrag):
+    je_monat = _forderungen(client, vertrag)
+    _zahlen(client, vertrag, _termin(je_monat, MONATE[0]), MONATE[0], 600, je_monat)
+    _ohne_zuordnung_zahlen(client, vertrag, "2026-03-10", 500)
+    s = _verzug(client, vertrag, "2026-03-20")["kuendigungsschwelle"]
+    assert s["stand"] == "erreicht" and Decimal(s["rueckstand"]) == 700
+    _ohne_zuordnung_zahlen(client, vertrag, "2026-03-15", 200)
+    s = _verzug(client, vertrag, "2026-03-20")["kuendigungsschwelle"]
+    assert s["stand"] == "unterschritten" and Decimal(s["rueckstand"]) == 500
+
+
 def test_nicht_zugeordnete_teilzahlung_mindert_ab_dem_zahlungstag(client, vertrag, db_session):
     basiszins.ergaenzen(db_session)
     je_monat = _forderungen(client, vertrag)
@@ -234,3 +256,8 @@ def test_rueckstandswarnungen_fuer_die_startseite(client, vertrag):
     eigene = [w for w in warnungen if w["mietvertrag_id"] == vertrag]
     # Ohne Zahlungen ist der Rückstand seit Jahresbeginn weit über zwei Monatsmieten.
     assert eigene and eigene[0]["stand"] == "erreicht"
+    # Zahlungen in Höhe aller Mieten, keiner Forderung zugeordnet: Die Startseite warnt nicht mehr.
+    je_monat = _forderungen(client, vertrag)
+    _ohne_zuordnung_zahlen(client, vertrag, _termin(je_monat, MONATE[0]), 600 * len(je_monat))
+    warnungen = _daten(client.get("/mahnwesen/rueckstandswarnungen"))
+    assert not [w for w in warnungen if w["mietvertrag_id"] == vertrag]

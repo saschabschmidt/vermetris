@@ -34,6 +34,7 @@ test("Verzugszinsen erscheinen nur bei offener Forderung", async ({ page, reques
   await page.reload();
   await expect(verzug.getByText("Zahlung nicht zugeordnet")).toBeVisible();
   await expect(verzug.getByText(/Verzugszinsen ohne Mahnvorgang/)).toHaveCount(0);
+  await expect(verzug.getByText("Mietrückstand von einer Monatsmiete")).toHaveCount(0);
   await verzug.getByText("Frühere verspätete Zahlungen").click();
   await expect(verzug.getByText("Kaltmiete 02/2025")).toBeVisible();
 });
