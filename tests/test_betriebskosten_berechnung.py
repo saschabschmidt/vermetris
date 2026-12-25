@@ -251,6 +251,38 @@ def test_abrechnung_zeigt_nummer_im_haus_statt_eigener_bezeichnung(client, stamm
     assert _daten(_vorschau(client, vid, daten))["ergebnis"]["positionen"][0]["einheit"] == "Whg. 7"
 
 
+@pytest.mark.parametrize("anschrift", ["TEST Einzug\nTEST-Weg 2\n12345 TEST-Stadt", "TEST-Weg 2\n12345 TEST-Stadt"])
+def test_schreiben_nennen_den_mieter_in_der_anschrift_einmal(client, anschrift):
+    vid, daten = _heizung_bei_spaeterem_einzug(client)
+    daten["empfaengeranschrift"] = anschrift
+    f = _daten(_erstellen(client, vid, daten), 201)["fassungen"][0]
+    brief, abrechnung = (_pdf_norm(client.get(f"/dokumente/{f[feld]}/datei").content)
+                         for feld in ("anschreiben_id", "abrechnung_dokument_id"))
+    # Im Brief Anschrift und Anrede, in der Abrechnung nur die Angabe „Mieter“
+    assert (brief.count("TESTEinzug"), abrechnung.count("TESTEinzug")) == (2, 1)
+    assert "Nachzahlung" in brief and "434,39" in brief and "Seite1von1" in brief
+
+
+def test_lange_kostentabelle_beginnt_auf_der_ersten_seite(client, stamm):
+    _, vid = stamm
+    daten = _eingabe(_vertrag(client, vid)["einheit_id"], _beleg(client, vid, "WEG-Einzelabrechnung"))
+    daten["positionen"] = [{**daten["positionen"][0], "belegzeile": str(i), "bezeichnung": f"TEST-Position {i}",
+                            "kategorie": "versicherung"} for i in range(40)]
+    f = _daten(_erstellen(client, vid, daten), 201)["fassungen"][0]
+    text = _pdf_norm(client.get(f"/dokumente/{f['abrechnung_dokument_id']}/datei").content)
+    assert text.index("TEST-Position0") < text.index("Seite1von") < text.index("TEST-Position39")
+
+
+def test_namen_in_der_anschrift_erkennen():
+    from app.reports.report_betriebskosten import _empfaenger
+
+    namen, nachnamen = ["Tina TEST-Müller", "Tom Weber"], ["TEST-Müller", "Weber"]
+    assert _empfaenger("Tina TEST-Müller / Tom Weber\nTestweg 1", namen, nachnamen) == "Tina TEST-Müller\nTom Weber\nTestweg 1"
+    assert _empfaenger("Eheleute Weber\nTestweg 1", namen, nachnamen) == "Eheleute Weber\nTestweg 1"
+    # Ein Name nur in der Straße ist keine Namenszeile
+    assert _empfaenger("Weber-Straße 1\n12345 Teststadt", namen, nachnamen).startswith("Tina TEST-Müller\nTom Weber\nWeber-")
+
+
 def test_gradtagszahlen_volles_jahr_und_centgenaue_nachbarzeitraeume():
     from datetime import date
 
@@ -299,10 +331,10 @@ def test_heizkosten_bei_spaeterem_einzug_nach_gradtagszahlen(client):
     a = _daten(_erstellen(client, vid, daten), 201)
     pdf = client.get(f"/dokumente/{a['fassungen'][0]['abrechnung_dokument_id']}/datei")
     text = _pdf_norm(pdf.content)
-    for teil in ("Schätzung", "§ 9b Abs. 3", "416,96 von 1000,00 Promille", "184 von 365 Tagen", "333,57", "100,82",
+    for teil in ("§ 9b Abs. 3", "416,96 von 1000,00 Promille", "184 von 365 Tagen", "333,57", "100,82",
                  "TEST Zählerstand nicht verwertbar.", "hat der Messdienst geschätzt"):
         assert teil.replace(" ", "") in text, teil
-    assert "NutzerwechselundCO2" not in text
+    assert text.count("geschätzt") == 1 and "Schätzung" not in text
 
 
 def test_heizkostenabrechnung_seit_uebernahme_vor_dem_abrechnungszeitraum(client):
@@ -314,7 +346,7 @@ def test_heizkostenabrechnung_seit_uebernahme_vor_dem_abrechnungszeitraum(client
     assert (u["tage"], u["gesamttage"], u["nutzerwechsel"]) == (306, 426, False)
     a = _daten(_erstellen(client, vid, daten), 201)
     text = _pdf_norm(client.get(f"/dokumente/{a['fassungen'][0]['abrechnung_dokument_id']}/datei").content)
-    assert "§9b" not in text and "Schätzung" in text
+    assert "§9b" not in text and "680,00von1280,00Promille" in text
 
 
 @pytest.mark.parametrize(("aenderung", "meldung"), [
@@ -375,7 +407,7 @@ def test_umrechnung_mit_kaltwasser_nutzerwechsel_und_co2_anteil(client):
     assert (h["heizkosten_anteil"], p["mieteranteil"], p["einheitsanteil"]) == ("412.67", "513.49", "1150.00")
     a = _daten(_erstellen(client, vid, daten), 201)
     text = _pdf_norm(client.get(f"/dokumente/{a['fassungen'][0]['abrechnung_dokument_id']}/datei").content)
-    for teil in ("Nach CO2-Abzug", "Heizung 40,00 €, Warmwasser 10,00 €", "Kaltwasser ist nach Tagen aufgeteilt", "412,67", "100,82"):
+    for teil in ("Kosten nach CO2-Abzug", "Heizung 40,00 €, Warmwasser 10,00 €", "Warmwasser und Kaltwasser nach Tagen", "412,67", "100,82"):
         assert teil.replace(" ", "") in text, teil
 
     # Ohne die neuen Angaben bleibt die Rechnung unverändert

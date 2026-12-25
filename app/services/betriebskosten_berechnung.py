@@ -337,7 +337,7 @@ def berechnen(db: Session, vertrag: Mietvertrag, daten: BerechnungIn, *, sperren
             if aufteilung is not None:
                 einheitsanteil = aufteilung.heizkosten + aufteilung.kaltwasser
             schluessel = ("Mieteranteil laut beigefügter Heizkostenabrechnung" if umrechnung is None
-                          else "Auf die Mietzeit umgerechnet (Schätzung)")
+                          else "Nach Gradtagszahlen und Tagen auf die Mietzeit umgerechnet")
         elif p.kategorie == HEIZUNG and p.umlagefaehig:
             _fehler("Heizkosten aus der WEG oder einer Rechnung werden über die geprüfte Messdienstanlage abgerechnet.")
 
