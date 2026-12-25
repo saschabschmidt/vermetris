@@ -190,6 +190,10 @@ def _nutzungszeitraum(vertrag: Mietvertrag, von: date, bis: date,
 def vorauszahlungen_vorschlagen(vertrag: Mietvertrag, von: date, bis: date, umfang: str, *,
                                 nutzung_von: date | None = None, nutzung_bis: date | None = None,
                                 abrechnungsdatum: date | None = None) -> tuple[Decimal | None, str | None]:
+    """Betrag aus dem Mietkonto für „Abrechnung erfassen“ und „Abrechnung erstellen“.
+
+    Der Hinweis nennt nur den Grund; was dann einzutragen ist, sagt der jeweilige Dialog.
+    """
     from app.services.betriebskosten_berechnung import zahlungszuordnungen
 
     _abrechnungszeitraum_pruefen(vertrag, von, bis)
@@ -197,17 +201,17 @@ def vorauszahlungen_vorschlagen(vertrag: Mietvertrag, von: date, bis: date, umfa
     if abrechnungsdatum is not None and not bis <= abrechnungsdatum <= zeitbasis.heute():
         _fehler("Das Ausstellungsdatum muss zwischen Periodenende und heute liegen.")
     if umfang != "gesamt":
-        return None, "Das Mietkonto führt Vorauszahlungen gemeinsam. Bei getrennter Abrechnung bitte den Betrag laut Abrechnung eintragen."
+        return None, "Das Mietkonto führt Vorauszahlungen gemeinsam, nicht getrennt nach Betriebs- und Heizkosten."
     if vertrag.nebenkosten_art not in (None, "vorauszahlung"):
         return None, "Der Vertrag führt keine Betriebskostenvorauszahlungen."
     if mietkonto.kontobeginn(vertrag) > ende:
-        return None, "Der Zeitraum liegt vor Beginn des Mietkontos. Bitte den Betrag laut Abrechnung eintragen."
+        return None, "Der Zeitraum liegt vor Beginn des Mietkontos."
     if any(
         f.typ == "nk_vorauszahlung" and f.von <= ende and f.bis >= anfang
         and not anfang <= f.von <= f.bis <= ende and f.zuordnungen
         for f in vertrag.forderungen
     ):
-        return None, "Der Nutzungszeitraum schneidet eine bezahlte Vorauszahlungsforderung. Bitte den Betrag laut Abrechnung eintragen."
+        return None, "Der Nutzungszeitraum schneidet eine bezahlte Vorauszahlungsforderung."
 
     betrag = sum((z.betrag for z in zahlungszuordnungen(vertrag, anfang, ende)
                   if abrechnungsdatum is None or z.zahlungsdatum <= abrechnungsdatum), NULL)

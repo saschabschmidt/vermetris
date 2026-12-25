@@ -19,6 +19,7 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 - **Wirtschaftsplan rückwirkend neu beschlossen:** Beschließt die WEG zum selben Datum einen neuen Plan, ersetzt er den bisherigen. Der alte Plan und die gezahlten Raten bleiben erhalten; Vermetris weist die Nachzahlung oder Erstattung nach umlagefähig, nicht umlagefähig und Rücklage getrennt aus und bucht sie auf Wunsch als Ausgabe für den Bankabgleich.
 
 ### Geändert
+- Betriebskostenabrechnung erstellen: Die Vorauszahlungen aus dem Mietkonto erscheinen wie beim Erfassen sofort zum gewählten Zeitraum, nicht erst nach „Berechnung prüfen“. Der Abgleich der Vorauszahlungen ist vorbelegt und muss nicht mehr von Hand geschrieben werden, wenn das Mietkonto den Zeitraum abdeckt.
 - Bankabgleich: Eine vorhandene Ausgabe gilt nur noch als sicherer Vorschlag, wenn der Betrag gleich ist, das Datum passt und keine zweite Ausgabe ebenso gut passt.
 - WEG-Jahresabrechnung erfassen: Die Kostenart wird aus der Bezeichnung erkannt (änderbar), ohne Bezeichnung gilt der Name der Kostenart.
 - Der Schlüssel wird ausgewählt (MEA, Wohnfläche, Einheiten, Personen, Verbrauch, direkt der Einheit oder ein eigener); Zähler und Nenner werden vorbelegt, bei MEA aus den Daten der Einheit.

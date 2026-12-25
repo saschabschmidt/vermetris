@@ -130,6 +130,72 @@ test("WEG-Kosten berechnen und Anschreiben und Abrechnung als PDFs ablegen", asy
   await expect(dialog.getByLabel("Absender mit Anschrift")).toHaveValue("Verwaltung, Weg 2");
 });
 
+test("Vorauszahlungen aus dem Mietkonto beim Erstellen übernehmen", async ({ page, request }) => {
+  const objekt = await (await request.post("/api/immobilien/", { data: { name: "TEST-BK Vorauszahlung", adresse: "TEST-Weg 7" } })).json();
+  const einheit = await (await request.post("/api/einheiten/", {
+    data: { immobilie_id: objekt.id, typ: "Wohnung", bezeichnung: "TEST-WE" },
+  })).json();
+  const mieter = await (await request.post("/api/miete/mieter", { data: { vorname: "TEST", nachname: "Vorauszahler" } })).json();
+  const erstellt = await request.post("/api/miete/vertraege", { data: {
+    einheit_id: einheit.id, mieter_id: mieter.id, startdatum: "2024-01-01", konto_ab: "2025-01-01",
+    nebenkosten_art: "vorauszahlung", erste_kondition: { kaltmiete: 800, nk_vorauszahlung: 100 },
+  } });
+  expect(erstellt.status()).toBe(201);
+  const vertrag = await erstellt.json();
+  expect((await request.post(`/api/miete/vertraege/${vertrag.id}/sollstellung?bis_monat=2025-12-01`)).ok()).toBeTruthy();
+  const konto = await (await request.get(`/api/miete/vertraege/${vertrag.id}/mietkonto`)).json();
+  const forderungen = konto.forderungen.filter((f: { monat: string; typ: string }) =>
+    f.typ === "nk_vorauszahlung" && ["2025-01-01", "2025-02-01"].includes(f.monat));
+  expect(forderungen).toHaveLength(2);
+  const zahlung = await request.post("/api/miete/zahlungen", { data: {
+    mietvertrag_id: vertrag.id, datum: "2025-02-03", betrag: 200, status: "bezahlt",
+    zuordnungen: forderungen.map((f: { id: number }) => ({ forderung_id: f.id, betrag: 100 })),
+  } });
+  expect(zahlung.status()).toBe(201);
+
+  await page.goto(`/vertraege/${vertrag.id}`);
+  await page.getByRole("button", { name: "Abrechnung erstellen", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Betriebskostenabrechnung erstellen" });
+  const voraus = dialog.getByRole("group", { name: "Vorauszahlungen aus dem Mietkonto" });
+  const abgleich = dialog.getByLabel("Abgleich der Vorauszahlungen");
+
+  // Zeitraum vor Beginn des Mietkontos: kein Betrag, der Abgleich bleibt offen.
+  await dialog.getByLabel("Abrechnungszeitraum von").fill("2024-01-01");
+  await dialog.getByLabel("Abrechnungszeitraum bis").fill("2024-12-31");
+  await expect(voraus).toContainText("vor Beginn des Mietkontos");
+  await expect(voraus).not.toContainText("übernommen");
+  await expect(abgleich).toHaveValue("");
+
+  // Betrag und Vermerk erscheinen ohne Eingabe, schon vor „Berechnung prüfen“.
+  await dialog.getByLabel("Abrechnungszeitraum bis").fill("2025-12-31");
+  await dialog.getByLabel("Abrechnungszeitraum von").fill("2025-01-01");
+  await expect(voraus).toContainText(/Aus dem Mietkonto übernommen:\s+200,00/);
+  await expect(abgleich).toHaveValue("Zugeordnete Vorauszahlungen vom 01.01.2025 bis 31.12.2025 aus dem Mietkonto übernommen.");
+  await dialog.getByLabel("Zusätzlich belegte Vorauszahlungen (€)").fill("50");
+  await expect(voraus).toContainText(/angerechnet\s+250,00/);
+  await expect(abgleich).toHaveValue(/Weitere Vorauszahlungen laut Zahlungsnachweis\.$/);
+  await dialog.getByLabel("Zusätzlich belegte Vorauszahlungen (€)").fill("");
+
+  await dialog.getByLabel("Absender mit Anschrift").fill("TEST-Verwaltung, Weg 2");
+  await dialog.getByLabel("Geprüfte Umlagegrundlage").fill("Wohnfläche laut Mietvertrag.");
+  await dialog.getByLabel("Beleg für alle Zeilen ohne Beleg hochladen").setInputFiles({
+    name: "TEST-weg.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n%TEST-WEG\n%%EOF\n"),
+  });
+  await expect(dialog.getByLabel("Beleg Zeile 1", { exact: true }).locator("option:checked")).toHaveText("TEST-weg.pdf");
+  await dialog.getByLabel("Belegstelle Zeile 1").fill("Seite 2");
+  await dialog.getByLabel("Bezeichnung Zeile 1").fill("Grundsteuer");
+  await dialog.getByLabel("Kostenart Zeile 1").selectOption("grundsteuer");
+  await dialog.getByLabel("Gesamtbetrag Zeile 1").fill("600,00");
+  await dialog.getByLabel("Schlüssel Zeile 1").fill("Wohnfläche");
+  await dialog.getByLabel("Zähler Zeile 1").fill("70");
+  await dialog.getByLabel("Nenner Zeile 1").fill("140");
+  await dialog.getByRole("button", { name: "Berechnung prüfen", exact: true }).click();
+  // 600 × 70/140 = 300 Kosten, abzüglich 200 aus dem Mietkonto
+  const vorschau = dialog.getByRole("region", { name: "Berechnungsvorschau" });
+  await expect(vorschau).toContainText(/Angerechnete Vorauszahlungen\s*200,00/);
+  await expect(vorschau).toContainText(/Nachforderung\s*100,00/);
+});
+
 test("Grundsteuerbescheid mit nachgereichtem PDF als Betriebskostenquelle wählen", async ({ page, request }) => {
   const objekt = await (await request.post("/api/immobilien/", { data: { name: "Grundsteuer BK", adresse: "Weg 7" } })).json();
   const einheit = await (await request.post("/api/einheiten/", {
