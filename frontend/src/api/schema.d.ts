@@ -14386,6 +14386,11 @@ export interface components {
             ausgeglichen_am?: string | null;
             /** Erreicht Am */
             erreicht_am?: string | null;
+            /**
+             * Guthaben Angerechnet
+             * @default 0.00
+             */
+            guthaben_angerechnet: string;
             /** Hinweise */
             hinweise?: string[];
             /** Monatsmiete */

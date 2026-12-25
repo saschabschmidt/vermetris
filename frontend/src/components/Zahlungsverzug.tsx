@@ -46,7 +46,8 @@ export function Zahlungsverzug({ vertragId }: { vertragId: number }) {
   if (daten.isError) return <FehlerAnzeige fehler={daten.error} titel="Zahlungsverzug konnte nicht berechnet werden" />;
   if (!daten.data) return null;
   const { kuendigungsschwelle, verzugszinsen, standard_aufschlag } = daten.data;
-  const angerechnet = Number(verzugszinsen.guthaben_angerechnet);
+  // Beide Berechnungen betrachten verschiedene Forderungen (Miete bzw. alles ohne Mahnvorgang); gezeigt wird der größere Betrag.
+  const angerechnet = Math.max(Number(verzugszinsen.guthaben_angerechnet), Number(kuendigungsschwelle.guthaben_angerechnet));
   // Ohne offene Forderung erscheint die Zeile nicht. Sie bleibt nur stehen, solange sie aufgeklappt ist, damit
   // sich ein geänderter Stichtag wieder zurückstellen lässt.
   const zinsenZeigen = verzugszinsen.zeilen.length > 0 || !!verzugszinsen.fehler || zinsenOffen;
@@ -54,7 +55,7 @@ export function Zahlungsverzug({ vertragId }: { vertragId: number }) {
     <KuendigungsschwelleHinweis schwelle={kuendigungsschwelle} />
     {angerechnet > 0 && <Hinweis art="info" titel="Zahlung nicht zugeordnet">
       {formatEUR(angerechnet)} aus Zahlungen dieses Vertrags sind keiner Forderung zugeordnet, obwohl fällige Forderungen offen sind.
-      Ordne die Zahlung unten zu. Verzugszinsen rechnet Vermetris darauf nur bis zum Zahlungstag.
+      Ordne die Zahlung unten zu. Für Rückstandswarnung und Verzugszinsen zählt sie schon ab dem Zahlungstag.
     </Hinweis>}
     {zinsenZeigen && <details open={zinsenOffen} onToggle={(e) => setZinsenOffen(e.currentTarget.open)} className="text-sm">
       <summary className="cursor-pointer font-semibold">
