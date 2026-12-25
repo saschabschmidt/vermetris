@@ -55,6 +55,19 @@ def _vorlage(client, objekt, vorlage_id):
     return next(v for v in client.get("/vorlagen", params={"immobilie_id": objekt}).json() if v["id"] == vorlage_id)
 
 
+def test_reihenfolge_der_positionen_aendern(client):
+    _, einheit = _stamm(client)
+    d = _plan(einheit, lieferant="TEST-WEG")
+    plan = client.post(PFAD, json=d).json()
+    d["positionen"].reverse()
+    r = client.put(f"{PFAD}/{plan['id']}", json=d)
+    assert r.status_code == 200, r.text
+    neu = next(p for p in client.get(PFAD, params={"einheit_id": einheit}).json() if p["id"] == plan["id"])
+    assert [(p["nummer"], p["bezeichnung"]) for p in neu["positionen"]] == [
+        (1, "Verwaltervergütung"), (2, "Gebäudeversicherung"), (3, "Allgemeinstrom")]
+    assert neu["monat"] == plan["monat"] and neu["serie"] == plan["serie"]
+
+
 def test_plan_schreibt_hausgeldserie_fort_mit_ausgleich(client):
     objekt, einheit = _stamm(client)
     alt = _serie(client, objekt, einheit)

@@ -8,8 +8,10 @@ import { dateiUrl, useDokumenteAnZielen } from "../api/dokumente";
 import { TELEKOMMUNIKATION, WEG_OHNE, euro, useWirtschaftsplanLoeschen, useWirtschaftsplanSpeichern } from "../api/weg";
 import type { WegAbrechnung, Wirtschaftsplan, WirtschaftsplanIn, useWirtschaftsplaene } from "../api/weg";
 import { Auswahl, Betrag, BetragEingabe, Button, Datum, Dialog, Eingabe, FehlerAnzeige, Feld, Hinweis, Laden, formatEUR } from "../design";
+import { verschoben } from "../lib/liste";
 import { betragAlsText, heute, parseBetrag } from "../lib/zahlen";
 import BelegAuswahl from "./BelegAuswahl";
+import { PositionVerschieben } from "./PositionVerschieben";
 import { WegBuchenKnopf } from "./WegBuchen";
 
 type Zeile = { id: number; kategorie: string; bezeichnung: string; jahresbetrag: string; umlagefaehig: boolean; ist: number | null };
@@ -234,6 +236,7 @@ export function WirtschaftsplanDialog({ einheitId, immobilieId, plan, plaene, ab
           <div className="overflow-x-auto">
             <table className="w-full min-w-[760px] border-collapse text-sm">
               <thead><tr className="text-left text-[12.5px] text-muted">
+                <th scope="col" className={zelle}><span className="sr-only">Reihenfolge</span></th>
                 <th scope="col" className={zelle}>Kostenart</th><th scope="col" className={zelle}>Bezeichnung</th><th scope="col" className={`${zelle} text-right`}>Laut Abrechnung</th>
                 <th scope="col" className={zelle}>Plan je Jahr (€)</th><th scope="col" className={zelle}>Umlagefähig</th><th scope="col" className={zelle}><span className="sr-only">Aktion</span></th>
               </tr></thead>
@@ -242,6 +245,8 @@ export function WirtschaftsplanDialog({ einheitId, immobilieId, plan, plaene, ab
                   const nr = index + 1;
                   return (
                     <tr key={z.id} className="border-t border-line-soft">
+                      <td className={zelle}><PositionVerschieben name={`Planposition ${nr}`} index={index} anzahl={zeilen.length}
+                        verschieben={(delta) => { speichern.reset(); setFehler(""); setZeilen((alt) => verschoben(alt, index, delta)); }} /></td>
                       <td className={zelle}><Auswahl aria-label={`Kostenart Planposition ${nr}`} required value={z.kategorie}
                         onChange={(e) => aendern(z.id, { kategorie: e.target.value, umlagefaehig: umlegbar(e.target.value) })}>
                         <option value="">Bitte wählen</option>

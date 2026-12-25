@@ -12,8 +12,10 @@ import type { WegAbrechnung, WegAbrechnungIn, Wirtschaftsplan } from "../api/weg
 import { WegBuchenKnopf } from "./WegBuchen";
 import { WirtschaftsplanDialog, WirtschaftsplanListe } from "./Wirtschaftsplan";
 import { Auswahl, Betrag, BetragEingabe, Button, Datum, Dialog, Eingabe, FehlerAnzeige, Feld, Hinweis, Laden, Panel, formatEUR } from "../design";
+import { verschoben } from "../lib/liste";
 import { betragAlsText, heute, parseBetrag } from "../lib/zahlen";
 import BelegAuswahl from "./BelegAuswahl";
+import { PositionVerschieben } from "./PositionVerschieben";
 
 type Pos = {
   schluesselId: number; kategorie: string; bezeichnung: string; belegstelle: string; gesamt: string;
@@ -308,10 +310,12 @@ function WegAbrechnungDialog({ einheitId, immobilieId, abrechnung: a, vorlage, s
             und steuert Umlagefähigkeit und Steuerzuordnung; ohne Bezeichnung gilt der Name der Kostenart. Beim Schlüssel werden Zähler (Einheit)
             und Nenner (gesamt) vorbelegt, bei MEA aus den Daten der Einheit. Ohne Schlüssel, etwa bei Heizkosten laut Messdienst, den Anteil
             direkt eintragen. Die Belegstelle (Seite oder Nummer in der Abrechnung) ist optional, ohne Angabe gilt die Positionsnummer. Erträge mit Minus.
+            Mit ↑ und ↓ bringst du die Zeilen in die Reihenfolge der Abrechnung.
           </p>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[1100px] border-collapse text-sm">
               <thead><tr className="text-left text-[12.5px] text-muted">
+                <th scope="col" className={zelle}><span className="sr-only">Reihenfolge</span></th>
                 <th scope="col" className={zelle}>Bezeichnung</th><th scope="col" className={zelle}>Kostenart</th>
                 <th scope="col" className={zelle}>Gesamt (€)</th><th scope="col" className={zelle}>Schlüssel</th><th scope="col" className={zelle}>Zähler</th><th scope="col" className={zelle}>Nenner</th>
                 <th scope="col" className={zelle}>Anteil (€)</th><th scope="col" className={zelle}>Umlagefähig</th><th scope="col" className={zelle}>Belegstelle</th>
@@ -325,6 +329,8 @@ function WegAbrechnungDialog({ einheitId, immobilieId, abrechnung: a, vorlage, s
                     : schluesselListe.find((s) => gleicherSchluessel(s, p.schluessel)) ?? "";
                   return (
                     <tr key={p.schluesselId} className="border-t border-line-soft">
+                      <td className={zelle}><PositionVerschieben name={`Position ${nr}`} index={index} anzahl={positionen.length}
+                        verschieben={(delta) => { speichern.reset(); setFehler(""); setPositionen((alt) => verschoben(alt, index, delta)); }} /></td>
                       <td className={zelle}><Eingabe aria-label={`Bezeichnung Position ${nr}`} maxLength={500} value={p.bezeichnung}
                         placeholder={p.kategorie ? kostenartName(p.kategorie) : "laut Abrechnung"}
                         onChange={(e) => bezeichnungAendern(p, e.target.value)} /></td>
