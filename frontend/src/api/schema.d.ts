@@ -13267,6 +13267,82 @@ export interface components {
             umlagefaehig: string;
         };
         /**
+         * HeizkostenAufteilungIn
+         * @description Bestandteile der Heizkostenabrechnung, die neben Heizung und Warmwasser im Gesamtbetrag stehen.
+         */
+        "HeizkostenAufteilungIn-Input": {
+            /**
+             * Co2 Abgezogen
+             * @default false
+             */
+            co2_abgezogen: boolean;
+            /** Co2 Vermieter */
+            co2_vermieter?: number | string | null;
+            /**
+             * Kaltwasser
+             * @default 0.00
+             */
+            kaltwasser: number | string;
+            /**
+             * Nicht Umlagefaehig
+             * @default 0.00
+             */
+            nicht_umlagefaehig: number | string;
+            /** Nicht Umlagefaehig Grund */
+            nicht_umlagefaehig_grund?: string | null;
+        };
+        /**
+         * HeizkostenAufteilungIn
+         * @description Bestandteile der Heizkostenabrechnung, die neben Heizung und Warmwasser im Gesamtbetrag stehen.
+         */
+        "HeizkostenAufteilungIn-Output": {
+            /**
+             * Co2 Abgezogen
+             * @default false
+             */
+            co2_abgezogen: boolean;
+            /** Co2 Vermieter */
+            co2_vermieter?: string | null;
+            /**
+             * Kaltwasser
+             * @default 0.00
+             */
+            kaltwasser: string;
+            /**
+             * Nicht Umlagefaehig
+             * @default 0.00
+             */
+            nicht_umlagefaehig: string;
+            /** Nicht Umlagefaehig Grund */
+            nicht_umlagefaehig_grund?: string | null;
+        };
+        /**
+         * HeizkostenAufteilungRead
+         * @description Beträge der Einheit laut Heizkostenabrechnung; heizkosten und kaltwasser sind umlagefähig.
+         */
+        HeizkostenAufteilungRead: {
+            /** Co2 Abgezogen */
+            co2_abgezogen: boolean;
+            /** Co2 Heizung */
+            co2_heizung: string;
+            /** Co2 Vermieter */
+            co2_vermieter: string | null;
+            /** Co2 Warmwasser */
+            co2_warmwasser: string;
+            /** Heizkosten */
+            heizkosten: string;
+            /** Heizkosten Anteil */
+            heizkosten_anteil: string;
+            /** Kaltwasser */
+            kaltwasser: string;
+            /** Kaltwasser Anteil */
+            kaltwasser_anteil: string;
+            /** Nicht Umlagefaehig */
+            nicht_umlagefaehig: string;
+            /** Nicht Umlagefaehig Grund */
+            nicht_umlagefaehig_grund: string | null;
+        };
+        /**
          * HeizkostenUmrechnungIn
          * @description Heizkosten der Einheit ohne nutzbare Zwischenablesung auf die Mietzeit umrechnen.
          */
@@ -14286,6 +14362,7 @@ export interface components {
             gesamt: number | string;
             /** Grundsteuerbescheid Id */
             grundsteuerbescheid_id?: number | null;
+            heizkosten?: components["schemas"]["HeizkostenAufteilungIn-Input"] | null;
             /** Kategorie */
             kategorie: string;
             /** Nenner */
@@ -14330,6 +14407,7 @@ export interface components {
             gesamt: string;
             /** Grundsteuerbescheid Id */
             grundsteuerbescheid_id?: number | null;
+            heizkosten?: components["schemas"]["HeizkostenAufteilungIn-Output"] | null;
             /** Kategorie */
             kategorie: string;
             /** Nenner */
@@ -14374,6 +14452,7 @@ export interface components {
             gesamt: string;
             /** Gesamttage */
             gesamttage: number;
+            heizkosten?: components["schemas"]["HeizkostenAufteilungRead"] | null;
             /** Mieteranteil */
             mieteranteil: string;
             /** Rest Einheit */
