@@ -370,7 +370,10 @@ def _forderung_aktualisieren(db: Session, a: Abrechnung, belegter_eingang: Decim
             tage=(f.nutzung_bis - f.nutzung_von).days + 1, tage_im_monat=0, erstellt_am=zeitbasis.jetzt(),
         )
     a.forderung.betrag = betrag
-    a.forderung.faellig_am = f.faellig_am or f.zugegangen_am or f.uebernommen_am.date()
+    # Die im Anschreiben eingeräumte Zahlungsfrist läuft ab Zugang; vorher entstehen keine Verzugszinsen
+    frist_tage = ((f.berechnung or {}).get("eingabe") or {}).get("zahlungsfrist_tage") or 0
+    nach_frist = f.zugegangen_am + timedelta(days=frist_tage) if f.zugegangen_am else None
+    a.forderung.faellig_am = f.faellig_am or nach_frist or f.uebernommen_am.date()
     a.forderung.von, a.forderung.bis = f.nutzung_von, f.nutzung_bis
     a.forderung.tage = (f.nutzung_bis - f.nutzung_von).days + 1
 

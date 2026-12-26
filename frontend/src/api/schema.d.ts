@@ -9365,6 +9365,8 @@ export interface components {
             waerme_pruefung: string;
             /** Zahlungsabgleich */
             zahlungsabgleich: string;
+            /** Zahlungsfrist Tage */
+            zahlungsfrist_tage?: number | null;
             /** Zahlungsnachweis Id */
             zahlungsnachweis_id?: number | null;
         };
@@ -9415,6 +9417,8 @@ export interface components {
             waerme_pruefung: string;
             /** Zahlungsabgleich */
             zahlungsabgleich: string;
+            /** Zahlungsfrist Tage */
+            zahlungsfrist_tage?: number | null;
             /** Zahlungsnachweis Id */
             zahlungsnachweis_id?: number | null;
         };
@@ -9442,6 +9446,8 @@ export interface components {
             voraus_ist: string;
             /** Voraus Soll */
             voraus_soll: string;
+            /** Zahlungskonto */
+            zahlungskonto?: string | null;
             /** Zahlungszuordnungen */
             zahlungszuordnungen: components["schemas"]["VorauszahlungRead"][];
         };
