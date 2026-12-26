@@ -24,8 +24,8 @@ from app.models_betriebskosten import (
     BetriebskostenFassung as Fassung,
     BetriebskostenQuellbeleg as Quellbeleg,
 )
-from app.models_extensions import BankZuordnung, Dokument, EigentumsAnteil, Eigentuemer
-from app.services import konditionen, mietkonto
+from app.models_extensions import BankZuordnung, Dokument, Eigentuemer
+from app.services import betriebskosten_vermieter, konditionen, mietkonto
 from app.services.audit import akteur_benutzer_id, protokollieren
 from app.services.feiertage import ist_werktag
 from app.zugriff_zeit import eigene_einheitsfenster, fenster_umfasst
@@ -482,18 +482,9 @@ def uebernehmen(db: Session, a: Abrechnung, fassung_id: int, abloesungen: dict[i
             _fehler("Die Nachforderung ist verspätet. Bitte die geprüfte gesetzliche Ausnahme belegen.")
     if set(neu.einheiten_ids) != set(a.mietvertrag.einheit_ids):
         _fehler("Die Vertragseinheiten haben sich geändert. Bitte eine neue Fassung mit geprüftem Bezug erfassen.", 409)
-    stichtag = neu.zugegangen_am or neu.abrechnungsdatum or zeitbasis.heute()
-    eigentumsabschnitte = db.scalars(select(EigentumsAnteil).where(
-        EigentumsAnteil.einheit_id.in_(neu.einheiten_ids),
-        EigentumsAnteil.gueltig_ab <= stichtag,
-        or_(EigentumsAnteil.gueltig_bis.is_(None), EigentumsAnteil.gueltig_bis >= a.von),
-    ).order_by(EigentumsAnteil.einheit_id, EigentumsAnteil.gueltig_ab, EigentumsAnteil.id)).all()
-    eigentumswechsel = any(
-        anteil.gueltig_ab > a.von or (anteil.gueltig_bis is not None and anteil.gueltig_bis < stichtag)
-        for anteil in eigentumsabschnitte
-    )
-    if (eigentumswechsel or neu.eigentumsuebergang) and not (neu.vermieter_id and neu.pruefvermerk):
-        _fehler("Bitte bei Eigentumswechsel den zuständigen Vermieter und die geprüfte Grundlage erfassen.")
+    klaerung = betriebskosten_vermieter.ermitteln(db, a, neu).klaerung
+    if klaerung:
+        _fehler(klaerung)
     if neu.berechnung is not None:
         from app.schemas_betriebskosten import VorauszahlungRead
         from app.services.betriebskosten_berechnung import zahlungszuordnungen
@@ -527,7 +518,7 @@ def uebernehmen(db: Session, a: Abrechnung, fassung_id: int, abloesungen: dict[i
     neu.eigentumsabschnitte = [
         {"anteil_id": x.id, "einheit_id": x.einheit_id, "eigentuemer_id": x.eigentuemer_id,
          "von": x.gueltig_ab.isoformat(), "bis": x.gueltig_bis.isoformat() if x.gueltig_bis else None}
-        for x in eigentumsabschnitte
+        for x in betriebskosten_vermieter.eigentumsabschnitte(db, a, neu)
     ]
     neu.uebernommen_am = zeitbasis.jetzt()
     _forderung_aktualisieren(db, a)

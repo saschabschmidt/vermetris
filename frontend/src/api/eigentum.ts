@@ -7,7 +7,7 @@ export type EigentumsAnteil = Schemas["EigentumsAnteil"];
 export type EigentuemerAuswertung = Schemas["EigentuemerAuswertung"];
 
 function neu(qc: ReturnType<typeof useQueryClient>) {
-  for (const k of ["eigentuemer", "anteile", "eigentuemer-auswertung", "eigentuemer-abrechnung", "steuer"]) void qc.invalidateQueries({ queryKey: [k] });
+  for (const k of ["eigentuemer", "anteile", "eigentuemer-auswertung", "eigentuemer-abrechnung", "steuer", "betriebskosten"]) void qc.invalidateQueries({ queryKey: [k] });
 }
 
 export function useEigentuemer() {
