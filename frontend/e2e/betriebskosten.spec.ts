@@ -356,11 +356,18 @@ test("Vorauszahlung beim Erfassen einer vorhandenen Abrechnung vorschlagen", asy
   await vorschlag.getByRole("button", { name: "Vorschlag übernehmen" }).click();
   await expect(dialog.getByLabel("Neue monatliche Vorauszahlung (€)")).toHaveValue("122,00");
   await expect(dialog.getByLabel("Neue Vorauszahlung ab")).toHaveValue(beginn);
+  // Grundsteuer steigt laut neuem Bescheid von 300 € auf 420 € im Jahr: 10 € mehr im Monat
+  await vorschlag.getByRole("button", { name: "Weitere Kosten hinzufügen" }).click();
+  await vorschlag.getByLabel("Bezeichnung weitere Kosten 1").fill("Grundsteuer");
+  await vorschlag.getByLabel("Bisher weitere Kosten 1").fill("300");
+  await vorschlag.getByLabel("Künftig weitere Kosten 1").fill("420");
+  await expect(vorschlag).toContainText(/monatliche Vorauszahlung: 132,00/);
+  await vorschlag.getByRole("button", { name: "Weitere Kosten 1 entfernen" }).click();
   // Betrag bleibt gleich: kein Grund für eine Anpassung
   await vorschlag.getByRole("button", { name: "Zurücknehmen" }).click();
   await dialog.getByLabel("Kostenanteil laut Abrechnung (€)", { exact: true }).fill("605");
   await expect(vorschlag).toContainText("eine Anpassung ist nicht nötig");
-  await expect(vorschlag.getByRole("button")).toHaveCount(0);
+  await expect(vorschlag.getByRole("button", { name: "Vorschlag übernehmen" })).toHaveCount(0);
   await dialog.getByLabel("Kostenanteil laut Abrechnung (€)", { exact: true }).fill("736");
   await vorschlag.getByRole("button", { name: "Vorschlag übernehmen" }).click();
   await dialog.getByRole("button", { name: "Fassung speichern" }).click();
@@ -402,6 +409,13 @@ test("Grundsteuerbescheid mit nachgereichtem PDF als Betriebskostenquelle wähle
   expect(gespeichert.status()).toBe(201);
   const bescheid = await gespeichert.json();
   expect(bescheid.dokument_id).toBeNull();
+  // Neuer Bescheid für das Folgejahr: höherer Jahresbetrag, noch nicht abgerechnet
+  const folgejahr = await request.post("/api/grundsteuerbescheide", { data: {
+    anlage_id: crypto.randomUUID(), immobilie_id: objekt.id, einheit_id: null,
+    jahresbetrag: 1240, leistung_von: "2026-01-01", leistung_bis: "2026-12-31", lieferant: "TEST-Stadtkasse",
+    raten: [{ termin: "2026-02-15", betrag: 620 }, { termin: "2026-08-15", betrag: 620 }],
+  } });
+  expect(folgejahr.status()).toBe(201);
 
   await page.goto(`/vertraege/${vertrag.id}`);
   await page.getByRole("button", { name: "Abrechnung erstellen", exact: true }).click();
@@ -426,4 +440,31 @@ test("Grundsteuerbescheid mit nachgereichtem PDF als Betriebskostenquelle wähle
   await dialog.getByLabel("Abgleich der Vorauszahlungen").fill("Vorauszahlungen mit Mietkonto geprüft.");
   await dialog.getByRole("button", { name: "Berechnung prüfen", exact: true }).click();
   await expect(dialog.getByRole("region", { name: "Berechnungsvorschau" })).toContainText(/500,00/);
+
+  // Vorschlag: 500 € im Jahr sind 41,67 € im Monat; laut neuem Bescheid 1.240 × 50/100 = 620 €, also +10,00 €
+  const vorschlag = dialog.getByRole("group", { name: "Vorschlag für die Vorauszahlung" });
+  await expect(vorschlag.getByLabel("Künftig Grundsteuer", { exact: true })).toHaveValue("620,00");
+  await expect(vorschlag).toContainText("neuer Bescheid");
+  await expect(vorschlag).toContainText(/monatliche Vorauszahlung: 52,00/);
+  await expect(vorschlag).toContainText("durch weitere Kostenänderungen voraussichtlich 10,00 € je Monat mehr (Grundsteuer 620,00 € im Jahr, bisher 500,00 €)");
+  await vorschlag.getByLabel("Künftig Grundsteuer", { exact: true }).fill("");
+  await expect(vorschlag).toContainText(/monatliche Vorauszahlung: 42,00/);
+  await vorschlag.getByLabel("Künftig Grundsteuer", { exact: true }).fill("620");
+  // Kosten, die in der Abrechnung fehlen
+  await vorschlag.getByRole("button", { name: "Weitere Kosten hinzufügen" }).click();
+  await vorschlag.getByLabel("Bezeichnung weitere Kosten 1").fill("TEST-Dachrinnenreinigung");
+  await vorschlag.getByLabel("Künftig weitere Kosten 1").fill("36");
+  await expect(vorschlag).toContainText(/monatliche Vorauszahlung: 55,00/);
+  await vorschlag.getByRole("button", { name: "In das Anschreiben übernehmen" }).click();
+  await expect(vorschlag).toContainText("Übernommen ab");
+  await expect(dialog.getByLabel("Grundlage der Anpassung")).toHaveValue(/TEST-Dachrinnenreinigung 36,00 € im Jahr, bisher nicht enthalten/);
+  // Gleicher Betrag, andere Grundlage: Begründung nachziehen
+  await vorschlag.getByLabel("Künftig weitere Kosten 1").fill("37");
+  await vorschlag.getByRole("button", { name: "Begründung aktualisieren" }).click();
+  await expect(dialog.getByLabel("Grundlage der Anpassung")).toHaveValue(/TEST-Dachrinnenreinigung 37,00 €/);
+  await expect(vorschlag.getByRole("button", { name: "Begründung aktualisieren" })).toHaveCount(0);
+  await dialog.getByRole("button", { name: "PDFs erstellen und als Fassung speichern" }).click();
+  await expect(dialog).toBeHidden();
+  const abrechnungen = await (await request.get(`/api/betriebskosten/vertraege/${vertrag.id}`)).json();
+  expect(abrechnungen[0].fassungen[0].vorschuss_neu).toBe(55);
 });

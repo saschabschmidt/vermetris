@@ -273,6 +273,20 @@ def test_schreiben_nennen_den_mieter_in_der_anschrift_einmal(client, anschrift):
     assert "Nachzahlung" in brief and "434,39" in brief and "Seite1von1" in brief
 
 
+def test_anschreiben_mit_langer_begruendung_der_vorauszahlung_bleibt_einseitig(client):
+    vid, daten = _heizung_bei_spaeterem_einzug(client)
+    anfang = "Ergebnis der Abrechnung 41,67 € je Monat; durch weitere Kostenänderungen voraussichtlich 10,00 € je Monat mehr"
+    daten.update(vorschuss_neu="52.00", vorschuss_ab="2099-02-01", vorschuss_grund=((anfang + " (TEST-Grundsteuer bisher 120,00 €, künftig 240,00 € im Jahr); ") * 5)[:500].strip(),
+                 zahlungsfrist_tage=14)
+    konto = _daten(client.post("/bankkonten", json={"name": "TEST-Mietkonto", "iban": "DE02120300000000202051"}), 201)["id"]
+    _daten(client.post(f"/miete/vertraege/{vid}/empfangskonten", json={"bankkonto_id": konto, "gueltig_ab": "2023-07-01"}), 201)
+    f = _daten(_erstellen(client, vid, daten), 201)["fassungen"][0]
+    brief = _pdf_norm(client.get(f"/dokumente/{f['anschreiben_id']}/datei").content)
+    assert "Abdem01.02.2099" in brief and "52,00€.Grundlage:ErgebnisderAbrechnung41,67€" in brief
+    assert "DE02120300000000202051" in brief and "innerhalbvon14Tagen" in brief
+    assert "MitfreundlichenGrüßen" in brief and "Seite1von1" in brief
+
+
 def test_lange_kostentabelle_beginnt_auf_der_ersten_seite(client, stamm):
     _, vid = stamm
     daten = _eingabe(_vertrag(client, vid)["einheit_id"], _beleg(client, vid, "WEG-Einzelabrechnung"))
