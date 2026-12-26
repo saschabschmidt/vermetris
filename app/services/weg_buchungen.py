@@ -2,9 +2,9 @@
 
 Die Nachzahlung oder Erstattung an die WEG entsteht als Ausgabe mit den Hausgeldanteilen. Der umlagefähige
 Anteil ist der umlagefähige Kostenanteil der Einheit abzüglich der umlagefähigen Vorschüsse laut Wirtschaftsplan
-im Wirtschaftsjahr; der Rest ist nicht umlagefähig. Die Rücklage ergibt keinen Anteil: Zuführung und Entnahme
-wirken nicht auf die Spitze. Fehlt für einen Monat ein Plan, wird alles nicht umlagefähig
-gebucht und ein Hinweis gezeigt.
+im Wirtschaftsjahr; der Rest ist nicht umlagefähig. Zählt die Zuführung zur Rücklage laut Verwaltung zum Ergebnis,
+ist der Rücklagenanteil die Zuführung abzüglich der Rücklagenvorschüsse; sonst gibt es keinen. Die Entnahme wirkt
+nicht auf die Spitze. Fehlt für einen Monat ein Plan, wird alles nicht umlagefähig gebucht und ein Hinweis gezeigt.
 """
 from __future__ import annotations
 
@@ -67,7 +67,8 @@ def spitze_aufteilen(db: Session, a: WegAbrechnung) -> tuple[dict[str, Decimal],
     if vor is None:
         return {UMLAGEFAEHIG: NULL, NICHT_UMLAGEFAEHIG: s["abrechnungsspitze"], RUECKLAGE: NULL}, [OHNE_PLAN]
     u = auf_cent(s["umlagefaehig"] - vor[UMLAGEFAEHIG])
-    return {UMLAGEFAEHIG: u, NICHT_UMLAGEFAEHIG: auf_cent(s["abrechnungsspitze"] - u), RUECKLAGE: NULL}, _plausibel(a, vor)
+    r = auf_cent(weg_abrechnung.zufuehrung_in_spitze(a) - vor[RUECKLAGE]) if a.zufuehrung_in_spitze else NULL
+    return {UMLAGEFAEHIG: u, NICHT_UMLAGEFAEHIG: auf_cent(s["abrechnungsspitze"] - u - r), RUECKLAGE: r}, _plausibel(a, vor)
 
 
 def _plausibel(a: WegAbrechnung, vor: dict[str, Decimal]) -> list[str]:

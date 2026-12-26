@@ -19087,6 +19087,11 @@ export interface components {
             von: string;
             /** Vorschuesse Soll */
             vorschuesse_soll?: number | string | null;
+            /**
+             * Zufuehrung In Spitze
+             * @default false
+             */
+            zufuehrung_in_spitze: boolean;
         };
         /** WegAbrechnungRead */
         WegAbrechnungRead: {
@@ -19138,6 +19143,8 @@ export interface components {
             von: string;
             /** Vorschuesse Soll */
             vorschuesse_soll: string | null;
+            /** Zufuehrung In Spitze */
+            zufuehrung_in_spitze: boolean;
         };
         /** WegPositionIn */
         WegPositionIn: {

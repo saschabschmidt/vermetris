@@ -58,6 +58,8 @@ def pruefen(db: Session, daten: WegAbrechnungIn, abrechnung_id: int | None = Non
         _fehler("Für diese Einheit gibt es schon eine Jahresabrechnung, die sich mit dem Zeitraum überschneidet.")
     if daten.beschluss_am is not None and daten.beschluss_am < daten.von:
         _fehler("Der Beschluss liegt vor dem Beginn des Wirtschaftsjahres.")
+    if daten.zufuehrung_in_spitze and daten.ruecklage_zufuehrung is None:
+        _fehler("Zählt die Zuführung zur Rücklage zum Ergebnis der Abrechnung, bitte ihren Betrag eintragen.")
     if daten.dokument_id is not None:
         dok = db.get(Dokument, daten.dokument_id)
         if (dok is None or dok.geloescht_am is not None
@@ -118,15 +120,20 @@ def speichern(db: Session, daten: WegAbrechnungIn, a: WegAbrechnung | None = Non
     return a
 
 
+def zufuehrung_in_spitze(a: WegAbrechnung) -> Decimal:
+    """Zuführung zur Rücklage, soweit sie laut Verwaltung zum Ergebnis der Einzelabrechnung zählt."""
+    return (a.ruecklage_zufuehrung or NULL) if a.zufuehrung_in_spitze else NULL
+
+
 def summen(a: WegAbrechnung) -> dict:
     kosten = sum((p.anteil for p in a.positionen), NULL)
     umlagefaehig = sum((p.anteil for p in a.positionen if p.umlagefaehig), NULL)
     spitze = None
     if a.vorschuesse_soll is not None:
         # Wie in der Einzelabrechnung: Summe der Kostenzeilen − Hausgeld-Vorschüsse laut Plan (einschließlich Rücklagenanteil).
-        # Zuführung und Entnahme der Rücklage sind Angaben aus der Rücklagenentwicklung und wirken nicht auf die Spitze;
-        # vorher wurden sie zusätzlich verrechnet und verfälschten die Spitze.
-        spitze = auf_cent(kosten - a.vorschuesse_soll)
+        # Ob die Zuführung zur Rücklage dazukommt, ist je Verwaltung verschieden und wird an der Abrechnung angegeben.
+        # Die Entnahme ist nur eine Angabe; zieht die Verwaltung sie bei den Kosten ab, ist sie eine Position mit Minus.
+        spitze = auf_cent(kosten + zufuehrung_in_spitze(a) - a.vorschuesse_soll)
     return {"kosten": kosten, "umlagefaehig": umlagefaehig, "nicht_umlagefaehig": kosten - umlagefaehig, "abrechnungsspitze": spitze}
 
 
@@ -134,7 +141,7 @@ def lesen(db: Session, a: WegAbrechnung) -> dict:
     from app.services.weg_buchungen import spitze_aufteilen
     from app.services.wirtschaftsplan import NICHT_UMLAGEFAEHIG, RUECKLAGE, UMLAGEFAEHIG
 
-    felder = ("id", "einheit_id", "von", "bis", "beschluss_am", "dokument_id", "vorschuesse_soll", "ruecklage_zufuehrung",
+    felder = ("id", "einheit_id", "von", "bis", "beschluss_am", "dokument_id", "vorschuesse_soll", "ruecklage_zufuehrung", "zufuehrung_in_spitze",
               "ruecklage_entnahme_erhaltung", "ruecklage_anteil_ende", "bemerkung", "erstellt_am", "positionen")
     aufteilung = spitze_aufteilen(db, a)
     gebucht = a.spitze_ausgabe_id if a.spitze_ausgabe_id is not None and db.get(Ausgabe, a.spitze_ausgabe_id) is not None else None

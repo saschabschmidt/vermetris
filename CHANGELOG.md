@@ -35,7 +35,7 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Hinweise zum Update
 
-- Die Datenbank erhält zwei Migrationen (Einbehalt bei Vollstreckungskosten, Fassungen des Wirtschaftsplans). Vor dem Update wie immer sichern.
+- Die Datenbank erhält drei Migrationen (Einbehalt bei Vollstreckungskosten, Fassungen des Wirtschaftsplans, Zuführung zur Rücklage in der WEG-Jahresabrechnung). Vor dem Update wie immer sichern.
 
 ### Behoben
 
@@ -47,7 +47,7 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 - Wirtschaftsplan: Ein früherer Plan lässt sich nachträglich erfassen, auch wenn schon ein späterer besteht. Seine Hausgeld-Serie endet vor dem späteren Plan, dessen Serie unverändert bleibt.
 - Zahlungsverzug im Mietkonto: Eine früher erreichte Kündigungsschwelle erschien weiter als Warnung, auch wenn der Rückstand inzwischen deutlich gesunken war. Gewarnt wird jetzt nur, solange die Schwelle heute noch erreicht ist; ein vollständiger Ausgleich bleibt 90 Tage als Hinweis sichtbar.
 - Auswahllisten für Objekte (etwa beim Anlegen eines Mietvertrags) zeigten nur die ersten 100 Objekte; jetzt erscheinen alle.
-- WEG-Jahresabrechnung: Zuführung und Entnahme der Rücklage verfälschten die Abrechnungsspitze. Die Spitze ist jetzt wie in der Einzelabrechnung die Summe der Kostenzeilen abzüglich der Hausgeld-Vorschüsse laut Plan einschließlich Rücklagenanteil; Zuführung und Entnahme sind reine Angaben (Steuerhinweis, Vorlage für den Wirtschaftsplan). Die Maske zeigt die Rechnung, und ein Hinweis erscheint, wenn die Vorschüsse laut Wirtschaftsplan ohne Rücklagenanteil eingetragen sind oder abweichen.
+- WEG-Jahresabrechnung: Zuführung und Entnahme der Rücklage verfälschten die Abrechnungsspitze. Die Spitze ist jetzt wie in der Einzelabrechnung die Summe der Kostenzeilen abzüglich der Hausgeld-Vorschüsse laut Plan einschließlich Rücklagenanteil; Zuführung und Entnahme sind Angaben (Steuerhinweis, Vorlage für den Wirtschaftsplan). Rechnet die Verwaltung die Zuführung in das Ergebnis ein, gibst du das an der Abrechnung an; Vermetris zeigt zum Vergleich beide Ergebnisse. Eine als Kostenzeile erfasste Zuführung lässt sich mit einem Klick in das Feld übernehmen. Die Maske zeigt die Rechnung, und ein Hinweis erscheint, wenn die Vorschüsse laut Wirtschaftsplan ohne Rücklagenanteil eingetragen sind oder abweichen.
 
 ## [0.6.0] – 2026-12-21
 

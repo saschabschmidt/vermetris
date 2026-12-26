@@ -57,8 +57,9 @@ test("WEG-Jahresabrechnung an der Einheit erfassen und in die Betriebskostenabre
 
   const ergebnis = dialog.getByLabel("Ergebnis für die Einheit");
   await expect(ergebnis).toContainText("542,00");
-  // 542 − 3.000 Vorschüsse; die Zuführung von 600 ist nur eine Angabe und wirkt nicht auf die Spitze.
+  // 542 − 3.000 Vorschüsse; ohne Häkchen ist die Zuführung von 600 nur eine Angabe. Das andere Ergebnis steht zum Vergleich da.
   await expect(ergebnis).toContainText(/Erstattung 2\.458,00/);
+  await expect(dialog.getByText(/Mit Zuführung wäre es Erstattung 1\.858,00/)).toBeVisible();
   await dialog.getByRole("button", { name: "Speichern" }).click();
   await expect(dialog).toBeHidden();
   const liste = page.getByRole("list", { name: "WEG-Jahresabrechnungen" });
@@ -119,6 +120,42 @@ test("WEG-Jahresabrechnung an der Einheit erfassen und in die Betriebskostenabre
   await expect(bk).toBeHidden();
   const abrechnungen = await (await request.get(`/api/betriebskosten/vertraege/${vertrag.id}`)).json();
   expect(abrechnungen[0].fassungen[0]).toMatchObject({ vorschuss_neu: 8, vorschuss_ab: beginn });
+});
+
+test("Als Kostenzeile erfasste Zuführung zur Rücklage in das Feld übernehmen", async ({ page, request }) => {
+  const objekt = await (await request.post("/api/immobilien/", { data: { name: "TEST-WEG-Zuführung", adresse: "TEST-Weg 12" } })).json();
+  const einheit = await (await request.post("/api/einheiten/", {
+    data: { immobilie_id: objekt.id, typ: "Wohnung", bezeichnung: "WE Zuführung" },
+  })).json();
+  const erstellt = await request.post("/api/weg-abrechnungen", { data: {
+    einheit_id: einheit.id, von: "2025-01-01", bis: "2025-12-31", vorschuesse_soll: "1500.00",
+    positionen: [
+      { kategorie: "verwaltung", bezeichnung: "Verwaltervergütung", gesamt: "1000.00", anteil: "1000.00" },
+      { kategorie: "instandhaltung", bezeichnung: "Instandhaltung, teilweise aus Rücklage bezahlt", gesamt: "200.00", anteil: "200.00" },
+      { kategorie: "instandhaltung", bezeichnung: "Zuführung Erhaltungsrücklage", gesamt: "400.00", anteil: "400.00" },
+    ],
+  } });
+  expect(erstellt.status()).toBe(201);
+
+  await page.goto(`/einheiten/${einheit.id}`);
+  await page.getByRole("list", { name: "WEG-Jahresabrechnungen" }).getByRole("button", { name: "Bearbeiten" }).click();
+  const dialog = page.getByRole("dialog", { name: "WEG-Jahresabrechnung bearbeiten" });
+  const ergebnis = dialog.getByLabel("Ergebnis für die Einheit");
+  await expect(ergebnis).toContainText(/Nachzahlung 100,00/);
+  // Nur die Zuführung wird angeboten, nicht die aus der Rücklage bezahlte Maßnahme.
+  await expect(dialog.getByRole("button", { name: /als Zuführung übernehmen/ })).toHaveCount(1);
+  await dialog.getByRole("button", { name: "Position 3 als Zuführung übernehmen" }).click();
+  await expect(dialog.getByLabel("Bezeichnung Position 3")).toHaveCount(0);
+  await expect(dialog.getByLabel("Zuführung zur Erhaltungsrücklage (€)")).toHaveValue("400,00");
+  await expect(dialog.getByRole("checkbox", { name: /Zuführung zählt zum Ergebnis/ })).toBeChecked();
+  await expect(ergebnis).toContainText(/Nachzahlung 100,00/);
+  await expect(dialog.getByText(/Ohne Zuführung wäre es Erstattung 300,00/)).toBeVisible();
+  await dialog.getByRole("button", { name: "Speichern" }).click();
+  await expect(dialog).toBeHidden();
+  const gespeichert = await (await request.get(`/api/weg-abrechnungen/${(await erstellt.json()).id}`)).json();
+  expect(gespeichert.zufuehrung_in_spitze).toBe(true);
+  expect(Number(gespeichert.kosten)).toBe(1200);
+  expect(Number(gespeichert.abrechnungsspitze)).toBe(100);
 });
 
 test("Wirtschaftsplan aus der Jahresabrechnung vorbelegen und Hausgeld-Serie fortschreiben", async ({ page, request }) => {
