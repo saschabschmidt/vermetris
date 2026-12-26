@@ -290,7 +290,7 @@ test("Gelöschte Hausgeld-Serie am Wirtschaftsplan wiederherstellen", async ({ p
     data: { immobilie_id: objekt.id, typ: "Wohnung", bezeichnung: "WE Serie" },
   })).json();
   const angelegt = await request.post("/api/wirtschaftsplaene", { data: {
-    einheit_id: einheit.id, gueltig_ab: "2026-01-01", hausgeld_monat: "280.00", ruecklage_jahr: "600.00", lieferant: "TEST-WEG",
+    einheit_id: einheit.id, gueltig_ab: "2026-01-01", hausgeld_monat: "281.00", ruecklage_jahr: "600.00", lieferant: "TEST-WEG",
     positionen: [{ kategorie: "allgemeinstrom", bezeichnung: "Allgemeinstrom", jahresbetrag: "2160.00", umlagefaehig: true }],
   } });
   expect(angelegt.status()).toBe(201);
@@ -300,7 +300,20 @@ test("Gelöschte Hausgeld-Serie am Wirtschaftsplan wiederherstellen", async ({ p
     positionen: [{ kategorie: "hausgeld_umlagefaehig", betrag: 180, umlagefaehig: true }, { kategorie: "weg_ruecklage", betrag: 100 }],
   } });
   expect(rate.status()).toBe(201);
-  expect((await request.delete(`/api/vorlagen/${serie}`)).status()).toBe(204);
+
+  // Das Löschen fragt nach; Abbrechen lässt die Serie stehen.
+  await page.goto("/ausgaben");
+  const eintrag = page.getByRole("list", { name: "Vorlagen" }).getByRole("listitem").filter({ hasText: "Hausgeld laut Wirtschaftsplan ab 01.01.2026" }).filter({ hasText: "281,00" });
+  await eintrag.getByRole("button", { name: "löschen" }).click();
+  const frage = page.getByRole("dialog", { name: "Wiederkehrende Kosten löschen" });
+  await expect(frage).toContainText("Schon erfasste Ausgaben bleiben erhalten");
+  await frage.getByRole("button", { name: "Abbrechen" }).click();
+  await expect(frage).toBeHidden();
+  await expect(eintrag).toBeVisible();
+  await eintrag.getByRole("button", { name: "löschen" }).click();
+  await frage.getByRole("button", { name: "Löschen", exact: true }).click();
+  await expect(frage).toBeHidden();
+  await expect(eintrag).toHaveCount(0);
 
   await page.goto(`/einheiten/${einheit.id}`);
   const plaene = page.getByRole("list", { name: "Wirtschaftspläne" });
@@ -311,7 +324,7 @@ test("Gelöschte Hausgeld-Serie am Wirtschaftsplan wiederherstellen", async ({ p
   await expect(plaene).not.toContainText("wurde gelöscht");
 
   const [neu] = await (await request.get(`/api/vorlagen?immobilie_id=${objekt.id}`)).json();
-  expect([neu.summe, neu.lieferant]).toEqual([280, "TEST-WEG"]);
+  expect([neu.summe, neu.lieferant]).toEqual([281, "TEST-WEG"]);
   const termine = (await (await request.get(`/api/kostenserien/einzel/${neu.id}`)).json()).termine;
   expect(termine[0].ausgabe_id).toBe((await rate.json()).id);
 });
