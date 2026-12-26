@@ -147,6 +147,7 @@ function BerechnungsFormular({ vertrag, einheiten, a, schliessen, entwurf }: {
     absender: vorher?.absender ?? entwurf?.absender ?? "", empfaengeranschrift: vorher?.empfaengeranschrift ?? entwurf?.empfaengeranschrift ?? "",
     umlagegrundlage: vorher?.umlagegrundlage ?? entwurf?.umlagegrundlage ?? "", korrekturgrund: "",
     waerme_pruefung: vorher?.waerme_pruefung ?? "",
+    zahlungsfrist_tage: String(vorher?.zahlungsfrist_tage ?? 14),
     gezahlt_extern: inEuro(vorher?.gezahlt_extern), vorschuss_neu: inEuro(vorher?.vorschuss_neu), vorschuss_ab: vorher?.vorschuss_ab ?? "", vorschuss_grund: vorher?.vorschuss_grund ?? "",
   });
   // null: Text folgt dem Betrag aus dem Mietkonto, bis er von Hand geändert wird
@@ -351,6 +352,7 @@ function BerechnungsFormular({ vertrag, einheiten, a, schliessen, entwurf }: {
         gezahlt_extern: betrag(kopf.gezahlt_extern, "Vorauszahlungen") ?? 0, zahlungsnachweis_id: zahlungsbeleg,
         zahlungsabgleich: zahlungsabgleich.trim(), umlagegrundlage: kopf.umlagegrundlage.trim(),
         absender: kopf.absender.trim(), empfaengeranschrift: kopf.empfaengeranschrift.trim(),
+        zahlungsfrist_tage: Number(kopf.zahlungsfrist_tage) || null,
         korrekturgrund: a ? kopf.korrekturgrund.trim() || null : null,
         vorschuss_neu: betrag(kopf.vorschuss_neu, "Neue Vorauszahlung"), vorschuss_ab: kopf.vorschuss_ab || null, vorschuss_grund: kopf.vorschuss_grund.trim() || null,
       };
@@ -387,6 +389,9 @@ function BerechnungsFormular({ vertrag, einheiten, a, schliessen, entwurf }: {
           value={kopf.absender} onChange={(e) => kopfAendern({ absender: e.target.value })} /></Feld>
         <Feld label="Anschrift des Mieters"><textarea className="rounded border border-line px-2 py-1" required maxLength={500} rows={3}
           value={kopf.empfaengeranschrift} onChange={(e) => kopfAendern({ empfaengeranschrift: e.target.value })} /></Feld>
+        <Feld label="Zahlungsfrist für eine Nachzahlung (Tage)" hinweis="Steht im Anschreiben, gezählt ab Erhalt. Leer = keine Frist nennen.">
+          <Eingabe type="number" min={1} max={90} step={1} value={kopf.zahlungsfrist_tage} onChange={(e) => kopfAendern({ zahlungsfrist_tage: e.target.value })} />
+        </Feld>
         <div className="sm:col-span-2"><Feld label="Geprüfte Umlagegrundlage" hinweis="Mietvertrag, WEG-Schlüssel oder abweichende Vereinbarung. Bei Mieterwechsel auch den Nutzungsmaßstab belegen.">
           <Eingabe required maxLength={500} value={kopf.umlagegrundlage} onChange={(e) => kopfAendern({ umlagegrundlage: e.target.value })} />
         </Feld></div>
@@ -627,6 +632,13 @@ function BerechnungsFormular({ vertrag, einheiten, a, schliessen, entwurf }: {
     {eingabe && vorschau.data && <section className="mt-4 flex flex-col gap-3 border-t border-line pt-4" aria-label="Berechnungsvorschau">
       <h3 className="m-0 text-base font-semibold">Berechnungsvorschau</h3>
       <BerechnungErgebnis ergebnis={vorschau.data.ergebnis} />
+      {Number(vorschau.data.ergebnis.saldo) > 0 && <p className="m-0 text-[12.5px] text-muted">
+        {vorschau.data.ergebnis.zahlungskonto ? <>Das Anschreiben nennt das Empfangskonto der Miete mit der IBAN {vorschau.data.ergebnis.zahlungskonto}.</>
+          : <>Am Mietvertrag ist kein Empfangskonto mit IBAN hinterlegt. Das Anschreiben verweist auf das Konto, auf das der Mieter die Miete zahlt.</>}
+      </p>}
+      {!vertragseinheiten.find((e) => e.id === vertrag.einheit_id)?.nummer_im_haus && <p className="m-0 text-[12.5px] text-muted">
+        Für die Einheit ist keine Nummer im Haus hinterlegt. Die Schreiben nennen dann nur die Anschrift; ergänzen kannst du die Nummer unter „Einheit bearbeiten“.
+      </p>}
       {vorschlag && rahmen ? <div ref={vorschlagRef}><VorauszahlungVorschlag vorschlag={vorschlag} rahmen={rahmen} gesperrt={gesperrt}
         uebernommen={eingabe.vorschuss_ab && Number(eingabe.vorschuss_neu) === vorschlag.vorschlag ? eingabe.vorschuss_ab : null}
         grundVeraltet={eingabe.vorschuss_grund !== vorschlag.grund.slice(0, 500)}
