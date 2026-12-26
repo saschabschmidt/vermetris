@@ -13,7 +13,7 @@ export type Massnahme = Schemas["MassnahmeRead"];
 export type MassnahmeIn = Schemas["MassnahmeIn"];
 
 function neu(qc: ReturnType<typeof useQueryClient>) {
-  for (const k of ["vorlagen", "kostenserien", "termine", "massnahmen", "ausgaben", "bewirtschaftung", "wirtschaftsplaene"]) void qc.invalidateQueries({ queryKey: [k] });
+  for (const k of ["vorlagen", "kostenserien", "termine", "massnahmen", "ausgaben", "bewirtschaftung"]) void qc.invalidateQueries({ queryKey: [k] });
 }
 
 export function neueAnlageId() {

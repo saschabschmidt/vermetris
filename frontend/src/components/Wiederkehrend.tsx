@@ -1,6 +1,6 @@
 // Wiederkehrende Kosten: Vorlagen und Serientermine.
 import { useState } from "react";
-import { Auswahl, Betrag, BetragEingabe, Button, Datum, Dialog, Eingabe, Feld, Hinweis, Panel, formatEUR } from "../design";
+import { Auswahl, Betrag, BetragEingabe, Button, Datum, Dialog, Eingabe, Feld, Hinweis, Panel } from "../design";
 import { neueAnlageId, serienkontoWert, TURNUS, useSerienkonten, useVorlageLoeschen, useVorlageSpeichern, useVorlagen } from "../api/bewirtschaftung";
 import type { SerienArt, Vorlage } from "../api/bewirtschaftung";
 import { useVorlagengruppen } from "../api/ausgabengruppen";
@@ -16,7 +16,6 @@ export function WiederkehrendeKosten() {
   const gruppen = useVorlagengruppen();
   const [gruppe, setGruppe] = useState<number | "neu" | null>(null);
   const loeschen = useVorlageLoeschen();
-  const [frage, setFrage] = useState<Vorlage | null>(null);
   const [dialog, setDialog] = useState<Vorlage | "neu" | null>(null);
   const [serie, setSerie] = useState<{ art: SerienArt; id: number } | null>(null);
 
@@ -53,7 +52,7 @@ export function WiederkehrendeKosten() {
                 <span className="flex items-center gap-2">
                   <Betrag wert={v.summe} />
                   <Button groesse="klein" onClick={() => setSerie({ art: "einzel", id: v.id })}>Termine</Button>
-                  <Button groesse="klein" variante="leise" aria-label={`${v.bezeichnung} löschen`} onClick={() => { loeschen.reset(); setFrage(v); }}>×</Button>
+                  <Button groesse="klein" variante="leise" aria-label={`${v.bezeichnung} löschen`} onClick={() => loeschen.mutate(v.id)}>×</Button>
                 </span>
               </li>
             ))}
@@ -65,22 +64,6 @@ export function WiederkehrendeKosten() {
       {dialog && <VorlageDialog vorlage={dialog === "neu" ? undefined : dialog} schliessen={() => setDialog(null)}
         nachAnlage={(id) => { setDialog(null); setSerie({ art: "einzel", id }); }} />}
       {serie && <SerienDialog art={serie.art} id={serie.id} schliessen={() => setSerie(null)} />}
-      {frage && (
-        <Dialog offen titel="Wiederkehrende Kosten löschen" beiSchliessen={() => setFrage(null)} schliessenGesperrt={loeschen.isPending}
-          aktionen={<>
-            <Button disabled={loeschen.isPending} onClick={() => setFrage(null)}>Abbrechen</Button>
-            <Button variante="gefahr" disabled={loeschen.isPending} onClick={() => loeschen.mutate(frage.id, { onSuccess: () => setFrage(null) })}>Löschen</Button>
-          </>}>
-          <div className="flex flex-col gap-3">
-            <p className="m-0">
-              „{frage.bezeichnung}“ ({TURNUS.find(([k]) => k === frage.turnus)?.[1]} {formatEUR(frage.summe)}) wird gelöscht, künftige Termine entfallen.
-              Schon erfasste Ausgaben bleiben erhalten, gehören dann aber zu keiner Serie mehr.
-            </p>
-            <p className="m-0">Läuft die Zahlung nur aus, trage stattdessen einen letzten Termin ein.</p>
-            {loeschen.isError ? <Hinweis art="fehler">{loeschen.error.message}</Hinweis> : null}
-          </div>
-        </Dialog>
-      )}
     </Panel>
   );
 }
