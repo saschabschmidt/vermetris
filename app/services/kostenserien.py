@@ -216,6 +216,11 @@ def _konto_passt(konto: Bankkonto, einheit_ids: set[int], immobilie_id: int | No
     return any(e.immobilie_id == immobilie_id for e in konto.einheiten)
 
 
+def konto_passt(db: Session, id_: int, einheit_ids: set[int], immobilie_id: int | None = None) -> bool:
+    konto = db.get(Bankkonto, id_)
+    return konto is not None and _konto_passt(konto, einheit_ids, immobilie_id)
+
+
 def konto_pruefen(db: Session, id_: int, einheit_ids: set[int], immobilie_id: int | None = None, *,
                   sperren: bool = True) -> None:
     konto = db.get(Bankkonto, id_, with_for_update=sperren)

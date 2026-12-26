@@ -117,3 +117,15 @@ def ausgleich_buchen(plan_id: int, payload: BuchenIn, db: Session = Depends(get_
     db.commit()
     db.refresh(p)
     return plaene.lesen(db, p)
+
+
+@router.post("/wirtschaftsplaene/{plan_id}/serie-wiederherstellen", dependencies=[nur_admin], response_model=WirtschaftsplanRead)
+def serie_wiederherstellen(plan_id: int, db: Session = Depends(get_db)):
+    """Gelöschte Hausgeld-Serie aus dem Plan neu anlegen; erfasste Raten gehören danach wieder zu ihr."""
+    sqlite_schreibsperre(db)
+    p = plaene.laden(db, plan_id)
+    protokollieren(db, p, "korrigiert", "Hausgeld-Serie wiederhergestellt")
+    plaene.serie_wiederherstellen(db, p)
+    db.commit()
+    db.refresh(p)
+    return plaene.lesen(db, p)

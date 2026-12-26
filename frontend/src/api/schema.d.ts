@@ -7102,6 +7102,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/wirtschaftsplaene/{plan_id}/serie-wiederherstellen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Serie Wiederherstellen
+         * @description Gelöschte Hausgeld-Serie aus dem Plan neu anlegen; erfasste Raten gehören danach wieder zu ihr.
+         */
+        post: operations["serie_wiederherstellen_wirtschaftsplaene__plan_id__serie_wiederherstellen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/zinsen/basiszins": {
         parameters: {
             query?: never;
@@ -19278,6 +19298,8 @@ export interface components {
             /** Ruecklage Jahr */
             ruecklage_jahr: string;
             serie: components["schemas"]["SerieKurz"] | null;
+            /** Serie Fehlt */
+            serie_fehlt: boolean;
             /** Umlagefaehig Jahr */
             umlagefaehig_jahr: string;
             vorgaenger: components["schemas"]["SerieKurz"] | null;
@@ -36859,6 +36881,37 @@ export interface operations {
                 "application/json": components["schemas"]["BuchenIn"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WirtschaftsplanRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    serie_wiederherstellen_wirtschaftsplaene__plan_id__serie_wiederherstellen_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {

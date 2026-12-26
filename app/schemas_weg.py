@@ -178,5 +178,7 @@ class WirtschaftsplanRead(BaseModel):
     ausgleich: PlanAusgleich | None
     ausgleich_ausgabe_id: int | None
     serie: SerieKurz | None
+    # Die Serie des Plans wurde gelöscht und lässt sich wiederherstellen
+    serie_fehlt: bool
     vorgaenger: SerieKurz | None
     hinweise: list[str]

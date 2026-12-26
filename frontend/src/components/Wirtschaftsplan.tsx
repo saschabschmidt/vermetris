@@ -5,7 +5,7 @@ import type { FormEvent } from "react";
 import { useKategorien } from "../api/ausgaben";
 import { useBankkonten } from "../api/bank";
 import { dateiUrl, useDokumenteAnZielen } from "../api/dokumente";
-import { TELEKOMMUNIKATION, WEG_OHNE, euro, useWirtschaftsplanLoeschen, useWirtschaftsplanSpeichern } from "../api/weg";
+import { TELEKOMMUNIKATION, WEG_OHNE, euro, useHausgeldSerieWiederherstellen, useWirtschaftsplanLoeschen, useWirtschaftsplanSpeichern } from "../api/weg";
 import type { WegAbrechnung, Wirtschaftsplan, WirtschaftsplanIn, useWirtschaftsplaene } from "../api/weg";
 import { Auswahl, Betrag, BetragEingabe, Button, Datum, Dialog, Eingabe, FehlerAnzeige, Feld, Hinweis, Laden, formatEUR } from "../design";
 import { verschoben } from "../lib/liste";
@@ -26,6 +26,7 @@ export function WirtschaftsplanListe({ abfrage, bearbeiten }: {
   abfrage: ReturnType<typeof useWirtschaftsplaene>; bearbeiten: (plan: Wirtschaftsplan) => void;
 }) {
   const loeschen = useWirtschaftsplanLoeschen();
+  const wiederherstellen = useHausgeldSerieWiederherstellen();
   const [frage, setFrage] = useState<Wirtschaftsplan | null>(null);
   if (abfrage.isPending) return <Laden />;
   if (abfrage.isError) return <FehlerAnzeige fehler={abfrage.error} erneut={() => void abfrage.refetch()} />;
@@ -65,6 +66,14 @@ export function WirtschaftsplanListe({ abfrage, bearbeiten }: {
             {" "}{nachzahlungText(Number(p.ausgleich.summe))} (umlagefähig {formatEUR(Number(p.ausgleich.umlagefaehig))},
             nicht umlagefähig {formatEUR(Number(p.ausgleich.nicht_umlagefaehig))}, Rücklage {formatEUR(Number(p.ausgleich.ruecklage))}).
             {" "}<WegBuchenKnopf art="ausgleich" id={p.id} summe={Number(p.ausgleich.summe)} anteile={p.ausgleich} gebucht={p.ausgleich_ausgabe_id != null} />
+          </Hinweis> : null}
+          {p.serie_fehlt ? <Hinweis art="warnung">
+            Die Hausgeld-Serie dieses Plans wurde gelöscht. Vermetris kann sie aus dem Plan neu anlegen und schon erfasste Raten wieder verknüpfen.
+            {" "}<Button groesse="klein" disabled={wiederherstellen.isPending} onClick={() => wiederherstellen.mutate(p.id)}>Serie wiederherstellen</Button>
+          </Hinweis> : null}
+          {wiederherstellen.variables === p.id && wiederherstellen.isError ? <Hinweis art="fehler">{wiederherstellen.error.message}</Hinweis> : null}
+          {wiederherstellen.variables === p.id && wiederherstellen.isSuccess && p.serie ? <Hinweis art="erfolg">
+            Die Hausgeld-Serie ist wieder angelegt. Bitte Empfänger und Konto unter den wiederkehrenden Kosten prüfen.
           </Hinweis> : null}
           {p.hinweise.map((h) => <Hinweis key={h} art="warnung">{h}</Hinweis>)}
         </li>
