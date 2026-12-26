@@ -331,7 +331,10 @@ def pdfs(vertrag: Mietvertrag, daten: BerechnungIn, ergebnis: BerechnungRead, da
         else:
             zahlung += "auf das Konto, auf das Sie auch Ihre Miete " + ("gezahlt haben." if ausgezogen else "zahlen.")
     elif ergebnis.saldo < 0:
-        zahlung = "Ihr Guthaben wird Ihnen überwiesen" + ("." if ausgezogen else " oder mit Ihrer Miete verrechnet.")
+        # Mehrere Vermieter oder eine Gesellschaft schreiben in der Mehrzahl
+        mehrere = re.search(r"\b(und|GbR|GmbH|mbH|UG|KG|OHG|AG)\b|&", daten.absender.splitlines()[0])
+        mir, darf = ("uns", "wir den Betrag überweisen dürfen") if mehrere else ("mir", "ich den Betrag überweisen darf")
+        zahlung = f"Bitte teilen Sie {mir} schriftlich mit, auf welches Konto {darf}."
     else:
         zahlung = "Es ist keine Zahlung erforderlich."
     schreiben: list[Flowable] = [

@@ -308,9 +308,18 @@ def test_anschreiben_nennt_frist_und_empfangskonto_nur_mit_iban(client, stamm):
     text = brief(a)
     assert "DE02120300000000202051" in text and "Verwendungszweck" in text and "IhreMietezahlen" not in text
 
-    # Bei einem Guthaben steht weder Frist noch Konto im Brief
+    assert "teilenSie" not in text
+
+    # Bei einem Guthaben fragt der Brief nach dem Konto und nennt weder Frist noch eigene IBAN
     daten.update(gezahlt_extern=900, zahlungsnachweis_id=_beleg(client, vid, "TEST-Zahlungen"), korrekturgrund="TEST Guthaben")
     assert _daten(_vorschau(client, vid, daten))["ergebnis"]["zahlungskonto"] is None
+    for absender, satz in (
+        ("TEST Vermieterin\nWeg 2", "BitteteilenSiemirschriftlichmit,aufwelchesKontoichdenBetragüberweisendarf."),
+        ("Anna TEST und Bernd TEST\nWeg 2", "BitteteilenSieunsschriftlichmit,aufwelchesKontowirdenBetragüberweisendürfen."),
+    ):
+        a = _daten(_erstellen(client, vid, {**daten, "absender": absender}, a=a), 201)
+        text = _pdf_norm(client.get(f"/dokumente/{a['fassungen'][-1]['anschreiben_id']}/datei").content)
+        assert satz in text and "IBAN" not in text and "verrechnet" not in text and "nachErhalt" not in text
 
 
 def test_nachforderung_wird_erst_nach_der_zahlungsfrist_faellig(client, stamm):
