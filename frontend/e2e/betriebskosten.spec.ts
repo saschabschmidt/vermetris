@@ -427,3 +427,56 @@ test("Grundsteuerbescheid mit nachgereichtem PDF als Betriebskostenquelle wähle
   await dialog.getByRole("button", { name: "Berechnung prüfen", exact: true }).click();
   await expect(dialog.getByRole("region", { name: "Berechnungsvorschau" })).toContainText(/500,00/);
 });
+
+test("Zuständigen Vermieter aus dem Eigentum bestimmen und nur im Zweifel nachfragen", async ({ page, request }) => {
+  const anlegen = async (pfad: string, data: object) => {
+    const antwort = await request.post(`/api${pfad}`, { data });
+    expect(antwort.ok(), await antwort.text()).toBeTruthy();
+    return antwort.json();
+  };
+  const objekt = await anlegen("/immobilien/", { name: "TEST Eigentumswechsel", adresse: "TEST-Weg 7" });
+  const mieter = await anlegen("/miete/mieter", { vorname: "TEST", nachname: "Eigentumswechsel" });
+  const frueher = await anlegen("/eigentum/eigentuemer", { name: "TEST Verkäufer" });
+  const heute = [await anlegen("/eigentum/eigentuemer", { name: "TEST Käufer A" }), await anlegen("/eigentum/eigentuemer", { name: "TEST Käufer B" })];
+  const vertragMitWechsel = async (bezeichnung: string, bis: string, ab: string) => {
+    const einheit = await anlegen("/einheiten/", { immobilie_id: objekt.id, typ: "Wohnung", bezeichnung });
+    const vertrag = await anlegen("/miete/vertraege", {
+      einheit_id: einheit.id, mieter_id: mieter.id, startdatum: "2022-01-01", konto_ab: "2024-01-01",
+      nebenkosten_art: "vorauszahlung", erste_kondition: { kaltmiete: 800, nk_vorauszahlung: 100 },
+    });
+    await anlegen("/eigentum/anteile", { eigentuemer_id: frueher.id, einheit_ids: [einheit.id], anteil: "1", gueltig_ab: "2010-01-01", gueltig_bis: bis });
+    for (const person of heute) await anlegen("/eigentum/anteile", { eigentuemer_id: person.id, einheit_ids: [einheit.id], anteil: "1/2", gueltig_ab: ab });
+    await anlegen(`/betriebskosten/vertraege/${vertrag.id}`, { von: "2023-01-01", bis: "2023-12-31", fassung: {
+      kosten: 900, vorauszahlungen: 700, zugegangen_am: "2024-11-20", fehlende_belege: "TEST-Belege fehlen.",
+    } });
+    return vertrag.id as number;
+  };
+  const zeile = page.getByRole("article").filter({ has: page.getByRole("heading", { name: /Betriebs- und Heizkosten/ }) });
+  const uebernahme = page.getByRole("dialog", { name: "Abrechnung ins Mietkonto übernehmen" });
+  const bestaetigen = uebernahme.getByRole("button", { name: "Im Mietkonto übernehmen" });
+
+  // Wechsel im Zeitraum: nichts einzugeben
+  await page.goto(`/vertraege/${await vertragMitWechsel("TEST-WE 1", "2023-06-30", "2023-07-01")}`);
+  await zeile.getByRole("button", { name: "Fassung übernehmen" }).click();
+  await expect(uebernahme).toContainText("Zuständiger Vermieter: TEST Käufer A und TEST Käufer B");
+  await bestaetigen.click();
+  await expect(uebernahme).toBeHidden();
+  await expect(zeile).toContainText(/Nachforderung offen\s+200,00/);
+
+  // Wechsel danach: Rückfrage führt direkt zur Eingabe
+  await page.goto(`/vertraege/${await vertragMitWechsel("TEST-WE 2", "2024-01-31", "2024-02-01")}`);
+  await zeile.getByRole("button", { name: "Fassung übernehmen" }).click();
+  await expect(uebernahme).toContainText("grundsätzlich noch Sache von TEST Verkäufer");
+  await expect(bestaetigen).toBeDisabled();
+  await uebernahme.getByRole("button", { name: "Vermieter eintragen" }).click();
+  const fassung = page.getByRole("dialog", { name: "Neue Abrechnungsfassung" });
+  await fassung.getByLabel("Grund der neuen Fassung").fill("TEST Vermieter eingetragen");
+  await fassung.getByLabel("Zuständiger Vermieter").selectOption({ label: "TEST Käufer A" });
+  await fassung.getByLabel("Prüfvermerk", { exact: true }).fill("TEST laut Kaufvertrag");
+  await fassung.getByRole("button", { name: "Fassung speichern" }).click();
+  await expect(fassung).toBeHidden();
+  await zeile.getByRole("button", { name: "Fassung übernehmen" }).click();
+  await expect(uebernahme).toContainText("Zuständiger Vermieter: TEST Käufer A");
+  await bestaetigen.click();
+  await expect(uebernahme).toBeHidden();
+});

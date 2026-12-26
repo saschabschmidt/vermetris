@@ -244,6 +244,19 @@ Ebenfalls an der Einheit erfasst du mit **Wirtschaftsplan erfassen** den neuen P
 
 Sind in der Jahresabrechnung die Hausgeld-Vorschüsse eingetragen, zeigt Vermetris die **Abrechnungsspitze** nach Hausgeldanteilen: umlagefähig ist der umlagefähige Kostenanteil abzüglich der umlagefähigen Vorschüsse laut Wirtschaftsplan im Wirtschaftsjahr, der Rest ist nicht umlagefähig. Ein Rücklagenanteil entsteht nicht. Ist nicht für jeden Monat des Wirtschaftsjahres ein Plan erfasst, gilt die ganze Spitze als nicht umlagefähig, mit Hinweis. Weichen die eingetragenen Vorschüsse von den Wirtschaftsplänen ab, etwa weil der Rücklagenanteil fehlt, erscheint ein Hinweis mit dem Betrag laut Plan. Eine ausgeglichene Abrechnung wird nicht gebucht. **Als Ausgabe buchen** legt die Nachzahlung oder Erstattung als offene Ausgabe mit dem Beleg der Jahresabrechnung an.
 
+#### Eigentumswechsel: wer rechnet ab?
+
+Beim Übernehmen ins Mietkonto bestimmt Vermetris den zuständigen Vermieter aus dem Panel **Eigentum je Einheit** auf der Objektseite und zeigt ihn an. Zuständig ist, wer am letzten Tag des Abrechnungszeitraums Eigentümer ist, bei früherem Mietende am letzten Tag des Mietvertrags. Miteigentümer rechnen gemeinsam ab.
+
+- **Wechsel während des Zeitraums:** Der neue Eigentümer rechnet für den ganzen Zeitraum ab, auch über Vorauszahlungen, die der Mieter noch an den früheren Eigentümer gezahlt hat. Du musst nichts eingeben.
+- **Wechsel nach dem Ende des Zeitraums oder nach dem Mietende:** Die Abrechnung bleibt grundsätzlich Sache des früheren Eigentümers (BGH, VIII ZR 168/03 und VIII ZR 219/06). Vermetris fragt deshalb nach, wer abrechnet.
+- **Ein Miteigentümer scheidet aus, ohne dass jemand hinzukommt:** Überträgt er seinen Anteil an den anderen Miteigentümer, bleibt er Vermieter (BGH, VIII ZB 26/17); bei einer Erbschaft tritt der Erbe an seine Stelle. Auch hier fragt Vermetris nach.
+- **Kein Eigentümer erfasst:** Ist für die Einheit nur ein späterer Eigentümer erfasst, ergänze den früheren oder beantworte die Frage. Ohne jede Angabe zum Eigentum gibt es keine Prüfung.
+
+Die Antwort trägst du unter **Versand und Zugang erfassen** (bei erfassten Abrechnungen **Neue Fassung**) im Abschnitt **Prüfvermerke und Eigentumswechsel** ein: den **Zuständigen Vermieter** und im **Prüfvermerk** den Grund, etwa „laut Kaufvertrag“. Beim Neuberechnen bleibt der Vermieter erhalten.
+
+Rechtlich zählt der Tag, an dem der neue Eigentümer im Grundbuch eingetragen wurde. Hast du beim Eigentum den Übergang von Nutzen und Lasten erfasst und folgte die Eintragung erst nach dem Ende des Zeitraums, trage sie als **Eigentumsübergang am** ein; Vermetris fragt dann nach dem zuständigen Vermieter.
+
 #### Vorschlag für die neue Vorauszahlung
 
 Die Betriebskostenabrechnung schlägt eine neue monatliche Vorauszahlung vor (§ 560 Abs. 4 BGB). Beim **Erstellen** erscheint der Vorschlag nach **Berechnung prüfen** unter dem Ergebnis, beim **Erfassen** einer vorhandenen Abrechnung unter **Anpassung der Vorauszahlung**, sobald der Kostenanteil eingetragen ist. Daneben steht die bisherige Vorauszahlung mit der Differenz.
