@@ -40,6 +40,12 @@ const plusJahr = (iso: string) => `${Number(iso.slice(0, 4)) + 1}${iso.slice(4)}
 /** Kaufmännisch auf Cent runden wie das Backend (ROUND_HALF_UP, auch bei negativen Beträgen). */
 const aufCent = (x: number) => Math.sign(x) * Math.round(Math.abs(x) * 100) / 100;
 
+/** Zuführung zur Rücklage als Kostenzeile erfasst? Entnahmen und aus der Rücklage bezahlte Maßnahmen sind nicht gemeint. */
+function istZufuehrung(bezeichnung: string) {
+  const text = bezeichnung.toLocaleLowerCase("de");
+  return /r(ü|ue)cklage/.test(text) && !/entnahme|entnommen|finanziert|bezahlt|\baus\b/.test(text);
+}
+
 /** Anteil der Einheit: eingetragen oder Gesamt × Zähler / Nenner. */
 function anteilVon(p: Pos): number | null {
   if (p.direkt) return parseBetrag(p.gesamt);
@@ -148,6 +154,8 @@ function WegAbrechnungDialog({ einheitId, immobilieId, abrechnung: a, vorlage, s
     vorschuesse_soll: euro(a?.vorschuesse_soll), ruecklage_zufuehrung: euro(a?.ruecklage_zufuehrung),
     ruecklage_entnahme_erhaltung: euro(a?.ruecklage_entnahme_erhaltung), ruecklage_anteil_ende: euro(a?.ruecklage_anteil_ende),
   });
+  // Wie die Verwaltung rechnet, bleibt meist gleich: von der letzten Abrechnung übernehmen.
+  const [zufuehrungZaehlt, setZufuehrungZaehlt] = useState((a ?? vorlage)?.zufuehrung_in_spitze ?? false);
   const [beleg, setBeleg] = useState<number | null>(a?.dokument_id ?? null);
   const [positionen, setPositionen] = useState<Pos[]>(() => {
     // Neue Abrechnung: Zeilen der letzten Abrechnung ohne Beträge, Schlüssel bleiben meist gleich.
@@ -219,14 +227,24 @@ function WegAbrechnungDialog({ einheitId, immobilieId, abrechnung: a, vorlage, s
   const kosten = anteile.reduce<number>((s, x) => s + (x ?? 0), 0);
   const umlagefaehig = positionen.reduce<number>((s, p, i) => s + (p.umlagefaehig ? anteile[i] ?? 0 : 0), 0);
   const vorschuesse = kopf.vorschuesse_soll.trim() ? parseBetrag(kopf.vorschuesse_soll) : null;
-  // Wie in der Einzelabrechnung: Kostenzeilen − Vorschüsse laut Plan; Zuführung und Entnahme wirken nicht auf die Spitze.
-  const spitze = vorschuesse !== null ? aufCent(kosten - vorschuesse) : null;
+  const zufuehrung = kopf.ruecklage_zufuehrung.trim() ? parseBetrag(kopf.ruecklage_zufuehrung) : null;
+  // Wie in der Einzelabrechnung: Kostenzeilen, je nach Verwaltung + Zuführung, − Vorschüsse laut Plan. Die Entnahme wirkt nicht.
+  const ergebnis = (mitZufuehrung: boolean) => vorschuesse !== null ? aufCent(kosten + (mitZufuehrung ? zufuehrung ?? 0 : 0) - vorschuesse) : null;
+  const spitze = ergebnis(zufuehrungZaehlt);
+  const andereSpitze = zufuehrung ? ergebnis(!zufuehrungZaehlt) : null;
 
   const aendern = (id: number, teil: Partial<Pos>) => {
     speichern.reset();
     setPositionen((alt) => alt.map((p) => p.schluesselId === id ? { ...p, ...teil } : p));
   };
   const kopfAendern = (teil: Partial<typeof kopf>) => { speichern.reset(); setKopf((k) => ({ ...k, ...teil })); };
+
+  /** Als Kostenzeile erfasste Zuführung in das Feld zur Rücklage verschieben; das Ergebnis bleibt gleich. */
+  function alsZufuehrung(p: Pos, betrag: number) {
+    kopfAendern({ ruecklage_zufuehrung: euro(betrag) });
+    setZufuehrungZaehlt(true);
+    setPositionen((alt) => alt.filter((x) => x.schluesselId !== p.schluesselId));
+  }
 
   function absenden(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -241,6 +259,7 @@ function WegAbrechnungDialog({ einheitId, immobilieId, abrechnung: a, vorlage, s
         einheit_id: einheitId, von: kopf.von, bis: kopf.bis, beschluss_am: kopf.beschluss_am || null, dokument_id: beleg,
         vorschuesse_soll: betrag(kopf.vorschuesse_soll, "Hausgeld-Vorschüsse"),
         ruecklage_zufuehrung: betrag(kopf.ruecklage_zufuehrung, "Zuführung zur Rücklage"),
+        zufuehrung_in_spitze: zufuehrungZaehlt,
         ruecklage_entnahme_erhaltung: betrag(kopf.ruecklage_entnahme_erhaltung, "Entnahme für Erhaltung"),
         ruecklage_anteil_ende: betrag(kopf.ruecklage_anteil_ende, "Anteil an der Rücklage"),
         bemerkung: kopf.bemerkung.trim() || null,
@@ -285,8 +304,8 @@ function WegAbrechnungDialog({ einheitId, immobilieId, abrechnung: a, vorlage, s
           <Feld label="Hausgeld-Vorschüsse laut Plan (€)" hinweis="Summe des Jahres einschließlich Rücklagenanteil">
             <BetragEingabe value={kopf.vorschuesse_soll} onChange={(e) => kopfAendern({ vorschuesse_soll: e.target.value })} />
           </Feld>
-          <Feld label="Zuführung zur Erhaltungsrücklage (€)" hinweis="Anteil der Einheit; nur Angabe, ohne Einfluss auf die Spitze">
-            <BetragEingabe value={kopf.ruecklage_zufuehrung} onChange={(e) => kopfAendern({ ruecklage_zufuehrung: e.target.value })} />
+          <Feld label="Zuführung zur Erhaltungsrücklage (€)" hinweis="Anteil der Einheit">
+            <BetragEingabe required={zufuehrungZaehlt} value={kopf.ruecklage_zufuehrung} onChange={(e) => kopfAendern({ ruecklage_zufuehrung: e.target.value })} />
           </Feld>
           <Feld label="Entnahme für Erhaltung (€)" hinweis="Anteil der Einheit; nur Angabe (Steuer), ohne Einfluss auf die Spitze">
             <BetragEingabe value={kopf.ruecklage_entnahme_erhaltung} onChange={(e) => kopfAendern({ ruecklage_entnahme_erhaltung: e.target.value })} />
@@ -295,6 +314,12 @@ function WegAbrechnungDialog({ einheitId, immobilieId, abrechnung: a, vorlage, s
             <BetragEingabe value={kopf.ruecklage_anteil_ende} onChange={(e) => kopfAendern({ ruecklage_anteil_ende: e.target.value })} />
           </Feld>
           <Feld label="Bemerkung" hinweis="optional"><Eingabe maxLength={4000} value={kopf.bemerkung} onChange={(e) => kopfAendern({ bemerkung: e.target.value })} /></Feld>
+          <label className="flex items-start gap-2 text-sm sm:col-span-4">
+            <input type="checkbox" className="mt-1" checked={zufuehrungZaehlt} onChange={(e) => { speichern.reset(); setZufuehrungZaehlt(e.target.checked); }} />
+            <span>Zuführung zählt zum Ergebnis
+              <span className="block text-[12.5px] text-muted">Setzen, wenn die Verwaltung Kosten und Zuführung zusammen gegen die Vorschüsse abrechnet.
+                Sonst ist die Zuführung nur eine Angabe.</span></span>
+          </label>
           <div className="sm:col-span-4">
             <BelegAuswahl label="Jahresabrechnung (Beleg)" hinweis="Dokument der Einheit oder des Objekts" leer="Kein Beleg" wert={beleg}
               setzen={(id) => { speichern.reset(); setBeleg(id); }} dokumente={dokumente}
@@ -306,7 +331,7 @@ function WegAbrechnungDialog({ einheitId, immobilieId, abrechnung: a, vorlage, s
           <h3 className="m-0 text-base font-semibold">Positionen der Einzelabrechnung</h3>
           <p className="m-0 text-[12.5px] text-muted">
             Alle Kostenzeilen der Einzelabrechnung, wie die Verwaltung sie aufführt, auch Maßnahmen, die teilweise aus der Rücklage
-            bezahlt wurden. Die Kostenart wird aus der Bezeichnung erkannt
+            bezahlt wurden. Die Zuführung zur Rücklage gehört nicht hierher, sondern in das Feld oben. Die Kostenart wird aus der Bezeichnung erkannt
             und steuert Umlagefähigkeit und Steuerzuordnung; ohne Bezeichnung gilt der Name der Kostenart. Beim Schlüssel werden Zähler (Einheit)
             und Nenner (gesamt) vorbelegt, bei MEA aus den Daten der Einheit. Ohne Schlüssel, etwa bei Heizkosten laut Messdienst, den Anteil
             direkt eintragen. Die Belegstelle (Seite oder Nummer in der Abrechnung) ist optional, ohne Angabe gilt die Positionsnummer. Erträge mit Minus.
@@ -333,7 +358,12 @@ function WegAbrechnungDialog({ einheitId, immobilieId, abrechnung: a, vorlage, s
                         verschieben={(delta) => { speichern.reset(); setFehler(""); setPositionen((alt) => verschoben(alt, index, delta)); }} /></td>
                       <td className={zelle}><Eingabe aria-label={`Bezeichnung Position ${nr}`} maxLength={500} value={p.bezeichnung}
                         placeholder={p.kategorie ? kostenartName(p.kategorie) : "laut Abrechnung"}
-                        onChange={(e) => bezeichnungAendern(p, e.target.value)} /></td>
+                        onChange={(e) => bezeichnungAendern(p, e.target.value)} />
+                        {istZufuehrung(p.bezeichnung) && berechnet !== null && berechnet > 0 && positionen.length > 1 ? (
+                          <span className="mt-1 block text-[11.5px] text-muted">Die Zuführung zur Rücklage ist keine Kostenzeile.
+                            <Button groesse="klein" className="mt-1" aria-label={`Position ${nr} als Zuführung übernehmen`}
+                              onClick={() => alsZufuehrung(p, berechnet)}>Als Zuführung übernehmen</Button></span>
+                        ) : null}</td>
                       <td className={zelle}>
                         <Auswahl aria-label={`Kostenart Position ${nr}`} required value={p.kategorie}
                           onChange={(e) => aendern(p.schluesselId, { kategorie: e.target.value, kategorieErkannt: false, umlagefaehig: umlegbar(e.target.value) })}>
@@ -382,10 +412,15 @@ function WegAbrechnungDialog({ einheitId, immobilieId, abrechnung: a, vorlage, s
         <dl className="m-0 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-[auto_auto]" aria-label="Ergebnis für die Einheit">
           <dt className="text-muted">Kosten der Einheit</dt><dd className="m-0"><Betrag wert={kosten} waehrung /></dd>
           <dt className="text-muted">davon umlagefähig</dt><dd className="m-0"><Betrag wert={umlagefaehig} waehrung /></dd>
+          {zufuehrungZaehlt ? <><dt className="text-muted">+ Zuführung zur Rücklage</dt><dd className="m-0"><Betrag wert={zufuehrung ?? 0} waehrung /></dd></> : null}
           {vorschuesse !== null ? <><dt className="text-muted">− Hausgeld-Vorschüsse laut Plan</dt><dd className="m-0"><Betrag wert={vorschuesse} waehrung /></dd></> : null}
           <dt className="text-muted">= Abrechnungsspitze</dt>
           <dd className="m-0">{spitze !== null ? spitzeText(spitze) : "Für die Abrechnungsspitze die Hausgeld-Vorschüsse laut Plan eintragen."}</dd>
         </dl>
+        {andereSpitze !== null ? <p className="m-0 text-[12.5px] text-muted" role="note">
+          Vergleiche mit dem Ergebnis der Verwaltung: {zufuehrungZaehlt ? "Ohne" : "Mit"} Zuführung wäre es {spitzeText(andereSpitze)}.
+          Passt das besser, {zufuehrungZaehlt ? "entferne" : "setze"} oben das Häkchen „Zuführung zählt zum Ergebnis“.
+        </p> : null}
 
         {fehler ? <Hinweis art="fehler">{fehler}</Hinweis> : null}
         {speichern.isError ? <Hinweis art="fehler" titel="Nicht gespeichert">{speichern.error.message}</Hinweis> : null}

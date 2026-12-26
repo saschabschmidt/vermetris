@@ -49,6 +49,21 @@ def test_anlegen_mit_anteilen_und_summen(client):
     assert [x["id"] for x in client.get(PFAD, params={"einheit_id": einheit}).json()] == [a["id"]]
 
 
+def test_zufuehrung_zaehlt_je_nach_verwaltung_zur_spitze(client):
+    _, einheit = _stamm(client)
+    a = client.post(PFAD, json=_daten(einheit)).json()
+    assert a["zufuehrung_in_spitze"] is False
+    r = client.put(f"{PFAD}/{a['id']}", json=_daten(einheit, zufuehrung_in_spitze=True))
+    assert r.status_code == 200, r.text
+    # Kostenzeilen 1.852,55 + Zuführung 600 − Vorschüsse 3.000; die Entnahme von 250 wirkt weiter nicht.
+    assert r.json()["zufuehrung_in_spitze"] is True
+    assert Decimal(r.json()["abrechnungsspitze"]) == Decimal("-547.45")
+    # Die Zuführung ist keine Kostenposition: Kosten der Einheit und Umlage bleiben gleich.
+    assert (r.json()["kosten"], r.json()["umlagefaehig"]) == (a["kosten"], a["umlagefaehig"])
+    r = client.put(f"{PFAD}/{a['id']}", json=_daten(einheit, zufuehrung_in_spitze=True, ruecklage_zufuehrung=None))
+    assert r.status_code == 422 and "Zuführung zur Rücklage" in r.text, r.text
+
+
 def test_ohne_vorschuesse_keine_abrechnungsspitze(client):
     _, einheit = _stamm(client)
     r = client.post(PFAD, json=_daten(einheit, vorschuesse_soll=None))

@@ -39,6 +39,8 @@ class WegAbrechnungIn(BaseModel):
     dokument_id: int | None = None
     vorschuesse_soll: NichtNegativ | None = None
     ruecklage_zufuehrung: NichtNegativ | None = None
+    # Die Verwaltung rechnet Kosten + Zuführung gegen die Vorschüsse ab; sonst ist die Zuführung nur eine Angabe
+    zufuehrung_in_spitze: bool = False
     ruecklage_entnahme_erhaltung: NichtNegativ | None = None
     ruecklage_anteil_ende: Betrag | None = None
     bemerkung: Notiz | None = None
@@ -82,6 +84,7 @@ class WegAbrechnungRead(BaseModel):
     dokument_id: int | None
     vorschuesse_soll: Decimal | None
     ruecklage_zufuehrung: Decimal | None
+    zufuehrung_in_spitze: bool
     ruecklage_entnahme_erhaltung: Decimal | None
     ruecklage_anteil_ende: Decimal | None
     bemerkung: str | None
@@ -91,7 +94,8 @@ class WegAbrechnungRead(BaseModel):
     kosten: Decimal
     umlagefaehig: Decimal
     nicht_umlagefaehig: Decimal
-    # Kosten − Vorschüsse laut Plan (einschließlich Rücklagenanteil); positiv = Nachzahlung an die WEG. Ohne Vorschüsse nicht berechenbar.
+    # Kosten (je nach Verwaltung + Zuführung zur Rücklage) − Vorschüsse laut Plan (einschließlich Rücklagenanteil);
+    # positiv = Nachzahlung an die WEG. Ohne Vorschüsse nicht berechenbar.
     abrechnungsspitze: Decimal | None
     # Aufteilung der Spitze auf die Hausgeldanteile (Vorschüsse laut Wirtschaftsplan) und gebuchte Ausgabe
     spitze_aufteilung: HausgeldAnteile | None

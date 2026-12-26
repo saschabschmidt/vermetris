@@ -8,7 +8,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Boolean, CheckConstraint, Date, DateTime, ForeignKey, Integer, Numeric, String, Text, UniqueConstraint
+from sqlalchemy import Boolean, CheckConstraint, Date, DateTime, ForeignKey, Integer, Numeric, String, Text, UniqueConstraint, false
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app import zeitbasis
@@ -33,9 +33,11 @@ class WegAbrechnung(Base):
     beschluss_am: Mapped[date | None] = mapped_column(Date)
     dokument_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("dokumente.id"), index=True)
     # Hausgeld-Vorschüsse laut Wirtschaftsplan für den Zeitraum (Soll, einschließlich Rücklagenanteil), Grundlage der Abrechnungsspitze
-    # Zuführung, Entnahme und Anteil an der Rücklage: Angaben aus der Rücklagenentwicklung, ohne Einfluss auf die Spitze
+    # Entnahme und Anteil an der Rücklage: Angaben aus der Rücklagenentwicklung, ohne Einfluss auf die Spitze
     vorschuesse_soll: Mapped[Decimal | None] = mapped_column(Geld())
     ruecklage_zufuehrung: Mapped[Decimal | None] = mapped_column(Geld())
+    # Manche Verwaltungen rechnen Kosten + Zuführung gegen die Vorschüsse ab, bei anderen ist die Zuführung nur eine Angabe
+    zufuehrung_in_spitze: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=false())
     ruecklage_entnahme_erhaltung: Mapped[Decimal | None] = mapped_column(Geld())
     ruecklage_anteil_ende: Mapped[Decimal | None] = mapped_column(Geld())
     bemerkung: Mapped[str | None] = mapped_column(Text)

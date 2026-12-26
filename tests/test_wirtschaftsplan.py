@@ -249,6 +249,30 @@ def test_abrechnungsspitze_nach_planvorschuessen_aufteilen_und_buchen(client):
     assert neu["datum"] == "2026-05-21" and neu["summe"] == 340
 
 
+def test_spitze_mit_zufuehrung_bucht_die_abweichung_vom_plan_als_ruecklage(client):
+    _, einheit = _stamm(client)
+    plan = _plan(einheit, gueltig_ab="2025-01-01", beschluss_am="2024-11-20", lieferant="TEST-Verwaltung")
+    plan["positionen"] = [{"kategorie": "allgemeinstrom", "bezeichnung": "Allgemeinstrom", "jahresbetrag": "2160.00", "umlagefaehig": True},
+                          {"kategorie": "verwaltung", "bezeichnung": "Verwaltung", "jahresbetrag": "600.00"}]
+    assert client.post(PFAD, json=plan).status_code == 201
+    positionen = [
+        {"kategorie": "allgemeinstrom", "bezeichnung": "Allgemeinstrom", "gesamt": "24000.00",
+         "schluessel": "MEA", "zaehler": "100", "nenner": "1000", "umlagefaehig": True},
+        {"kategorie": "verwaltung", "bezeichnung": "Verwaltung", "gesamt": "700.00", "anteil": "700.00"},
+    ]
+    ja = _jahresabrechnung(client, einheit, zufuehrung_in_spitze=True, ruecklage_zufuehrung="630.00", positionen=positionen)
+    # Kosten 3.100 + Zuführung 630 − Vorschüsse 3.360 = 370. Umlagefähig 2.400 − 2.160, Rücklage 630 − 600, Rest 700 − 600.
+    assert Decimal(ja["abrechnungsspitze"]) == Decimal("370.00")
+    assert {k: Decimal(v) for k, v in ja["spitze_aufteilung"].items()} == {
+        "umlagefaehig": Decimal("240.00"), "nicht_umlagefaehig": Decimal("100.00"), "ruecklage": Decimal("30.00")}
+    assert ja["spitze_hinweise"] == []
+    r = client.post(f"/weg-abrechnungen/{ja['id']}/spitze-buchen", json={"datum": "2026-05-20"})
+    assert r.status_code == 200, r.text
+    ausgabe = client.get(f"/ausgaben/{r.json()['spitze_ausgabe_id']}").json()
+    assert [(p["kategorie"], p["betrag"]) for p in ausgabe["positionen"]] == [
+        ("hausgeld_umlagefaehig", 240), ("hausgeld_nicht_umlagefaehig", 100), ("weg_ruecklage", 30)]
+
+
 def test_hinweis_bei_vorschuessen_ohne_ruecklagenanteil(client):
     _, einheit = _stamm(client)
     assert client.post(PFAD, json=_plan(einheit, gueltig_ab="2025-01-01", beschluss_am="2024-11-20")).status_code == 201
