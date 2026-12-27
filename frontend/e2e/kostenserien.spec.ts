@@ -66,3 +66,27 @@ test("Hausgeldserie anlegen, fällige Monate erfassen und importierte Zahlungen 
   expect(ausgaben).toHaveLength(3);
   expect(ausgaben.filter((a: { bankzugeordnet: boolean }) => a.bankzugeordnet)).toHaveLength(2);
 });
+
+test("Löschen einer Vorlage fragt nach", async ({ page, request }) => {
+  const objekt = await (await request.post("/api/immobilien/", { data: { name: "TEST-Rückfrage", adresse: "TEST-Weg 15" } })).json();
+  const vorlage = await request.post("/api/vorlagen", { data: {
+    bezeichnung: "TEST-Rückfrage-Versicherung", immobilie_id: objekt.id, turnus: "jaehrlich", erster_termin: "2026-01-01",
+    positionen: [{ kategorie: "versicherung", betrag: 120, umlagefaehig: true }],
+  } });
+  expect(vorlage.status()).toBe(201);
+
+  await page.goto("/ausgaben");
+  const eintrag = page.getByRole("list", { name: "Vorlagen" }).getByRole("listitem").filter({ hasText: "TEST-Rückfrage-Versicherung" });
+  await eintrag.getByRole("button", { name: "löschen" }).click();
+  const frage = page.getByRole("dialog", { name: "Wiederkehrende Kosten löschen" });
+  await expect(frage).toContainText("Schon erfasste Ausgaben bleiben erhalten");
+  await frage.getByRole("button", { name: "Abbrechen" }).click();
+  await expect(frage).toBeHidden();
+  await expect(eintrag).toBeVisible();
+
+  await eintrag.getByRole("button", { name: "löschen" }).click();
+  await frage.getByRole("button", { name: "Löschen", exact: true }).click();
+  await expect(frage).toBeHidden();
+  await expect(eintrag).toHaveCount(0);
+  expect(await (await request.get(`/api/vorlagen?immobilie_id=${objekt.id}`)).json()).toEqual([]);
+});
