@@ -16,7 +16,7 @@ from app.models import Mietvertrag
 from app.models_betriebskosten import BetriebskostenAbrechnung, BetriebskostenAusgleich
 from app.models_extensions import EigentumsAnteil
 from app.schemas_betriebskosten import BerechnungIn, BerechnungSpeichern, BerechnungVorschau, Berechnungsstand, BerechnungsEntwurf
-from app.services import betriebskosten as service, betriebskosten_berechnung
+from app.services import betriebskosten as service, betriebskosten_berechnung, betriebskosten_vermieter
 from app.zugriff import eigentuemer_lesen, nur_admin
 from app.zugriff_zeit import eigentuemer_benutzer_id
 
@@ -177,6 +177,14 @@ class TiteltilgungRead(BaseModel):
     zuletzt_am: date
 
 
+class ZustaendigkeitRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    vermieter: list[str]
+    hinweis: str | None
+    klaerung: str | None
+
+
 class AbrechnungRead(BaseModel):
     id: int
     mietvertrag_id: int
@@ -197,6 +205,7 @@ class AbrechnungRead(BaseModel):
     abloesbar: list[OffeneVorauszahlung]
     hinweise: list[str]
     saldo_veraltet: SaldoVeraltet | None
+    zustaendigkeit: ZustaendigkeitRead | None  # nur vor der Übernahme der letzten Fassung
 
 
 class EigeneAbrechnungRead(BaseModel):
@@ -208,7 +217,7 @@ class EigeneAbrechnungRead(BaseModel):
     beleg_ids: list[int]
 
 
-def _lesen(a: BetriebskostenAbrechnung) -> AbrechnungRead:
+def _lesen(db: Session, a: BetriebskostenAbrechnung) -> AbrechnungRead:
     f = service.wirksame_fassung(a)
     letzte = a.fassungen[-1]
     return AbrechnungRead(
@@ -226,12 +235,14 @@ def _lesen(a: BetriebskostenAbrechnung) -> AbrechnungRead:
         hinweise=service.offene_pruefpunkte(a, letzte),
         saldo_veraltet=(SaldoVeraltet(jahr=a.von.year, betrag=float(betrag))
                         if (betrag := service.saldo_veraltet(a)) is not None else None),
+        zustaendigkeit=(ZustaendigkeitRead.model_validate(betriebskosten_vermieter.ermitteln(db, a, letzte))
+                        if letzte.uebernommen_am is None else None),
     )
 
 
 @router.get("/vertraege/{vertrag_id}", dependencies=[nur_admin], response_model=list[AbrechnungRead])
 def liste(vertrag_id: int, db: Session = Depends(get_db)):
-    return [_lesen(a) for a in db.scalars(select(BetriebskostenAbrechnung)
+    return [_lesen(db, a) for a in db.scalars(select(BetriebskostenAbrechnung)
             .where(BetriebskostenAbrechnung.mietvertrag_id == vertrag_id)
             .order_by(BetriebskostenAbrechnung.bis.desc(), BetriebskostenAbrechnung.id.desc()))]
 
@@ -263,7 +274,7 @@ def eigene(request: Request, vertrag_id: int | None = None, db: Session = Depend
 def anlegen(vertrag_id: int, payload: AbrechnungIn, db: Session = Depends(get_db)):
     a = service.anlegen(db, vertrag_id, **payload.model_dump())
     db.commit()
-    return _lesen(a)
+    return _lesen(db, a)
 
 
 @router.get("/vertraege/{vertrag_id}/entwurf", dependencies=[nur_admin], response_model=BerechnungsEntwurf)
@@ -353,13 +364,13 @@ def berechnung_vorschau(vertrag_id: int, payload: BerechnungIn, db: Session = De
 
 @router.post("/vertraege/{vertrag_id}/erstellen", dependencies=[nur_admin], response_model=AbrechnungRead, status_code=201)
 def abrechnung_erstellen(vertrag_id: int, payload: BerechnungSpeichern, db: Session = Depends(get_db)):
-    return _lesen(betriebskosten_berechnung.erstellen(db, vertrag_id, payload))
+    return _lesen(db, betriebskosten_berechnung.erstellen(db, vertrag_id, payload))
 
 
 @router.post("/{abrechnung_id}/neu-berechnen", dependencies=[nur_admin], response_model=AbrechnungRead, status_code=201)
 def abrechnung_neu_berechnen(abrechnung_id: int, payload: BerechnungSpeichern, db: Session = Depends(get_db)):
     a = service.abrechnung_lesen(db, abrechnung_id, sperren=True)
-    return _lesen(betriebskosten_berechnung.erstellen(db, a.mietvertrag_id, payload, abrechnung=a))
+    return _lesen(db, betriebskosten_berechnung.erstellen(db, a.mietvertrag_id, payload, abrechnung=a))
 
 
 @router.post("/{abrechnung_id}/fassungen", dependencies=[nur_admin], response_model=AbrechnungRead, status_code=201)
@@ -367,7 +378,7 @@ def fassung_anlegen(abrechnung_id: int, payload: FassungIn, db: Session = Depend
     a = service.abrechnung_lesen(db, abrechnung_id, sperren=True)
     service.neue_fassung(db, a, payload.model_dump())
     db.commit()
-    return _lesen(a)
+    return _lesen(db, a)
 
 
 @router.post("/{abrechnung_id}/uebernehmen", dependencies=[nur_admin], response_model=AbrechnungRead)
@@ -378,7 +389,7 @@ def uebernehmen(abrechnung_id: int, payload: UebernahmeIn, db: Session = Depends
     a = service.abrechnung_lesen(db, abrechnung_id, sperren=True)
     service.uebernehmen(db, a, payload.fassung_id, zuordnungen)
     db.commit()
-    return _lesen(a)
+    return _lesen(db, a)
 
 
 @router.post("/{abrechnung_id}/vorauszahlung", dependencies=[nur_admin], response_model=AbrechnungRead)
@@ -386,7 +397,7 @@ def vorschuss_bestaetigen(abrechnung_id: int, payload: VorschussIn, db: Session 
     a = service.abrechnung_lesen(db, abrechnung_id, sperren=True)
     service.vorschuss_bestaetigen(db, a, payload.fassung_id)
     db.commit()
-    return _lesen(a)
+    return _lesen(db, a)
 
 
 @router.post("/{abrechnung_id}/ausgleiche", dependencies=[nur_admin], response_model=AbrechnungRead, status_code=201)
@@ -394,7 +405,7 @@ def ausgleichen(abrechnung_id: int, payload: AusgleichIn, db: Session = Depends(
     a = service.abrechnung_lesen(db, abrechnung_id, sperren=True)
     service.ausgleichen(db, a, **payload.model_dump())
     db.commit()
-    return _lesen(a)
+    return _lesen(db, a)
 
 
 @router.post("/ausgleiche/{ausgleich_id}/stornieren", dependencies=[nur_admin], response_model=AbrechnungRead)
@@ -404,4 +415,4 @@ def ausgleich_stornieren(ausgleich_id: int, payload: AusgleichStornoIn, db: Sess
         raise HTTPException(404, "Ausgleich nicht gefunden.")
     service.stornieren(db, ausgleich, payload.grund)
     db.commit()
-    return _lesen(ausgleich.abrechnung)
+    return _lesen(db, ausgleich.abrechnung)

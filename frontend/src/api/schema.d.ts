@@ -7363,6 +7363,7 @@ export interface components {
             von: string;
             /** Wirksame Fassung Id */
             wirksame_fassung_id: number | null;
+            zustaendigkeit: components["schemas"]["ZustaendigkeitRead"] | null;
         };
         /** AbschnittIn */
         AbschnittIn: {
@@ -19749,6 +19750,15 @@ export interface components {
             offen: number;
             /** Typ */
             typ: string;
+        };
+        /** ZustaendigkeitRead */
+        ZustaendigkeitRead: {
+            /** Hinweis */
+            hinweis: string | null;
+            /** Klaerung */
+            klaerung: string | null;
+            /** Vermieter */
+            vermieter: string[];
         };
         /** ZuordnungIn */
         app__api__benutzer__ZuordnungIn: {

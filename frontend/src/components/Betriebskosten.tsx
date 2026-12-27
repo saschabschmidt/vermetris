@@ -209,23 +209,24 @@ function FassungFormular({ vertrag, einheiten, a, schliessen, korrektur = false,
             <Feld label="Grundlage der Anpassung"><Eingabe name="vorschuss_grund" maxLength={2000} value={vorschuss.grund} onChange={(e) => setVorschuss({ ...vorschuss, grund: e.target.value })} /></Feld>
           </div>
         </details>}
-        <details open={!!(vorher?.pruefvermerk || vorher?.fehlende_belege || vorher?.verspaetungsgrund || vorher?.vermieter_id || vorher?.eigentumsuebergang)} className="rounded-md border border-line p-3">
+        <details open={!!(a?.zustaendigkeit?.klaerung || vorher?.pruefvermerk || vorher?.fehlende_belege || vorher?.verspaetungsgrund || vorher?.vermieter_id || vorher?.eigentumsuebergang)} className="rounded-md border border-line p-3">
           <summary className="cursor-pointer text-sm font-medium">Prüfvermerke und Eigentumswechsel</summary>
           {!berechnet && <label className="my-2 flex items-center gap-2">
             <input type="checkbox" name="nur_zahlungshistorie" defaultChecked={vorher?.nur_zahlungshistorie ?? false} />
             Belegte historische Zahlung erfassen, ohne offene Nachforderung
           </label>}
+          {a?.zustaendigkeit?.klaerung ? <div className="mt-2"><Hinweis art="warnung">{a.zustaendigkeit.klaerung}</Hinweis></div> : null}
           <div className="mt-2 grid gap-2 sm:grid-cols-2">
             {!berechnet && <Feld label="Grund für fehlende Altunterlagen"><Eingabe name="fehlende_belege" maxLength={2000} defaultValue={vorher?.fehlende_belege ?? ""} /></Feld>}
             <Feld label="Geprüfte Ausnahme bei verspätetem Zugang"><Eingabe name="verspaetungsgrund" maxLength={2000} defaultValue={vorher?.verspaetungsgrund ?? ""} /></Feld>
-            <Feld label="Zuständiger Vermieter laut Prüfung">
+            <Feld label="Zuständiger Vermieter" hinweis="Nur nötig, wenn er sich nicht aus den Eigentumsdaten ergibt.">
               <Auswahl name="vermieter_id" defaultValue={vorher?.vermieter_id ?? ""}>
-                <option value="">Keine gesonderte Angabe</option>
+                <option value="">Laut Eigentumsdaten</option>
                 {(eigentuemer.data ?? []).map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}
               </Auswahl>
             </Feld>
-            <Feld label="Eigentumsübergang am"><Eingabe name="eigentumsuebergang" type="date" defaultValue={vorher?.eigentumsuebergang ?? ""} /></Feld>
-            <div className="sm:col-span-2"><Feld label="Prüfvermerk" hinweis="Zum Beispiel zur Ablösung offener Vorauszahlungen, zu Glasfaser oder zu Heiz- und CO₂-Kosten.">
+            <Feld label="Eigentumsübergang am" hinweis="Nur nötig, wenn das Grundbuch später geändert wurde als bei den Eigentumsdaten erfasst."><Eingabe name="eigentumsuebergang" type="date" defaultValue={vorher?.eigentumsuebergang ?? ""} /></Feld>
+            <div className="sm:col-span-2"><Feld label="Prüfvermerk" hinweis="Zum Beispiel zur Ablösung offener Vorauszahlungen, zum zuständigen Vermieter, zu Glasfaser oder zu Heiz- und CO₂-Kosten.">
               <Eingabe name="pruefvermerk" maxLength={2000} defaultValue={vorher?.pruefvermerk ?? ""} />
             </Feld></div>
           </div>
@@ -261,9 +262,12 @@ function FassungFormular({ vertrag, einheiten, a, schliessen, korrektur = false,
   );
 }
 
-function UebernahmeDialog({ a, schliessen }: { a: BetriebskostenAbrechnung; schliessen: () => void }) {
+function UebernahmeDialog({ a, schliessen, vermieterEintragen }: {
+  a: BetriebskostenAbrechnung; schliessen: () => void; vermieterEintragen: () => void;
+}) {
   const buchen = useBetriebskostenAendern();
   const fassung = a.fassungen.at(-1)!;
+  const zustaendigkeit = a.zustaendigkeit;
   const [betraege, setBetraege] = useState(() => Object.fromEntries(a.abloesbar.map((f) => [f.id, a.umfang === "gesamt" ? betragAlsText(f.betrag) : ""])));
   const fehler = a.abloesbar.some((f) => {
     const wert = parseBetrag(betraege[f.id]);
@@ -282,6 +286,13 @@ function UebernahmeDialog({ a, schliessen }: { a: BetriebskostenAbrechnung; schl
       }}>
         <p className="m-0 text-sm">Fassung {fassung.nummer} · {saldoText(fassung.saldo)} <Betrag wert={Math.abs(fassung.saldo)} waehrung /></p>
         {fassung.nur_zahlungshistorie ? <Hinweis art="warnung">Es können nur belegte Zahlungseingänge gebucht werden. Es entsteht kein offener Nachforderungsposten.</Hinweis> : null}
+        {zustaendigkeit?.klaerung ? <Hinweis art="warnung" titel="Wer rechnet ab?">
+          {zustaendigkeit.klaerung}
+          <span className="mt-2 block"><Button groesse="klein" onClick={vermieterEintragen}>Vermieter eintragen</Button></span>
+        </Hinweis> : zustaendigkeit?.vermieter.length ? <p className="m-0 text-sm">
+          Zuständiger Vermieter: {zustaendigkeit.vermieter.join(" und ")}
+        </p> : null}
+        {zustaendigkeit?.hinweis && !zustaendigkeit.klaerung ? <Hinweis>{zustaendigkeit.hinweis}</Hinweis> : null}
         {a.abloesbar.length > 0 ? <>
           <p className="m-0 text-sm">Prüfe die offenen Vorauszahlungen, die diese Abrechnung ablöst. Teilbeträge brauchen einen Prüfvermerk in der Fassung.</p>
           <div className="grid max-h-60 gap-2 overflow-auto sm:grid-cols-2">
@@ -291,7 +302,7 @@ function UebernahmeDialog({ a, schliessen }: { a: BetriebskostenAbrechnung; schl
           </div>
         </> : null}
         {buchen.isError ? <Hinweis art="fehler">{buchen.error.message}</Hinweis> : null}
-        <Button className="self-end" type="submit" variante="primaer" disabled={fehler || buchen.isPending}>Im Mietkonto übernehmen</Button>
+        <Button className="self-end" type="submit" variante="primaer" disabled={fehler || buchen.isPending || !!zustaendigkeit?.klaerung}>Im Mietkonto übernehmen</Button>
       </form>
     </Dialog>
   );
@@ -469,7 +480,8 @@ function AbrechnungsZeile({ a, vertrag, einheiten }: { a: BetriebskostenAbrechnu
           } }, { onError: () => setDialog("uebernehmen") });
         }} /> : null}
       {/* Nach einer Korrektur erst öffnen, wenn die neue Fassung geladen ist */}
-      {dialog === "uebernehmen" && !letzte.uebernommen_am ? <UebernahmeDialog key={letzte.id} a={a} schliessen={schliessen} /> : null}
+      {dialog === "uebernehmen" && !letzte.uebernommen_am ? <UebernahmeDialog key={letzte.id} a={a} schliessen={schliessen}
+        vermieterEintragen={() => setDialog("fassung")} /> : null}
       {dialog === "ausgleich" ? <AusgleichDialog a={a} schliessen={schliessen} /> : null}
       {dialog === "vorauszahlung" && wirksam ? <Dialog offen titel="Vorauszahlung übernehmen" beiSchliessen={schliessen} schliessenGesperrt={aendern.isPending}>
         <p className="text-sm">Neue monatliche Vorauszahlung <Betrag wert={wirksam.vorschuss_neu} waehrung /> ab <Datum iso={wirksam.vorschuss_ab} />.</p>

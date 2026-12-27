@@ -464,6 +464,9 @@ def erstellen(db: Session, vertrag_id: int, payload: BerechnungSpeichern, *, abr
                 einheit_id=daten.einheit_id, fassung=fassung, herkunft="vermetris",
             )
         else:
+            # Der geklärte Vermieter hängt nicht an den Beträgen und gilt nach dem Neuberechnen weiter.
+            letzte = abrechnung.fassungen[-1]
+            fassung |= {"vermieter_id": letzte.vermieter_id, "eigentumsuebergang": letzte.eigentumsuebergang}
             betriebskosten.neue_fassung(db, abrechnung, fassung)
         db.commit()
     return abrechnung
