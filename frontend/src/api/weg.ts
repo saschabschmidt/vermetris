@@ -72,6 +72,18 @@ export function useWirtschaftsplanLoeschen() {
   });
 }
 
+/** Gelöschte Hausgeld-Serie aus dem Plan neu anlegen; erfasste Raten werden wieder verknüpft. */
+export function useHausgeldSerieWiederherstellen() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => auspacken(api.POST("/wirtschaftsplaene/{plan_id}/serie-wiederherstellen", { params: { path: { plan_id: id } } })),
+    onSuccess: () => {
+      nachPlan(qc);
+      void qc.invalidateQueries({ queryKey: ["ausgaben"] });
+    },
+  });
+}
+
 /** Abrechnungsspitze bzw. Ausgleich als Ausgabe anlegen. */
 export function useWegBuchen() {
   const qc = useQueryClient();

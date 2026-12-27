@@ -284,6 +284,38 @@ test("Rückwirkend neu beschlossenen Wirtschaftsplan zum selben Datum erfassen",
   if (process.env.BILD) await plaene.screenshot({ path: process.env.BILD });
 });
 
+test("Gelöschte Hausgeld-Serie am Wirtschaftsplan wiederherstellen", async ({ page, request }) => {
+  const objekt = await (await request.post("/api/immobilien/", { data: { name: "TEST-WEG-Serie", adresse: "TEST-Weg 14" } })).json();
+  const einheit = await (await request.post("/api/einheiten/", {
+    data: { immobilie_id: objekt.id, typ: "Wohnung", bezeichnung: "WE Serie" },
+  })).json();
+  const angelegt = await request.post("/api/wirtschaftsplaene", { data: {
+    einheit_id: einheit.id, gueltig_ab: "2026-01-01", hausgeld_monat: "280.00", ruecklage_jahr: "600.00", lieferant: "TEST-WEG",
+    positionen: [{ kategorie: "allgemeinstrom", bezeichnung: "Allgemeinstrom", jahresbetrag: "2160.00", umlagefaehig: true }],
+  } });
+  expect(angelegt.status()).toBe(201);
+  const serie = (await angelegt.json()).serie.id;
+  const rate = await request.post("/api/ausgaben", { data: {
+    datum: "2026-01-01", immobilie_id: objekt.id, einheit_id: einheit.id, vorlage_id: serie, vorlage_termin: "2026-01-01", lieferant: "TEST-WEG",
+    positionen: [{ kategorie: "hausgeld_umlagefaehig", betrag: 180, umlagefaehig: true }, { kategorie: "weg_ruecklage", betrag: 100 }],
+  } });
+  expect(rate.status()).toBe(201);
+  expect((await request.delete(`/api/vorlagen/${serie}`)).status()).toBe(204);
+
+  await page.goto(`/einheiten/${einheit.id}`);
+  const plaene = page.getByRole("list", { name: "Wirtschaftspläne" });
+  await expect(plaene).toContainText("Die Hausgeld-Serie dieses Plans wurde gelöscht.");
+  await plaene.getByRole("button", { name: "Serie wiederherstellen" }).click();
+  await expect(plaene).toContainText("Die Hausgeld-Serie ist wieder angelegt.");
+  await expect(plaene).toContainText("Serie „Hausgeld laut Wirtschaftsplan ab 01.01.2026“ ab 01.01.2026");
+  await expect(plaene).not.toContainText("wurde gelöscht");
+
+  const [neu] = await (await request.get(`/api/vorlagen?immobilie_id=${objekt.id}`)).json();
+  expect([neu.summe, neu.lieferant]).toEqual([280, "TEST-WEG"]);
+  const termine = (await (await request.get(`/api/kostenserien/einzel/${neu.id}`)).json()).termine;
+  expect(termine[0].ausgabe_id).toBe((await rate.json()).id);
+});
+
 test("Positionen in Jahresabrechnung und Wirtschaftsplan verschieben", async ({ page, request }) => {
   const objekt = await (await request.post("/api/immobilien/", { data: { name: "TEST-WEG-Reihenfolge", adresse: "TEST-Weg 14" } })).json();
   const einheit = await (await request.post("/api/einheiten/", {

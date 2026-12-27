@@ -616,3 +616,150 @@ def test_gebuchter_ausgleich_ist_keine_dublette_der_laufenden_rate(client):
     r = client.get(f"/kostenserien/einzel/{neu['serie']['id']}", params={"bis": "2026-08-31"})
     assert r.status_code == 200, r.text
     assert {t["termin"]: t["status"] for t in r.json()["termine"]}["2026-07-01"] != "pruefen"
+
+
+def _wiederherstellen(client, plan):
+    r = client.post(f"{PFAD}/{plan['id']}/serie-wiederherstellen")
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def _serie_loeschen(client, plan):
+    assert client.delete(f"/vorlagen/{plan['serie']['id']}").status_code == 204
+    fehlt = _lesen(client, plan)
+    assert fehlt["serie"] is None and fehlt["serie_fehlt"]
+
+
+def _termine_mit_rate(client, vorlage):
+    return [t["termin"] for t in client.get(f"/kostenserien/einzel/{vorlage}").json()["termine"] if t["ausgabe_id"]]
+
+
+@pytest.mark.parametrize("reihenfolge", [(0, 1), (1, 0)])
+def test_geloeschte_serien_zweier_plaene_wiederherstellen(client, reihenfolge):
+    """Beide Serien einer Einheit gelöscht: In jeder Reihenfolge entsteht wieder derselbe Stand samt Raten."""
+    objekt, einheit = _stamm(client)
+    alt = _serie(client, objekt, einheit)
+    for termin in ("2026-01-03", "2026-02-03"):
+        _rate(client, objekt, einheit, alt, termin)
+    erster = client.post(PFAD, json=_plan(einheit)).json()
+    for termin in ("2026-03-03", "2026-04-03", "2026-05-03", "2026-06-03", "2026-07-03"):
+        _rate(client, objekt, einheit, erster["serie"]["id"], termin)
+    zweiter = client.post(PFAD, json=_plan(einheit, gueltig_ab="2026-07-01", hausgeld_monat="300.00")).json()
+    _rate(client, objekt, einheit, zweiter["serie"]["id"], "2026-08-03")
+    plaene = [_lesen(client, p) for p in (erster, zweiter)]
+    vorher = [_vorlage(client, objekt, p["serie"]["id"]) for p in plaene]
+    assert not any(p["serie_fehlt"] for p in plaene)
+
+    for p in plaene:
+        _serie_loeschen(client, p)
+    for i in reihenfolge:
+        _wiederherstellen(client, plaene[i])
+
+    neu = [_lesen(client, p) for p in plaene]
+    ohne_id = lambda s: {k: w for k, w in s.items() if k != "id"}  # noqa: E731
+    for davor, danach in zip(plaene, neu, strict=True):
+        assert ohne_id(danach["serie"]) == ohne_id(davor["serie"])
+        assert danach["ausgleich"] == davor["ausgleich"] and not danach["serie_fehlt"]
+    assert neu[1]["vorgaenger"]["id"] == neu[0]["serie"]["id"] and neu[0]["vorgaenger"]["id"] == alt
+    for davor, p in zip(vorher, neu, strict=True):
+        v = _vorlage(client, objekt, p["serie"]["id"])
+        assert {k: v[k] for k in ("bezeichnung", "lieferant", "summe", "turnus")} == {k: davor[k] for k in ("bezeichnung", "lieferant", "summe", "turnus")}
+    assert _termine_mit_rate(client, neu[0]["serie"]["id"]) == [f"2026-{m:02d}-03" for m in range(3, 8)]
+    assert _termine_mit_rate(client, neu[1]["serie"]["id"]) == ["2026-08-03"]
+    # Mit den Raten gilt auch die Löschsperre wieder.
+    assert client.delete(f"{PFAD}/{zweiter['id']}").status_code == 409
+    r = client.post(f"{PFAD}/{zweiter['id']}/serie-wiederherstellen")
+    assert r.status_code == 409 and "fehlt keine" in r.text
+
+
+def test_wiederherstellen_ohne_raten_und_ohne_serie_davor(client):
+    objekt, einheit = _stamm(client)
+    plan = client.post(PFAD, json=_plan(einheit, lieferant="TEST-WEG")).json()
+    _serie_loeschen(client, plan)
+    neu = _wiederherstellen(client, plan)
+    assert neu["serie"]["erster_termin"] == "2026-01-01" and neu["serie"]["letzter_termin"] is None
+    # Der Empfänger stand nur an der gelöschten Serie.
+    assert _vorlage(client, objekt, neu["serie"]["id"])["lieferant"] is None
+    assert _vorlage(client, objekt, neu["serie"]["id"])["summe"] == 280
+
+
+def test_wiederherstellen_mit_faelligkeit_am_monatsende(client):
+    """Die Raten zeigen den Fälligkeitstag, auch wenn er an der Serie von Hand geändert wurde."""
+    objekt, einheit = _stamm(client)
+    plan = client.post(PFAD, json=_plan(einheit, lieferant="TEST-WEG")).json()
+    vorlage = _vorlage(client, objekt, plan["serie"]["id"])
+    r = client.put(f"/vorlagen/{vorlage['id']}", json={
+        "bezeichnung": vorlage["bezeichnung"], "immobilie_id": objekt, "einheit_id": einheit, "lieferant": "TEST-WEG",
+        "turnus": "monatlich", "erster_termin": "2026-01-31", "positionen": HAUSGELD,
+    })
+    assert r.status_code == 200, r.text
+    for termin in ("2026-01-31", "2026-02-28", "2026-03-31"):
+        _rate(client, objekt, einheit, vorlage["id"], termin)
+    _serie_loeschen(client, plan)
+    neu = _wiederherstellen(client, plan)
+    assert neu["serie"]["erster_termin"] == "2026-01-31"
+    assert _termine_mit_rate(client, neu["serie"]["id"]) == ["2026-01-31", "2026-02-28", "2026-03-31"]
+    assert _vorlage(client, objekt, neu["serie"]["id"])["lieferant"] == "TEST-WEG"
+
+
+def test_wiederherstellen_neben_neu_angelegter_serie(client):
+    objekt, einheit = _stamm(client)
+    plan = client.post(PFAD, json=_plan(einheit)).json()
+    _serie_loeschen(client, plan)
+    ersatz = _serie(client, objekt, einheit, erster_termin="2026-02-03")
+    r = client.post(f"{PFAD}/{plan['id']}/serie-wiederherstellen")
+    assert r.status_code == 409 and "TEST-Hausgeld" in r.text
+    assert client.delete(f"/vorlagen/{ersatz}").status_code == 204
+    assert _wiederherstellen(client, plan)["serie"]["erster_termin"] == "2026-01-01"
+
+
+def test_wiederherstellen_nach_uebernahme_durch_neue_fassung(client):
+    """Die neue Fassung führte die Serie der ersetzten weiter; deren Anfang bestimmt den ersten Termin."""
+    objekt, einheit = _stamm(client)
+    alt = _serie(client, objekt, einheit)
+    _rate(client, objekt, einheit, alt, "2026-01-03")
+    ersetzt = client.post(PFAD, json=_plan(einheit)).json()
+    neu = _neu_beschlossen(client, einheit, hausgeld_monat="300.00")
+    assert neu["serie"]["id"] == ersetzt["serie"]["id"]
+    _serie_loeschen(client, neu)
+    assert not _lesen(client, ersetzt)["serie_fehlt"]
+    assert client.post(f"{PFAD}/{ersetzt['id']}/serie-wiederherstellen").status_code == 409
+    neu = _wiederherstellen(client, neu)
+    assert neu["serie"]["erster_termin"] == "2026-02-03"
+    v = _vorlage(client, objekt, neu["serie"]["id"])
+    assert v["summe"] == 300 and v["lieferant"] == "TEST-WEG"
+
+
+def test_plan_ohne_eigene_serie_braucht_keine(client):
+    """Alle Monate bis zum späteren Plan liefen über die alte Serie; auch ohne sie fehlt dem Plan nichts."""
+    objekt, einheit = _stamm(client)
+    alt = _serie(client, objekt, einheit, erster_termin="2026-01-03")
+    for monat in range(1, 9):
+        _rate(client, objekt, einheit, alt, f"2026-{monat:02d}-03")
+    client.post(PFAD, json=_plan(einheit, gueltig_ab="2026-07-01"))
+    frueh = client.post(PFAD, json=_plan(einheit)).json()
+    assert frueh["serie"] is None and not frueh["serie_fehlt"]
+    assert client.delete(f"/vorlagen/{alt}").status_code == 204
+    assert not _lesen(client, frueh)["serie_fehlt"]
+
+
+def test_wiederherstellen_uebernimmt_konto_aus_der_bankzuordnung(client):
+    objekt, einheit = _stamm(client)
+    plan = client.post(PFAD, json=_plan(einheit, lieferant="TEST-WEG")).json()
+    _raten_des_plans(client, objekt, einheit, plan, 1)
+    r = client.post("/bankkonten", json={"name": "TEST-Giro", "einheit_ids": [einheit]})
+    assert r.status_code == 201, r.text
+    konto = r.json()["id"]
+    dateien = {"datei": ("a.csv", b"Buchungstag;Betrag;Name;IBAN;Verwendungszweck\n02.01.2026;-280,00;TEST-WEG;DE89370400440532013000;Hausgeld\n", "text/csv")}
+    profil = client.post("/bankimporte/vorschau", data={"bankkonto_id": str(konto)}, files=dateien).json()["profil"]
+    assert client.post("/bankimporte", data={"bankkonto_id": str(konto), "profil": json.dumps(profil)}, files=dateien).status_code == 201
+    umsatz = client.get("/bankumsaetze", params={"bankkonto_id": konto}).json()[0]["id"]
+    ausgabe = client.get("/ausgaben", params={"immobilie_id": objekt}).json()
+    ausgabe = (ausgabe["eintraege"] if isinstance(ausgabe, dict) else ausgabe)[0]["id"]
+    r = client.post(f"/bankumsaetze/{umsatz}/zuordnungen", json={"anteile": [{"ziel": "ausgabe", "betrag": 280, "ausgabe_id": ausgabe}]})
+    assert r.status_code == 201, r.text
+    _serie_loeschen(client, plan)
+    neu = _wiederherstellen(client, plan)
+    v = _vorlage(client, objekt, neu["serie"]["id"])
+    assert v["bankkonto_id"] == konto and v["lieferant"] == "TEST-WEG"
+    assert client.get(f"/ausgaben/{ausgabe}").json()["bezahlt_am"] == "2026-01-02"
