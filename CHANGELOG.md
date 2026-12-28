@@ -5,13 +5,17 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ## [Unveröffentlicht]
 
+## [0.7.0] – 2026-12-29
+
+Neue Betriebskostenabrechnung, Bankabgleich ohne Doppelerfassung, Zahlungsverzug und Grundriss-Editor.
+
 ### Neu
 
 - **Offene Eingaben je Einheit:** Die Seite einer Einheit zeigt, welche Angaben für das laufende Mietkonto, die nächste WEG-Abrechnung und das Kanzleipaket fehlen; jeder Punkt führt zur passenden Eingabe. Die Liste der Einheiten nennt die Anzahl. Die Punkte des Erwerbsassistenten sind enthalten. Was nicht nötig ist, etwa das Mietkonto bei Leerstand oder die WEG-Abrechnung bei einem Haus ohne WEG, zählt nicht mit. Der Erwerbsassistent meldet zusätzlich fehlende Zahlungsdaten sofort abziehbarer Nebenkosten.
 - **Grundriss bearbeiten:** Ein Editor korrigiert gezeichnete Grundrisse, etwa wenn im Plan Wände fehlen oder ein Raum falsch erkannt wurde. Wände zeichnen, verschieben und löschen; Räume zeichnen, Ecken ziehen, Räume teilen (wahlweise mit Trennwand), mit dem Nachbarraum zusammenfassen oder entfernen, wenn sie nicht zur Wohnung gehören; Türen und Fenster setzen und entlang der Wand verschieben. Endpunkte und Ecken werden gefangen, Werte lassen sich auch eintippen. Jede Änderung wird sofort wie ein Import geprüft, mit Wohnfläche nach WoFlV und Meldungen. Rückgängig und Wiederholen; Speichern in derselben Fassung oder als neue Fassung mit eigenem Datum.
 - **Grundriss im Bankbericht:** Der Objektbericht zeigt bei jeder Einheit die Zeichnung der heute gültigen, geprüften Fassung des digitalen Grundrisses neben dem Foto, mit Raumnamen, Flächen und Gültigkeitsdatum. Entwürfe kommen nicht in den Bericht; ohne geprüfte Zeichnung bleibt es beim hochgeladenen Grundriss. Bericht und Anzeige zeichnen aus denselben Formen.
 - **Fassungen eines Grundrisses vergleichen:** Zwei Fassungen einer Einheit, etwa vor und nach einem Umbau, lassen sich vergleichen: Wohnfläche, Nutzfläche und Zimmer vorher und nachher, neue, entfallene und geänderte Räume mit Flächendifferenz und Grund, dazu neue, entfallene und geänderte Wände, Türen und Fenster. Die Zeichnung markiert die Änderungen farbig, entfallene Wände und Räume gestrichelt in ihrer früheren Lage. Bei neu umgewandelten Plänen mit anderen Kennungen werden Räume über den Namen und Wände über die Lage zugeordnet.
-- **Zahlungsverzug im Mietkonto:** Das Mietkonto warnt bei einem Rückstand von einer Monatsmiete und zeigt, wann der Rückstand die Kündigungsschwelle nach § 543 Abs. 2 Satz 1 Nr. 3 BGB erreicht hat und ob er danach vollständig ausgeglichen wurde. Betroffene Verträge erscheinen in den Hinweisen auf der Startseite. Dazu rechnet das Mietkonto Verzugszinsen nach § 288 BGB auf offene Forderungen, die in keinem Mahnvorgang erfasst sind, mit wählbarem Stichtag und Aufschlag. Ohne offene Forderung erscheint kein Betrag; verspätet bezahlte Forderungen stehen getrennt unter „Frühere verspätete Zahlungen“. Nicht zugeordnete Zahlungen zählen für Warnung und Zinsen ab dem Zahlungstag als Tilgung, mit einem Hinweis, sie zuzuordnen.
+- **Zahlungsverzug im Mietkonto:** Das Mietkonto warnt bei einem Rückstand von einer Monatsmiete und zeigt, wann der Rückstand die Kündigungsschwelle nach § 543 Abs. 2 Satz 1 Nr. 3 BGB erreicht hat und ob er danach vollständig ausgeglichen wurde. Vor der Kündigungsschwelle gewarnt wird nur, solange sie heute noch erreicht ist; ein vollständiger Ausgleich bleibt 90 Tage als Hinweis sichtbar. Betroffene Verträge erscheinen in den Hinweisen auf der Startseite. Dazu rechnet das Mietkonto Verzugszinsen nach § 288 BGB auf offene Forderungen, die in keinem Mahnvorgang erfasst sind, mit wählbarem Stichtag und Aufschlag. Ohne offene Forderung erscheint kein Betrag; verspätet bezahlte Forderungen stehen getrennt unter „Frühere verspätete Zahlungen“. Nicht zugeordnete Zahlungen zählen für Warnung und Zinsen ab dem Zahlungstag als Tilgung, mit einem Hinweis, sie zuzuordnen.
 - **Mahnwesen: Einbehalt des Gerichtsvollziehers:** Behält der Gerichtsvollzieher seine Kosten vom eingezogenen Geld ein, erfasst „Einbehalt erfassen“ an den Vollstreckungskosten in einem Schritt die Zahlung des Mieters ohne Bankumsatz, die gebuchte Mahnzahlung und die bezahlte Ausgabe.
 - **Mahnwesen: Hinweise zur Verjährung:** Der Vorgang nennt die Verjährung titulierter Ansprüche, die Frist für danach laufende Zinsen samt Neubeginn durch Vollstreckungsanträge und ohne Titel das Ende der Regelverjährung.
 - **Bankabgleich: vorhandene Ausgaben und Belege wiederfinden:** Zu einem Ausgang schlägt Vermetris jetzt auch Ausgabengruppen, den offenen Rest teilweise bezahlter Ausgaben und Ausgaben ohne Lieferant vor, wenn Betrag und Datum passen. Lieferanten werden trotz Rechtsform, Umlauten in Umschrift oder Zahlungsdienst als Gegenseite erkannt, Rechnungsnummern auch mit anderen Trennzeichen. Abgelegte Belege ohne Ausgabe erscheinen als **Passende Belege** und lassen sich direkt in eine neue Ausgabe übernehmen.
@@ -23,6 +27,7 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 - **Gelöschte Hausgeld-Serie wiederherstellen:** Wurde die Hausgeld-Serie eines Wirtschaftsplans gelöscht, legt „Serie wiederherstellen“ in der Warnung am Plan sie neu an und verknüpft die schon erfassten Raten wieder. Empfänger und Konto kommen aus den Raten oder den benachbarten Serien.
 
 ### Geändert
+
 - **Betriebskostenabrechnung und Anschreiben neu gestaltet:** Briefkopf, Anschriftfeld für Fensterumschläge, Beträge rechtsbündig in eigenen Spalten mit Summe, hervorgehobenes Ergebnis und „Seite x von y“. Das Anschreiben nennt Kostenanteil, Vorauszahlungen und Zahlungsweg. Rund 20 Positionen passen auf eine Seite; Umrechnungen und Abzüge der Heizkosten stehen in einer Fußnote statt an mehreren Stellen. Bereits erstellte Fassungen bleiben unverändert.
 - **Zahlungsfrist und Konto im Anschreiben:** Bei einer Nachzahlung nennt das Anschreiben eine Frist (vorbelegt 14 Tage ab Erhalt, änderbar) und das am Mietvertrag hinterlegte Empfangskonto mit IBAN. Ohne IBAN verweist es auf das Konto für die Miete. Die Forderung im Mietkonto wird erst nach Ablauf der Frist fällig.
 - **Guthaben im Anschreiben:** Bei einem Guthaben bittet das Anschreiben den Mieter, schriftlich mitzuteilen, auf welches Konto es überwiesen werden darf. Bisher stand dort, es werde überwiesen oder mit der Miete verrechnet.
@@ -37,10 +42,6 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 - Wiederkehrende Kosten: Das Löschen einer Vorlage fragt jetzt nach und nennt die Folgen; bisher war sie nach einem Klick auf × weg.
 - **Rückfrage vor dem Verlassen der Seite bei offenem Dialog:** „Zurück“ und „Vorwärts“, auch als Wischgeste auf dem Trackpad, verwerfen Eingaben in einem offenen Dialog nicht mehr ohne Nachfrage. Beim Neuladen oder Schließen des Tabs warnt der Browser. Waagerechtes Scrollen im Dialog löst die Zurück-Geste in Chrome und Firefox nicht mehr aus.
 
-### Hinweise zum Update
-
-- Die Datenbank erhält drei Migrationen (Einbehalt bei Vollstreckungskosten, Fassungen des Wirtschaftsplans, Zuführung zur Rücklage in der WEG-Jahresabrechnung). Vor dem Update wie immer sichern.
-
 ### Behoben
 
 - Betriebskostenabrechnung: Der Name des Mieters stand in Anschreiben und Abrechnung doppelt untereinander.
@@ -49,10 +50,15 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 - Sammelprüfung: Eine schon als bezahlt markierte Ausgabe desselben Lieferanten mit anderem Betrag war als sicherer Vorschlag vorab markiert.
 - Bankabgleich: Belastungen am Darlehenskonto werden nicht mehr vorgeschlagen; sie ließen sich ohnehin nicht zuordnen.
 - Wirtschaftsplan: Ein früherer Plan lässt sich nachträglich erfassen, auch wenn schon ein späterer besteht. Seine Hausgeld-Serie endet vor dem späteren Plan, dessen Serie unverändert bleibt.
-- Zahlungsverzug im Mietkonto: Eine früher erreichte Kündigungsschwelle erschien weiter als Warnung, auch wenn der Rückstand inzwischen deutlich gesunken war. Gewarnt wird jetzt nur, solange die Schwelle heute noch erreicht ist; ein vollständiger Ausgleich bleibt 90 Tage als Hinweis sichtbar.
 - Auswahllisten für Objekte (etwa beim Anlegen eines Mietvertrags) zeigten nur die ersten 100 Objekte; jetzt erscheinen alle.
 - WEG-Jahresabrechnung: Zuführung und Entnahme der Rücklage verfälschten die Abrechnungsspitze. Die Spitze ist jetzt wie in der Einzelabrechnung die Summe der Kostenzeilen abzüglich der Hausgeld-Vorschüsse laut Plan einschließlich Rücklagenanteil; Zuführung und Entnahme sind Angaben (Steuerhinweis, Vorlage für den Wirtschaftsplan). Rechnet die Verwaltung die Zuführung in das Ergebnis ein, gibst du das an der Abrechnung an; Vermetris zeigt zum Vergleich beide Ergebnisse. Eine als Kostenzeile erfasste Zuführung lässt sich mit einem Klick in das Feld übernehmen. Die Maske zeigt die Rechnung, und ein Hinweis erscheint, wenn die Vorschüsse laut Wirtschaftsplan ohne Rücklagenanteil eingetragen sind oder abweichen.
 - Anschreiben zur Betriebskostenabrechnung: Bei Ein- oder Auszug im Laufe des Jahres nennt das Anschreiben nur den Mietzeitraum. Bisher stand dort der ganze Abrechnungszeitraum. Die Abrechnung selbst nennt weiterhin beides. Bereits erstellte Fassungen bleiben unverändert.
+
+### Hinweise zum Update
+
+- Die Datenbank erhält drei Migrationen (Einbehalt bei Vollstreckungskosten, Fassungen des Wirtschaftsplans, Zuführung zur Rücklage in der WEG-Jahresabrechnung). Vor dem Update wie immer sichern.
+- WEG-Jahresabrechnungen mit eingetragener Zuführung oder Entnahme der Rücklage zeigen nach dem Update eine andere Abrechnungsspitze (siehe „Behoben“). Vergleiche das Ergebnis mit der Abrechnung der Verwaltung; rechnet sie die Zuführung ein, setze „Zuführung zählt zum Ergebnis“. Eine schon gebuchte Spitze bleibt unverändert und ist bei Bedarf selbst zu berichtigen.
+- Bereits erstellte Betriebskostenabrechnungen und ihre PDFs bleiben unverändert. Die neue Gestaltung gilt für neu erstellte und neu berechnete Fassungen.
 
 ## [0.6.0] – 2026-12-21
 
