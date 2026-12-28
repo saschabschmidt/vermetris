@@ -302,7 +302,8 @@ def pdfs(vertrag: Mietvertrag, daten: BerechnungIn, ergebnis: BerechnungRead, da
     mietobjekt = f"{adresse}, {einheit}" if einheit else adresse
     fusszeile = f"{titel} · {mietobjekt}"
 
-    # Anschreiben
+    # Anschreiben: nennt bei Ein- oder Auszug im Jahr nur die Mietzeit; beide Zeiträume stehen in der Abrechnung
+    zeitraum = f"Abrechnungszeitraum {periode}" if nutzung == periode else f"Mietzeitraum {nutzung}"
     ruecksendezeile = " · ".join(z.strip() for z in daten.absender.splitlines() if z.strip())
     anschriftfeld = [
         _absatz(ruecksendezeile, ParagraphStyle("Ruecksendung", parent=KLEIN, fontSize=7, leading=9, spaceAfter=2 * mm)),
@@ -339,7 +340,7 @@ def pdfs(vertrag: Mietvertrag, daten: BerechnungIn, ergebnis: BerechnungRead, da
         zahlung = "Es ist keine Zahlung erforderlich."
     schreiben: list[Flowable] = [
         brieffeld, Spacer(1, max(ANSCHRIFT_HOEHE - hoehe, 0) + 8 * mm),
-        _absatz(titel, BETREFF), _absatz(f"Abrechnungszeitraum {periode}\n{mietobjekt}", ABSATZ), Spacer(1, 3 * mm),
+        _absatz(titel, BETREFF), _absatz(f"{zeitraum}\n{mietobjekt}", ABSATZ), Spacer(1, 3 * mm),
         _absatz(f"Guten Tag {_aufzaehlung(namen)}," if namen else "Guten Tag,", ABSATZ),
         _absatz("mit diesem Schreiben erhalten Sie die Abrechnung Ihrer Betriebskosten. Zusammengefasst ergibt sich:", ABSATZ),
         _ergebnis(ergebnis), Spacer(1, 5 * mm), _absatz(zahlung, ABSATZ), *kontodaten,
