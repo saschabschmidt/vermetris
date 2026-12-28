@@ -28,6 +28,8 @@ Das Menü links ist in Gruppen gegliedert: **Übersicht** sowie die Gruppen **Be
 
 Über den schmalen Griff auf der Trennlinie zwischen Leiste und Inhalt (ab Tablet-Breite, bei Tastaturfokus sichtbar) klappt die Seitenleiste ein und aus. **Thema** (hell/dunkel), **Dichte** (Standard/kompakt) und **Seitenleiste** (breit/schmal) stellen Sie unter **Einstellungen → Darstellung** ein, dazu den Link **Design-System ansehen** (`/design`); dieselben Wechsel bietet die Befehlspalette. Die Einstellungen gelten für den jeweiligen Browser.
 
+**Zurück bei offenem Dialog:** Ist noch ein Dialog offen, etwa **Ausgabe erfassen**, fragt Vermetris bei „Zurück“ und „Vorwärts“ nach, bevor Eingaben verloren gehen. Das gilt auch für die Wischgeste auf dem Trackpad. **Weiter bearbeiten** lässt den Dialog mit allen Eingaben stehen. Beim Neuladen oder Schließen des Tabs erscheint die Warnung des Browsers.
+
 ## Stammdaten und Mietverwaltung
 
 ### Erwerb Schritt für Schritt erfassen
