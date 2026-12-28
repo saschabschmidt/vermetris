@@ -109,8 +109,9 @@ test("Nach dem Speichern eines Mietvertrags fragt nichts mehr nach", async ({ pa
 test("Neuer Vorschlag: Zurück fragt bei Eingaben nach", async ({ page, request }) => {
   const haus = await (await request.post("/api/immobilien/", { data: { name: "TEST-Verlustschutz Vorschlag", adresse: "TEST-Weg 2" } })).json();
   await request.post("/api/einheiten/", { data: { immobilie_id: haus.id, typ: "Wohnung", bezeichnung: "TEST-Verlustschutz Einheit" } });
-  await page.goto("/aenderungen/neu");
-  await page.getByLabel("Objekt", { exact: true }).selectOption({ label: "TEST-Verlustschutz Vorschlag" });
+  // Über das Objekt öffnen: Die Auswahlliste der Seite zeigt zunächst nur die ersten 100 Objekte.
+  await page.goto(`/objekte/${haus.id}`);
+  await page.getByRole("link", { name: "Änderung vorschlagen" }).click();
   const flurstueck = page.getByLabel("Flurstück");
   await flurstueck.fill("TEST 1/2");
   await zurueck(page);
