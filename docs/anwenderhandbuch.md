@@ -28,7 +28,7 @@ Das Menü links ist in Gruppen gegliedert: **Übersicht** sowie die Gruppen **Be
 
 Über den schmalen Griff auf der Trennlinie zwischen Leiste und Inhalt (ab Tablet-Breite, bei Tastaturfokus sichtbar) klappt die Seitenleiste ein und aus. **Thema** (hell/dunkel), **Dichte** (Standard/kompakt) und **Seitenleiste** (breit/schmal) stellen Sie unter **Einstellungen → Darstellung** ein, dazu den Link **Design-System ansehen** (`/design`); dieselben Wechsel bietet die Befehlspalette. Die Einstellungen gelten für den jeweiligen Browser.
 
-**Zurück bei offenem Dialog:** Ist noch ein Dialog offen, etwa **Ausgabe erfassen**, fragt Vermetris bei „Zurück“ und „Vorwärts“ nach, bevor Eingaben verloren gehen. Das gilt auch für die Wischgeste auf dem Trackpad. **Weiter bearbeiten** lässt den Dialog mit allen Eingaben stehen. Beim Neuladen oder Schließen des Tabs erscheint die Warnung des Browsers.
+**Zurück bei ungespeicherten Eingaben:** Ist noch ein Dialog offen, etwa **Ausgabe erfassen**, oder haben Sie unter **Mietvertrag anlegen** oder **Neuer Vorschlag** schon etwas eingegeben, fragt Vermetris bei „Zurück“ und „Vorwärts“ nach, bevor Eingaben verloren gehen. Das gilt auch für die Wischgeste auf dem Trackpad. **Weiter bearbeiten** lässt alle Eingaben stehen. Der Erwerbsassistent fragt nicht nach, weil er Ihre Eingaben aufhebt, solange der Tab offen ist, und beim nächsten Öffnen **Fortsetzen** anbietet. Ein Klick auf einen Link oder das Menü verlässt die Seite ohne Rückfrage. Beim Neuladen oder Schließen des Tabs erscheint die Warnung des Browsers.
 
 ## Stammdaten und Mietverwaltung
 

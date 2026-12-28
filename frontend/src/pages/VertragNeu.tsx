@@ -11,6 +11,7 @@ import type { Schemas } from "../api/client";
 import { WeitereEinheitenAuswahl } from "../components/WeitereEinheiten";
 import { betragOptional, datumOptional, datumPflicht, parseBetrag } from "../lib/zahlen";
 import { aktuellerMonat, monatAlsDatum, stichtagPruefen } from "../lib/stichtag";
+import { useFormularschutz } from "../lib/verlustschutz";
 import { MIETARTEN, NK_ARTEN, indexAusTabelle, indexText, useVpi, veroeffentlichtBis } from "../api/indexmiete";
 
 // Mieter des Vertrags: Liste von Parteien, Reihenfolge = Listenreihenfolge.
@@ -76,6 +77,7 @@ function VertragFormular({ einheiten, vorauswahl }: { einheiten: Einheit[]; vora
   const mieter = useMieter();
   const mieterAnlegen = useMieterAnlegen();
   const vertragAnlegen = useVertragAnlegen();
+  const formularschutz = useFormularschutz();
 
   const { register, handleSubmit, formState, watch, setValue } = useForm<Formular>({
     resolver: zodResolver(schema),
@@ -216,7 +218,7 @@ function VertragFormular({ einheiten, vorauswahl }: { einheiten: Einheit[]; vora
         titel="Mietvertrag anlegen"
         unter="Vertrag und erste Mietkondition werden zusammen gespeichert."
       />
-      <form onSubmit={(e) => void absenden(e).catch(() => undefined)} noValidate className="flex flex-col gap-6" aria-label="Mietvertrag anlegen">
+      <form onSubmit={(e) => void absenden(e).catch(() => undefined)} noValidate className="flex flex-col gap-6" aria-label="Mietvertrag anlegen" {...formularschutz}>
         <Panel titel="Mietsache">
           <div className="flex flex-wrap items-end gap-3 px-4 pb-4">
             <Feld label="Objekt" fehler={f.immobilie_id?.message}>

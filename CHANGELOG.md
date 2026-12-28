@@ -36,6 +36,7 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 - Die Belegstelle ist optional; ohne Angabe gilt die Positionsnummer („Pos. 3“).
 - Wiederkehrende Kosten: Das Löschen einer Vorlage fragt jetzt nach und nennt die Folgen; bisher war sie nach einem Klick auf × weg.
 - **Rückfrage vor dem Verlassen der Seite bei offenem Dialog:** „Zurück“ und „Vorwärts“, auch als Wischgeste auf dem Trackpad, verwerfen Eingaben in einem offenen Dialog nicht mehr ohne Nachfrage. Beim Neuladen oder Schließen des Tabs warnt der Browser. Waagerechtes Scrollen im Dialog löst die Zurück-Geste in Chrome und Firefox nicht mehr aus.
+- **Dieselbe Rückfrage für ganzseitige Formulare:** „Mietvertrag anlegen“ und „Neuer Vorschlag“ fragen ab der ersten Eingabe ebenfalls nach, bevor „Zurück“ sie verwirft.
 
 ### Hinweise zum Update
 

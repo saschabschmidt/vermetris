@@ -67,3 +67,55 @@ test("Neuladen bei offenem Dialog löst die Warnung des Browsers aus", async ({ 
   await browserfrage.dismiss();
   await expect(dialog.getByLabel("Lieferant", { exact: true })).toHaveValue("TEST-Lieferant");
 });
+
+test("Mietvertrag anlegen: Zurück fragt erst ab der ersten Eingabe nach", async ({ page }) => {
+  await page.goto("/vertraege");
+  await page.getByRole("button", { name: "Mietvertrag anlegen", exact: true }).click();
+  const kaltmiete = page.getByLabel("Kaltmiete (€)");
+  await expect(kaltmiete).toBeVisible();
+  await zurueck(page);
+  await expect(page).toHaveURL(/\/vertraege$/);
+
+  await page.getByRole("button", { name: "Mietvertrag anlegen", exact: true }).click();
+  await kaltmiete.fill("500");
+  await zurueck(page);
+  const frage = page.getByRole("dialog", { name: "Seite verlassen?" });
+  await expect(frage).toContainText("„Mietvertrag anlegen“ ist noch nicht gespeichert");
+  await frage.getByRole("button", { name: "Weiter bearbeiten" }).click();
+  await expect(frage).toBeHidden();
+  await expect(page).toHaveURL(/\/vertraege\/neu$/);
+  await expect(kaltmiete).toHaveValue("500");
+
+  await zurueck(page);
+  await frage.getByRole("button", { name: "Verwerfen und verlassen" }).click();
+  await expect(page).toHaveURL(/\/vertraege$/);
+});
+
+test("Nach dem Speichern eines Mietvertrags fragt nichts mehr nach", async ({ page, request }) => {
+  const haus = await (await request.post("/api/immobilien/", { data: { name: "TEST-Verlustschutz Haus", adresse: "TEST-Weg 1" } })).json();
+  const einheit = await (await request.post("/api/einheiten/", { data: { immobilie_id: haus.id, typ: "Wohnung", bezeichnung: "TEST-Verlustschutz Wohnung" } })).json();
+  await page.goto(`/vertraege/neu?einheit=${einheit.id}`);
+  await page.getByLabel("Vorname").fill("TEST-Vorname");
+  await page.getByLabel("Nachname").fill("TEST-Nachname");
+  await page.getByLabel("Beginn", { exact: true }).fill("2026-01-01");
+  await page.getByLabel("Kaltmiete (€)").fill("500");
+  await page.getByRole("button", { name: "Mietvertrag anlegen", exact: true }).click();
+  await expect(page).toHaveURL(/\/vertraege\/\d+$/);
+  await zurueck(page);
+  await expect(page).toHaveURL(/\/vertraege\/neu/);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
+test("Neuer Vorschlag: Zurück fragt bei Eingaben nach", async ({ page, request }) => {
+  const haus = await (await request.post("/api/immobilien/", { data: { name: "TEST-Verlustschutz Vorschlag", adresse: "TEST-Weg 2" } })).json();
+  await request.post("/api/einheiten/", { data: { immobilie_id: haus.id, typ: "Wohnung", bezeichnung: "TEST-Verlustschutz Einheit" } });
+  await page.goto("/aenderungen/neu");
+  await page.getByLabel("Objekt", { exact: true }).selectOption({ label: "TEST-Verlustschutz Vorschlag" });
+  const flurstueck = page.getByLabel("Flurstück");
+  await flurstueck.fill("TEST 1/2");
+  await zurueck(page);
+  const frage = page.getByRole("dialog", { name: "Seite verlassen?" });
+  await expect(frage).toContainText("„Neuer Vorschlag“ ist noch nicht gespeichert");
+  await frage.getByRole("button", { name: "Weiter bearbeiten" }).click();
+  await expect(flurstueck).toHaveValue("TEST 1/2");
+});
