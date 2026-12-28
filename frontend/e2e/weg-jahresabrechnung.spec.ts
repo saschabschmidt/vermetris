@@ -163,6 +163,8 @@ test("Als Kostenzeile erfasste Zuführung zur Rücklage in das Feld übernehmen"
   await expect(dialog.getByRole("checkbox", { name: /Zuführung zählt zum Ergebnis/ })).toBeChecked();
   await expect(ergebnis).toContainText(/Nachzahlung 100,00/);
   await expect(dialog.getByText(/Ohne Zuführung wäre es Erstattung 300,00/)).toBeVisible();
+  // Ohne geladene Kostenarten hält die Formularprüfung des Browsers das Speichern ohne Meldung an.
+  await expect(dialog.getByLabel("Kostenart Position 1")).toHaveValue("verwaltung");
   await dialog.getByRole("button", { name: "Speichern" }).click();
   await expect(dialog).toBeHidden();
   const gespeichert = await (await request.get(`/api/weg-abrechnungen/${(await erstellt.json()).id}`)).json();
