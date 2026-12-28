@@ -155,6 +155,7 @@ test("Geschätzte Heizkosten bei späterem Einzug nach Gradtagszahlen umrechnen"
   await dialog.getByLabel("Beleg für alle Zeilen ohne Beleg hochladen").setInputFiles({
     name: "TEST-Messdienst.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n%TEST-Messdienst\n%%EOF\n"),
   });
+  await expect(dialog.getByLabel("Beleg Zeile 1", { exact: true }).locator("option:checked")).toHaveText("TEST-Messdienst.pdf");
   await dialog.getByLabel("Quelle Zeile 1").selectOption("messdienst");
   await dialog.getByLabel("Bezeichnung Zeile 1").fill("Heizkosten");
   await dialog.getByLabel("Belegstelle Zeile 1").fill("S. 1");
@@ -210,6 +211,7 @@ test("Kaltwasser, Nutzerwechsel und CO₂-Anteil einer gespeicherten Heizkostena
   await neu.getByLabel("Beleg für alle Zeilen ohne Beleg hochladen").setInputFiles({
     name: "TEST-Messdienst.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n%TEST-Messdienst 9\n%%EOF\n"),
   });
+  await expect(neu.getByLabel("Beleg Zeile 1", { exact: true }).locator("option:checked")).toHaveText("TEST-Messdienst.pdf");
   await neu.getByLabel("Quelle Zeile 1").selectOption("messdienst");
   await neu.getByLabel("Bezeichnung Zeile 1").fill("Heizkosten");
   await neu.getByLabel("Belegstelle Zeile 1").fill("S. 1");
