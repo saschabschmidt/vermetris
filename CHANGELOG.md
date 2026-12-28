@@ -40,6 +40,7 @@ Neue Betriebskostenabrechnung, Bankabgleich ohne Doppelerfassung, Zahlungsverzug
 - Der Schlüssel wird ausgewählt (MEA, Wohnfläche, Einheiten, Personen, Verbrauch, direkt der Einheit oder ein eigener); Zähler und Nenner werden vorbelegt, bei MEA aus den Daten der Einheit.
 - Die Belegstelle ist optional; ohne Angabe gilt die Positionsnummer („Pos. 3“).
 - Wiederkehrende Kosten: Das Löschen einer Vorlage fragt jetzt nach und nennt die Folgen; bisher war sie nach einem Klick auf × weg.
+- **Rückfrage vor dem Verlassen der Seite bei offenem Dialog:** „Zurück“ und „Vorwärts“, auch als Wischgeste auf dem Trackpad, verwerfen Eingaben in einem offenen Dialog nicht mehr ohne Nachfrage. Beim Neuladen oder Schließen des Tabs warnt der Browser. Waagerechtes Scrollen im Dialog löst die Zurück-Geste in Chrome und Firefox nicht mehr aus.
 
 ### Behoben
 
@@ -51,6 +52,7 @@ Neue Betriebskostenabrechnung, Bankabgleich ohne Doppelerfassung, Zahlungsverzug
 - Wirtschaftsplan: Ein früherer Plan lässt sich nachträglich erfassen, auch wenn schon ein späterer besteht. Seine Hausgeld-Serie endet vor dem späteren Plan, dessen Serie unverändert bleibt.
 - Auswahllisten für Objekte (etwa beim Anlegen eines Mietvertrags) zeigten nur die ersten 100 Objekte; jetzt erscheinen alle.
 - WEG-Jahresabrechnung: Zuführung und Entnahme der Rücklage verfälschten die Abrechnungsspitze. Die Spitze ist jetzt wie in der Einzelabrechnung die Summe der Kostenzeilen abzüglich der Hausgeld-Vorschüsse laut Plan einschließlich Rücklagenanteil; Zuführung und Entnahme sind Angaben (Steuerhinweis, Vorlage für den Wirtschaftsplan). Rechnet die Verwaltung die Zuführung in das Ergebnis ein, gibst du das an der Abrechnung an; Vermetris zeigt zum Vergleich beide Ergebnisse. Eine als Kostenzeile erfasste Zuführung lässt sich mit einem Klick in das Feld übernehmen. Die Maske zeigt die Rechnung, und ein Hinweis erscheint, wenn die Vorschüsse laut Wirtschaftsplan ohne Rücklagenanteil eingetragen sind oder abweichen.
+- Anschreiben zur Betriebskostenabrechnung: Bei Ein- oder Auszug im Laufe des Jahres nennt das Anschreiben nur den Mietzeitraum. Bisher stand dort der ganze Abrechnungszeitraum. Die Abrechnung selbst nennt weiterhin beides. Bereits erstellte Fassungen bleiben unverändert.
 
 ### Hinweise zum Update
 

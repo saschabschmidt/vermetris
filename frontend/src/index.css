@@ -2,3 +2,7 @@
 @import "./design/tokens.css";
 
 html, body { margin: 0; }
+
+/* Waagerechtes Scrollen in einem Dialog soll nicht in die Zurück-Geste des Browsers übergehen.
+   Safari beachtet das nicht; dort greift die Rückfrage (layout/Verlustschutz.tsx). */
+html:has(dialog[open]) { overscroll-behavior-x: none; }

@@ -32,7 +32,7 @@ Werte stehen in `tokens.css`.
 | `Kennzahl`, `Fortschritt` | Kennzahl-Kacheln und Balken |
 | `Feld`, `Eingabe`, `BetragEingabe`, `Auswahl` | Formulare mit Hinweis und Fehler |
 | `Hinweis` | Meldungen im Seitenfluss (info, warnung, fehler, erfolg) |
-| `Panel`, `Tabelle`, `Dialog` | Struktur |
+| `Panel`, `Tabelle`, `Dialog` | Struktur; bei offenem `Dialog` fragt die App vor „Zurück“ nach (abschaltbar mit `ohneVerlustschutz`) |
 | `VermetrisLogo` | Wort-Bild-Marke und Bildmarke im gewählten App-Thema |
 
 Die früheren Komponenten unter `src/components/ui` sind mit der neuen Finanzierungsseite (5.2) entfallen; alle Seiten nutzen das Design-System.

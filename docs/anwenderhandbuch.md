@@ -28,6 +28,8 @@ Das Menü links ist in Gruppen gegliedert: **Übersicht** sowie die Gruppen **Be
 
 Über den schmalen Griff auf der Trennlinie zwischen Leiste und Inhalt (ab Tablet-Breite, bei Tastaturfokus sichtbar) klappt die Seitenleiste ein und aus. **Thema** (hell/dunkel), **Dichte** (Standard/kompakt) und **Seitenleiste** (breit/schmal) stellen Sie unter **Einstellungen → Darstellung** ein, dazu den Link **Design-System ansehen** (`/design`); dieselben Wechsel bietet die Befehlspalette. Die Einstellungen gelten für den jeweiligen Browser.
 
+**Zurück bei offenem Dialog:** Ist noch ein Dialog offen, etwa **Ausgabe erfassen**, fragt Vermetris bei „Zurück“ und „Vorwärts“ nach, bevor Eingaben verloren gehen. Das gilt auch für die Wischgeste auf dem Trackpad. **Weiter bearbeiten** lässt den Dialog mit allen Eingaben stehen. Beim Neuladen oder Schließen des Tabs erscheint die Warnung des Browsers.
+
 ## Stammdaten und Mietverwaltung
 
 ### Erwerb Schritt für Schritt erfassen
@@ -193,7 +195,7 @@ Wer eine Wohnung (auch mit Garage oder Stellplatz) selbst mietet und weitervermi
 
 Am Mietvertrag öffnet **Abrechnung erstellen** einen vorbelegten Entwurf:
 
-- **Abrechnungszeitraum** ist der Zeitraum der Kosten, meist das Kalenderjahr, auch wenn der Mietvertrag erst später beginnt oder früher endet. Vermetris zeigt die Mietzeit in diesem Zeitraum und berechnet den Mieteranteil je Position nur für diese Tage. Wer den Zeitraum auf den Mietbeginn verkürzt, legt dem Mieter dagegen die Kosten des ganzen Jahres auf.
+- **Abrechnungszeitraum** ist der Zeitraum der Kosten, meist das Kalenderjahr, auch wenn der Mietvertrag erst später beginnt oder früher endet. Vermetris zeigt die Mietzeit in diesem Zeitraum und berechnet den Mieteranteil je Position nur für diese Tage. Wer den Zeitraum auf den Mietbeginn verkürzt, legt dem Mieter dagegen die Kosten des ganzen Jahres auf. Hat der Mieter nur einen Teil des Zeitraums gemietet, nennt das Anschreiben nur den Mietzeitraum; die Abrechnung nennt beides.
 - **Anschrift des Mieters** ist mit den Namen der Mietparteien und der Anschrift des Objekts vorbelegt. Die interne Bezeichnung der Einheit erscheint dort nicht. Fehlt in der Anschrift eine Namenszeile, ergänzt Vermetris die Namen im Schreiben. Der **Absender** übernimmt den der letzten Abrechnung, bei der ersten Abrechnung die Namen der Eigentümer der Einheit; die Anschrift ergänzt du. Seine erste Zeile steht als Name im Briefkopf und unter dem Gruß, die weiteren Zeilen klein darunter.
 - **Zahlungsfrist und Konto:** Ergibt sich eine Nachzahlung, nennt das Anschreiben eine Frist ab Erhalt, vorbelegt mit 14 Tagen. Du kannst sie ändern oder leeren, dann steht keine Frist im Schreiben. Die Forderung im Mietkonto wird erst nach dieser Frist ab dem erfassten Zugang fällig; ein eingetragenes „Fällig am“ geht vor. Als Konto erscheint das **Empfangskonto der Miete**, das am Mietvertrag hinterlegt ist, mit Kontoinhaber, IBAN und Verwendungszweck. Fehlt es oder hat es keine IBAN, verweist das Anschreiben auf das Konto, auf das der Mieter die Miete zahlt. Nach „Berechnung prüfen“ siehst du, was gilt.
 - **Guthaben:** Ergibt sich ein Guthaben, bittet das Anschreiben den Mieter, schriftlich mitzuteilen, auf welches Konto es überwiesen werden darf. Nennt der Absender mehrere Personen oder eine Gesellschaft, steht der Satz in der Mehrzahl. Willst du das Guthaben stattdessen mit einem Mietrückstand aufrechnen, erkläre das dem Mieter gesondert.

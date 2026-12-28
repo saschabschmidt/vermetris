@@ -10,6 +10,7 @@ import { useObjektaenderungen } from "../api/objektaenderungen";
 import { OffeneBestaetigungen } from "../components/OffeneBestaetigungen";
 import { Befehlspalette } from "./Befehlspalette";
 import type { Befehl } from "./Befehlspalette";
+import { Verlustschutz } from "./Verlustschutz";
 import { navigation, fussNavigation, reiterSeiten } from "./navigation";
 import type { NavEintrag, NavGruppe } from "./navigation";
 
@@ -218,6 +219,7 @@ export function AppRahmen() {
         </div>
       </main>
       <Befehlspalette offen={paletteOffen} setOffen={setPaletteOffen} seiten={seiten} befehle={befehle} />
+      <Verlustschutz />
     </div>
   );
 }

@@ -103,12 +103,14 @@ type DialogProps = {
   breit?: boolean;
   /** Für Tabellen-Erfassung (z. B. Betriebskosten): bis 1200 px. */
   sehrBreit?: boolean;
+  /** Ohne Rückfrage beim Verlassen der Seite: für Dialoge, in denen nichts verloren gehen kann. */
+  ohneVerlustschutz?: boolean;
   children: ReactNode;
   aktionen?: ReactNode;
 };
 
 /** Modaler Dialog auf Basis des nativen <dialog>: Fokusfalle und Esc kommen vom Browser. */
-export function Dialog({ offen, titel, beiSchliessen, schliessenGesperrt, breit, sehrBreit, children, aktionen }: DialogProps) {
+export function Dialog({ offen, titel, beiSchliessen, schliessenGesperrt, breit, sehrBreit, ohneVerlustschutz, children, aktionen }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   // Bei jedem Rendern abgleichen, nicht nur bei Änderung von `offen`: Wird der Dialog mit Esc
   // geschlossen und sofort wieder geöffnet, bleibt `offen` true, obwohl der Browser ihn schon
@@ -127,6 +129,7 @@ export function Dialog({ offen, titel, beiSchliessen, schliessenGesperrt, breit,
       onClose={() => { if (!ref.current?.open) beiSchliessen(); }}
       onCancel={(e) => { if (schliessenGesperrt) e.preventDefault(); }}
       aria-label={titel}
+      data-verlustschutz={ohneVerlustschutz ? undefined : ""}
       className={`m-auto rounded-xl border border-line bg-surface p-0 text-ink backdrop:bg-black/40 ${sehrBreit ? "w-[min(1200px,calc(100vw-32px))]" : breit ? "w-[min(820px,calc(100vw-32px))]" : "w-[min(480px,calc(100vw-32px))]"}`}
     >
       <div className="relative flex flex-col gap-4 p-5">
