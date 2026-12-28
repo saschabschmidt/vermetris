@@ -112,7 +112,8 @@ test("Neuer Vorschlag: Zurück fragt bei Eingaben nach", async ({ page, request 
   // Über das Objekt öffnen: Die Auswahlliste der Seite zeigt zunächst nur die ersten 100 Objekte.
   await page.goto(`/objekte/${haus.id}`);
   await page.getByRole("link", { name: "Änderung vorschlagen" }).click();
-  const flurstueck = page.getByLabel("Flurstück");
+  // Im Formular suchen: Auch die Objektseite, die bis zum Seitenwechsel noch steht, hat ein Feld „Flurstück“.
+  const flurstueck = page.getByRole("form", { name: "Neuer Vorschlag" }).getByLabel("Flurstück");
   await flurstueck.fill("TEST 1/2");
   await zurueck(page);
   const frage = page.getByRole("dialog", { name: "Seite verlassen?" });
