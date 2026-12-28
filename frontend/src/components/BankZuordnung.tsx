@@ -227,7 +227,7 @@ function MietmonatEingabe({ buchungstag, monat, setzen, mitStandard = false }: {
   const folgemonat = `${m === 12 ? jahr + 1 : jahr}-${String(m % 12 + 1).padStart(2, "0")}`;
   return (
     <div className="flex flex-col gap-1.5">
-      <Feld label="Mietmonat" hinweis={mitStandard && !monat ? "Leer: Verwendungszweck, sonst älteste offene Forderung zuerst" : undefined}>
+      <Feld label="Mietmonat" hinweis={mitStandard && !monat ? "Leer: Monat im Verwendungszweck, sonst laufender Monat" : undefined}>
         <Eingabe type="month" value={monat} onChange={(e) => setzen(e.target.value)} />
       </Feld>
       <div className="flex flex-wrap gap-1.5">

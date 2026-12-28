@@ -5,6 +5,14 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ## [Unveröffentlicht]
 
+### Neu
+
+- **Rest einer Zahlung einem beliebigen offenen Monat zuordnen:** Der Dialog „Zahlung zuordnen“ bietet unter „Anderer offener Monat“ alle offenen Monate des Vertrags an, nicht mehr nur den Vorschlag. So lässt sich etwa die Differenz aus einer Mieterhöhung dem Vormonat zuordnen, auch wenn ältere Monate offen sind. Reicht der Rest nicht, wird der Vorschlag gekürzt; selbst eingetragene Beträge bleiben.
+
+### Behoben
+
+- Die Hinweise zum Mietmonat im Bankabgleich und im Dialog „Zahlung zuordnen“ nennen die tatsächliche Reihenfolge: genannter Monat, sonst laufender Monat.
+
 ## [0.7.0] – 2026-12-29
 
 Neue Betriebskostenabrechnung, Bankabgleich ohne Doppelerfassung, Zahlungsverzug und Grundriss-Editor.
