@@ -296,7 +296,8 @@ export function WirtschaftsplanDialog({ einheitId, immobilieId, plan, plaene, ab
         {fehler ? <Hinweis art="fehler">{fehler}</Hinweis> : null}
         {speichern.isError ? <Hinweis art="fehler" titel="Nicht gespeichert">{speichern.error.message}</Hinweis> : null}
         <div className="flex justify-end">
-          <Button type="submit" variante="primaer" disabled={speichern.isPending}>Speichern</Button>
+          {/* Ohne die Kostenarten sind die Auswahlfelder leer, und der Browser hielte das Speichern an. */}
+          <Button type="submit" variante="primaer" disabled={speichern.isPending || kategorien.isPending}>Speichern</Button>
         </div>
       </form>
     </Dialog>

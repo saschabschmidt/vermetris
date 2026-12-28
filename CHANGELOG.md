@@ -44,6 +44,7 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Behoben
 
+- WEG-Jahresabrechnung und Wirtschaftsplan: „Speichern“ ist erst möglich, wenn die Kostenarten geladen sind. Bei einem sehr schnellen Klick blieb der Dialog sonst offen, ohne zu speichern.
 - Betriebskostenabrechnung: Der Name des Mieters stand in Anschreiben und Abrechnung doppelt untereinander.
 - Wirtschaftsplan: Ein als Ausgabe gebuchter Ausgleich galt im Monat seines Belegdatums als mögliche Dublette der Hausgeldrate. Er trägt jetzt die ausgeglichenen Monate als Leistungszeitraum.
 - Wirtschaftsplan: Ein Plan lässt sich auch erfassen, wenn die von Hand angelegte Hausgeld-Serie erst ab dem Gültigkeitsdatum begonnen hat und schon Raten erfasst sind.
