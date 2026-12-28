@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import type { Locator, Page } from "@playwright/test";
+import type { APIRequestContext, Locator, Page } from "@playwright/test";
 import { testLogin, testPasswort } from "../e2e/test-zugang";
 
 const dialogTitel = "Sitzung abgelaufen – bitte erneut anmelden";
@@ -44,6 +44,20 @@ async function sitzungWiderrufen(page: Page) {
     headers: { "X-Vermetris-CSRF": (await status.json()).csrf_token },
   });
   expect(beendet.status()).toBe(204);
+}
+
+async function kontoAnlegen(page: Page, request: APIRequestContext, login: string, passwort: string) {
+  const status = await page.request.get("/api/auth/status");
+  expect(status.status()).toBe(200);
+  const konto = await page.request.post("/api/benutzer", {
+    headers: { "X-Vermetris-CSRF": (await status.json()).csrf_token },
+    data: { login, anzeigename: login, rolle: "eigentuemer" },
+  });
+  expect(konto.status()).toBe(201);
+  const reset = await request.post("/api/auth/ruecksetzung", {
+    data: { token: (await konto.json()).token, neues_passwort: passwort },
+  });
+  expect(reset.status()).toBe(204);
 }
 
 test("Der Erwerbsassistent behält seine Eingaben bei einer Neuanmeldung und speichert erst nach erneutem Klick", async ({ page }) => {
@@ -91,17 +105,7 @@ test("Die Anmeldung eines anderen Benutzers lädt die Seite vollständig neu", a
   await page.goto("/erwerbe/neu");
   await anmelden(page, testLogin);
   await expect(page.getByLabel("Kaufpreis (€)")).toBeVisible();
-  const status = await page.request.get("/api/auth/status");
-  expect(status.status()).toBe(200);
-  const konto = await page.request.post("/api/benutzer", {
-    headers: { "X-Vermetris-CSRF": (await status.json()).csrf_token },
-    data: { login, anzeigename: login, rolle: "eigentuemer" },
-  });
-  expect(konto.status()).toBe(201);
-  const reset = await request.post("/api/auth/ruecksetzung", {
-    data: { token: (await konto.json()).token, neues_passwort: passwort },
-  });
-  expect(reset.status()).toBe(204);
+  await kontoAnlegen(page, request, login, passwort);
 
   await erwerbEingeben(page);
   await sitzungWiderrufen(page);
@@ -115,6 +119,33 @@ test("Die Anmeldung eines anderen Benutzers lädt die Seite vollständig neu", a
   await page.getByRole("link", { name: "Mein Konto", exact: true }).click();
   await expect(page.getByText(login, { exact: true })).toBeVisible();
   expect(await page.evaluate(() => JSON.stringify(sessionStorage))).not.toContain("Test-Objekt Sitzungswechsel");
+});
+
+test.describe("Wechsel des Benutzers", () => {
+  // Eigene Quelle: Die Login-Drossel zählt die Anmeldungen je IP über alle Tests.
+  test.use({ extraHTTPHeaders: { "X-Real-IP": "192.0.2.84" } });
+
+  test("Ein offener Dialog hält das Neuladen beim Wechsel des Benutzers nicht auf", async ({ page, request }) => {
+    const login = "TEST-Sitzungswechsel-Dialog";
+    const passwort = "TEST-Passwort-Sitzungswechsel";
+    await page.goto("/ausgaben");
+    await anmelden(page, testLogin);
+    await page.getByRole("button", { name: "Ausgabe erfassen", exact: true }).click();
+    await page.getByRole("dialog", { name: "Ausgabe erfassen" }).getByLabel("Lieferant", { exact: true }).fill("TEST-Lieferant");
+    await kontoAnlegen(page, request, login, passwort);
+    await sitzungWiderrufen(page);
+    await page.evaluate(() => window.dispatchEvent(new Event("vermetris:unauthorized")));
+
+    const browserfragen: string[] = [];
+    page.on("dialog", (d) => { browserfragen.push(d.type()); void d.dismiss(); });
+    const dialog = page.getByRole("dialog", { name: dialogTitel });
+    await dialog.getByRole("link", { name: "Als anderer Benutzer anmelden" }).click();
+    await anmelden(dialog, login, passwort);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await page.getByRole("link", { name: "Mein Konto", exact: true }).click();
+    await expect(page.getByText(login, { exact: true })).toBeVisible();
+    expect(browserfragen).toEqual([]);
+  });
 });
 
 test("Fortsetzen stellt ungespeicherte Eingaben wieder her, Verwerfen lädt den gespeicherten Stand", async ({ page }) => {

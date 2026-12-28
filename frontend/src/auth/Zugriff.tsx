@@ -5,6 +5,7 @@ import type { Schemas, Sitzungsfristen } from "../api/client";
 import { queryClient } from "../api/queryClient";
 import { Button, Dialog, useDarstellung } from "../design";
 import { erwerbsentwurfEntfernen } from "../lib/erwerbsentwurf";
+import { neuLadenOhneRueckfrage } from "../lib/verlustschutz";
 import { Anmeldeformular } from "./Anmeldeformular";
 import type { Anmeldung } from "./Anmeldeformular";
 import { Sitzungswarnung } from "./Sitzungswarnung";
@@ -87,7 +88,7 @@ export function Zugriff({ children }: { children: ReactNode }) {
     const kontoGewechselt = abgelaufen && neu.benutzername !== status?.benutzername;
     if (kontoGewechselt) erwerbsentwurfEntfernen();
     if (andererBenutzer || kontoGewechselt) {
-      window.location.reload();
+      neuLadenOhneRueckfrage();
       return;
     }
     csrfSetzen(neu.csrf_token);
@@ -135,7 +136,7 @@ export function Zugriff({ children }: { children: ReactNode }) {
       </div>}
       {children}
       {abgelaufen && <div {...attribute} className="font-sans">
-        <Dialog offen titel="Sitzung abgelaufen – bitte erneut anmelden" beiSchliessen={() => {}} schliessenGesperrt>
+        <Dialog offen titel="Sitzung abgelaufen – bitte erneut anmelden" beiSchliessen={() => {}} schliessenGesperrt ohneVerlustschutz>
           <Anmeldeformular key={String(andererBenutzer)}
             startBenutzername={andererBenutzer ? "" : status.benutzername ?? letzterBenutzer}
             benutzernameGesperrt={!andererBenutzer} abmeldungLaeuft={abmeldungLaeuft} angemeldet={angemeldet}

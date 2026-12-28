@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react";
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { createBrowserRouter, Navigate, Route, RouterProvider, Routes } from "react-router-dom";
 import { AppRahmen } from "./layout/AppRahmen";
 import { Zugriff } from "./auth/Zugriff";
 import { useZugriff } from "./auth/kontext";
@@ -89,10 +89,13 @@ function AppRouten() {
   );
 }
 
+// Data-Router statt <BrowserRouter>: Nur er kann „Zurück“ bei offenem Dialog anhalten (Verlustschutz).
+const router = createBrowserRouter([{ path: "*", element: <AppRouten /> }]);
+
 export default function App() {
   return (
     <Zugriff>
-      <BrowserRouter><AppRouten /></BrowserRouter>
+      <RouterProvider router={router} />
     </Zugriff>
   );
 }
