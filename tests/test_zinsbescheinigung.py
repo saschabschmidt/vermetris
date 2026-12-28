@@ -126,6 +126,18 @@ def test_restschuld_gepflegt_ohne_plan(client, objekt):
     assert v["restschuld_31_12"] == {"wert": 4321.50, "quelle": "gepflegt"}
 
 
+def test_restschuld_jahresbeginn_vor_der_rate_am_neujahrstag(client, objekt, einheit):
+    """Die Rate vom 01.01. steht in der Zahlungsliste; Anfangsstand minus Tilgung ergibt den Endstand."""
+    d = client.post("/finanzierung/darlehen", json={
+        "immobilie_id": objekt["id"], "kreditgeber": "TEST-Privatgeber 3", "kreditgeber_art": "privat",
+        "ursprungsbetrag": 50000, "zinssatz": 4.0, "art": "annuitaet", "rate": 500, "laufzeit_beginn": "2025-01-01",
+        "erste_rate_am": "2025-02-01", "zinsmethode": "30/360", "einheit_ids": [einheit["id"]],
+    }).json()
+    v = client.get(f"/finanzierung/darlehen/{d['id']}/zinsbescheinigung", params={"jahr": 2026}).json()
+    tilgung_laut_plan = 12 * 500 - v["plan_zinsen"]
+    assert v["restschuld_01_01"]["wert"] - v["restschuld_31_12"]["wert"] == pytest.approx(tilgung_laut_plan, abs=0.005)
+
+
 def test_abweichung_ist_plan_zinsen_hinweis(client, privat_darlehen):
     _zahlung(client, privat_darlehen["id"], "2026-02-01", 500, 10, 490)
     v = client.get(f"/finanzierung/darlehen/{privat_darlehen['id']}/zinsbescheinigung", params={"jahr": 2026}).json()
@@ -155,6 +167,42 @@ def test_pdf_erzeugt_mit_zinssumme_und_hinweistext(client, privat_darlehen):
     assert _pdf_hat(text, "490,00")  # Zinssumme 250 + 240
     assert _pdf_hat(text, "Ein Steuerabzug (Kapitalertragsteuer, Solidaritätszuschlag, Kirchensteuer) wurde vom Darlehensnehmer nicht vorgenommen.")
     assert _pdf_hat(text, "TEST-Privatgeber") and _pdf_hat(text, "TEST-Eigentümer")
+
+
+def _seiten(pdf: bytes) -> int:
+    return len(re.findall(rb"/Type /Page\b", pdf))
+
+
+def test_pdf_jahr_mit_monatlichen_raten_passt_auf_eine_seite(client, privat_darlehen):
+    for monat in range(1, 13):
+        _zahlung(client, privat_darlehen["id"], f"2026-{monat:02d}-01", 500, 150, 350)
+    _zahlung(client, privat_darlehen["id"], "2026-12-15", 1000, 0, 1000)
+    r = client.get(f"/finanzierung/darlehen/{privat_darlehen['id']}/zinsbescheinigung.pdf", params={"jahr": 2026})
+    text = _pdf_text(r.content)
+    assert _seiten(r.content) == 1 and _pdf_hat(text, "Seite 1 von 1")
+    assert _pdf_hat(text, "15.12.2026") and _pdf_hat(text, "1.800,00") and _pdf_hat(text, "Unterschrift Darlehensnehmer")
+    assert _pdf_hat(text, "4,00 % p. a.")
+
+
+def test_pdf_viele_zahlungen_brechen_mit_unterschrift_um(client, privat_darlehen):
+    for monat in range(1, 13):
+        for tag in (1, 10, 20):
+            _zahlung(client, privat_darlehen["id"], f"2026-{monat:02d}-{tag:02d}", 100, 10, 90)
+    r = client.get(f"/finanzierung/darlehen/{privat_darlehen['id']}/zinsbescheinigung.pdf", params={"jahr": 2026})
+    text = _pdf_text(r.content)
+    assert _seiten(r.content) == 2
+    assert text.count("20.12.2026") == 1 and _pdf_hat(text, "3.600,00") and _pdf_hat(text, "Unterschrift Darlehensnehmer")
+
+
+def test_pdf_gepflegte_restschuld_ohne_stichtag(client, objekt):
+    """Ohne Plan ist nicht bekannt, zu welchem Tag die Restschuld gilt; das PDF schreibt sie keinem Stichtag zu."""
+    d = client.post("/finanzierung/darlehen", json={
+        "immobilie_id": objekt["id"], "kreditgeber": "TEST-Privatgeber 2", "kreditgeber_art": "privat",
+        "ursprungsbetrag": 10000, "restschuld": 4321.50,
+    }).json()
+    text = _pdf_text(client.get(f"/finanzierung/darlehen/{d['id']}/zinsbescheinigung.pdf", params={"jahr": 2026}).content)
+    assert _pdf_hat(text, "Restschuld, zuletzt erfasst") and _pdf_hat(text, "4.321,50")
+    assert not _pdf_hat(text, "Restschuld 31.12.2026")
 
 
 def test_pdf_darlehensnehmer_ueberschreibbar(client, privat_darlehen):

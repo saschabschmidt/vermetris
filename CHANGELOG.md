@@ -5,6 +5,16 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ## [Unveröffentlicht]
 
+### Geändert
+
+- **Zinsbescheinigung für private Darlehen neu gestaltet:** Briefkopf, Anschriftfeld für Fensterumschläge und die gezahlten Zinsen als hervorgehobener Betrag. Ein Jahr mit monatlichen Raten passt auf eine Seite; die Summen stehen in der Zahlungsliste, und jede Angabe steht nur einmal. Als Objekt steht die Adresse, nicht mehr der intern vergebene Name. Bereits abgelegte Bescheinigungen bleiben unverändert.
+
+### Behoben
+
+- Zinsbescheinigung: Die Restschuld zum 01.01. war um die Tilgung einer am 01.01. fälligen Rate zu niedrig. Es gilt jetzt der Stand vor dieser Rate.
+- Zinsbescheinigung: Ohne Tilgungsplan stand die erfasste Restschuld im PDF zugleich zum 01.01. und zum 31.12. Sie erscheint jetzt einmal als „zuletzt erfasst“.
+- Zinsbescheinigung: Hinter dem Zinssatz stand „p, a,“ statt „p. a.“.
+
 ## [0.7.0] – 2026-12-29
 
 Neue Betriebskostenabrechnung, Bankabgleich ohne Doppelerfassung, Zahlungsverzug und Grundriss-Editor.
