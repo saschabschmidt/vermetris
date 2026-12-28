@@ -11,9 +11,10 @@ import { useMietkonto } from "../api/mietkonto";
 import { einheitName, useKonditionen, useZahlungenDesVertrags } from "../api/stammdaten";
 import type { Einheit, Mietvertrag } from "../api/stammdaten";
 import { Auswahl, Betrag, BetragEingabe, Button, Datum, Dialog, Eingabe, Feld, Hinweis, Laden, Panel, formatEUR } from "../design";
-import { vorauszahlungAusSumme, vorauszahlungsRahmen } from "../lib/vorauszahlung";
+import { vorauszahlungAusSumme, vorauszahlungsRahmen, weitereAlsAenderung } from "../lib/vorauszahlung";
+import type { WeitereKosten } from "../lib/vorauszahlung";
 import { betragAlsText, heute, parseBetrag } from "../lib/zahlen";
-import VorauszahlungVorschlag from "./VorauszahlungVorschlag";
+import VorauszahlungVorschlag, { DirekteKosten } from "./VorauszahlungVorschlag";
 
 const rollen = {
   anschreiben_id: "Anschreiben",
@@ -77,13 +78,15 @@ function FassungFormular({ vertrag, einheiten, a, schliessen, korrektur = false,
   const [vorschuss, setVorschuss] = useState({
     betrag: betragAlsText(vorher?.vorschuss_neu), ab: vorher?.vorschuss_ab ?? "", grund: vorher?.vorschuss_grund ?? "",
   });
+  const [weitereKosten, setWeitereKosten] = useState<WeitereKosten[]>([]);
   const konditionen = useKonditionen(vertrag.id);
   const abrechnungen = useBetriebskosten(vertrag.id);
   const mietbeginn = vertrag.startdatum > zeitraum.von ? vertrag.startdatum : zeitraum.von;
   const mietende = vertrag.enddatum && vertrag.enddatum < zeitraum.bis ? vertrag.enddatum : zeitraum.bis;
   const anpassung = !berechnet && umfang === "gesamt" && kosten !== null && zeitraum.von && zeitraum.bis
     && (vertrag.nebenkosten_art ?? "vorauszahlung") === "vorauszahlung"
-    ? vorauszahlungAusSumme(kosten, zeitraum.von, zeitraum.nutzung_von || mietbeginn, zeitraum.nutzung_bis || mietende) : null;
+    ? vorauszahlungAusSumme(kosten, zeitraum.von, zeitraum.nutzung_von || mietbeginn, zeitraum.nutzung_bis || mietende,
+      weitereAlsAenderung(weitereKosten)) : null;
   const rahmen = anpassung && konditionen.data && abrechnungen.data
     ? vorauszahlungsRahmen(vertrag, konditionen.data, abrechnungen.data, { id: a?.id, bis: zeitraum.bis }, heute()) : null;
   const anpassungOffen = anpassung && rahmen && !rahmen.entfaellt && rahmen.bisher !== anpassung.vorschlag;
@@ -198,9 +201,10 @@ function FassungFormular({ vertrag, einheiten, a, schliessen, korrektur = false,
           <div className="mt-2 grid gap-2 sm:grid-cols-2">
             {anpassung && rahmen ? <div className="sm:col-span-2"><VorauszahlungVorschlag vorschlag={anpassung} rahmen={rahmen}
               uebernommen={vorschuss.ab && parseBetrag(vorschuss.betrag) === anpassung.vorschlag ? vorschuss.ab : null}
-              knopf="Vorschlag übernehmen"
+              grundVeraltet={vorschuss.grund !== anpassung.grund} knopf="Vorschlag übernehmen"
               uebernehmen={() => setVorschuss({ betrag: betragAlsText(anpassung.vorschlag), ab: rahmen.ab, grund: anpassung.grund })}
               zuruecknehmen={() => setVorschuss({ betrag: "", ab: "", grund: "" })}>
+              <DirekteKosten weitere={weitereKosten} setWeitere={setWeitereKosten} />
               <p className="m-0 text-[12.5px] text-muted">Grundlage ist der Kostenanteil laut Abrechnung (§ 560 Abs. 4 BGB). Die Anpassung musst du dem Mieter in Textform erklären;
                 hinterlege das Schreiben oben als Anschreiben.</p>
             </VorauszahlungVorschlag></div> : null}
