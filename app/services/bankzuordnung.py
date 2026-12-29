@@ -23,7 +23,7 @@ from sqlalchemy.orm import Session
 
 from app import zeitbasis
 from app.geld import auf_cent
-from app.models import Ausgabe, AusgabeGruppe, Darlehen, Einheit, Kautionsbewegung, Mietrueckzahlung, Mietvertrag, RuecklageBewegung, Zahlung
+from app.models import Ausgabe, AusgabeGruppe, Darlehen, Einheit, Kautionsbewegung, Mietrueckzahlung, Mietvertrag, Ruecklage, RuecklageBewegung, Zahlung
 from app.models_extensions import Bankkonto, BankUmsatz, BankZuordnung
 from app.services import ausgabengruppen, betriebskosten, eigentum, mietkonto, mietrueckzahlungen, skonto as skonto_service
 from app.services.audit import protokollieren
@@ -33,7 +33,7 @@ NULL = Decimal("0.00")
 B7_ZIELE = {"nk_nachzahlung": "nachzahlung", "nk_erstattung": "erstattung", "nk_ruecklastschrift": "ruecklastschrift"}
 EINGANG = {"mietzahlung", "kaution", "mieter_sonstiges", "nk_nachzahlung", "darlehen_auszahlung", "kapitalertrag"}
 AUSGANG = {"mietrueckzahlung", "kaution_rueckzahlung", "ausgabe", "darlehensrate", "ruecklastschrift", "nk_erstattung", "nk_ruecklastschrift", "bankentgelt"}
-BEIDE = {"umbuchung", "privat", "sonstiges", "erwerb"}  # erwerb: Ausgang = Zahlung, Eingang = Erstattung
+BEIDE = {"umbuchung", "privat", "sonstiges", "erwerb", "ruecklage"}  # erwerb: Ausgang = Zahlung, Eingang = Erstattung
 ZIEL_TEXT = {
     "mietrueckzahlung": "Rückzahlung an Mieter",
     "nk_nachzahlung": "Betriebskostennachzahlung", "nk_erstattung": "Betriebskostenerstattung",
@@ -44,6 +44,7 @@ ZIEL_TEXT = {
     "ruecklastschrift": "Rücklastschrift", "zurueckgebucht": "durch Rücklastschrift zurückgebucht",
     "erwerb": "Kauf / Erwerbsnebenkosten", "darlehen_auszahlung": "Darlehensauszahlung",
     "bankentgelt": "Bankentgelt", "kapitalertrag": "Kapitalertrag – nicht Anlage V",
+    "ruecklage": "Rücklage",
 }
 
 
@@ -335,6 +336,8 @@ def zuordnen(db: Session, u: BankUmsatz, anteile: list) -> list[BankZuordnung]:
             raise HTTPException(status_code=422, detail="Der Ratenmonat gehört zu einer Darlehensrate.")
         if a.ratenmonat is not None and a.ratenmonat.day != 1:
             raise HTTPException(status_code=422, detail="Bitte den Ratenmonat als Monatsersten angeben.")
+        if (a.ruecklage_id is not None or a.ruecklage_typ is not None) and a.ziel != "ruecklage":
+            raise HTTPException(status_code=422, detail="Die Rücklage gehört zum Ziel „Rücklage“.")
         if a.verrechnung is not None and a.ziel != "mietzahlung":
             raise HTTPException(status_code=422, detail="Die Verrechnung gehört zu einer Mietzahlung.")
         if a.betrag is None and i != len(anteile) - 1:
@@ -573,6 +576,21 @@ def zuordnen(db: Session, u: BankUmsatz, anteile: list) -> list[BankZuordnung]:
             neu.extend(_bankentgelt_zuordnen(db, u, a, anteil, z))
             rest -= anteil
             continue
+        elif a.ziel == "ruecklage":
+            ruecklage = db.get(Ruecklage, a.ruecklage_id) if a.ruecklage_id is not None else None
+            if ruecklage is None:
+                raise HTTPException(status_code=422, detail="Rücklage: bitte die Rücklage wählen.")
+            if u.waehrung != "EUR":
+                raise HTTPException(status_code=422, detail="Eine Rücklage braucht einen Umsatz in EUR.")
+            # Vom Mietkonto aus gesehen fließt eine Zuführung ab; ist das Rücklagenkonto importiert, ist es umgekehrt.
+            b = RuecklageBewegung(
+                ruecklage_id=ruecklage.id, datum=u.buchungstag, typ=a.ruecklage_typ or ("entnahme" if eingang else "einlage"), betrag=anteil,
+                notiz=f"Bankumsatz: {text}"[:2000] if text else "Bankumsatz",
+                ursprungsobjekt_id=ruecklage.immobilie_id, ursprungseinheit_id=ruecklage.einheit_id,
+            )
+            db.add(b)
+            db.flush()
+            z.ruecklage_bewegung_id = b.id
         elif a.ziel == "kapitalertrag":
             pass  # reine Einordnung ohne Buchung; nicht Anlage V
         db.add(z)
@@ -646,6 +664,12 @@ def _storno(db: Session, z: BankZuordnung, grund: str, intern: bool) -> None:
             protokollieren(db, k, "storniert", f"Bankzuordnung storniert: {grund}")
             db.delete(k)
         z.kautionsbewegung_id = None
+    if z.ruecklage_bewegung_id is not None:
+        b = db.get(RuecklageBewegung, z.ruecklage_bewegung_id)
+        if b is not None:
+            protokollieren(db, b, "storniert", f"Bankzuordnung storniert: {grund}")
+            db.delete(b)
+        z.ruecklage_bewegung_id = None
     serienausgabe = None
     if z.ausgabe_id is not None:
         ausgabe = db.get(Ausgabe, z.ausgabe_id, with_for_update=True, populate_existing=True)
@@ -708,7 +732,7 @@ def _storno(db: Session, z: BankZuordnung, grund: str, intern: bool) -> None:
 
 def loeschen_verhindern(db: Session, *, zahlung_id: Optional[int] = None, ausgabe_id: Optional[int] = None,
                         kautionsbewegung_id: Optional[int] = None, erwerb_id: Optional[int] = None,
-                        erwerb_nebenkosten_id: Optional[int] = None) -> None:
+                        erwerb_nebenkosten_id: Optional[int] = None, ruecklage_bewegung_id: Optional[int] = None) -> None:
     """Aus einem Bankumsatz entstandene Buchungen nur über das Storno der Bankzuordnung entfernen."""
     q = db.query(BankZuordnung).filter(BankZuordnung.status == "bestaetigt")
     if zahlung_id is not None:
@@ -721,6 +745,8 @@ def loeschen_verhindern(db: Session, *, zahlung_id: Optional[int] = None, ausgab
         q = q.filter(BankZuordnung.erwerb_id == erwerb_id)
     elif erwerb_nebenkosten_id is not None:
         q = q.filter(BankZuordnung.erwerb_nebenkosten_id == erwerb_nebenkosten_id)
+    elif ruecklage_bewegung_id is not None:
+        q = q.filter(BankZuordnung.ruecklage_bewegung_id == ruecklage_bewegung_id)
     else:
         return
     if q.first() is not None:
