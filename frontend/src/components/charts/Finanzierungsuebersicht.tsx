@@ -226,3 +226,24 @@ export default function FinanzierungsPanel({ immobilieId }: { immobilieId: numbe
     </div>
   </Panel>;
 }
+
+/** Einzelne Grafiken für die Finanzierungsseite. */
+export function FinanzierungsGrafik({ art }: { art: "restschuld" | "zinsbindung" | "dscr" }) {
+  const q = useFinanzierungsAnalyse(null);
+  const [tabelle, setTabelle] = useState(false);
+  const [sicht, setSicht] = useState<Sicht>("zahlungsfluss");
+  const titel = { restschuld: "Restschuldverlauf", zinsbindung: "Zinsbindungen", dscr: "Kapitaldienstdeckung (DSCR)" }[art];
+  if (q.isPending) return <Panel titel={titel}><Laden /></Panel>;
+  if (q.isError) return <Panel titel={titel}><FehlerAnzeige fehler={q.error} erneut={() => q.refetch()} /></Panel>;
+  const d = q.data;
+  const aktionen = art === "dscr"
+    ? <div className="flex gap-1" role="group" aria-label="DSCR-Sicht">{(["zahlungsfluss", "kaltmiete"] as const).map(s => <Button key={s} groesse="klein"
+        variante={sicht === s ? "sekundaer" : "leise"} aria-pressed={sicht === s} onClick={() => setSicht(s)}>{SICHT_NAME[s]}</Button>)}</div>
+    : <Button groesse="klein" variante="leise" aria-pressed={tabelle} onClick={() => setTabelle(!tabelle)}>{tabelle ? "Diagramm" : "Tabelle"}</Button>;
+  return <Panel titel={titel} aktionen={aktionen}>
+    {art === "dscr" ? <Tabelle spalten={dscrSpalten(sicht)} zeilen={d.dscr} schluessel={r => r.jahr} mindestbreite={1050} />
+      : <div className="px-4 pb-4">{art === "restschuld"
+        ? tabelle ? <Tabelle spalten={restSpalten} zeilen={d.darlehen.flatMap(d => d.punkte.map(p => ({ d, p })))} schluessel={r => r.d.darlehen_id + "-" + r.p.datum} mindestbreite={520} /> : <RestschuldGrafik daten={d} />
+        : tabelle ? <Tabelle spalten={bindungsSpalten} zeilen={d.darlehen} schluessel={r => r.darlehen_id} mindestbreite={650} /> : <ZinsbindungGrafik daten={d} />}</div>}
+  </Panel>;
+}

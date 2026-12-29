@@ -16,7 +16,7 @@ const monatsindex = (s: string) => Number(s.slice(0, 4)) * 12 + Number(s.slice(5
 const periodenlabel = (s: string) => s.length === 4 ? s : `${MONATE[Number(s.slice(5, 7)) - 1]} ${s.slice(0, 4)}`;
 const prozent = (v: number) => `${v.toLocaleString("de-DE")} % p. a.`;
 const QUELLEN: Record<CashflowWerte["quelle"], string> = { ist: "Ist", ist_mit_planwerten: "Ist mit Planwerten", prognose: "Prognose" };
-const FELDER: { feld: Exclude<keyof CashflowWerte, "quelle" | "planersatz">; name: string }[] = [
+const FELDER: { feld: Exclude<keyof CashflowWerte, "quelle" | "planersatz" | "ausgaben_je_gruppe">; name: string }[] = [
   { feld: "einnahmen", name: "Einnahmen" }, { feld: "ausgaben", name: "Ausgaben" },
   { feld: "faellige_serienausgaben", name: "Fällige Serienausgaben offen" },
   { feld: "zins", name: "Zins" }, { feld: "tilgung", name: "Tilgung" },

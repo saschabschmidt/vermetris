@@ -155,7 +155,7 @@ function MietentwicklungAnsichten({ daten }: { daten: Mietentwicklung }) {
 }
 
 /** Letzter Monat, für den Miete und Inflation bekannt sind, als Satz. */
-function InflationsVergleich({ portfolio }: { portfolio: Mietentwicklung["portfolio"] }) {
+export function InflationsVergleich({ portfolio }: { portfolio: Mietentwicklung["portfolio"] }) {
   const p = portfolio.filter(x => x.eur_je_qm != null && x.eur_je_qm_inflation != null).at(-1);
   if (p?.eur_je_qm == null || !p.eur_je_qm_inflation) return null;
   const abstand = (p.eur_je_qm / p.eur_je_qm_inflation - 1) * 100;

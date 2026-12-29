@@ -35,6 +35,8 @@ import { betragAlsText, betragPflicht, datumPflicht, heute, parseBetrag } from "
 import { ZuordnungsDialog } from "../components/Zuordnung";
 import type { ZuzuordnendeZahlung } from "../components/Zuordnung";
 import { rueckstandTeile } from "../lib/rueckstand";
+import { MieteJeMonat, OffeneForderungen } from "../components/charts/Mieteingang";
+import MietentwicklungPanel from "../components/charts/Mietentwicklung";
 
 const MONATE = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
 const ARTEN: { wert: ZahlungsArt; text: string }[] = [
@@ -262,6 +264,9 @@ export default function Mietuebersicht() {
               </Panel>
             ) : null}
           </div>
+          <MieteJeMonat monate={12} immobilieId={null} />
+          <OffeneForderungen immobilieId={null} />
+          <MietentwicklungPanel immobilieId={null} />
         </>
       )}
     </>

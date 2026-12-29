@@ -1,3 +1,5 @@
+import Ueberschuss from "../components/charts/Ueberschuss";
+import MieteInflation from "../components/charts/MieteInflation";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "react-router-dom";
@@ -79,6 +81,8 @@ export default function EinheitDetail() {
                 <Finanzierung periode={finanz} einheitId={e.id} />
               </Panel>
             </Block>
+            <Block id="ueberschuss" titel="Einnahmen, Ausgaben und Überschuss"><Ueberschuss umfang={{ ebene: "einheit", id: e.id }} /></Block>
+            <Block id="mietentwicklung" titel="Miete und Inflation"><MieteInflation umfang={{ ebene: "einheit", id: e.id }} /></Block>
             <Block id="mietwert" titel="Marktwert nach Miete"><MietwertEinheitBereich key={e.id} einheitId={e.id} /></Block>
             <Block id="weg" titel="WEG"><WegAbrechnungenBereich einheitId={e.id} immobilieId={objektId} /></Block>
             <Block id="ruecklagen" titel="Rücklagen">{objektId !== undefined ? <RuecklagenBereich immobilieId={objektId} einheitId={e.id} /> : null}</Block>

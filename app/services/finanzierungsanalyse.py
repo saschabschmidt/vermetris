@@ -191,7 +191,7 @@ def _zweck(db: Session, d: Darlehen, erwerbe: dict[int, Erwerb]) -> str:
     return " ".join(filter(None, [objekt, ", ".join(namen[:2]) + (" u. a." if len(namen) > 2 else "") if namen else ""])) or "ohne Zuordnung"
 
 
-def _bezeichnungen(db: Session, darlehen: list[Darlehen]) -> dict[int, str]:
+def bezeichnungen(db: Session, darlehen: list[Darlehen]) -> dict[int, str]:
     """„Kreditgeber · Zweck“; bei Gleichstand mit Ursprungsbetrag, notfalls mit Nummer."""
     erwerbe: dict[int, Erwerb] = {}
     namen = {d.id: f"{d.kreditgeber} · {_zweck(db, d, erwerbe)}" for d in darlehen}
@@ -366,10 +366,10 @@ def berechnen(db: Session, immobilie_id: int | None = None, *, heute: date | Non
         dq = dq.filter(Darlehen.immobilie_id == immobilie_id)
     darlehen = dq.order_by(Darlehen.id).all()
     daten, indizes = [], {}
-    bezeichnungen = _bezeichnungen(db, darlehen)
+    namen_je_darlehen = bezeichnungen(db, darlehen)
     for d in darlehen:
         row, ix = _darlehen(d, heute)
-        row["bezeichnung"] = bezeichnungen[d.id]
+        row["bezeichnung"] = namen_je_darlehen[d.id]
         daten.append(row)
         indizes[d.id] = ix
     daten.sort(key=lambda d: (d["end_zinsbindung"] is None, d["end_zinsbindung"] or date.max, d["darlehen_id"]))

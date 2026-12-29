@@ -9780,6 +9780,8 @@ export interface components {
         /** Cashflow */
         Cashflow: {
             annahmen: components["schemas"]["CashflowAnnahmen"];
+            /** Darlehen Ohne Rate */
+            darlehen_ohne_rate: components["schemas"]["CashflowDarlehenOhneRate"][];
             /** Definition Version */
             definition_version: string;
             /**
@@ -9821,6 +9823,15 @@ export interface components {
              */
             stichtag: string;
         };
+        /** CashflowDarlehenOhneRate */
+        CashflowDarlehenOhneRate: {
+            /** Bezeichnung */
+            bezeichnung: string;
+            /** Darlehen Id */
+            darlehen_id: number;
+            /** Monate */
+            monate: string[];
+        };
         /** CashflowPunkt */
         CashflowPunkt: {
             /**
@@ -9830,6 +9841,10 @@ export interface components {
             art: "ist" | "prognose";
             /** Ausgaben */
             ausgaben: number | null;
+            /** Ausgaben Je Gruppe */
+            ausgaben_je_gruppe: {
+                [key: string]: number;
+            };
             /**
              * Bis
              * Format: date
@@ -9873,6 +9888,10 @@ export interface components {
         CashflowWerte: {
             /** Ausgaben */
             ausgaben: number | null;
+            /** Ausgaben Je Gruppe */
+            ausgaben_je_gruppe: {
+                [key: string]: number;
+            };
             /** Einnahmen */
             einnahmen: number | null;
             /** Faellige Serienausgaben */
