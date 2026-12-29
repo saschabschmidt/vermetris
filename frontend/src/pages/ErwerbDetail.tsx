@@ -12,7 +12,7 @@ import { DokumenteBereich } from "../components/Dokumente";
 import { HaltefristText, OffenePunkte } from "../components/ErwerbAngaben";
 import { ErwerbDialog } from "../components/ErwerbDialog";
 import { RenditeErwerb } from "../components/Rendite";
-import { FinanzierungImVerlauf } from "../components/charts/Finanzierungsuebersicht";
+import FinanzierungImVerlauf from "../components/charts/FinanzierungImVerlauf";
 import { ERWERB_ARTEN, NK_STEUER, UNENTGELTLICH, nkText } from "../lib/erwerb";
 
 const link = "text-ink underline decoration-line underline-offset-2 hover:decoration-ink";

@@ -1,5 +1,5 @@
 import Ueberschuss from "../components/charts/Ueberschuss";
-import { FinanzierungImVerlauf } from "../components/charts/Finanzierungsuebersicht";
+import FinanzierungImVerlauf from "../components/charts/FinanzierungImVerlauf";
 import MieteInflation from "../components/charts/MieteInflation";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";

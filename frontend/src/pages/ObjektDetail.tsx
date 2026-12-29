@@ -1,6 +1,6 @@
 // Objekt mit Einheiten und Verträgen; Einheit anlegen (Plan-Schritt 2.4).
 import Ueberschuss from "../components/charts/Ueberschuss";
-import { FinanzierungImVerlauf } from "../components/charts/Finanzierungsuebersicht";
+import FinanzierungImVerlauf from "../components/charts/FinanzierungImVerlauf";
 import MieteInflation from "../components/charts/MieteInflation";
 import { VorschlagLink } from "../components/VorschlagLink";
 import { useState } from "react";
