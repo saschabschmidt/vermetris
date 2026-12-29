@@ -2124,6 +2124,7 @@ class Steueraufstellung(BaseModel):
     ergebnis: float
     nicht_abziehbar: list[StZeile]
     hinweise: list[str]
+    eigentuemer_ids: list[int] = []  # im Jahr an der ganzen Auswahl beteiligt
     formularjahr: Optional[int] = None  # Jahr, für das eine Zuordnung zum Vordruck der Anlage V hinterlegt ist
 
 
@@ -2133,9 +2134,9 @@ class StObjekt(BaseModel):
 
 
 class SteueraufstellungAktenzeichen(Steueraufstellung):
+    """Aufstellung für eine Einheit, einen Erwerb oder ein Aktenzeichen, auch über mehrere Objekte."""
     immobilie_id: None
     objekte: list[StObjekt]
-    eigentuemer_ids: list[int]
 
 
 # --- Bewertungen ---
