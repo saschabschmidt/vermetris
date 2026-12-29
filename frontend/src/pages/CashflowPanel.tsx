@@ -1,5 +1,6 @@
 // separate Diagramme, keine Vermischung von Ist und Prognose.
 import { useId, useState } from "react";
+import { Link } from "react-router-dom";
 import { Bar, BarChart, CartesianGrid, Cell, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Auswahl, Button, Eingabe, Feld, FehlerAnzeige, Hinweis, Laden, Panel, Tabelle, formatEUR } from "../design";
 import { diagrammAchse as achse, diagrammTooltip as tooltipStil } from "../design/diagramme";
@@ -16,7 +17,7 @@ const monatsindex = (s: string) => Number(s.slice(0, 4)) * 12 + Number(s.slice(5
 const periodenlabel = (s: string) => s.length === 4 ? s : `${MONATE[Number(s.slice(5, 7)) - 1]} ${s.slice(0, 4)}`;
 const prozent = (v: number) => `${v.toLocaleString("de-DE")} % p. a.`;
 const QUELLEN: Record<CashflowWerte["quelle"], string> = { ist: "Ist", ist_mit_planwerten: "Ist mit Planwerten", prognose: "Prognose" };
-const FELDER: { feld: Exclude<keyof CashflowWerte, "quelle" | "planersatz">; name: string }[] = [
+const FELDER: { feld: Exclude<keyof CashflowWerte, "quelle" | "planersatz" | "ausgaben_je_gruppe">; name: string }[] = [
   { feld: "einnahmen", name: "Einnahmen" }, { feld: "ausgaben", name: "Ausgaben" },
   { feld: "faellige_serienausgaben", name: "Fällige Serienausgaben offen" },
   { feld: "zins", name: "Zins" }, { feld: "tilgung", name: "Tilgung" },
@@ -92,7 +93,8 @@ export default function CashflowPanel() {
               {q.data.hinweise.map((h) => <Hinweis key={h} art="info">{h}</Hinweis>)}
             </>
           )}
-        <p className="m-0 text-[13px] text-muted">Prognose auf Basis der genannten Annahmen – keine Zusage, keine Finanz- oder Steuerberatung.</p>
+        <p className="m-0 text-[13px] text-muted">Prognose auf Basis der genannten Annahmen – keine Zusage, keine Finanz- oder Steuerberatung.
+          Folgeverträge, Leerstand und eine neue Rate nach der Zinsbindung berücksichtigt die Seite <Link to="/szenarien" className="text-accent-text">Szenarien</Link>.</p>
       </div>
     </Panel>
   );

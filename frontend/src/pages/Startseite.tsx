@@ -23,6 +23,7 @@ import { IndexFaelligBereich } from "../components/Indexmiete";
 import { SicherungHinweis } from "../components/SicherungHinweis";
 import { useKennzahlEinstellungen, useSicherung } from "../api/einstellungen";
 import { LtvWert } from "../components/LtvWert";
+import Ueberschuss from "../components/charts/Ueberschuss";
 
 const MONATE = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
 
@@ -227,6 +228,7 @@ export default function Startseite() {
       <SicherungHinweis />
       <IndexFaelligBereich />
 
+      <Block id="ueberschuss" titel="Einnahmen, Ausgaben und Überschuss"><Ueberschuss umfang={{ ebene: "portfolio" }} /></Block>
       <Block id="uebersicht" titel="Einheiten und offene Posten" frei>
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
         <Panel titel="Einheiten" aktionen={<span className="flex gap-3"><Link to="/einheiten" className="text-[13px] text-accent-text underline">Alle Einheiten</Link><Link to="/objekte" className="text-[13px] text-accent-text underline">Objekte</Link></span>}>

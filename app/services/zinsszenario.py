@@ -172,7 +172,7 @@ def berechnen(db: Session, *, immobilie_id: int | None = None, zinssaetze: list[
     if immobilie_id is not None:
         q = q.filter(finanzierung.am_objekt([immobilie_id]))
     darlehen = [d for d in q.order_by(Darlehen.id) if _laufend(d, heute)]
-    namen = finanzierungsanalyse._bezeichnungen(db, darlehen)
+    namen = finanzierungsanalyse.bezeichnungen(db, darlehen)
     ergebnis.darlehen = [_darlehen(db, d, heute, zinssaetze, tilgung, namen[d.id]) for d in darlehen]
     ergebnis.darlehen.sort(key=lambda z: (z["end_zinsbindung"] is None, z["end_zinsbindung"] or date.max, z["darlehen_id"]))
     objekt_ids = sorted({i for z in ergebnis.darlehen for i in z["immobilie_ids"]} if immobilie_id is None

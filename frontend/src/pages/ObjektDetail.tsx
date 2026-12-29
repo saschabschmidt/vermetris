@@ -1,4 +1,6 @@
 // Objekt mit Einheiten und Verträgen; Einheit anlegen (Plan-Schritt 2.4).
+import Ueberschuss from "../components/charts/Ueberschuss";
+import MieteInflation from "../components/charts/MieteInflation";
 import { VorschlagLink } from "../components/VorschlagLink";
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
@@ -298,6 +300,8 @@ export default function ObjektDetail() {
         />
       ) : null}
 
+      <Block id="ueberschuss" titel="Einnahmen, Ausgaben und Überschuss"><Ueberschuss umfang={{ ebene: "objekt", id: objekt.id }} /></Block>
+      <Block id="mietentwicklung" titel="Miete und Inflation"><MieteInflation umfang={{ ebene: "objekt", id: objekt.id }} /></Block>
       <Block id="bewirtschaftung" titel="Bewirtschaftung"><BewirtschaftungObjekt immobilieId={objekt.id} /></Block>
       <Block id="rendite" titel="Rendite"><RenditeObjekt immobilieId={objekt.id} /></Block>
       <Block id="bewertung" titel="Bewertung und Beleihung"><BewertungBereich immobilieId={objekt.id} /></Block>

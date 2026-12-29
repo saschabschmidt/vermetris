@@ -2259,7 +2259,7 @@ class ZinsenErgebnis(BaseModel):
 class EigentuemerObjekt(BaseModel):
     immobilie_id: int
     name: str
-    anteil: float  # zeitanteilig im Jahr, 0 bis 1
+    anteil: Optional[float]  # am Objekt, zeitanteilig im Jahr, 0 bis 1; None, wenn er nur je Einheit feststeht
     einnahmen: float
     ausgaben: float
     kapitaldienst: float
@@ -3268,6 +3268,7 @@ class CashflowWerte(BaseModel):
     quelle: Literal["ist", "ist_mit_planwerten", "prognose"]
     einnahmen: Optional[float]
     ausgaben: Optional[float]
+    ausgaben_je_gruppe: dict[str, float]  # nur bekannte Beträge, auch wenn die Summe unbekannt ist
     faellige_serienausgaben: Optional[float]
     zins: Optional[float]
     tilgung: Optional[float]
@@ -3284,6 +3285,12 @@ class CashflowPunkt(CashflowWerte):
     von: date
     bis: date
     objektebene: Optional[CashflowWerte] = None
+
+
+class CashflowDarlehenOhneRate(BaseModel):
+    darlehen_id: int
+    bezeichnung: str
+    monate: list[date]
 
 
 class CashflowAnnahmen(BaseModel):
@@ -3304,6 +3311,7 @@ class Cashflow(BaseModel):
     einheit_id: Optional[int]
     annahmen: CashflowAnnahmen
     punkte: list[CashflowPunkt]
+    darlehen_ohne_rate: list[CashflowDarlehenOhneRate]  # Ist-Monate ohne erfasste Rate und ohne verwendbaren Plan
     hinweise: list[str]
 
 
@@ -3408,6 +3416,10 @@ class FinanzierungsDscr(BaseModel):
     einnahmen_kaltmiete: Optional[float]
     ausgaben_kaltmiete: Optional[float]
     dscr_kaltmiete: Optional[float]
+    # Nicht erfasste Raten aus dem Darlehensplan ergänzt; None, wenn auch der Plan sie nicht kennt.
+    kapitaldienst_mit_plan: Optional[float]
+    dscr_zahlungsfluss_mit_plan: Optional[float]
+    dscr_kaltmiete_mit_plan: Optional[float]
     hinweise: list[str]
 
 

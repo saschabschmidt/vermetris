@@ -1,5 +1,6 @@
 // Finanzierung: Beleihung je Objekt, Darlehen mit berechnetem Plan, Bankplan-Abgleich und Zinsübernahme.
 // Ersetzt die bisherige Ansicht; alle Funktionen von dort sind enthalten (Funktionsinventar 6–8).
+import { FinanzierungsGrafik } from "../components/charts/Finanzierungsuebersicht";
 import { FinanzierungsvorschlagLink, VorschlagLink } from "../components/VorschlagLink";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
@@ -155,6 +156,8 @@ export default function Finanzierung() {
         <LtvLegende />
       </Panel>
       </Block>
+      <Block id="restschuld" titel="Restschuldverlauf"><FinanzierungsGrafik art="restschuld" /></Block>
+      <Block id="zinsbindung" titel="Zinsbindungen"><FinanzierungsGrafik art="zinsbindung" /></Block>
       <Block id="darlehen" titel="Darlehen">
       <Panel
         titel="Darlehen"
@@ -174,6 +177,7 @@ export default function Finanzierung() {
         )}
       </Panel>
       </Block>
+      <Block id="dscr" titel="Kapitaldienstdeckung (DSCR)"><FinanzierungsGrafik art="dscr" /></Block>
       <Block id="darlehensgruppen" titel="Darlehensgruppen">
         <DarlehensgruppenBereich />
       </Block>
