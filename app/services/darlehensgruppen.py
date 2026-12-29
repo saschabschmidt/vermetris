@@ -25,6 +25,7 @@ from app.models_darlehensgruppe import Darlehensgruppe, DarlehensgruppeMitglied
 from app.models_extensions import DarlehensZahlung, Sondertilgung
 from app.services import darlehensplan
 from app.services.audit import protokollieren
+from app.services.finanzierung import objekt_anteile
 from app.services.q5.regeln import verteilen
 
 NULL = Decimal("0.00")
@@ -184,6 +185,9 @@ def _mitglieder_pruefen(db: Session, darlehen_ids: list[int], gruppe: Optional[D
         if d.abgeloest_am is not None and (gruppe is None or d.id not in {m.darlehen_id for m in gruppe.mitglieder}):
             raise HTTPException(409, "Ein abgelöstes Darlehen kann keiner Gruppe mehr beitreten.")
         teile.append(d)
+    if mehrere := next((d for d in teile if len(objekt_anteile(d)) > 1), None):
+        raise HTTPException(422, f"Das Darlehen bei {mehrere.kreditgeber} finanziert schon Einheiten in mehreren Objekten. "
+                                 "In einer Gruppe braucht jedes Objekt ein eigenes Teildarlehen.")
     if len({d.immobilie_id for d in teile}) != len(teile):
         raise HTTPException(422, "Je Objekt ist nur ein Teildarlehen in der Gruppe zugelassen.")
     return teile
@@ -359,7 +363,7 @@ def vorschlaege(db: Session) -> list[dict]:
     in_gruppe = set(db.scalars(select(DarlehensgruppeMitglied.darlehen_id)))
     buendel: dict[tuple, list[Darlehen]] = {}
     for d in db.scalars(select(Darlehen).order_by(Darlehen.id)):
-        if d.id in in_gruppe or d.abgeloest_am is not None or d.laufzeit_beginn is None or d.zinssatz is None:
+        if len(objekt_anteile(d)) > 1 or d.id in in_gruppe or d.abgeloest_am is not None or d.laufzeit_beginn is None or d.zinssatz is None:
             continue
         bank = " ".join((d.kreditgeber or "").casefold().split())
         if not bank:

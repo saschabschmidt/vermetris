@@ -600,6 +600,9 @@ class DarlehenRead(Darlehen):
     plan_quelle: str = "keiner"  # plan | bank | keiner
     auszahlungen_direkt_bearbeitbar: bool = False
     einheit_ids_wirksam: list[int] = []  # tatsächlich finanzierte Einheiten (ausdrücklich oder Standard)
+    immobilie_ids: list[int] = []  # finanzierte Objekte, das führende zuerst
+    objekt_aufteilung: str = ""  # „Haus A 90 %, Haus B 10 %“, nur bei mehreren Objekten
+    ungeteilte_zinsen: list[int] = []  # Jahre, deren übernommene Zinsen noch vollständig beim führenden Objekt stehen
     ausgezahlt_laut_bank: float = 0.0  # Summe der Darlehensauszahlungen laut Bank (Ziel "darlehen_auszahlung")
     auszahlungen_laut_bank: list["BankNebenkostenZahlung"] = []
     hinweise: list[str] = []
@@ -671,6 +674,7 @@ class BelastungRead(BaseModel):
     art: BelastungArt
     notiz: Optional[str] = None
     ausgabe_id: Optional[int] = None
+    objekt: Optional[str] = None  # nur bei Darlehen über mehrere Objekte: Objekt dieses Anteils
 
 
 class Sondertilgung(SondertilgungBase):
@@ -2204,6 +2208,11 @@ class ZinsenUebernehmen(BaseModel):
         model_config = ConfigDict(extra="forbid")
 
 
+class ZinsenAufteilen(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    ab_jahr: int = Field(ge=1900, le=2200)  # frühere, etwa schon erklärte Jahre bleiben unverändert
+
+
 class ZinsenErgebnis(BaseModel):
     angelegt: int
     summe: float
@@ -3304,6 +3313,7 @@ class FinanzierungsDarlehen(BaseModel):
     darlehen_id: int
     immobilie_id: int
     kreditgeber: str
+    immobilie_ids: list[int]  # alle finanzierten Objekte, das führende zuerst
     bezeichnung: str  # „Kreditgeber · finanzierter Erwerb“ für Grafiken und Tabellen
     beginn: Optional[date]
     beginn_fachlich: Optional[date] = None  # effektiver_beginn: Laufzeitbeginn, sonst frueheste Valuta

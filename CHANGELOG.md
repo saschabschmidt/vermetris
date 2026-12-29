@@ -9,6 +9,7 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 - **Rendite je Einheit und je Erwerb:** Renditen, Eigenkapital, Kaufpreisfaktor und Kapitaldienstdeckung (DSCR) stehen jetzt auch je Einheit und je Erwerb zur Verfügung, auch wenn ein Haus in mehreren Käufen erworben wurde oder ein Kauf Einheiten aus mehreren Objekten umfasst. Die Übersicht zeigt die Rendite wahlweise je Erwerb, Einheit oder Objekt, die Objektseite je Einheit. Darlehen für mehrere Einheiten teilen sich nach Kaufpreisanteil auf, gemeinsame Kosten des Hauses nach Wohnfläche; fehlt eine Angabe dafür, bleibt der Wert leer und ein Hinweis nennt den Grund.
 - **Einheitenseite mit allen Angaben zur Einheit:** Die Seite einer Einheit zeigt zusätzlich Einnahmen und Kosten, Rendite, Bewertungen, Eigentum und Dokumente. Bewertungen und Eigentumsanteile lassen sich dort auch erfassen.
+- **Ein Darlehen je Kauf über mehrere Objekte:** Ein Darlehen kann jetzt alle Einheiten eines Kaufs finanzieren, auch wenn sie in verschiedenen Objekten liegen, etwa eine Wohnung und ein Stellplatz auf einem eigenen Grundstück. Vermetris teilt Restschuld, Rate, Zinsen und Belastungen nach den Kaufpreisanteilen auf die Objekte auf; Übersicht, Steuer, Cashflow, Analysen und Berichte rechnen je Objekt mit dem Anteil. Vorhandene Darlehen bleiben unverändert, bis die weiteren Einheiten gewählt werden. Schon übernommene Zinsen lassen sich danach ab einem gewählten Jahr aufteilen.
 
 ### Geändert
 

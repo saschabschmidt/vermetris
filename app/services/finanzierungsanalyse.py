@@ -182,7 +182,7 @@ def _zweck(db: Session, d: Darlehen, erwerbe: dict[int, Erwerb]) -> str:
         if e.bezeichnung and e.bezeichnung.strip():
             return e.bezeichnung.strip()
         art = ERWERBSART.get(e.art or "kauf", "Erwerb")
-        namen = [x.bezeichnung or x.typ for x in sorted(e.einheiten, key=lambda x: x.id) if x.immobilie_id == d.immobilie_id]
+        namen = [x.bezeichnung or x.typ for x in sorted(e.einheiten, key=lambda x: x.id) if x.immobilie_id in fin.objekt_anteile(d)]
         if namen:
             return f"{art} {', '.join(namen[:2])}{' u. a.' if len(namen) > 2 else ''}"
         return f"{art} {e.datum:%m/%Y}"
@@ -329,6 +329,8 @@ def _dscr(db, darlehen, indizes, heute, immobilie_id):
     for jahr in range(min(jahre), heute.year + 1):
         von, bis = date(jahr, 1, 1), min(date(jahr, 12, 31), heute)
         teile = [_kapitaldienst(indizes[d.id], raten[d.id], sonder[d.id], von, bis) for d in darlehen]
+        teile = [(None if k is None else fin.objekt_betrag(d, k, immobilie_id), fin.objekt_betrag(d, s, immobilie_id))
+                 for d, (k, s) in zip(darlehen, teile)]
         kd = _vollstaendige_summe([k for k, _ in teile]) if darlehen else NULL
         herausgerechnet = _summe([s for _, s in teile])
         hinweise = []
@@ -363,17 +365,26 @@ def berechnen(db: Session, immobilie_id: int | None = None, *, heute: date | Non
     dq = db.query(Darlehen)
     if immobilie_id is not None:
         iq = iq.filter(Immobilie.id == immobilie_id)
-        dq = dq.filter(Darlehen.immobilie_id == immobilie_id)
+        dq = dq.filter(fin.am_objekt([immobilie_id]))
     darlehen = dq.order_by(Darlehen.id).all()
     daten, indizes = [], {}
     bezeichnungen = _bezeichnungen(db, darlehen)
     for d in darlehen:
         row, ix = _darlehen(d, heute)
         row["bezeichnung"] = bezeichnungen[d.id]
+        row["immobilie_ids"] = list(fin.objekt_anteile(d))
+        if aufteilung := fin.objekt_anteile_text(db, d):
+            row["hinweise"].append(f"Finanziert Einheiten in mehreren Objekten: {aufteilung}. Hier steht das ganze Darlehen, je Objekt zählt der Anteil.")
         daten.append(row)
         indizes[d.id] = ix
     daten.sort(key=lambda d: (d["end_zinsbindung"] is None, d["end_zinsbindung"] or date.max, d["darlehen_id"]))
-    objekte = [_objekt(db, i, [d for d in daten if d["immobilie_id"] == i.id], heute)
+    je_id = {d.id: d for d in darlehen}
+
+    def anteilig(objekt_id: int) -> list[dict]:
+        return [{**x, "restschuld": None if x["restschuld"] is None else fin.objekt_betrag(je_id[x["darlehen_id"]], x["restschuld"], objekt_id)}
+                for x in daten if objekt_id in x["immobilie_ids"]]
+
+    objekte = [_objekt(db, i, anteilig(i.id), heute)
                for i in iq.order_by(Immobilie.id)]
     rest = _vollstaendige_summe([o["restschuld"] for o in objekte])
     wert = _vollstaendige_summe([o["wert"] for o in objekte])

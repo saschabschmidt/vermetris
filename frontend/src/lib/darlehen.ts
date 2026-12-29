@@ -39,6 +39,14 @@ export function body(w: Werte): DarlehenCreate {
   };
 }
 
+type Kaufeinheit = { id: number; immobilie_id: number; erwerb_id?: number | null; kaufpreisanteil?: number | null };
+
+/** Vorgabe für ein neues Darlehen zu einem Kauf über mehrere Objekte: alle Einheiten des Kaufs.
+ * Ohne Kaufpreisanteile lässt sich nichts aufteilen; dann bleibt es beim Standard des Objekts. */
+export function kaufEinheitenVorgabe(einheiten: Kaufeinheit[]): number[] {
+  const objekte = new Set(einheiten.map((e) => e.immobilie_id));
+  return objekte.size > 1 && einheiten.every((e) => (e.kaufpreisanteil ?? 0) > 0) ? einheiten.map((e) => e.id).sort((a, b) => a - b) : [];
+}
 
 /** Ausdrücklich gewählte finanzierte Einheiten; leer = Standard (Einheiten des Erwerbs, sonst alle des Objekts). */
 export function einheitIds(w: Werte): number[] {

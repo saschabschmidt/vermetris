@@ -27,7 +27,7 @@ from app.models import (Ausgabe, Darlehen, Einheit, Forderung, Immobilie, Massna
                         Zahlung, ZahlungZuordnung)
 from app.services import darlehensplan
 from app.services import kategorien as K
-from app.services.finanzierung import darlehen_einheiten
+from app.services.finanzierung import am_objekt, darlehen_einheiten, objekt_anteile, objekt_betrag, objekt_kapitaldienst
 from app.services.mietkonto import NULL, monatserster, naechster_monat, rest_vor_rueckzahlung, soll_berechnen, TITELFORDERUNGEN
 from app.services.ruecklagen import bestand, flaeche_funktion, flaeche_hinweise, hinweise as ruecklage_hinweise, kaltmiete_funktion, zufuehrung
 
@@ -129,13 +129,13 @@ def objekt_uebersicht(db: Session, immobilie: Immobilie, jahr: int, stichtag: da
         ausgaben = db.query(Ausgabe).options(selectinload(Ausgabe.positionen)).filter(Ausgabe.immobilie_id == immobilie.id).all()
         massnahmen = db.query(Massnahme).options(selectinload(Massnahme.angebote)).filter(Massnahme.immobilie_id == immobilie.id).all()
         ruecklagen = db.query(Ruecklage).options(selectinload(Ruecklage.bewegungen)).filter(Ruecklage.immobilie_id == immobilie.id).order_by(Ruecklage.id).all()
-        darlehen = db.query(Darlehen).options(selectinload(Darlehen.einheiten)).filter(Darlehen.immobilie_id == immobilie.id).all()
+        darlehen = db.query(Darlehen).options(selectinload(Darlehen.einheiten)).filter(am_objekt([immobilie.id])).all()
     buckets: dict[int | None, dict] = {e.id: _leer() for e in einheiten_liste}
     buckets[None] = _leer()  # gemeinsame Beträge erscheinen einmal beim Objekt
     hinweise: list[str] = []
     posten: list[Posten] = []
     # Finanzierte Einheiten je Darlehen und Einheiten je Erwerb in diesem Objekt
-    finanziert = {d.id: tuple(e.id for e in darlehen_einheiten(db, d, einheiten_liste)) for d in darlehen}
+    finanziert = {d.id: tuple(e.id for e in darlehen_einheiten(db, d, einheiten_liste) if e.immobilie_id == immobilie.id) for d in darlehen}
     erworben: dict[int, tuple[int, ...]] = {}
     for e in einheiten_liste:
         if e.erwerb_id is not None:
@@ -229,12 +229,12 @@ def objekt_uebersicht(db: Session, immobilie: Immobilie, jahr: int, stichtag: da
     # Einheit, sonst gemeinsam (einmal je Objekt).
     zinsen_offen_gesamt = NULL
     for d in darlehen:
-        kd = darlehensplan.kapitaldienst_darlehen(db, d, von, bis)
+        kd = objekt_kapitaldienst(d, darlehensplan.kapitaldienst_darlehen(db, d, von, bis), immobilie.id)
         zinsen_offen_gesamt += kd.zinsen_offen
         b = buckets[eindeutig(finanziert[d.id])]
         b["kapitaldienst"]["zinsen"] += kd.zinsen_offen
         b["kapitaldienst"]["tilgung"] += kd.tilgung + kd.sondertilgung
-        posten.append(Posten(finanziert[d.id], ursprung=auf_cent(d.ursprungsbetrag or 0), zinsen=kd.zinsen,
+        posten.append(Posten(finanziert[d.id], ursprung=objekt_betrag(d, auf_cent(d.ursprungsbetrag or 0), immobilie.id), zinsen=kd.zinsen,
                              zinsen_offen=kd.zinsen_offen, tilgung=kd.tilgung, sondertilgung=kd.sondertilgung))
     if zinsen_offen_gesamt:
         hinweise.append("Zinsen laut Darlehensplan sind noch nicht als Ausgabe übernommen; sie stehen beim Kapitaldienst. "
@@ -302,8 +302,10 @@ def vorladen_fuer(db: Session, ids: list[int]) -> dict:
         ausgaben = db.query(Ausgabe).options(selectinload(Ausgabe.positionen)).filter(Ausgabe.immobilie_id.in_(ids)).all()
         massnahmen = db.query(Massnahme).options(selectinload(Massnahme.angebote)).filter(Massnahme.immobilie_id.in_(ids)).all()
         ruecklagen = db.query(Ruecklage).options(selectinload(Ruecklage.bewegungen)).filter(Ruecklage.immobilie_id.in_(ids)).all()
-        darlehen = db.query(Darlehen).options(selectinload(Darlehen.einheiten)).filter(Darlehen.immobilie_id.in_(ids)).all()
-        for gruppe, liste in (("ausgaben", ausgaben), ("massnahmen", massnahmen), ("ruecklagen", ruecklagen), ("darlehen", darlehen)):
+        for d in db.query(Darlehen).options(selectinload(Darlehen.einheiten)).filter(am_objekt(ids)):
+            for immobilie_id in objekt_anteile(d):
+                vorladen["darlehen"].setdefault(immobilie_id, []).append(d)
+        for gruppe, liste in (("ausgaben", ausgaben), ("massnahmen", massnahmen), ("ruecklagen", ruecklagen)):
             for eintrag in liste:
                 vorladen[gruppe].setdefault(eintrag.immobilie_id, []).append(eintrag)
         vorladen.update(einheiten=einheiten_liste,
