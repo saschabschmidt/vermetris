@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Button } from "./Button";
 import { Hinweis } from "./Anzeigen";
+import { useSeitentitelMerken } from "../../lib/verlauf";
 
 /** Ladeanzeige im Seitenfluss; für Screenreader angekündigt. */
 export function Laden({ text = "Wird geladen …" }: { text?: string }) {
@@ -39,6 +40,7 @@ export function Leer({ titel, children, aktion }: { titel: string; children?: Re
 
 /** Kopfzeile einer Seite: Titel, Untertitel, Aktionen rechts. */
 export function SeitenKopf({ titel, unter, aktionen, zurueck }: { titel: string; unter?: ReactNode; aktionen?: ReactNode; zurueck?: ReactNode }) {
+  useSeitentitelMerken(titel);
   return (
     <header className="flex flex-wrap items-end justify-between gap-4">
       <div className="flex min-w-0 flex-col gap-1">

@@ -62,8 +62,10 @@ export function Befehlspalette({ offen, setOffen, seiten, befehle }: {
   });
 
   const bestandTreffer = ergebnis?.text === suchtext ? ergebnis.daten : null;
+  // Seiten, die nur über ein Stichwort passen, stehen hinter dem Bestand: Ein Mieter namens „Buche“ geht vor „Mieten (buchen)“.
+  const imTitel = (b: Befehl) => worte.every((w) => b.titel.toLowerCase().includes(w));
   const treffer: Befehl[] = [
-    ...lokaleTreffer,
+    ...lokaleTreffer.filter(imTitel),
     ...(bestandTreffer ?? []).map((t) => ({
       id: `${t.art}-${t.id}`,
       titel: t.titel,
@@ -76,6 +78,12 @@ export function Befehlspalette({ offen, setOffen, seiten, befehle }: {
             params: { path: { immobilie_id: t.id } }, cache: "no-store",
           }));
           navigate(`/objekte/${objekt.id}`);
+        } else if (t.art === "vertrag") {
+          navigate(`/vertraege/${t.id}`);
+        } else if (t.art === "erwerb") {
+          navigate(`/erwerbe/${t.id}`);
+        } else if (t.art === "darlehen") {
+          navigate(`/finanzierung?darlehen=${t.id}`);
         } else {
           const einheit = await auspacken(api.GET("/einheiten/{einheit_id}", {
             params: { path: { einheit_id: t.id } }, cache: "no-store",
@@ -84,6 +92,7 @@ export function Befehlspalette({ offen, setOffen, seiten, befehle }: {
         }
       },
     })),
+    ...lokaleTreffer.filter((b) => !imTitel(b)),
   ];
 
   useEffect(() => {
@@ -162,7 +171,7 @@ export function Befehlspalette({ offen, setOffen, seiten, befehle }: {
           setAktionFehler(false);
         }}
         onKeyDown={beiTaste}
-        placeholder="Seite, Aktion oder Bestand suchen …"
+        placeholder="Mieter, Einheit, Darlehen, Dokument oder Seite …"
         maxLength={120}
         aria-label="Suche"
         aria-controls="befehlspalette-liste"

@@ -210,6 +210,18 @@ export const fussNavigation: NavEintrag[] = [
 export const reiterSeiten: NavEintrag[] = [
   objekteSeite,
   {
+    pfad: "/ausgaben/wiederkehrend",
+    titel: "Wiederkehrende Kosten",
+    stichworte: "vorlage serie regelmäßig hausgeld versicherung abo",
+    icon: icon(<><path d="M14.5 9a5.5 5.5 0 1 1-1.6-3.9" {...strich} /><path d="M14.5 2.5v3h-3" {...strich} /></>),
+  },
+  {
+    pfad: "/ausgaben/grundsteuer",
+    titel: "Grundsteuer",
+    stichworte: "bescheid raten gemeinde hebesatz messbetrag",
+    icon: icon(<><path d="M3 8l6-5 6 5" {...strich} /><path d="M4.5 7v8h9V7M7 11h4" {...strich} /></>),
+  },
+  {
     pfad: "/instandhaltung",
     titel: "Instandhaltung",
     stichworte: "reparatur schaden sanierung maßnahme handwerker angebot",

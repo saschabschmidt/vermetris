@@ -142,11 +142,14 @@ export function MietkontoBereich({ vertragId }: { vertragId: number }) {
   const [ruecknahme, setRuecknahme] = useState<Erlass | null>(null);
   const [nurOffene, setNurOffene] = useState(false);
   const [alle, setAlle] = useState(false);
+  const [alleZahlungen, setAlleZahlungen] = useState(false);
   const [monatAendern, setMonatAendern] = useState<KontoZahlung | null>(null);
 
   if (konto.isPending) return <Panel titel="Mietkonto"><Laden /></Panel>;
   if (konto.isError) return <Panel titel="Mietkonto"><FehlerAnzeige fehler={konto.error} erneut={() => konto.refetch()} /></Panel>;
   const k = konto.data;
+  // Zahlungen mit freiem Rest bleiben immer sichtbar, sie warten auf eine Zuordnung.
+  const zahlungen = alleZahlungen ? k.zahlungen : k.zahlungen.filter((z, i) => i < 6 || z.verfuegbarer_rest > 0);
   const monate = [...new Set(k.forderungen.map((f) => f.monat))];
   const sichtbareMonate = nurOffene
     ? [...new Set(k.forderungen.filter((f) => f.offen > 0).map((f) => f.monat))]
@@ -239,7 +242,7 @@ export function MietkontoBereich({ vertragId }: { vertragId: number }) {
         <section aria-label="Zahlungen" className="flex flex-col">
           <h3 className="m-0 mb-1 text-[13px] font-semibold">Zahlungen</h3>
           {k.zahlungen.length === 0 ? <span className="text-sm text-muted">Noch keine Mietzahlungen.</span> : null}
-          {k.zahlungen.map((z) => (
+          {zahlungen.map((z) => (
             <div key={z.id} className="flex flex-col gap-1 border-t border-line-soft py-2 text-sm">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span>
@@ -269,6 +272,11 @@ export function MietkontoBereich({ vertragId }: { vertragId: number }) {
               ))}
             </div>
           ))}
+          {k.zahlungen.length > zahlungen.length || alleZahlungen ? (
+            <Button groesse="klein" variante="leise" onClick={() => setAlleZahlungen((a) => !a)} className="self-start">
+              {alleZahlungen ? "Nur die letzten Zahlungen" : `Alle ${k.zahlungen.length} Zahlungen anzeigen`}
+            </Button>
+          ) : null}
           {loesen.isError ? <Hinweis art="fehler">{loesen.error.message}</Hinweis> : null}
         </section>
       </div>

@@ -3,7 +3,7 @@
 from datetime import date, timedelta
 
 from app import security
-from app.models import Einheit, Immobilie, Mieter, Mietvertrag
+from app.models import Darlehen, Einheit, Erwerb, Immobilie, Mieter, Mietvertrag, MietvertragPartei
 from app.models_auth import BenutzerEigentuemer, Rolle
 from app.models_extensions import Bankkonto, Eigentuemer, EigentumsAnteil
 from app.services import benutzer
@@ -26,7 +26,16 @@ def test_suche_filtert_bestand_und_dokumente_vor_sortierung_und_pagination(clien
     bank = Bankkonto(name="TEST-Bank-Geheim")
     db_session.add_all([wohnung, nachbar, fremd, mieter, bank])
     db_session.flush()
-    db_session.add(Mietvertrag(einheit_id=nachbar.id, mieter_id=mieter.id, startdatum=heute - timedelta(days=40)))
+    vertrag = Mietvertrag(einheit_id=nachbar.id, mieter_id=mieter.id, startdatum=heute - timedelta(days=40))
+    zweiter = Mieter(vorname="TEST-Zweit", nachname="TEST-Mietname")
+    frueher = Mietvertrag(
+        einheit_id=wohnung.id, mieter_id=mieter.id, startdatum=heute - timedelta(days=400), enddatum=heute - timedelta(days=100),
+    )
+    erwerb = Erwerb(bezeichnung="TEST-Kaufpaket", datum=date(2024, 3, 9), kaufpreis=1000)
+    darlehen = Darlehen(immobilie_id=haus_a.id, kreditgeber="TEST-Kreditgeber Überland", ursprungsbetrag=1000)
+    db_session.add_all([vertrag, frueher, zweiter, erwerb, darlehen])
+    db_session.flush()
+    db_session.add(MietvertragPartei(mietvertrag_id=vertrag.id, mieter_id=zweiter.id, reihenfolge=2))
     for einheit, person in ((wohnung, a), (nachbar, b), (fremd, b)):
         db_session.add(EigentumsAnteil(
             einheit_id=einheit.id, eigentuemer_id=person.id, zaehler=1, nenner=1,
@@ -69,6 +78,20 @@ def test_suche_filtert_bestand_und_dokumente_vor_sortierung_und_pagination(clien
     admin = (client.cookies.get(security.COOKIE_NAME), client.headers["X-Vermetris-CSRF"])
     assert client.get("/auth/status").json()["ist_admin"] is True
     assert {x["id"] for x in suche("TEST-Protokoll")} == {eigene_datei, nachbar_datei, alt_datei, geheim}
+    # Verträge, Erwerbe und Darlehen findet nur die Verwaltung; ein Vertrag mit zwei Mietern erscheint einmal.
+    laufend = {
+        "art": "vertrag", "id": vertrag.id, "titel": "TEST-Mieter-Geheim TEST-Mietname, TEST-Zweit TEST-Mietname",
+        "hinweis": "Mietvertrag · TEST-Nachbar · TEST-Bestand Süd",
+    }
+    assert suche("zweit mietname") == [laufend]
+    assert {(t["art"], t["id"]) for t in suche("TEST-Mietname")} == {("vertrag", vertrag.id), ("vertrag", frueher.id)}
+    assert [t["hinweis"].split(" · ")[0] for t in suche("TEST-Mietname") if t["id"] == frueher.id] == ["Früherer Mietvertrag"]
+    assert suche("kaufpaket 09.03.2024") == [{
+        "art": "erwerb", "id": erwerb.id, "titel": "TEST-Kaufpaket", "hinweis": "Erwerb · 09.03.2024",
+    }]
+    assert suche("überland") == [{
+        "art": "darlehen", "id": darlehen.id, "titel": "TEST-Kreditgeber Überland", "hinweis": "Darlehen · TEST-Bestand Süd",
+    }]
 
     def anmelden(letter):
         client.cookies.clear()
@@ -88,7 +111,8 @@ def test_suche_filtert_bestand_und_dokumente_vor_sortierung_und_pagination(clien
     assert suche("10%_")[0]["id"] == wohnung.id
     assert suche("%%") == []
     assert suche("TEST-Fremd") == []
-    for term in ("TEST-Mieter-Geheim", "TEST-Bank-Geheim", "TEST-Intern", "TEST-geheime Beschreibung"):
+    for term in ("TEST-Mieter-Geheim", "TEST-Bank-Geheim", "TEST-Intern", "TEST-geheime Beschreibung",
+                 "TEST-Mietname", "TEST-Kaufpaket", "TEST-Kreditgeber"):
         assert suche(term) == []
     assert suche("TEST-Protokoll") == [{
         "art": "dokument", "id": eigene_datei, "titel": "TEST-Protokoll Eigene Einheit.pdf",

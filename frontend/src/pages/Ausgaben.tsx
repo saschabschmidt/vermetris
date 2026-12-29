@@ -1,6 +1,7 @@
 // Ausgaben und Rechnungen
 import { useSearchParams } from "react-router-dom";
 import { useState } from "react";
+import type { MouseEvent } from "react";
 import { Auswahl, Betrag, Button, Datum, Dialog, Eingabe, FehlerAnzeige, Feld, Hinweis, Laden, Leer, Panel, SeitenKopf, StatusAnzeige, Tabelle, formatEUR } from "../design";
 import type { Spalte } from "../design";
 import { useAusgabe, useAusgabeLoeschen, useAusgaben, useAusgabenEinheitZuordnen, useKategorieAnlegen, useKategorien } from "../api/ausgaben";
@@ -10,9 +11,11 @@ import { einheitName, useEinheiten, useImmobilien } from "../api/stammdaten";
 import type { Einheit } from "../api/stammdaten";
 import { AusgabengruppeDialog } from "../components/AusgabengruppeDialog";
 import { AusgabeDialog } from "../components/AusgabeDialog";
-import { GrundsteuerbescheidDialog, Grundsteuerbescheide } from "../components/Grundsteuerbescheid";
-import { SeitenReiter } from "../components/SeitenReiter";
-import { WiederkehrendeKosten } from "../components/Wiederkehrend";
+import { GrundsteuerbescheidDialog } from "../components/Grundsteuerbescheid";
+import { zumListenanfang } from "../lib/verlauf";
+import { KostenReiter } from "../components/KostenReiter";
+
+const SEITENGROESSE = 50;
 
 export default function Ausgaben() {
   const [suche, setzen] = useSearchParams();
@@ -24,6 +27,7 @@ export default function Ausgaben() {
     return neu;
   }, { replace: true });
   const [objekt, setObjekt] = useState("");
+  const [text, setText] = useState("");
   const [nurOffen, setNurOffen] = useState(false);
   const [ohneEinheit, setOhneEinheit] = useState(false);
   const [auswahl, setAuswahl] = useState<Set<number>>(new Set());
@@ -40,7 +44,23 @@ export default function Ausgaben() {
   const [katOffen, setKatOffen] = useState(false);
   const [bescheid, setBescheid] = useState<number | null>(null);
 
-  const zeilen = (ausgaben.data ?? []).filter((a) => !ohneEinheit || a.einheit_id == null);
+  const katName = (k: string) => kategorien.data?.grund.find((g) => g.schluessel === k)?.name ?? k;
+  const worte = text.toLowerCase().split(/\s+/).filter(Boolean);
+  const passt = (a: Ausgabe) => {
+    const felder = [a.lieferant, a.beschreibung, a.rechnungsnummer, a.gruppe_id ? gruppenNamen.get(a.gruppe_id) : "", formatEUR(a.summe), ...a.positionen.map((p) => katName(p.kategorie))]
+      .join(" ").toLowerCase();
+    return worte.every((w) => felder.includes(w));
+  };
+  const zeilen = (ausgaben.data ?? []).filter((a) => (!ohneEinheit || a.einheit_id == null) && passt(a));
+  const seiten = Math.max(1, Math.ceil(zeilen.length / SEITENGROESSE));
+  const seite = Math.min(seiten, Math.max(1, Number.parseInt(suche.get("seite") ?? "1", 10) || 1));
+  const erste = (seite - 1) * SEITENGROESSE;
+  const seiteSetzen = (nr: number) => setzen(vorher => {
+    const neu = new URLSearchParams(vorher);
+    if (nr > 1) neu.set("seite", String(nr)); else neu.delete("seite");
+    return neu;
+  }, { replace: true });
+  const blaettern = (e: MouseEvent<HTMLElement>, nr: number) => { seiteSetzen(nr); zumListenanfang(e.currentTarget); };
   // Zuordnen geht nur innerhalb eines Objekts; Belege für mehrere Einheiten und Bescheide haben eigene Dialoge.
   const zuordnen = ohneEinheit && objekt !== "";
   const waehlbar = zuordnen ? zeilen.filter((a) => !a.gruppe_id && !a.grundsteuerbescheid_id).map((a) => a.id) : [];
@@ -51,7 +71,6 @@ export default function Ausgaben() {
     return neu;
   });
 
-  const katName = (k: string) => kategorien.data?.grund.find((g) => g.schluessel === k)?.name ?? k;
   const spalten: Spalte<Ausgabe>[] = [
     ...(zuordnen ? [{
       kopf: "",
@@ -60,7 +79,7 @@ export default function Ausgaben() {
         ? <input type="checkbox" aria-label={`${a.lieferant || "Ausgabe ohne Lieferant"} vom ${a.datum.split("-").reverse().join(".")} auswählen`} checked={auswahl.has(a.id)} onChange={() => umschalten(a.id)} />
         : null,
     }] : []),
-    { kopf: "Datum", breite: "minmax(100px, 0.9fr)", zelle: (a) => <Datum iso={a.datum} /> },
+    { kopf: "Datum", breite: "minmax(116px, 0.9fr)", zelle: (a) => <Datum iso={a.datum} /> },
     {
       kopf: "Lieferant · Kategorie",
       breite: "minmax(220px, 2.2fr)",
@@ -119,16 +138,17 @@ export default function Ausgaben() {
           </>
         }
       />
-      <SeitenReiter label="Kosten" reiter={[{ pfad: "/ausgaben", titel: "Ausgaben" }, { pfad: "/instandhaltung", titel: "Instandhaltung" }]} />
+      <KostenReiter />
       <Panel
         aktionen={
           <div className="flex flex-wrap items-center gap-3">
-            <Auswahl aria-label="Objekt filtern" value={objekt} onChange={(e) => { setObjekt(e.target.value); setAuswahl(new Set()); }}>
+            <Eingabe type="search" aria-label="Ausgaben durchsuchen" placeholder="Lieferant, Kategorie, Betrag …" value={text} onChange={(e) => { setText(e.target.value); setAuswahl(new Set()); seiteSetzen(1); }} />
+            <Auswahl aria-label="Objekt filtern" value={objekt} onChange={(e) => { setObjekt(e.target.value); setAuswahl(new Set()); seiteSetzen(1); }}>
               <option value="">Alle Objekte</option>
               {immobilien.data?.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}
             </Auswahl>
-            <label className="flex items-center gap-2 text-[13px] text-muted"><input type="checkbox" checked={nurOffen} onChange={(e) => setNurOffen(e.target.checked)} /> nur offene</label>
-            <label className="flex items-center gap-2 text-[13px] text-muted"><input type="checkbox" checked={ohneEinheit} onChange={(e) => { setOhneEinheit(e.target.checked); setAuswahl(new Set()); }} /> nur ohne Einheit</label>
+            <label className="flex items-center gap-2 text-[13px] text-muted"><input type="checkbox" checked={nurOffen} onChange={(e) => { setNurOffen(e.target.checked); seiteSetzen(1); }} /> nur offene</label>
+            <label className="flex items-center gap-2 text-[13px] text-muted"><input type="checkbox" checked={ohneEinheit} onChange={(e) => { setOhneEinheit(e.target.checked); setAuswahl(new Set()); seiteSetzen(1); }} /> nur ohne Einheit</label>
           </div>
         }
       >
@@ -153,14 +173,19 @@ export default function Ausgaben() {
               />
             ) : null}
             {zeilen.length
-              ? <Tabelle spalten={spalten} zeilen={zeilen} schluessel={(a) => a.id} mindestbreite={760} />
-              : <p className="m-0 px-4 pb-4 text-sm text-muted">Alle Ausgaben sind einer Einheit zugeordnet.</p>}
+              ? <Tabelle spalten={spalten} zeilen={zeilen.slice(erste, erste + SEITENGROESSE)} schluessel={(a) => a.id} mindestbreite={760} />
+              : <p className="m-0 px-4 pb-4 text-sm text-muted">{worte.length ? "Keine Ausgabe passt zur Suche." : "Alle Ausgaben sind einer Einheit zugeordnet."}</p>}
+            {seiten > 1 ? (
+              <div className="flex items-center justify-between gap-3 px-4 py-3" role="group" aria-label="Seiten der Ausgaben">
+                <Button variante="leise" groesse="klein" disabled={seite <= 1} onClick={(e) => blaettern(e, seite - 1)}>Zurück</Button>
+                <span className="text-sm text-muted">Ausgaben {erste + 1}–{Math.min(erste + SEITENGROESSE, zeilen.length)} von {zeilen.length}</span>
+                <Button variante="leise" groesse="klein" disabled={seite >= seiten} onClick={(e) => blaettern(e, seite + 1)}>Weiter</Button>
+              </div>
+            ) : null}
           </>
         )}
       </Panel>
 
-      <Grundsteuerbescheide objektId={Number(objekt)} oeffnen={setBescheid} />
-      <WiederkehrendeKosten />
       {bescheid !== null && <GrundsteuerbescheidDialog id={bescheid} schliessen={() => setBescheid(null)} />}
 
       {ausgabeId > 0 && (verlinkteAusgabe.data

@@ -1,6 +1,7 @@
 import Ueberschuss from "../components/charts/Ueberschuss";
 import FinanzierungImVerlauf from "../components/charts/FinanzierungImVerlauf";
 import MieteInflation from "../components/charts/MieteInflation";
+import { ZurueckLink } from "../components/ZurueckLink";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "react-router-dom";
@@ -63,7 +64,7 @@ export default function EinheitDetail() {
     <BlockSeite seite="einheit">
       <SeitenKopf titel={einheitName(e)}
         unter={objekt.data?.adresse}
-        zurueck={<Link to="/einheiten" className="text-[13px] text-muted no-underline hover:text-ink">← Einheiten</Link>}
+        zurueck={<ZurueckLink zu="/einheiten" titel="Einheiten" />}
         aktionen={<>
           <Link to={`/objekte/${e.immobilie_id}`} className={link}>{objekt.data?.name ?? "Zum Objekt"}</Link>
           <BlockAnordnenKnopf />

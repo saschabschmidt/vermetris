@@ -15,6 +15,7 @@ import VertragNeu from "./pages/VertragNeu";
 import VertragDetail from "./pages/VertragDetail";
 import Objekte from "./pages/Objekte";
 import Ausgaben from "./pages/Ausgaben";
+import { GrundsteuerSeite, WiederkehrendeKostenSeite } from "./pages/LaufendeKosten";
 import Instandhaltung from "./pages/Instandhaltung";
 import Steuer from "./pages/Steuer";
 import SteuerBeteiligte from "./pages/SteuerBeteiligte";
@@ -75,6 +76,8 @@ function AppRouten() {
           <Route path="/erwerbe/:id" element={<ErwerbDetail />} />
           <Route path="/erwerbe/:id/assistent" element={<ErwerbNeu />} />
           <Route path="/erwerbe/:id/anschaffungspruefung" element={<Anschaffungspruefung />} />
+          <Route path="/ausgaben/wiederkehrend" element={<WiederkehrendeKostenSeite />} />
+          <Route path="/ausgaben/grundsteuer" element={<GrundsteuerSeite />} />
           <Route path="/instandhaltung" element={<Instandhaltung />} />
           <Route path="/bank/datev" element={<Datev />} />
           <Route path="/finanzierung/banktabellen" element={<Banktabellen />} />

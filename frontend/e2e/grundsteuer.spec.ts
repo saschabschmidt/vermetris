@@ -23,7 +23,7 @@ test("Grundsteuerbescheid erfassen und Rate ausdrücklich abgleichen", async ({ 
   const profil = JSON.stringify((await importVorschau.json()).profil);
   expect((await request.post("/api/bankimporte", { multipart: { bankkonto_id, datei, profil } })).ok()).toBe(true);
 
-  await page.goto("/ausgaben");
+  await page.goto("/ausgaben/grundsteuer");
   await page.getByRole("button", { name: "Bescheid erfassen" }).click();
   const erfassung = page.getByRole("dialog", { name: "Grundsteuerbescheid erfassen" });
   await erfassung.getByLabel("Objekt", { exact: true }).selectOption({ label: name });

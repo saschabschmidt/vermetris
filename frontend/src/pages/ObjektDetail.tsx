@@ -3,6 +3,7 @@ import Ueberschuss from "../components/charts/Ueberschuss";
 import FinanzierungImVerlauf from "../components/charts/FinanzierungImVerlauf";
 import MieteInflation from "../components/charts/MieteInflation";
 import { VorschlagLink } from "../components/VorschlagLink";
+import { ZurueckLink } from "../components/ZurueckLink";
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useForm } from "react-hook-form";
@@ -157,7 +158,7 @@ export default function ObjektDetail() {
   return (
     <BlockSeite seite="objekt">
       <SeitenKopf
-        zurueck={<Link to="/objekte" className="text-[13px] text-muted no-underline hover:text-ink">← Objekte</Link>}
+        zurueck={<ZurueckLink zu="/objekte" titel="Objekte" />}
         titel={objekt.name}
         unter={objekt.adresse}
         aktionen={<>

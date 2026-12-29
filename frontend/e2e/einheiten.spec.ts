@@ -26,7 +26,7 @@ test("Einheiten zeigen Mieter, Status und Kündigung", async ({ page, request })
   await page.getByRole("row").filter({ hasText: "WE 9" }).getByRole("link", { name: "Erna Einheit" }).click();
   await page.getByRole("link", { name: "WE 9 (Wohnung)", exact: true }).click();
   await expect(page).toHaveURL(`/einheiten/${we.id}`);
-  await expect(page.getByRole("link", { name: "Erna Einheit" })).toHaveAttribute("href", `/vertraege/${v.id}`);
+  await expect(page.getByRole("link", { name: "Erna Einheit", exact: true })).toHaveAttribute("href", `/vertraege/${v.id}`);
 });
 
 test("Einheit direkt öffnen, bearbeiten und beim Vertrag vorauswählen", async ({ page, request }) => {

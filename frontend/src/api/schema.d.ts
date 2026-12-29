@@ -18150,7 +18150,7 @@ export interface components {
              * Art
              * @enum {string}
              */
-            art: "objekt" | "einheit" | "dokument";
+            art: "objekt" | "einheit" | "vertrag" | "erwerb" | "darlehen" | "dokument";
             /** Hinweis */
             hinweis: string;
             /** Id */
