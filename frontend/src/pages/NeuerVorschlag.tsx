@@ -17,6 +17,7 @@ import { BelegVorbereiten } from "../components/Vorschlagsbelege";
 import { Vorschlagsperioden } from "../components/Vorschlagsperioden";
 import { auszahlungsentwurf, auszahlungsvorschlag, auszahlungswerte, originalbelegFreigabe } from "../lib/auszahlungen";
 import { periodenDaten, periodenEntwurf } from "../lib/vorschlagsperioden";
+import { useFormularschutz } from "../lib/verlustschutz";
 import { Auswahl, BetragEingabe, Button, Eingabe, FehlerAnzeige, Feld, Hinweis, Laden, Panel, SeitenKopf, formatDatum } from "../design";
 import { body, startWerte } from "../lib/darlehen";
 import { heute, parseBetrag, parseProzent } from "../lib/zahlen";
@@ -96,6 +97,7 @@ function Entwurf({ objekt, optionen, darlehenId, finanzierung, vorbelegung, aktu
 }) {
   const { istAdmin } = useZugriff();
   const navigate = useNavigate();
+  const formularschutz = useFormularschutz();
   const qc = useQueryClient();
   const altdarlehen = optionen.altdarlehen.find((d) => d.id === darlehenId);
   const erstzuordnungVorbelegt = vorbelegung === "erstzuordnung" && !!altdarlehen;
@@ -248,7 +250,7 @@ function Entwurf({ objekt, optionen, darlehenId, finanzierung, vorbelegung, aktu
     {istAdmin && !originalAktiv && <Button className="self-start" aria-expanded={belegVorbereiten} onClick={() => setBelegVorbereiten(!belegVorbereiten)}>Beleg vorbereiten</Button>}
     {belegVorbereiten && !originalAktiv && <BelegVorbereiten objektId={objekt.id} belege={optionen.belege} aktualisieren={aktualisieren} auswaehlen={setBelegId} />}
     <Panel titel="Vorschlag">
-      <form className="grid gap-4 p-4" onSubmit={senden}>
+      <form aria-label="Neuer Vorschlag" className="grid gap-4 p-4" onSubmit={senden} {...formularschutz}>
         <fieldset disabled={speichern.isPending} className="grid min-w-0 gap-4 border-0 p-0">
           <Feld label="Vorgang"><Auswahl value={vorgang} onChange={(e) => {
             const neu = e.target.value as Vorgang;
