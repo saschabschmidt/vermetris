@@ -6952,6 +6952,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/szenarien/berechnen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Berechnen
+         * @description Rechnet die drei Szenarien; speichert nichts.
+         */
+        post: operations["berechnen_szenarien_berechnen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/szenarien/vorgaben": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Vorgaben Lesen
+         * @description Vorgabewerte aller Annahmen.
+         */
+        get: operations["vorgaben_lesen_szenarien_vorgaben_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/vorlagen": {
         parameters: {
             query?: never;
@@ -12568,6 +12608,39 @@ export interface components {
             };
         };
         /**
+         * GemeinsameAnnahmen
+         * @description Annahmen, die in allen Szenarien gleich sind.
+         */
+        GemeinsameAnnahmen: {
+            /**
+             * Angespannter Markt
+             * @description Kappungsgrenze 15 statt 20 Prozent in drei Jahren
+             */
+            angespannter_markt: boolean;
+            /** Freie Einheiten Vermieten */
+            freie_einheiten_vermieten: boolean;
+            /**
+             * Indexbremse
+             * @description Indexsteigerungen über 3 Prozent im Jahr zählen nur zur Hälfte
+             */
+            indexbremse: boolean;
+            /**
+             * Instandhaltung Qm
+             * @description Richtwert je m² Wohnfläche und Jahr
+             */
+            instandhaltung_qm: number;
+            /**
+             * Massnahmen Jahr
+             * @description Jahr der geplanten Maßnahmen; leer = nicht einrechnen
+             */
+            massnahmen_jahr: number | null;
+            /**
+             * Verwaltung Einheit
+             * @description Richtwert je Eigentumswohnung und Jahr
+             */
+            verwaltung_einheit: number;
+        };
+        /**
          * GemeinsamesDarlehenCreate
          * @description Neuanlage mit ausdrücklicher Zuordnung aller Einheiten des Objekts.
          */
@@ -18055,6 +18128,157 @@ export interface components {
             werkzeuge: {
                 [key: string]: string | null;
             };
+        };
+        /** Szenarien */
+        Szenarien: {
+            /** Angenommen */
+            angenommen: components["schemas"]["SzenarienHinweis"][];
+            annahmen: components["schemas"]["SzenarienAnnahmen"];
+            /** Erstes Jahr */
+            erstes_jahr: number;
+            /**
+             * Leer
+             * @description Weder Miete noch Darlehen noch Kosten in der Auswahl
+             */
+            leer: boolean;
+            /** Letztes Jahr */
+            letztes_jahr: number;
+            /** Moeglich */
+            moeglich: components["schemas"]["SzenarienHinweis"][];
+            /** Nicht Enthalten */
+            nicht_enthalten: components["schemas"]["SzenarienHinweis"][];
+            /**
+             * Stichtag
+             * Format: date
+             */
+            stichtag: string;
+            /** Szenarien */
+            szenarien: components["schemas"]["SzenarioErgebnis"][];
+        };
+        /** SzenarienAnfrage */
+        SzenarienAnfrage: {
+            /** @description leer = Vorgabewerte */
+            annahmen?: components["schemas"]["SzenarienAnnahmen"] | null;
+            /** Einheit Id */
+            einheit_id?: number | null;
+            /** Immobilie Id */
+            immobilie_id?: number | null;
+            /**
+             * Jahre
+             * @default 15
+             */
+            jahre: number;
+        };
+        /** SzenarienAnnahmen */
+        SzenarienAnnahmen: {
+            basis: components["schemas"]["SzenarioAnnahmen"];
+            gemeinsam: components["schemas"]["GemeinsameAnnahmen"];
+            guenstig: components["schemas"]["SzenarioAnnahmen"];
+            vorsichtig: components["schemas"]["SzenarioAnnahmen"];
+        };
+        /**
+         * SzenarienHinweis
+         * @description Hinweis mit dem Ort, an dem sich die Angabe erfassen lässt.
+         */
+        SzenarienHinweis: {
+            /** Text */
+            text: string;
+            /** Ziel */
+            ziel?: ("einheit" | "vertrag" | "objekt" | "darlehen" | "kosten" | "massnahmen") | null;
+            /** Ziel Id */
+            ziel_id?: number | null;
+        };
+        /**
+         * SzenarioAnnahmen
+         * @description Annahmen eines Szenarios; Prozentwerte je Jahr.
+         */
+        SzenarioAnnahmen: {
+            /** Anschlusszins */
+            anschlusszins: number;
+            /**
+             * Inflation
+             * @description Inflation einzelner Jahre in Prozent
+             */
+            inflation: {
+                [key: string]: number;
+            };
+            /**
+             * Inflation Danach
+             * @description Inflation aller übrigen Jahre in Prozent
+             */
+            inflation_danach: number;
+            /**
+             * Kosten Ueber Inflation
+             * @description Kostensteigerung über der Inflation in Prozentpunkten
+             */
+            kosten_ueber_inflation: number;
+            /** Leerstand Monate */
+            leerstand_monate: number;
+            /** Mietausfall */
+            mietausfall: number;
+            /**
+             * Mietsteigerung
+             * @description Erhöhung von Mieten ohne Indexklausel in Prozent je Jahr
+             */
+            mietsteigerung: number;
+            /** Tilgung */
+            tilgung: number;
+            /** Wertentwicklung */
+            wertentwicklung: number;
+        };
+        /** SzenarioEreignis */
+        SzenarioEreignis: {
+            /**
+             * Art
+             * @enum {string}
+             */
+            art: "darlehen" | "vermietung" | "miete" | "massnahme";
+            /**
+             * Monat
+             * Format: date
+             */
+            monat: string;
+            /** Text */
+            text: string;
+            /** Titel */
+            titel: string;
+        };
+        /** SzenarioErgebnis */
+        SzenarioErgebnis: {
+            /** Ereignisse */
+            ereignisse: components["schemas"]["SzenarioEreignis"][];
+            /** Jahre */
+            jahre: components["schemas"]["SzenarioJahr"][];
+            /**
+             * Schluessel
+             * @enum {string}
+             */
+            schluessel: "vorsichtig" | "basis" | "guenstig";
+            /** Schwaechstes Jahr */
+            schwaechstes_jahr: number;
+            /** Summe */
+            summe: number;
+        };
+        /** SzenarioJahr */
+        SzenarioJahr: {
+            /** Jahr */
+            jahr: number;
+            /** Kosten */
+            kosten: number;
+            /** Massnahmen */
+            massnahmen: number;
+            /** Miete */
+            miete: number;
+            /** Restschuld */
+            restschuld: number;
+            /** Tilgung */
+            tilgung: number;
+            /** Ueberschuss */
+            ueberschuss: number;
+            /** Wert */
+            wert: number | null;
+            /** Zins */
+            zins: number;
         };
         /** TeildarlehenRead */
         TeildarlehenRead: {
@@ -36621,6 +36845,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    berechnen_szenarien_berechnen_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SzenarienAnfrage"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Szenarien"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    vorgaben_lesen_szenarien_vorgaben_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SzenarienAnnahmen"];
                 };
             };
         };

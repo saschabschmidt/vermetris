@@ -13,6 +13,7 @@ Dieser Plan zeigt, woran nach der ersten Version gearbeitet wird. Er ist eine Ab
 
 - **Immobilienaufstellung für die Selbstauskunft**: je Objekt Verkehrswert, Restschuld, Kreditgeber, Zinsbindung, Rate und Miete in der Gliederung üblicher Bankformulare.
 - **Unterlagen je Objekt** mit Übersicht, was vorliegt und wie aktuell es ist (etwa Grundbuchauszug, Flurkarte, Wohnflächenberechnung, Energieausweis, Teilungserklärung, Versicherungsnachweis), dazu die Energieeffizienzklasse als Stammdatum.
+- **Szenarien erweitern:** eigene Szenarien benennen und speichern, abweichende Annahmen je Einheit und Darlehen, Ausgabe als PDF und eine grobe Rechnung nach Steuern. Danach Kauf, Verkauf, Sondertilgung oder eine große Sanierung durchspielen.
 - Alle Unterlagen entstehen als freigegebener Ausschnitt: Der Eigentümer entscheidet, was weitergegeben wird.
 
 ## Mahnwesen
