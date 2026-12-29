@@ -2234,7 +2234,7 @@ class ZinsenErgebnis(BaseModel):
 class EigentuemerObjekt(BaseModel):
     immobilie_id: int
     name: str
-    anteil: float  # zeitanteilig im Jahr, 0 bis 1
+    anteil: Optional[float]  # am Objekt, zeitanteilig im Jahr, 0 bis 1; None, wenn er nur je Einheit feststeht
     einnahmen: float
     ausgaben: float
     kapitaldienst: float

@@ -134,6 +134,11 @@ def _einheit_im_jahr(anteile: list[EigentumsAnteil], jahr: int) -> dict[int, Fra
     return ergebnis
 
 
+def _je_einheit_im_jahr(db: Session, einheiten: list[Einheit], jahr: int) -> list[dict[int, Fraction]]:
+    alle = db.query(EigentumsAnteil).filter(EigentumsAnteil.einheit_id.in_([e.id for e in einheiten])).all()
+    return [_einheit_im_jahr([a for a in alle if a.einheit_id == e.id], jahr) for e in einheiten]
+
+
 def objekt_anteile_im_jahr(db: Session, immobilie_id: int, jahr: int,
                            einheit_ids: Optional[set[int]] = None) -> tuple[dict[int, Decimal], Optional[str]]:
     """Zeitanteiliger Anteil je Eigentümer am Objekt (0 bis 1), taggenau. Bei unterschiedlichem
@@ -144,8 +149,7 @@ def objekt_anteile_im_jahr(db: Session, immobilie_id: int, jahr: int,
         einheiten = [e for e in einheiten if e.id in einheit_ids]
     if not einheiten:
         return {}, None
-    alle = db.query(EigentumsAnteil).filter(EigentumsAnteil.einheit_id.in_([e.id for e in einheiten])).all()
-    je_einheit = [_einheit_im_jahr([a for a in alle if a.einheit_id == e.id], jahr) for e in einheiten]
+    je_einheit = _je_einheit_im_jahr(db, einheiten, jahr)
     if all(j == je_einheit[0] for j in je_einheit[1:]):
         gesamt = je_einheit[0]
     else:
@@ -224,6 +228,25 @@ def steuer_anteilig(a: dict, anteil: Decimal, name: str) -> dict:
     return neu
 
 
+WERTE = (("einnahmen", "summe"), ("ausgaben", "summe"), ("kapitaldienst", "summe"), ("cashflow", "nach_kapitaldienst"))
+
+
+def _nach_einheiten(ue: dict, je_einheit: dict[int, dict[int, Decimal]], gemeinsam: dict[int, Decimal]) -> dict[int, dict[str, Decimal]]:
+    """Werte je Eigentümer: Beträge einer Einheit mit dem Anteil an dieser Einheit, gemeinsame mit dem Anteil am Objekt."""
+    teile = [(z, je_einheit[z["einheit_id"]]) for z in ue["einheiten"]] + [(ue["gemeinsam"], gemeinsam)]
+    ergebnis: dict[int, dict[str, Decimal]] = {}
+    for werte, anteile in teile:
+        for eid, anteil in anteile.items():
+            summe = ergebnis.setdefault(eid, {bereich: Decimal(0) for bereich, _ in WERTE})
+            for bereich, feld in WERTE:
+                summe[bereich] += Decimal(str(werte[bereich][feld])) * anteil
+    return ergebnis
+
+
+def _prozent(anteil: Decimal) -> str:
+    return str((anteil * 100).quantize(Decimal("0.1"))).replace(".", ",")
+
+
 def auswertung(db: Session, jahr: int, stichtag: date) -> dict:
     """Ergebnisse je Eigentümer und Objekt im Jahr (Bewirtschaftung und Steuer, anteilig)."""
     from app.services import steuer, uebersicht
@@ -240,30 +263,41 @@ def auswertung(db: Session, jahr: int, stichtag: date) -> dict:
         "die tatsächlichen Buchungszeitpunkte verteilt."
     ]
     for o in objekte:
-        anteile, gemischt = objekt_anteile_im_jahr(db, o.id, jahr)
-        if gemischt:
-            hinweise.append(f"„{o.name}“: {gemischt}")
-            continue
-        if not anteile:
+        anteile, mea_fehlt = objekt_anteile_im_jahr(db, o.id, jahr)
+        einheiten = db.query(Einheit).filter(Einheit.immobilie_id == o.id).order_by(Einheit.id).all()
+        je_einheit = {e.id: {eid: Decimal(f.numerator) / Decimal(f.denominator) for eid, f in j.items()}
+                      for e, j in zip(einheiten, _je_einheit_im_jahr(db, einheiten, jahr))} if einheiten else {}
+        if not anteile and not mea_fehlt:
             if eigentuemer:
                 hinweise.append(f"Für „{o.name}“ sind im Jahr {jahr} keine Eigentümer erfasst; das Objekt ist niemandem zugeordnet.")
             continue
-        abgedeckt = sum(anteile.values(), Decimal(0))
-        if abgedeckt < 1 - TOLERANZ:
-            hinweise.append(f"Für „{o.name}“ sind im Jahr {jahr} nur {str((abgedeckt * 100).quantize(Decimal('0.1'))).replace('.', ',')} % zugeordnet.")
+        if mea_fehlt:
+            for einheit in einheiten:
+                an_einheit = sum(je_einheit[einheit.id].values(), Decimal(0))
+                if an_einheit < 1 - TOLERANZ:
+                    hinweise.append(f"Für „{o.name}“, {einheit.bezeichnung or einheit.typ} sind im Jahr {jahr} nur {_prozent(an_einheit)} % zugeordnet.")
+        else:
+            abgedeckt = sum(anteile.values(), Decimal(0))
+            if abgedeckt < 1 - TOLERANZ:
+                hinweise.append(f"Für „{o.name}“ sind im Jahr {jahr} nur {_prozent(abgedeckt)} % zugeordnet.")
         ue = uebersicht.objekt_uebersicht(db, o, jahr, stichtag)
+        verteilt = _nach_einheiten(ue, je_einheit, anteile)
+        if mea_fehlt:
+            offen = any(ue["gemeinsam"][bereich][feld] for bereich, feld in WERTE)
+            hinweise.append(
+                f"„{o.name}“: Die Einheiten haben unterschiedliche Eigentümer oder Anteile, aber nicht für alle Einheiten sind "
+                "Miteigentumsanteile (MEA) erfasst. Enthalten sind nur die Beträge der einzelnen Einheiten; "
+                + ("gemeinsame Beträge des Hauses und der steuerliche Modellwert fehlen." if offen else "der steuerliche Modellwert fehlt."))
         gesperrt, steuer_hinweis = alt_hinweis(db, o.id, jahr)
         if steuer_hinweis:
             hinweise.append(f"„{o.name}“: {steuer_hinweis}")
-        st = None if gesperrt else steuer.aufstellung(db, o, jahr)
-        for eid, anteil in anteile.items():
+        st = None if gesperrt or mea_fehlt else steuer.aufstellung(db, o, jahr)
+        for eid, werte in verteilt.items():
+            anteil = anteile.get(eid)
             je[eid].append({
-                "immobilie_id": o.id, "name": o.name, "anteil": float(anteil),
-                "einnahmen": float(_anteilig(ue["einnahmen"]["summe"], anteil)),
-                "ausgaben": float(_anteilig(ue["ausgaben"]["summe"], anteil)),
-                "kapitaldienst": float(_anteilig(ue["kapitaldienst"]["summe"], anteil)),
-                "cashflow": float(_anteilig(ue["cashflow"]["nach_kapitaldienst"], anteil)),
-                "steuer_ergebnis": None if st is None else float(_anteilig(st["ergebnis"], anteil)),
+                "immobilie_id": o.id, "name": o.name, "anteil": None if anteil is None else float(anteil),
+                **{bereich: float(_anteilig(wert, Decimal(1))) for bereich, wert in werte.items()},
+                "steuer_ergebnis": None if st is None or anteil is None else float(_anteilig(st["ergebnis"], anteil)),
             })
     liste = []
     for eid, e in eigentuemer.items():

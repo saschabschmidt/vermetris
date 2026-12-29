@@ -11010,7 +11010,7 @@ export interface components {
         /** EigentuemerObjekt */
         EigentuemerObjekt: {
             /** Anteil */
-            anteil: number;
+            anteil: number | null;
             /** Ausgaben */
             ausgaben: number;
             /** Cashflow */
