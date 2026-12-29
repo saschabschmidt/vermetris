@@ -71,9 +71,10 @@ export function BankSammelpruefung({ kontoId, importlaufId, offen, schliessen, o
   // Sichere Vorschlaege vorab markieren, sobald die Daten da sind (oder sich der Importlauf aendert)
   useEffect(() => {
     setMarkiert(new Set(eintraege.filter((e) => e.vorschlag?.sicher && e.vorschlag_hash).map((e) => e.umsatz.id)));
-    setErgebnisse(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sammel.data, importlaufId]);
+  // Das Ergebnis bleibt stehen, wenn die Liste nach dem Buchen neu lädt; erst eine neue Prüfung leert es.
+  useEffect(() => { setErgebnisse(null); }, [offen, kontoId, importlaufId]);
 
   const kontext = { vertraege: vertraege.data, mieter: mieter.data, einheiten: einheiten.data, ausgaben: ausgaben.data, gruppen: gruppen.data, darlehen: darlehen.data, darlehensgruppen: darlehensgruppen.data };
   const vorschlagText = (e: BankSammelEintrag) =>

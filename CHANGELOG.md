@@ -5,6 +5,10 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ## [Unveröffentlicht]
 
+### Behoben
+
+- **Sammelprüfung im Bankabgleich:** Das Ergebnis der Übernahme („gebucht“, „veraltet“ oder Fehler) bleibt stehen, bis der Dialog geschlossen wird. Bisher verschwand es, sobald die Liste nach dem Buchen neu geladen war.
+
 ## [0.7.0] – 2026-12-29
 
 Neue Betriebskostenabrechnung, Bankabgleich ohne Doppelerfassung, Zahlungsverzug und Grundriss-Editor.
