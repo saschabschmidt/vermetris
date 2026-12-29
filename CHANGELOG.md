@@ -10,6 +10,7 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 - **Bankumsätze einer Rücklage zuordnen:** Überweisungen in eine Rücklage oder zurück lassen sich im Bankabgleich dem Topf zuordnen, auch auf mehrere Töpfe verteilt. Bei der nächsten Überweisung schlägt Vermetris dieselbe Zuordnung vor. Je Rücklage ist wählbar, ob der Bestand durch die geplante Zuführung wächst oder nur durch gebuchte Einlagen.
 - **Rücklagen auf der Startseite:** Ein Block zeigt alle Rücklagen mit Einheit, Objekt, Plan je Monat, Ziel und Bestand sowie die Summen, auch nach Zweck.
 - **Rücklagen: Zuführung ab einem Datum ändern:** „Zuführung ändern“ erfasst einen neuen Betrag oder eine andere Art ab einem Monat. Die Monate davor und ihr Bestand bleiben unverändert; bisher galt jede Änderung rückwirkend ab Beginn.
+- **Mietentwicklung des Portfolios mit Inflation:** Die Portfolio-Ansicht zeigt neben der Miete je m² eine zweite Linie: dieselben Einheiten, wenn jede Miete seit Vertragsbeginn mit dem Verbraucherpreisindex gestiegen wäre. Ein Satz nennt den Abstand im letzten Monat mit bekanntem Index. Fehlt der Index für einen Vertragsbeginn, nennt ein Hinweis den Monat.
 
 ### Geändert
 

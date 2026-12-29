@@ -74,7 +74,7 @@ function MietentwicklungAnsichten({ daten }: { daten: Mietentwicklung }) {
   const vertraege = [...new Set(inflation?.punkte.flatMap(p => p.vertrag_id == null ? [] : [p.vertrag_id]) ?? [])];
   const vertragId = vertrag != null && vertraege.includes(vertrag) ? vertrag : vertraege[0];
   const zeilen: ChartZeile[] = daten.portfolio.map((p, i) => {
-    const zeile: ChartZeile = { monat: p.monat, portfolio: p.eur_je_qm ?? null, anzahl: p.anzahl_einheiten, ereignisse: {} };
+    const zeile: ChartZeile = { monat: p.monat, portfolio: p.eur_je_qm ?? null, portfolio_inflation: p.eur_je_qm_inflation ?? null, anzahl: p.anzahl_einheiten, ereignisse: {} };
     for (const e of aktive) {
       const punkt = e.punkte[i];
       zeile[`e${e.einheit_id}`] = punkt?.[modus] ?? null;
@@ -87,7 +87,8 @@ function MietentwicklungAnsichten({ daten }: { daten: Mietentwicklung }) {
     return zeile;
   });
   const serien = ansicht === "einheiten" ? aktive.map((e, i) => ({ key: `e${e.einheit_id}`, label: name(e), farbe: FARBEN[i], muster: MUSTER[i] }))
-    : ansicht === "portfolio" ? [{ key: "portfolio", label: "Flächengewichtete Miete", farbe: FARBEN[0], muster: "" }]
+    : ansicht === "portfolio" ? [{ key: "portfolio", label: "Miete", farbe: FARBEN[0], muster: "" },
+       { key: "portfolio_inflation", label: "Miete mit Inflation seit Vertragsbeginn", farbe: FARBEN[1], muster: "7 3" }]
     : [{ key: "miete_index", label: "Miete (Beginn = 100)", farbe: FARBEN[0], muster: "" },
        { key: "vpi_index", label: "VPI (Beginn = 100)", farbe: FARBEN[1], muster: "7 3" }];
   const format = (v: number | null | undefined) => ansicht === "inflation" ? indexText(v) : betrag(v, ansicht === "portfolio" ? "eur_je_qm" : modus);
@@ -123,7 +124,10 @@ function MietentwicklungAnsichten({ daten }: { daten: Mietentwicklung }) {
       </div>
       <p className="m-0 text-sm text-muted">Beide Reihen beziehen sich auf den ursprünglichen Vertragsbeginn, auch wenn der angezeigte Zeitraum später beginnt.</p>
     </>}
-    {ansicht === "portfolio" && <p className="m-0 text-sm text-muted">Flächengewichtetes Mittel der vermieteten Einheiten mit bekannter positiver Fläche. Anzahl je Monat in Tooltip und Tabelle.</p>}
+    {ansicht === "portfolio" && <>
+      <InflationsVergleich portfolio={daten.portfolio} />
+      <p className="m-0 text-sm text-muted">Flächengewichtetes Mittel der vermieteten Einheiten mit bekannter positiver Fläche. Gestrichelt: dieselben Einheiten, wenn jede Miete seit Vertragsbeginn mit dem Verbraucherpreisindex gestiegen wäre.</p>
+    </>}
     {tabelle ? <VerlaufTabelle daten={daten} aktive={aktive} ansicht={ansicht} modus={modus} inflation={inflation} vertragId={vertragId} /> :
       serien.length === 0 ? <p className="text-muted">Keine Einheiten ausgewählt.</p> :
       <figure className="m-0" aria-label={titel}>
@@ -136,18 +140,28 @@ function MietentwicklungAnsichten({ daten }: { daten: Mietentwicklung }) {
               <Tooltip {...tooltipStil} cursor={{ stroke: "var(--vm-muted)" }} labelFormatter={l => monatText(String(l))} formatter={(v, n, item) => {
                 const p = item.payload as ChartZeile;
                 const event = p.ereignisse[String(item.dataKey)];
-                return [`${format(Number(v))}${event ? ` · ${event}` : ""}${ansicht === "portfolio" ? ` · ${p.anzahl} Einheiten` : ""}`, n];
+                return [`${format(Number(v))}${event ? ` · ${event}` : ""}${item.dataKey === "portfolio" ? ` · ${p.anzahl} Einheiten` : ""}`, n];
               }} />
               <Legend formatter={wert => <span className="text-ink">{wert}</span>} />
               {serien.map(s => <Line key={s.key} dataKey={s.key} name={s.label} stroke={s.farbe} strokeDasharray={s.muster} strokeWidth={2}
-                type={s.key === "vpi_index" ? "linear" : "stepAfter"} connectNulls={false} isAnimationActive={false}
-                dot={ansicht === "einheiten" ? <EreignisPunkt schluessel={s.key} farbe={s.farbe} /> : { r: 2 }} />)}
+                type={s.key === "vpi_index" || s.key === "portfolio_inflation" ? "linear" : "stepAfter"} connectNulls={false} isAnimationActive={false}
+                dot={ansicht === "einheiten" ? <EreignisPunkt schluessel={s.key} farbe={s.farbe} /> : ansicht === "portfolio" ? false : { r: 2 }} />)}
             </LineChart>
           </ResponsiveContainer>
         </div>
       </figure>}
     {daten.hinweise.map(h => <Hinweis key={h} art="info">{h}</Hinweis>)}
   </>;
+}
+
+/** Letzter Monat, für den Miete und Inflation bekannt sind, als Satz. */
+function InflationsVergleich({ portfolio }: { portfolio: Mietentwicklung["portfolio"] }) {
+  const p = portfolio.filter(x => x.eur_je_qm != null && x.eur_je_qm_inflation != null).at(-1);
+  if (p?.eur_je_qm == null || !p.eur_je_qm_inflation) return null;
+  const abstand = (p.eur_je_qm / p.eur_je_qm_inflation - 1) * 100;
+  const lage = Math.abs(abstand) < 0.05 ? "gleichauf" : `${ZAHL.format(Math.abs(abstand))} % ${abstand < 0 ? "darunter" : "darüber"}`;
+  return <p className="m-0 text-sm">{monatText(p.monat)}: <strong>{betrag(p.eur_je_qm, "eur_je_qm")}</strong> Miete,
+    mit Inflation seit Vertragsbeginn {betrag(p.eur_je_qm_inflation, "eur_je_qm")} (Miete {lage}).</p>;
 }
 
 function VerlaufTabelle({ daten, aktive, ansicht, modus, inflation, vertragId }: {
@@ -158,6 +172,7 @@ function VerlaufTabelle({ daten, aktive, ansicht, modus, inflation, vertragId }:
     const spalten: Spalte<P>[] = [
       { kopf: "Monat", breite: "minmax(100px, 1fr)", zelle: p => monatText(p.monat) },
       { kopf: "€/m²", breite: "minmax(120px, 1fr)", rechts: true, zelle: p => betrag(p.eur_je_qm, "eur_je_qm") },
+      { kopf: "€/m² mit Inflation", breite: "minmax(150px, 1fr)", rechts: true, zelle: p => betrag(p.eur_je_qm_inflation, "eur_je_qm") },
       { kopf: "Einheiten", breite: "minmax(120px, 1fr)", rechts: true, zelle: p => p.anzahl_einheiten },
     ];
     return <Tabelle spalten={spalten} zeilen={daten.portfolio} schluessel={p => p.monat} leer="Keine Daten." />;
