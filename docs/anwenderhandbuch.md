@@ -403,7 +403,7 @@ Einen Topf legen Sie auf der Seite des Objekts für das ganze Objekt oder auf de
 
 Die **Bewirtschaftung** zeigt darunter **Frei verfügbar nach Rücklagen**: Cashflow nach Kapitaldienst abzüglich der geplanten Zuführungen und der Einlagen, zuzüglich der Entnahmen. Eine aus der Rücklage bezahlte Rechnung mindert den frei verfügbaren Betrag deshalb nicht zusätzlich. Korrekturen ändern nur den Bestand.
 
-Ändern Sie die Höhe der Zuführung, gilt der neue Wert rückwirkend ab Beginn. Soll der bisherige Bestand erhalten bleiben, beenden Sie den Topf und legen Sie einen neuen mit dem alten Bestand als Anfangsbestand an.
+**Zuführung ändern:** Wollen Sie künftig mehr, weniger oder nach einer anderen Art zuführen, klicken Sie auf den Topf und auf **Zuführung ändern**. Der neue Wert gilt ab dem gewählten Monat, die Monate davor bleiben unverändert. Der Topf listet alle Zuführungen mit ihrem Datum auf; eine geänderte Zuführung lässt sich dort wieder löschen. **Bearbeiten** ist für Korrekturen gedacht: Eine dort geänderte Zuführung gilt rückwirkend ab Beginn und verändert den Bestand.
 
 ### Skonto bei Ausgaben und Bankabgleich
 

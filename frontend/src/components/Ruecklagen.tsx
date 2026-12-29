@@ -1,7 +1,7 @@
 // Rücklagen je Objekt (rechnerisch, später um ein echtes Konto erweiterbar).
 import { useState } from "react";
 import { Auswahl, Betrag, BetragEingabe, Button, Datum, Dialog, Eingabe, Feld, Hinweis, Panel } from "../design";
-import { ZWECKE, useBewegungAnlegen, useBewegungLoeschen, useRuecklageLoeschen, useRuecklageSpeichern, useRuecklagen } from "../api/ruecklagen";
+import { ZWECKE, useBewegungAnlegen, useBewegungLoeschen, useRuecklageLoeschen, useRuecklageSpeichern, useRuecklagen, useStufeAnlegen, useStufeLoeschen } from "../api/ruecklagen";
 import type { Ruecklage } from "../api/ruecklagen";
 import { useAusgaben } from "../api/ausgaben";
 import { einheitName, useEinheiten } from "../api/stammdaten";
@@ -13,6 +13,20 @@ const TYPEN: [string, string][] = [["entnahme", "Entnahme"], ["einlage", "Einlag
 /** Wohnfläche als Text: 412,5 → „412,5“, 400 → „400“. */
 function flaecheAlsText(wert: number): string {
   return wert.toFixed(2).replace(/0+$/, "").replace(/\.$/, "").replace(".", ",");
+}
+
+type Art = "betrag" | "prozent" | "flaeche";
+const ARTEN: [Art, string, string][] = [["betrag", "€ je Monat", "Betrag je Monat (€)"], ["prozent", "% der Soll-Kaltmiete", "Prozent"], ["flaeche", "€ je m² und Jahr", "€ je m² und Jahr"]];
+
+/** Zuführung in Worten, z. B. „12,00 €/m²/Jahr“. */
+function satzText(art: string, wert: number): string {
+  return `${betragAlsText(wert)} ${art === "prozent" ? "% der Soll-Kaltmiete" : art === "flaeche" ? "€/m²/Jahr" : "€/Monat"}`;
+}
+
+/** Erster Tag des Monats nach dem späteren der beiden Tage. */
+function folgemonat(a: string, b: string): string {
+  const [jahr, monat] = (a > b ? a : b).split("-").map(Number);
+  return monat === 12 ? `${jahr + 1}-01-01` : `${jahr}-${String(monat + 1).padStart(2, "0")}-01`;
 }
 
 export function RuecklagenBereich({ immobilieId, einheitId }: { immobilieId: number; einheitId?: number }) {
@@ -38,11 +52,8 @@ export function RuecklagenBereich({ immobilieId, einheitId }: { immobilieId: num
                         {/* Auf der Objektseite stehen Töpfe mehrerer Einheiten untereinander, oft mit gleichem Namen. */}
                         {einheitId === undefined ? `${r.einheit_id != null ? einheitName(einheiten.data?.find((e) => e.id === r.einheit_id)) : "ganzes Objekt"} · ` : ""}
                         {ZWECKE.find(([k]) => k === r.zweck)?.[1]} ·{" "}
-                        {r.zufuehrung_art === "prozent"
-                          ? `${betragAlsText(r.zufuehrung_wert)} % der Soll-Kaltmiete (derzeit ${betragAlsText(r.zufuehrung_aktuell)} €/Monat)`
-                          : r.zufuehrung_art === "flaeche"
-                            ? `${betragAlsText(r.zufuehrung_wert)} €/m²/Jahr (derzeit ${betragAlsText(r.zufuehrung_aktuell)} €/Monat)`
-                            : `${betragAlsText(r.zufuehrung_wert)} €/Monat`}
+                        {satzText(r.aktuell_art, r.aktuell_wert)}
+                        {r.aktuell_art !== "betrag" ? ` (derzeit ${betragAlsText(r.zufuehrung_aktuell)} €/Monat)` : ""}
                         {r.zielbestand ? ` · Ziel ${betragAlsText(r.zielbestand)} €` : ""}
                       </span>
                     </button>
@@ -66,22 +77,35 @@ function Detail({ r, bearbeiten }: { r: Ruecklage; bearbeiten: () => void }) {
   const anlegen = useBewegungAnlegen();
   const loeschenB = useBewegungLoeschen();
   const loeschenR = useRuecklageLoeschen();
+  const loeschenS = useStufeLoeschen();
+  const [aendern, setAendern] = useState(false);
   const rechnungen = useAusgaben({ immobilie_id: r.immobilie_id });
   // Alle Töpfe des Objekts: Eine Rechnung kann aus mehreren Töpfen bezahlt werden, aber nur bis zu ihrem Betrag.
   const alleToepfe = useRuecklagen(r.immobilie_id);
-  const [zuLoeschen, setZuLoeschen] = useState<"topf" | Ruecklage["bewegungen"][number] | null>(null);
+  const [zuLoeschen, setZuLoeschen] = useState<"topf" | Ruecklage["bewegungen"][number] | Ruecklage["stufen"][number] | null>(null);
   const offen = (a: { id: number; summe: number }) => Math.round((a.summe - (alleToepfe.data ?? []).flatMap((t) => t.bewegungen)
     .filter((b) => b.ausgabe_id === a.id).reduce((s, b) => s + b.betrag, 0)) * 100) / 100;
   const passendeRechnungen = (rechnungen.data ?? []).filter((a) => (r.einheit_id == null || a.einheit_id === r.einheit_id) && offen(a) > 0);
   const [w, setW] = useState({ typ: "entnahme", datum: heute(), betrag: "", ausgabe_id: "", notiz: "" });
   const betrag = parseBetrag(w.betrag);
-  const fehler = anlegen.error ?? loeschenB.error ?? loeschenR.error;
+  const fehler = anlegen.error ?? loeschenB.error ?? loeschenS.error ?? loeschenR.error;
   return (
     <div className="mt-2 flex flex-col gap-3 rounded-lg bg-raised p-3">
       <p className="m-0 text-[13px] text-muted">
         Anfangsbestand <Betrag wert={r.anfangsbestand} waehrung /> ab <Datum iso={r.beginn} /> · Zuführungen bis heute <Betrag wert={r.zufuehrung_gesamt} waehrung />
         {r.konto_bezeichnung ? ` · Konto: ${r.konto_bezeichnung}` : ""}
       </p>
+      {r.stufen.length ? (
+        <ul className="m-0 list-none p-0 text-sm" aria-label={`Zuführungen ${r.name}`}>
+          <li className="border-t border-line-soft py-1"><Datum iso={r.beginn} /> · Zuführung {satzText(r.zufuehrung_art, r.zufuehrung_wert)}</li>
+          {r.stufen.map((s) => (
+            <li key={s.id} className="flex items-center justify-between gap-3 border-t border-line-soft py-1">
+              <span><Datum iso={s.gueltig_ab} /> · Zuführung {satzText(s.zufuehrung_art, s.zufuehrung_wert)}</span>
+              <Button groesse="klein" variante="leise" aria-label="Geänderte Zuführung löschen" onClick={() => setZuLoeschen(s)}>×</Button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
       {r.bewegungen.length ? (
         <ul className="m-0 list-none p-0 text-sm" aria-label={`Bewegungen ${r.name}`}>
           {r.bewegungen.map((b) => (
@@ -122,26 +146,60 @@ function Detail({ r, bearbeiten }: { r: Ruecklage; bearbeiten: () => void }) {
       </div>
       {fehler ? <Hinweis art="fehler">{fehler.message}</Hinweis> : null}
       <div className="flex gap-2">
+        <Button groesse="klein" onClick={() => setAendern(true)}>Zuführung ändern</Button>
         <Button groesse="klein" onClick={bearbeiten}>Bearbeiten</Button>
         <Button groesse="klein" variante="gefahr" onClick={() => setZuLoeschen("topf")}>Löschen</Button>
       </div>
+      {aendern ? <StufeDialog r={r} schliessen={() => setAendern(false)} /> : null}
       <Dialog
         offen={zuLoeschen !== null}
-        titel={zuLoeschen === "topf" ? "Rücklage löschen?" : "Bewegung löschen?"}
+        titel={zuLoeschen === "topf" ? "Rücklage löschen?" : zuLoeschen && "gueltig_ab" in zuLoeschen ? "Geänderte Zuführung löschen?" : "Bewegung löschen?"}
         beiSchliessen={() => setZuLoeschen(null)}
         aktionen={<>
           <Button variante="leise" onClick={() => setZuLoeschen(null)}>Abbrechen</Button>
           <Button variante="gefahr" onClick={() => {
             if (zuLoeschen === "topf") loeschenR.mutate(r.id);
+            else if (zuLoeschen && "gueltig_ab" in zuLoeschen) loeschenS.mutate(zuLoeschen.id);
             else if (zuLoeschen) loeschenB.mutate(zuLoeschen.id);
             setZuLoeschen(null);
           }}>Löschen</Button>
         </>}
       >
         {zuLoeschen === "topf" ? `Die Rücklage „${r.name}“ wird gelöscht.`
+          : zuLoeschen && "gueltig_ab" in zuLoeschen ? `Ab ${formatDatum(zuLoeschen.gueltig_ab)} gilt wieder die Zuführung davor. Der Bestand wird neu berechnet.`
           : zuLoeschen ? `${TYPEN.find(([k]) => k === zuLoeschen.typ)?.[1]} vom ${formatDatum(zuLoeschen.datum)} über ${betragAlsText(zuLoeschen.betrag)} € wird gelöscht. Eine verknüpfte Rechnung bleibt erhalten.` : null}
       </Dialog>
     </div>
+  );
+}
+
+function StufeDialog({ r, schliessen }: { r: Ruecklage; schliessen: () => void }) {
+  const anlegen = useStufeAnlegen();
+  const [w, setW] = useState({ art: r.aktuell_art as Art, wert: "", ab: folgemonat(heute(), r.beginn) });
+  const wert = parseBetrag(w.wert);
+  return (
+    <Dialog offen titel="Zuführung ändern" beiSchliessen={schliessen}>
+      <form aria-label="Zuführung ändern" className="flex flex-col gap-3" onSubmit={(e) => {
+        e.preventDefault();
+        if (wert !== null) anlegen.mutate({ id: r.id, body: { gueltig_ab: w.ab, zufuehrung_art: w.art, zufuehrung_wert: wert } }, { onSuccess: schliessen });
+      }}>
+        <p className="m-0 text-sm text-muted">Bisher {satzText(r.aktuell_art, r.aktuell_wert)}. Die Monate vor der Änderung bleiben unverändert.</p>
+        <div className="grid grid-cols-2 gap-3">
+          <Feld label="Zuführung">
+            <Auswahl value={w.art} onChange={(e) => setW({ ...w, art: e.target.value as Art })}>
+              {ARTEN.map(([k, n]) => <option key={k} value={k}>{n}</option>)}
+            </Auswahl>
+          </Feld>
+          <Feld label={ARTEN.find(([k]) => k === w.art)?.[2] ?? ""}><BetragEingabe value={w.wert} onChange={(e) => setW({ ...w, wert: e.target.value })} /></Feld>
+          <Feld label="Gültig ab" hinweis="gilt für den ganzen Monat"><Eingabe type="date" required value={w.ab} onChange={(e) => setW({ ...w, ab: e.target.value })} /></Feld>
+        </div>
+        {anlegen.isError ? <Hinweis art="fehler">{anlegen.error.message}</Hinweis> : null}
+        <div className="flex justify-end gap-2">
+          <Button variante="leise" onClick={schliessen}>Abbrechen</Button>
+          <Button type="submit" variante="primaer" disabled={wert === null || wert < 0 || anlegen.isPending}>Speichern</Button>
+        </div>
+      </form>
+    </Dialog>
   );
 }
 
@@ -168,7 +226,7 @@ function RuecklageDialog({ immobilieId, einheitId, ruecklage: r, schliessen }: {
       <form aria-label="Rücklage" className="flex flex-col gap-3" onSubmit={async (e) => {
         e.preventDefault();
         await speichern.mutateAsync({ id: r?.id, body: {
-          immobilie_id: immobilieId, einheit_id: r?.einheit_id ?? einheitId ?? null, name: w.name.trim(), zweck: w.zweck as RuecklageZweck, zufuehrung_art: w.zufuehrung_art as "betrag" | "prozent" | "flaeche",
+          immobilie_id: immobilieId, einheit_id: r?.einheit_id ?? einheitId ?? null, name: w.name.trim(), zweck: w.zweck as RuecklageZweck, zufuehrung_art: w.zufuehrung_art as Art,
           zufuehrung_wert: parseBetrag(w.zufuehrung_wert) ?? 0, beginn: w.beginn, ende: w.ende || null, anfangsbestand: parseBetrag(w.anfangsbestand) ?? 0,
           zielbestand: parseBetrag(w.zielbestand), konto_bezeichnung: w.konto_bezeichnung.trim() || null, notiz: r?.notiz ?? null,
         } }).then(schliessen).catch(() => undefined);
@@ -182,12 +240,10 @@ function RuecklageDialog({ immobilieId, einheitId, ruecklage: r, schliessen }: {
           </Feld>
           <Feld label="Zuführung">
             <Auswahl value={w.zufuehrung_art} onChange={(e) => setW({ ...w, zufuehrung_art: e.target.value })}>
-              <option value="betrag">€ je Monat</option>
-              <option value="prozent">% der Soll-Kaltmiete</option>
-              <option value="flaeche">€ je m² und Jahr</option>
+              {ARTEN.map(([k, n]) => <option key={k} value={k}>{n}</option>)}
             </Auswahl>
           </Feld>
-          <Feld label={w.zufuehrung_art === "prozent" ? "Prozent" : w.zufuehrung_art === "flaeche" ? "€ je m² und Jahr" : "Betrag je Monat (€)"}>
+          <Feld label={ARTEN.find(([k]) => k === w.zufuehrung_art)?.[2] ?? ""}>
             <BetragEingabe value={w.zufuehrung_wert} onChange={(e) => setW({ ...w, zufuehrung_wert: e.target.value })} />
           </Feld>
           <Feld label="Beginn"><Eingabe type="date" value={w.beginn} onChange={(e) => setW({ ...w, beginn: e.target.value })} /></Feld>
@@ -195,6 +251,9 @@ function RuecklageDialog({ immobilieId, einheitId, ruecklage: r, schliessen }: {
           <Feld label="Anfangsbestand (€)" hinweis="optional"><BetragEingabe value={w.anfangsbestand} onChange={(e) => setW({ ...w, anfangsbestand: e.target.value })} /></Feld>
           <Feld label="Zielbestand (€)" hinweis="für den Unterdeckungshinweis"><BetragEingabe value={w.zielbestand} onChange={(e) => setW({ ...w, zielbestand: e.target.value })} /></Feld>
         </div>
+        {r && (w.zufuehrung_art !== r.zufuehrung_art || wert !== r.zufuehrung_wert) ? (
+          <Hinweis>Diese Zuführung gilt rückwirkend ab Beginn, der Bestand ändert sich. Für einen neuen Betrag ab einem Datum nimm „Zuführung ändern“.</Hinweis>
+        ) : null}
         {w.zufuehrung_art === "flaeche" && einheiten.isSuccess ? (
           <p className="m-0 text-sm text-muted" aria-label="Zuführungsvorschau">
             {flaecheAlsText(flaecheGesamt)} m² × {betragAlsText(wert)} € ÷ 12 = {betragAlsText(vorschauMonat)} € je Monat

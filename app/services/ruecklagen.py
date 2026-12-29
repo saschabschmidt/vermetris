@@ -2,7 +2,7 @@
 
 Bestand zum Stichtag = Anfangsbestand + geplante Zuführungen der Monate ab
 Beginn (je angefangenem Monat, einschließlich des Stichtagsmonats) + Einlagen
-− Entnahmen ± Korrekturen. Bei „% der Miete“ ist die Basis die Soll-Kaltmiete
+− Entnahmen ± Korrekturen. Eine geänderte Zuführung gilt ab ihrem Monat. Bei „% der Miete“ ist die Basis die Soll-Kaltmiete
 des Objekts im jeweiligen Monat (aus den Mietkonditionen, ohne Umlagen), bei
 „€ je m² und Jahr“ die Wohnfläche der Einheiten des Objekts, die im jeweiligen
 Monat zum Bestand gehören (ab dem Erwerbsmonat; ohne Erwerb immer).
@@ -116,14 +116,23 @@ def flaeche_hinweise(db: Session, immobilie_id: int, monat: date, einheit_id: in
     return []
 
 
+def satz_im_monat(r: Ruecklage, monat: date) -> tuple[str, Decimal]:
+    """Art und Wert der Zuführung, die im Monat gelten: die letzte Änderung bis dahin, sonst die ab Beginn."""
+    gueltig = [s for s in r.stufen if s.gueltig_ab <= monatserster(monat)]
+    if gueltig:
+        s = max(gueltig, key=lambda x: x.gueltig_ab)
+        return s.zufuehrung_art, auf_cent(s.zufuehrung_wert)
+    return r.zufuehrung_art, auf_cent(r.zufuehrung_wert)
+
+
 def zufuehrung_im_monat(r: Ruecklage, monat: date, kaltmiete: Callable[[date], Decimal],
                         flaeche: Callable[[date], Decimal] | None = None) -> Decimal:
     if monat < monatserster(r.beginn) or (r.ende and monat > monatserster(r.ende)):
         return NULL
-    wert = auf_cent(r.zufuehrung_wert)
-    if r.zufuehrung_art == "prozent":
+    art, wert = satz_im_monat(r, monat)
+    if art == "prozent":
         return (kaltmiete(monat) * wert / 100).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-    if r.zufuehrung_art == "flaeche":
+    if art == "flaeche":
         if flaeche is None:
             return NULL
         return (flaeche(monat) * wert / 12).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)

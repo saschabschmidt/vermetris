@@ -10,11 +10,11 @@ from sqlalchemy.orm import Session
 from app import zeitbasis
 from app.db import get_db
 from app.geld import auf_cent
-from app.models import Ausgabe, Einheit, Immobilie, Ruecklage, RuecklageBewegung
-from app.schemas import Bewirtschaftung, RuecklageBewegungIn, RuecklageBewegungRead, RuecklageIn, RuecklageRead
+from app.models import Ausgabe, Einheit, Immobilie, Ruecklage, RuecklageBewegung, RuecklageStufe
+from app.schemas import Bewirtschaftung, RuecklageBewegungIn, RuecklageBewegungRead, RuecklageIn, RuecklageRead, RuecklageStufeIn
 from app.services import uebersicht
 from app.services.mietkonto import NULL, fmt_euro, monatserster
-from app.services.ruecklagen import bestand, flaeche_funktion, flaeche_hinweise, hinweise, kaltmiete_funktion, zufuehrung, zufuehrung_im_monat
+from app.services.ruecklagen import bestand, flaeche_funktion, flaeche_hinweise, hinweise, kaltmiete_funktion, satz_im_monat, zufuehrung, zufuehrung_im_monat
 
 from app.zugriff import eigentuemer_lesen, nur_admin
 from app.zugriff_bestand import aktuelle_objekte, aktuelle_eigene_einheiten_ids
@@ -29,13 +29,14 @@ def lesen(db: Session, r: Ruecklage, stichtag: date) -> dict:
     flaeche = flaeche_funktion(db, r.immobilie_id, r.einheit_id)
     monat = monatserster(stichtag)
     wert = bestand(r, stichtag, kaltmiete, flaeche)
+    art, satz = satz_im_monat(r, monat)
     daten = {k: getattr(r, k) for k in RuecklageIn.model_fields}
     daten.update(
-        id=r.id, bewegungen=r.bewegungen, bestand=float(wert), stichtag=stichtag,
-        hinweise=hinweise(r, wert) + (flaeche_hinweise(db, r.immobilie_id, monat, r.einheit_id) if r.zufuehrung_art == "flaeche" else []),
+        id=r.id, bewegungen=r.bewegungen, stufen=r.stufen, aktuell_art=art, aktuell_wert=float(satz), bestand=float(wert), stichtag=stichtag,
+        hinweise=hinweise(r, wert) + (flaeche_hinweise(db, r.immobilie_id, monat, r.einheit_id) if art == "flaeche" else []),
         zufuehrung_aktuell=float(zufuehrung_im_monat(r, monat, kaltmiete, flaeche)),
         zufuehrung_gesamt=float(zufuehrung(r, r.beginn, stichtag, kaltmiete, flaeche)),
-        flaeche_aktuell=float(flaeche(monat)) if r.zufuehrung_art == "flaeche" else None,
+        flaeche_aktuell=float(flaeche(monat)) if art == "flaeche" else None,
     )
     return daten
 
@@ -47,6 +48,13 @@ def _hole(db: Session, ruecklage_id: int) -> Ruecklage:
     return r
 
 
+def _satz_pruefen(art: str, wert: float) -> None:
+    if art == "prozent" and wert > 100:
+        raise HTTPException(status_code=422, detail="Mehr als 100 % der Miete ist nicht möglich.")
+    if art == "flaeche" and wert > 1000:
+        raise HTTPException(status_code=422, detail="Mehr als 1.000 € je m² und Jahr ist nicht möglich.")
+
+
 def _pruefen(db: Session, payload: RuecklageIn) -> None:
     if db.get(Immobilie, payload.immobilie_id) is None:
         raise HTTPException(status_code=422, detail="Objekt nicht gefunden")
@@ -56,10 +64,7 @@ def _pruefen(db: Session, payload: RuecklageIn) -> None:
             raise HTTPException(status_code=422, detail="Die Einheit gehört nicht zu diesem Objekt.")
     if payload.ende and payload.ende < payload.beginn:
         raise HTTPException(status_code=422, detail="Das Ende liegt vor dem Beginn.")
-    if payload.zufuehrung_art == "prozent" and payload.zufuehrung_wert > 100:
-        raise HTTPException(status_code=422, detail="Mehr als 100 % der Miete ist nicht möglich.")
-    if payload.zufuehrung_art == "flaeche" and payload.zufuehrung_wert > 1000:
-        raise HTTPException(status_code=422, detail="Mehr als 1.000 € je m² und Jahr ist nicht möglich.")
+    _satz_pruefen(payload.zufuehrung_art, payload.zufuehrung_wert)
 
 
 class EigeneRuecklagenbewegung(BaseModel):
@@ -122,6 +127,8 @@ def aendern(ruecklage_id: int, payload: RuecklageIn, db: Session = Depends(get_d
             raise HTTPException(status_code=422, detail="Die Einheit gehört nicht zu diesem Objekt.")
     if payload.immobilie_id != r.immobilie_id and any(b.ausgabe_id for b in r.bewegungen):
         raise HTTPException(status_code=409, detail="Die Rücklage hat Entnahmen mit Rechnungen dieses Objekts; das Objekt kann nicht gewechselt werden.")
+    for s in r.stufen:
+        _stufe_im_zeitraum(s.gueltig_ab, payload.beginn, payload.ende)
     for k, v in payload.model_dump().items():
         if k == "einheit_id" and "einheit_id" not in payload.model_fields_set:
             continue  # ausgelassenes Einheitsfeld löscht einen gespeicherten Bezug nicht
@@ -129,6 +136,36 @@ def aendern(ruecklage_id: int, payload: RuecklageIn, db: Session = Depends(get_d
     db.commit()
     db.refresh(r)
     return lesen(db, r, zeitbasis.heute())
+
+
+def _stufe_im_zeitraum(ab: date, beginn: date, ende: Optional[date]) -> None:
+    if ab <= monatserster(beginn):
+        raise HTTPException(status_code=422, detail="Eine geänderte Zuführung muss nach dem Monat des Beginns liegen.")
+    if ende and ab > ende:
+        raise HTTPException(status_code=422, detail="Eine geänderte Zuführung muss vor dem Ende der Rücklage liegen.")
+
+
+@router.post("/ruecklagen/{ruecklage_id}/stufen", dependencies=[nur_admin], response_model=RuecklageRead, status_code=201)
+def stufe_anlegen(ruecklage_id: int, payload: RuecklageStufeIn, db: Session = Depends(get_db)):
+    r = _hole(db, ruecklage_id)
+    ab = monatserster(payload.gueltig_ab)
+    _stufe_im_zeitraum(ab, r.beginn, r.ende)
+    _satz_pruefen(payload.zufuehrung_art, payload.zufuehrung_wert)
+    if any(s.gueltig_ab == ab for s in r.stufen):
+        raise HTTPException(status_code=409, detail="Ab diesem Monat ist schon eine geänderte Zuführung erfasst. Bitte diese zuerst löschen.")
+    db.add(RuecklageStufe(ruecklage_id=r.id, gueltig_ab=ab, zufuehrung_art=payload.zufuehrung_art, zufuehrung_wert=payload.zufuehrung_wert))
+    db.commit()
+    db.refresh(r)
+    return lesen(db, r, zeitbasis.heute())
+
+
+@router.delete("/ruecklagen/stufen/{stufe_id}", dependencies=[nur_admin], status_code=204)
+def stufe_loeschen(stufe_id: int, db: Session = Depends(get_db)):
+    s = db.get(RuecklageStufe, stufe_id)
+    if s is None:
+        raise HTTPException(status_code=404, detail="Geänderte Zuführung nicht gefunden")
+    db.delete(s)
+    db.commit()
 
 
 @router.delete("/ruecklagen/{ruecklage_id}", dependencies=[nur_admin], status_code=204)

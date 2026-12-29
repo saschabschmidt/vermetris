@@ -26,7 +26,7 @@ from app.services import darlehensplan
 from app.services import kategorien as K
 from app.services.finanzierung import darlehen_einheiten
 from app.services.mietkonto import NULL, monatserster, naechster_monat, rest_vor_rueckzahlung, soll_berechnen, TITELFORDERUNGEN
-from app.services.ruecklagen import bestand, bewegungen_im_zeitraum, flaeche_funktion, flaeche_hinweise, hinweise as ruecklage_hinweise, kaltmiete_funktion, zufuehrung
+from app.services.ruecklagen import bestand, bewegungen_im_zeitraum, flaeche_funktion, flaeche_hinweise, hinweise as ruecklage_hinweise, kaltmiete_funktion, satz_im_monat, zufuehrung
 
 GRUPPEN = [K.GRUPPE_GRUNDSTEUER, K.GRUPPE_BETRIEB, K.GRUPPE_VERSICHERUNG, K.GRUPPE_ERHALTUNG, K.GRUPPE_VERWALTUNG,
            K.GRUPPE_FINANZIERUNG, K.GRUPPE_SONSTIGES, K.GRUPPE_UNTERVERMIETUNG, K.GRUPPE_NICHT]
@@ -113,7 +113,7 @@ def objekt_uebersicht(db: Session, immobilie: Immobilie, jahr: int, stichtag: da
         vertraege = [v for v in vertraege if einheiten.intersection(v.einheit_ids)]
         ausgaben = db.query(Ausgabe).options(selectinload(Ausgabe.positionen)).filter(Ausgabe.immobilie_id == immobilie.id).all()
         massnahmen = db.query(Massnahme).options(selectinload(Massnahme.angebote)).filter(Massnahme.immobilie_id == immobilie.id).all()
-        ruecklagen = db.query(Ruecklage).options(selectinload(Ruecklage.bewegungen)).filter(Ruecklage.immobilie_id == immobilie.id).order_by(Ruecklage.id).all()
+        ruecklagen = db.query(Ruecklage).options(selectinload(Ruecklage.bewegungen), selectinload(Ruecklage.stufen)).filter(Ruecklage.immobilie_id == immobilie.id).order_by(Ruecklage.id).all()
         darlehen = db.query(Darlehen).options(selectinload(Darlehen.einheiten)).filter(Darlehen.immobilie_id == immobilie.id).all()
     buckets: dict[int | None, dict] = {e.id: _leer() for e in einheiten_liste}
     buckets[None] = _leer()  # gemeinsame Beträge erscheinen einmal beim Objekt
@@ -216,7 +216,7 @@ def objekt_uebersicht(db: Session, immobilie: Immobilie, jahr: int, stichtag: da
         b["ruecklagen"]["einlagen"] += einlagen
         b["ruecklagen"]["bestand"] += wert
         h = ruecklage_hinweise(r, wert)
-        if r.zufuehrung_art == "flaeche":
+        if satz_im_monat(r, bis)[0] == "flaeche":
             h = h + flaeche_hinweise(db, immobilie.id, monatserster(bis), r.einheit_id, einheiten_liste=einheiten_liste)
         b["ruecklagen"]["toepfe"].append({"id": r.id, "name": r.name, "zufuehrung": _f(zu), "bestand": _f(wert), "hinweise": h})
 
@@ -264,7 +264,7 @@ def vorladen_fuer(db: Session, ids: list[int]) -> dict:
         ).all()
         ausgaben = db.query(Ausgabe).options(selectinload(Ausgabe.positionen)).filter(Ausgabe.immobilie_id.in_(ids)).all()
         massnahmen = db.query(Massnahme).options(selectinload(Massnahme.angebote)).filter(Massnahme.immobilie_id.in_(ids)).all()
-        ruecklagen = db.query(Ruecklage).options(selectinload(Ruecklage.bewegungen)).filter(Ruecklage.immobilie_id.in_(ids)).all()
+        ruecklagen = db.query(Ruecklage).options(selectinload(Ruecklage.bewegungen), selectinload(Ruecklage.stufen)).filter(Ruecklage.immobilie_id.in_(ids)).all()
         darlehen = db.query(Darlehen).options(selectinload(Darlehen.einheiten)).filter(Darlehen.immobilie_id.in_(ids)).all()
         for gruppe, liste in (("ausgaben", ausgaben), ("massnahmen", massnahmen), ("ruecklagen", ruecklagen), ("darlehen", darlehen)):
             for eintrag in liste:
