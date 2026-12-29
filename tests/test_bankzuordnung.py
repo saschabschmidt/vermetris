@@ -5,6 +5,7 @@ from datetime import date
 import pytest
 
 from app.models import Einheit, Immobilie, Mieter
+from app.models_extensions import AuditEreignis
 from app.services.mietkonto import naechster_monat
 
 CSV = """Buchungstag;Betrag;Name;Verwendungszweck;Transaktions-ID
@@ -184,3 +185,87 @@ def test_privat_und_umbuchung_ohne_buchung(client, stamm, umsaetze):
     assert len(client.get("/ausgaben").json()) == anzahl
     journal = client.get("/buchungen", params={"von": "2026-01-01", "bis": "2026-01-31"}).json()
     assert journal == []
+
+
+def _ruecklage(client, stamm, **felder):
+    r = client.post("/ruecklagen", json={"immobilie_id": stamm["immobilie_id"], "einheit_id": stamm["e1"], "name": "TEST-Topf", "beginn": "2026-01-01", **felder})
+    assert r.status_code == 201, r.text
+    return r.json()["id"]
+
+
+def _topf(client, rid, stichtag="2026-01-31"):
+    return next(r for r in client.get("/ruecklagen", params={"stichtag": stichtag}).json() if r["id"] == rid)
+
+
+def test_ueberweisung_auf_ruecklagen_verteilen_und_stornieren(client, stamm, umsaetze, db_session):
+    """500 € Überweisung = 300 € und 200 € Einlage in zwei Töpfe; das Storno entfernt die Bewegung mit Protokoll."""
+    a, b = _ruecklage(client, stamm), _ruecklage(client, stamm, einheit_id=None, name="TEST-Dach")
+    r = _zuordnen(client, umsaetze["T-6"], {"ziel": "ruecklage", "betrag": 300, "ruecklage_id": a}, {"ziel": "ruecklage", "ruecklage_id": b})
+    assert r.status_code == 201, r.text
+    assert r.json()["status"] == "zugeordnet"
+    assert [(z["ruecklage_id"], z["ruecklage_typ"], z["betrag"]) for z in r.json()["zuordnungen"]] == [(a, "einlage", 300), (b, "einlage", 200)]
+    topf = _topf(client, a)
+    bewegung = topf["bewegungen"][0]
+    assert (topf["bestand"], topf["einlagen_gesamt"], bewegung["typ"], bewegung["datum"]) == (300, 300, "einlage", "2026-01-08")
+    assert bewegung["bankumsatz_id"] == umsaetze["T-6"]
+    # Nur über das Storno entfernbar, damit Bankabgleich und Rücklage zusammenpassen
+    assert client.delete(f"/ruecklagen/bewegungen/{bewegung['id']}").status_code == 409
+    assert client.delete(f"/ruecklagen/{a}").status_code == 409
+
+    z = r.json()["zuordnungen"][0]["id"]
+    storno = client.post(f"/bankzuordnungen/{z}/stornieren", json={"grund": "TEST falscher Topf"})
+    assert storno.status_code == 200, storno.text
+    assert storno.json()["rest"] == 300
+    assert _topf(client, a)["bewegungen"] == [] and _topf(client, b)["bestand"] == 200
+    protokoll = db_session.query(AuditEreignis).filter_by(quelle="ruecklage_bewegungen", quelle_id=bewegung["id"]).one()
+    assert json.loads(protokoll.vorher_json)["betrag"] == "300.00"
+    assert client.delete(f"/ruecklagen/{a}").status_code == 204
+
+
+def test_ruecklage_richtung_und_pruefungen(client, stamm, umsaetze):
+    rid = _ruecklage(client, stamm, anfangsbestand=5000)
+    # Eingang ohne Angabe = Entnahme; auf dem importierten Rücklagenkonto ist ein Eingang eine Einlage
+    assert _zuordnen(client, umsaetze["T-1"], {"ziel": "ruecklage", "ruecklage_id": rid}).json()["zuordnungen"][0]["ruecklage_typ"] == "entnahme"
+    assert _zuordnen(client, umsaetze["T-5"], {"ziel": "ruecklage", "ruecklage_id": rid, "ruecklage_typ": "einlage"}).status_code == 201
+    assert _topf(client, rid)["bestand"] == 5000 - 1000 + 1200
+    assert _zuordnen(client, umsaetze["T-6"], {"ziel": "ruecklage"}).status_code == 422
+    assert _zuordnen(client, umsaetze["T-6"], {"ziel": "ruecklage", "ruecklage_id": 999}).status_code == 422
+    assert _zuordnen(client, umsaetze["T-6"], {"ziel": "umbuchung", "ruecklage_id": rid}).status_code == 422
+
+
+def test_ruecklage_nur_gebuchte_einlagen(client, stamm, umsaetze):
+    """Zählen nur gebuchte Einlagen, ist der Plan der Vergleich und mindert „frei verfügbar“ nicht zusätzlich."""
+    rid = _ruecklage(client, stamm, zufuehrung_wert=500)
+    _zuordnen(client, umsaetze["T-6"], {"ziel": "ruecklage", "ruecklage_id": rid})
+    assert _topf(client, rid)["bestand"] == 1000  # Plan und Einlage
+    grund = {"immobilie_id": stamm["immobilie_id"], "einheit_id": stamm["e1"], "name": "TEST-Topf", "beginn": "2026-01-01", "zufuehrung_wert": 500}
+    assert client.put(f"/ruecklagen/{rid}", json={**grund, "zufuehrung_gebucht": True}).status_code == 200
+    topf = _topf(client, rid)
+    assert (topf["bestand"], topf["einlagen_gesamt"], topf["zufuehrung_gesamt"], topf["zufuehrung_aktuell"]) == (500, 500, 500, 500)
+    u = client.get("/bewirtschaftung/uebersicht", params={"jahr": 2026}).json()["summe"]
+    assert (u["ruecklagen"]["zufuehrung"], u["ruecklagen"]["einlagen"], u["ruecklagen"]["bestand"]) == (0, 500, 500)
+    assert u["cashflow"]["nach_ruecklagen"] == u["cashflow"]["nach_kapitaldienst"] - 500
+
+
+def test_ruecklage_wie_zuletzt_vorgeschlagen(client, stamm):
+    k = client.post("/bankkonten", json={"name": "TEST-Mietkonto"}).json()["id"]
+    csv = ("Buchungstag;Betrag;Name;Verwendungszweck;Transaktions-ID\n08.01.2026;-500,00;TEST-Tagesgeld;Rücklage Januar;R-1\n"
+           "08.02.2026;-500,00;TEST-Tagesgeld;Rücklage Februar;R-2\n10.02.2026;-650,00;TEST-Tagesgeld;Rücklage;R-3\n11.02.2026;500,00;TEST-Tagesgeld;zurück;R-4\n")
+    files = {"datei": ("a.csv", csv.encode(), "text/csv")}
+    profil = client.post("/bankimporte/vorschau", data={"bankkonto_id": str(k)}, files=files).json()["profil"]
+    assert client.post("/bankimporte", data={"bankkonto_id": str(k), "profil": json.dumps(profil)}, files=files).status_code == 201
+    ids = {u["bank_id"]: u["id"] for u in client.get("/bankumsaetze", params={"bankkonto_id": k}).json()}
+    a, b = _ruecklage(client, stamm), _ruecklage(client, stamm, name="TEST-Dach")
+    assert _zuordnen(client, ids["R-1"], {"ziel": "ruecklage", "betrag": 300, "ruecklage_id": a}, {"ziel": "ruecklage", "ruecklage_id": b}).status_code == 201
+
+    def vorschlaege(bank_id):
+        return [v for v in client.get(f"/bankumsaetze/{ids[bank_id]}/vorschlaege").json() if v["ziel"] == "ruecklage"]
+
+    # Gleicher Betrag: ganze Aufteilung wie im Vormonat, in der Sammelprüfung vorab markiert
+    muster = vorschlaege("R-2")[0]
+    assert muster["sicher"] and [(x["ruecklage_id"], x["ruecklage_typ"], x["betrag"]) for x in muster["anteile"]] == [(a, "einlage", 300), (b, "einlage", 200)]
+    assert _zuordnen(client, ids["R-2"], *muster["anteile"]).status_code == 201
+    # Anderer Betrag: je Topf ein Vorschlag, nicht vorab markiert; andere Richtung: keiner
+    einzeln = vorschlaege("R-3")
+    assert {v["ruecklage_id"] for v in einzeln} == {a, b} and not any(v["sicher"] for v in einzeln)
+    assert vorschlaege("R-4") == []

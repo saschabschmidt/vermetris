@@ -22,7 +22,7 @@ from sqlalchemy.orm import Session, selectinload
 from app import zeitbasis
 from app.db import get_db, sqlite_schreibsperre
 from app.geld import auf_cent
-from app.models import AusgabeGruppe, Einheit, KostenVorlage, Mietvertrag, Zahlung
+from app.models import AusgabeGruppe, Einheit, KostenVorlage, Mietvertrag, RuecklageBewegung, Zahlung
 from app.models_extensions import Bankkonto, BankImportLauf, BankUmsatz, BankZuordnung, Eigentuemer
 from app.schemas import (BankAbgleich, BankAbgleichIn, BankAnteilIn, BankBelegvorschlag, BankImportLaufRead, BankkontoIn, BankkontoRead, BankkontoUpdate,
                          BankMietmonatIn, BankSammelEintrag, BankSammelUebernehmenErgebnis, BankSammelUebernehmenIn, BankStornoIn,
@@ -369,6 +369,8 @@ def _detail(db: Session, u: BankUmsatz) -> dict:
             if zahlung is not None:
                 position.update(mietmonate=sorted({m.forderung.monat for m in zahlung.zuordnungen}),
                                 mietguthaben=float(mietkonto.rest_der_zahlung(zahlung)))
+        if z.ruecklage_bewegung_id and (bewegung := db.get(RuecklageBewegung, z.ruecklage_bewegung_id)) is not None:
+            position.update(ruecklage_id=bewegung.ruecklage_id, ruecklage_typ=bewegung.typ)
         positionen.append(position)
     daten.update(zugeordnet=float(summe), rest=float(abs(u.betrag) - summe), zuordnungen=positionen)
     return daten
