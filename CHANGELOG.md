@@ -5,6 +5,10 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ## [Unveröffentlicht]
 
+### Neu
+
+- **Mietentwicklung des Portfolios mit Inflation:** Die Portfolio-Ansicht zeigt neben der Miete je m² eine zweite Linie: dieselben Einheiten, wenn jede Miete seit Vertragsbeginn mit dem Verbraucherpreisindex gestiegen wäre. Ein Satz nennt den Abstand im letzten Monat mit bekanntem Index. Fehlt der Index für einen Vertragsbeginn, nennt ein Hinweis den Monat.
+
 ## [0.7.0] – 2026-12-29
 
 Neue Betriebskostenabrechnung, Bankabgleich ohne Doppelerfassung, Zahlungsverzug und Grundriss-Editor.
