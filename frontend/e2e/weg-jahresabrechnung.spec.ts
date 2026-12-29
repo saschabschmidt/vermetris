@@ -398,3 +398,17 @@ test("Positionen in Jahresabrechnung und Wirtschaftsplan verschieben", async ({ 
   const plaene = await (await request.get(`/api/wirtschaftsplaene?einheit_id=${einheit.id}`)).json();
   expect(plaene[0].positionen.map((p: { bezeichnung: string }) => p.bezeichnung)).toEqual(["Gebäudeversicherung", "Allgemeinstrom", "Verwaltervergütung"]);
 });
+
+test("Speichern wartet, bis die Kostenarten geladen sind", async ({ page, request }) => {
+  const objekt = await (await request.post("/api/immobilien/", { data: { name: "TEST-WEG-Kostenarten", adresse: "TEST-Weg 12" } })).json();
+  const einheit = await (await request.post("/api/einheiten/", { data: { immobilie_id: objekt.id, typ: "Wohnung", bezeichnung: "WE Kostenarten" } })).json();
+  let freigeben = () => {};
+  const angehalten = new Promise<void>((weiter) => { freigeben = weiter; });
+  await page.route("**/api/ausgaben/kategorien", async (route) => { await angehalten; await route.continue(); });
+  await page.goto(`/einheiten/${einheit.id}`);
+  await page.getByRole("button", { name: "Wirtschaftsplan erfassen" }).click();
+  const speichern = page.getByRole("dialog", { name: "Wirtschaftsplan erfassen" }).getByRole("button", { name: "Speichern" });
+  await expect(speichern).toBeDisabled();
+  freigeben();
+  await expect(speichern).toBeEnabled();
+});
