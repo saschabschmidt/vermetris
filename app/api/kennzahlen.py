@@ -136,7 +136,7 @@ def eigene_ausgaben_csv(request: Request, von: date, bis: date, db: Session = De
 @router.get("/kennzahlen", dependencies=[nur_admin], response_model=Kennzahlen)
 def lesen(jahr: Optional[int] = None, basis: Literal["anschaffung", "wert"] = "anschaffung", db: Session = Depends(get_db)):
     heute = zeitbasis.heute()
-    return kennzahlen.portfolio(db, jahr or heute.year - 1, heute, basis)
+    return kennzahlen.portfolio(db, jahr or heute.year - 1, heute, basis, mit_einheiten=True)
 
 
 @router.get("/reports/portfolio/bank", dependencies=[nur_admin], response_class=Response, tags=["reports"])

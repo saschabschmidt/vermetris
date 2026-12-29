@@ -5,6 +5,15 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ## [Unveröffentlicht]
 
+### Neu
+
+- **Rendite je Einheit und je Erwerb:** Renditen, Eigenkapital, Kaufpreisfaktor und Kapitaldienstdeckung (DSCR) stehen jetzt auch je Einheit und je Erwerb zur Verfügung, auch wenn ein Haus in mehreren Käufen erworben wurde oder ein Kauf Einheiten aus mehreren Objekten umfasst. Die Übersicht zeigt die Rendite wahlweise je Erwerb, Einheit oder Objekt, die Objektseite je Einheit. Darlehen für mehrere Einheiten teilen sich nach Kaufpreisanteil auf, gemeinsame Kosten des Hauses nach Wohnfläche; fehlt eine Angabe dafür, bleibt der Wert leer und ein Hinweis nennt den Grund.
+- **Einheitenseite mit allen Angaben zur Einheit:** Die Seite einer Einheit zeigt zusätzlich Einnahmen und Kosten, Rendite, Bewertungen, Eigentum und Dokumente. Bewertungen und Eigentumsanteile lassen sich dort auch erfassen.
+
+### Geändert
+
+- **Schuldzinsen bei der finanzierten Einheit:** Übernommene Schuldzinsen und andere Ausgaben zu einem Darlehen oder Erwerb erscheinen in der Bewirtschaftung bei der Einheit, wenn genau eine Einheit betroffen ist, statt unter „Gemeinsam“. Die Summen des Objekts bleiben gleich.
+
 ## [0.7.0] – 2026-12-29
 
 Neue Betriebskostenabrechnung, Bankabgleich ohne Doppelerfassung, Zahlungsverzug und Grundriss-Editor.

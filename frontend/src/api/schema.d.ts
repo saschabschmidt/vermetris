@@ -13979,6 +13979,54 @@ export interface components {
             /** Zinsen */
             zinsen: number;
         };
+        /** KennzahlEinheit */
+        KennzahlEinheit: {
+            /** Anschaffungskosten */
+            anschaffungskosten?: number | null;
+            /** Bewirtschaftungskosten */
+            bewirtschaftungskosten?: number | null;
+            /** Bruttorendite */
+            bruttorendite?: number | null;
+            /** Cashflow */
+            cashflow?: number | null;
+            /** Dscr */
+            dscr?: number | null;
+            /** Eigenkapital */
+            eigenkapital?: number | null;
+            /** Einheit Id */
+            einheit_id: number;
+            /** Einnahmen */
+            einnahmen: number;
+            /** Ek Rendite */
+            ek_rendite?: number | null;
+            /** Ek Rendite Mit Tilgung */
+            ek_rendite_mit_tilgung?: number | null;
+            /** Erwerb Id */
+            erwerb_id?: number | null;
+            /** Grundlage */
+            grundlage?: number | null;
+            /** Hinweise */
+            hinweise: string[];
+            /** Immobilie Id */
+            immobilie_id: number;
+            /** Kapitaldienst */
+            kapitaldienst: number;
+            /** Kaufpreisfaktor */
+            kaufpreisfaktor?: number | null;
+            /** Nettorendite */
+            nettorendite?: number | null;
+            /**
+             * Nur Angemietet
+             * @default false
+             */
+            nur_angemietet: boolean;
+            /** Soll Kaltmiete */
+            soll_kaltmiete: number;
+            /** Tilgung */
+            tilgung: number;
+            /** Vollstaendiges Jahr */
+            vollstaendiges_jahr: boolean;
+        };
         /**
          * KennzahlEinstellungenIn
          * @description Wertbasis für den LTV; Standard bleibt „bewertung“.
@@ -14000,6 +14048,54 @@ export interface components {
              */
             ltv_wertbasis: "bewertung" | "ertragswert";
         };
+        /** KennzahlErwerb */
+        KennzahlErwerb: {
+            /** Anschaffungskosten */
+            anschaffungskosten?: number | null;
+            /** Bewirtschaftungskosten */
+            bewirtschaftungskosten?: number | null;
+            /** Bruttorendite */
+            bruttorendite?: number | null;
+            /** Cashflow */
+            cashflow?: number | null;
+            /**
+             * Datum
+             * Format: date
+             */
+            datum: string;
+            /** Dscr */
+            dscr?: number | null;
+            /** Eigenkapital */
+            eigenkapital?: number | null;
+            /** Einheit Ids */
+            einheit_ids: number[];
+            /** Einnahmen */
+            einnahmen: number;
+            /** Ek Rendite */
+            ek_rendite?: number | null;
+            /** Ek Rendite Mit Tilgung */
+            ek_rendite_mit_tilgung?: number | null;
+            /** Erwerb Id */
+            erwerb_id: number;
+            /** Grundlage */
+            grundlage?: number | null;
+            /** Hinweise */
+            hinweise: string[];
+            /** Kapitaldienst */
+            kapitaldienst: number;
+            /** Kaufpreisfaktor */
+            kaufpreisfaktor?: number | null;
+            /** Name */
+            name: string;
+            /** Nettorendite */
+            nettorendite?: number | null;
+            /** Soll Kaltmiete */
+            soll_kaltmiete: number;
+            /** Tilgung */
+            tilgung: number;
+            /** Vollstaendiges Jahr */
+            vollstaendiges_jahr: boolean;
+        };
         /** KennzahlObjekt */
         KennzahlObjekt: {
             /** Anschaffungskosten */
@@ -14007,11 +14103,11 @@ export interface components {
             /** Basis */
             basis: string;
             /** Bewirtschaftungskosten */
-            bewirtschaftungskosten: number;
+            bewirtschaftungskosten?: number | null;
             /** Bruttorendite */
             bruttorendite?: number | null;
             /** Cashflow */
-            cashflow: number;
+            cashflow?: number | null;
             /** Dscr */
             dscr?: number | null;
             /** Eigenkapital */
@@ -14053,11 +14149,11 @@ export interface components {
             /** Anschaffungskosten */
             anschaffungskosten?: number | null;
             /** Bewirtschaftungskosten */
-            bewirtschaftungskosten: number;
+            bewirtschaftungskosten?: number | null;
             /** Bruttorendite */
             bruttorendite?: number | null;
             /** Cashflow */
-            cashflow: number;
+            cashflow?: number | null;
             /** Dscr */
             dscr?: number | null;
             /** Eigenkapital */
@@ -14085,6 +14181,16 @@ export interface components {
         Kennzahlen: {
             /** Basis */
             basis: string;
+            /**
+             * Einheiten
+             * @default []
+             */
+            einheiten: components["schemas"]["KennzahlEinheit"][];
+            /**
+             * Erwerbe
+             * @default []
+             */
+            erwerbe: components["schemas"]["KennzahlErwerb"][];
             /** Hinweise */
             hinweise: string[];
             /** Jahr */

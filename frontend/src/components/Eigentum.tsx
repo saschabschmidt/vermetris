@@ -9,7 +9,7 @@ function aktivAm(a: { gueltig_ab: string; gueltig_bis?: string | null }, tag: st
   return a.gueltig_ab <= tag && (!a.gueltig_bis || tag <= a.gueltig_bis);
 }
 
-export function EigentumBereich({ immobilieId }: { immobilieId: number }) {
+export function EigentumBereich({ immobilieId, einheitId }: { immobilieId: number; einheitId?: number }) {
   const eigentuemer = useEigentuemer();
   const einheiten = useEinheiten();
   const anteile = useAnteile(immobilieId);
@@ -17,14 +17,14 @@ export function EigentumBereich({ immobilieId }: { immobilieId: number }) {
   const aendern = useAnteilAendern();
   const loeschen = useAnteilLoeschen();
   const neuerEigentuemer = useEigentuemerAnlegen();
-  const meine = (einheiten.data ?? []).filter((e) => e.immobilie_id === immobilieId);
+  const meine = (einheiten.data ?? []).filter((e) => e.immobilie_id === immobilieId && (einheitId === undefined || e.id === einheitId));
   const [w, setW] = useState({ eigentuemer: "", name: "", anteil: "1", ab: heute() });
   const [auswahl, setAuswahl] = useState<number[] | null>(null);
   const gewaehlt = auswahl ?? meine.map((e) => e.id);
   const tag = heute();
   const name = (id: number) => eigentuemer.data?.find((e) => e.id === id)?.name ?? `Eigentümer ${id}`;
   const fehler = anlegen.error ?? aendern.error ?? neuerEigentuemer.error ?? loeschen.error;
-  const liste = anteile.data ?? [];
+  const liste = (anteile.data ?? []).filter((a) => einheitId === undefined || a.einheit_id === einheitId);
 
   const hinzufuegen = async () => {
     let eid = w.eigentuemer === "neu" ? undefined : Number(w.eigentuemer);
@@ -40,7 +40,7 @@ export function EigentumBereich({ immobilieId }: { immobilieId: number }) {
   };
 
   return (
-    <Panel titel="Eigentum je Einheit">
+    <Panel titel={einheitId === undefined ? "Eigentum je Einheit" : "Eigentum"}>
       <div className="flex flex-col gap-3 px-4 pb-4">
         {meine.length === 0 ? <p className="m-0 text-[13px] text-muted">Eigentum hängt an den Einheiten. Lege zuerst eine Einheit an.</p> : null}
         {liste.length ? (
@@ -51,7 +51,7 @@ export function EigentumBereich({ immobilieId }: { immobilieId: number }) {
               const summeHeute = eigene.filter((a) => aktivAm(a, tag)).reduce((s, a) => s + a.zaehler / a.nenner, 0);
               return (
                 <li key={e.id} className="border-t border-line-soft py-1.5">
-                  <span className="font-semibold">{einheitName(e)}</span>
+                  {einheitId === undefined ? <span className="font-semibold">{einheitName(e)}</span> : null}
                   {Math.abs(summeHeute - 1) > 1e-9 ? <span className="ml-2 text-[12.5px] text-note">heute {Math.round(summeHeute * 10000) / 100} % zugeordnet</span> : null}
                   {eigene.map((a) => (
                     <div key={a.id} className={`flex items-center justify-between gap-3 pl-3 ${aktivAm(a, tag) ? "" : "text-muted"}`}>
@@ -87,7 +87,7 @@ export function EigentumBereich({ immobilieId }: { immobilieId: number }) {
                 Eigentum erfassen
               </Button>
             </div>
-            <fieldset className="m-0 flex flex-wrap gap-x-4 gap-y-1 border-0 p-0">
+            {einheitId === undefined ? <fieldset className="m-0 flex flex-wrap gap-x-4 gap-y-1 border-0 p-0">
               <legend className="mb-1 text-[12.5px] text-muted">Für diese Einheiten</legend>
               {meine.map((e) => (
                 <label key={e.id} className="flex items-center gap-1.5 text-sm">
@@ -96,7 +96,7 @@ export function EigentumBereich({ immobilieId }: { immobilieId: number }) {
                   {einheitName(e)}
                 </label>
               ))}
-            </fieldset>
+            </fieldset> : null}
           </div>
         ) : null}
         {fehler ? <Hinweis art="fehler">{fehler.message}</Hinweis> : null}

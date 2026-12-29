@@ -56,6 +56,15 @@ Eine Einheit lässt sich nutzen, bevor alle Unterlagen erfasst sind. Der Block *
 
 Die Liste unter **Einheiten** und die Übersicht nennen je Einheit die Anzahl. Die Hinweise ersetzen keine Prüfung der Unterlagen: Vermetris erkennt fehlende Angaben, nicht falsche. Nur angemietete Einheiten brauchen weder WEG-Abrechnung noch Kanzleipaket.
 
+### Einnahmen, Rendite, Bewertung und Eigentum einer Einheit
+
+Die Seite einer Einheit zeigt auch **Einnahmen und Kosten**, **Rendite**, **Bewertung**, **Eigentum** und **Dokumente zur Einheit**. Bewertungen und Eigentumsanteile lassen sich dort wie auf der Objektseite erfassen; beide Seiten zeigen dieselben Daten.
+
+- **Einnahmen und Kosten** enthält nur, was der Einheit eindeutig zugeordnet ist, auch die Zinsen eines Darlehens, das nur diese Einheit finanziert. Beträge für mehrere Einheiten nennt eine Zeile darunter; sie stehen auf der Objektseite.
+- **Rendite** rechnet gemeinsame Beträge anteilig mit: Darlehen für mehrere Einheiten nach Kaufpreisanteil (ersatzweise nach Fläche oder zu gleichen Teilen), gemeinsame Kosten des Hauses nach Wohnfläche. Hinweise nennen die verwendete Aufteilung. Fehlt eine Wohnfläche, bleiben Kosten, Cashflow und die davon abhängigen Kennzahlen leer. Umfasst der Erwerb mehrere Einheiten und fehlen die Kaufpreisanteile, bleiben die Renditen der einzelnen Einheit leer; die Zeile **Ganzer Erwerb** zeigt dann die Werte des Kaufs.
+
+Auf der **Übersicht** lässt sich die Rendite nach **Erwerb**, **Einheit** und **Objekt** aufteilen. Die Sicht je Erwerb passt, wenn ein Haus in mehreren Käufen erworben wurde oder ein Kauf mehrere Objekte betrifft, etwa eine Wohnung und einen Stellplatz auf eigenem Flurstück.
+
 ### Haltefrist nach § 23 EStG am Erwerb
 
 Im Block **Erwerbe** auf der Objektseite zeigt Vermetris zu jedem Erwerb einen Hinweis zur zehnjährigen Haltefrist für private Veräußerungsgeschäfte (§ 23 Abs. 1 Satz 1 Nr. 1 EStG), etwa „Haltefrist § 23 EStG: bis 15.03.2026 – läuft noch 14 Monate“. Der vollständige Hinweistext steht als Tooltip auf der Zeile. Maßgeblich ist das Datum des notariellen Vertrags (Beurkundung), nicht der Übergang von Nutzen und Lasten; fehlt das Beurkundungsdatum, rechnet Vermetris vorläufig ab Erwerbsdatum und kennzeichnet das. Bei Erbschaft oder Schenkung wird die Anschaffung des Rechtsvorgängers zugerechnet (§ 23 Abs. 1 Satz 3 EStG); fehlt deren Anschaffungsdatum, gibt es keine Frist, sondern einen entsprechenden Hinweis. Bei Neubau zählt die Anschaffung des Grundstücks. Die Frist endet nach §§ 187, 188 BGB mit Ablauf des Tages, der dem Anschaffungstag zehn Jahre später entspricht (bei Anschaffung am 29.02. am letzten Februartag). Diese Angaben sind Hinweise; ob ein privates Veräußerungsgeschäft steuerpflichtig ist, entscheidet nicht Vermetris, sondern die Steuerberatung.
@@ -253,7 +262,7 @@ Sind in der Jahresabrechnung die Hausgeld-Vorschüsse eingetragen, zeigt Vermetr
 
 #### Eigentumswechsel: wer rechnet ab?
 
-Beim Übernehmen ins Mietkonto bestimmt Vermetris den zuständigen Vermieter aus dem Panel **Eigentum je Einheit** auf der Objektseite und zeigt ihn an. Zuständig ist, wer am letzten Tag des Abrechnungszeitraums Eigentümer ist, bei früherem Mietende am letzten Tag des Mietvertrags. Miteigentümer rechnen gemeinsam ab.
+Beim Übernehmen ins Mietkonto bestimmt Vermetris den zuständigen Vermieter aus dem Panel **Eigentum je Einheit** auf der Objektseite (auf der Einheitenseite: **Eigentum**) und zeigt ihn an. Zuständig ist, wer am letzten Tag des Abrechnungszeitraums Eigentümer ist, bei früherem Mietende am letzten Tag des Mietvertrags. Miteigentümer rechnen gemeinsam ab.
 
 - **Wechsel während des Zeitraums:** Der neue Eigentümer rechnet für den ganzen Zeitraum ab, auch über Vorauszahlungen, die der Mieter noch an den früheren Eigentümer gezahlt hat. Du musst nichts eingeben.
 - **Wechsel nach dem Ende des Zeitraums oder nach dem Mietende:** Die Abrechnung bleibt grundsätzlich Sache des früheren Eigentümers (BGH, VIII ZR 168/03 und VIII ZR 219/06). Vermetris fragt deshalb nach, wer abrechnet.
