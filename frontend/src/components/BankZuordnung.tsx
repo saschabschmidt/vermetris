@@ -14,6 +14,8 @@ import { AusgabeDialog } from "./AusgabeDialog";
 import { AusgabengruppeDialog } from "./AusgabengruppeDialog";
 import BelegAuswahl from "./BelegAuswahl";
 import { GrundsteuerbescheidDialog } from "./Grundsteuerbescheid";
+import { RuecklageZuordnung } from "./RuecklageZuordnung";
+import { ruecklageText, useRuecklagen } from "../api/ruecklagen";
 import { useDarlehen } from "../api/finanzierung";
 import { useDarlehensgruppen } from "../api/darlehensgruppen";
 import { GruppenrateVorschau } from "./Darlehensgruppen";
@@ -62,11 +64,13 @@ type Entwurf = {
   bankentgeltArt: string; // Ziel "bankentgelt": kontofuehrung | sollzinsen | sonstiges_entgelt
   entgeltEinheiten: number[];
   kontoEinheitenMerken: boolean;
+  ruecklage: string; // Ziel "ruecklage": Rücklage und Richtung
+  ruecklageTyp: "" | "einlage" | "entnahme"; // leer = nach Vorzeichen des Umsatzes
   verrechnungModus: "guthaben" | "verrechnen"; // Ziel "mietzahlung": Überschuss offen lassen (Standard) oder verrechnen
 };
 
 let zaehler = 0;
-const leer = (betrag: string): Entwurf => ({ schluessel: ++zaehler, ziel: "", betrag, vertrag: "", mietmonat: "", ratenmonat: "", ausgabe: "", objekt: "", einheit: "", kategorie: "", beleg: null, darlehen: "", darlehensgruppe: "", bezug: "", notiz: "", abrechnung: "", zahlungsdatum: "", vorhandeneZahlung: "", kautionsanteil: "", skontoUebernehmen: false, erwerb: "", nkPosition: "", betragUebernehmen: false, bankentgeltArt: "kontofuehrung", entgeltEinheiten: [], kontoEinheitenMerken: false, verrechnungModus: "guthaben" });
+const leer = (betrag: string): Entwurf => ({ schluessel: ++zaehler, ziel: "", betrag, vertrag: "", mietmonat: "", ratenmonat: "", ausgabe: "", objekt: "", einheit: "", kategorie: "", beleg: null, darlehen: "", darlehensgruppe: "", bezug: "", notiz: "", abrechnung: "", zahlungsdatum: "", vorhandeneZahlung: "", kautionsanteil: "", skontoUebernehmen: false, erwerb: "", nkPosition: "", betragUebernehmen: false, bankentgeltArt: "kontofuehrung", entgeltEinheiten: [], kontoEinheitenMerken: false, ruecklage: "", ruecklageTyp: "", verrechnungModus: "guthaben" });
 
 const kautionZiele = ["kaution", "kaution_rueckzahlung"];
 
@@ -135,6 +139,7 @@ function ausAnteil(a: BankAnteilIn): Entwurf {
     nkPosition: a.erwerb_kaufpreis ? "kaufpreis" : a.erwerb_nebenkosten_id ? String(a.erwerb_nebenkosten_id) : "",
     bankentgeltArt: a.bankentgelt_art ?? "kontofuehrung",
     entgeltEinheiten: a.einheit_ids ?? [],
+    ruecklage: a.ruecklage_id ? String(a.ruecklage_id) : "", ruecklageTyp: a.ruecklage_typ ?? "",
     verrechnungModus: "guthaben",
   };
 }
@@ -145,7 +150,7 @@ function ausVorschlag(v: BankVorschlag): Entwurf[] {
   return [ausAnteil(v.anteile[0] ?? { ziel: v.ziel as BankZiel, betrag: v.betrag, mietvertrag_id: v.mietvertrag_id, ausgabe_id: v.ausgabe_id,
     ausgabe_neu: v.ausgabe_neu ? { immobilie_id: v.ausgabe_neu.immobilie_id, einheit_id: v.ausgabe_neu.einheit_id, kategorie: v.ausgabe_neu.kategorie } : null,
     darlehen_id: v.darlehen_id, darlehensgruppe_id: v.darlehensgruppe_id, bezug_umsatz_id: v.bezug_umsatz_id, einheit_ids: v.einheit_ids,
-    bankentgelt_art: v.bankentgelt_art as BankAnteilIn["bankentgelt_art"] })];
+    bankentgelt_art: v.bankentgelt_art as BankAnteilIn["bankentgelt_art"], ruecklage_id: v.ruecklage_id, ruecklage_typ: v.ruecklage_typ })];
 }
 
 function ausBeleg(b: BankBelegvorschlag): Entwurf {
@@ -343,6 +348,11 @@ function Inhalt({ u, schliessen, weiter }: {
   const kategorien = useKategorien();
   const darlehen = useDarlehen();
   const darlehensgruppen = useDarlehensgruppen();
+  const ruecklagen = useRuecklagen();
+  const ruecklageName = (id: number | null | undefined, typ: string | null | undefined) => {
+    const r = ruecklagen.data?.find((x) => x.id === id);
+    return `${typ === "entnahme" ? "Entnahme" : "Einlage"} · ${r ? ruecklageText(r, einheiten.data, immobilien.data) : `Rücklage ${id}`}`;
+  };
   const konten = useBankkonten();
   const konto = konten.data?.find((k) => k.id === u.bankkonto_id);
   const erwerbeQuery = useQuery({
@@ -372,7 +382,7 @@ function Inhalt({ u, schliessen, weiter }: {
     if (v.anteile.length > 1) return v.anteile.map((a) => {
       const gruppe = darlehensgruppen.data?.find((g) => g.id === a.darlehensgruppe_id);
       const darlehenName = darlehen.data?.find((d) => d.id === a.darlehen_id)?.kreditgeber;
-      const ziel = gruppe ? `Darlehensgruppe ${gruppe.bezeichnung}` : darlehenName ? darlehenName : "";
+      const ziel = gruppe ? `Darlehensgruppe ${gruppe.bezeichnung}` : a.ruecklage_id ? ruecklageName(a.ruecklage_id, a.ruecklage_typ) : darlehenName ? darlehenName : "";
       return `${zielText(a.ziel)}${ziel ? ` ${ziel}` : ""}${a.ziel === "mietzahlung" && a.mietmonat ? ` ${monatText(a.mietmonat)}` : ""} · ${betragAlsText(a.betrag ?? 0)} €`;
     }).join(" + ");
     if (v.mietvertrag_id) return (vertragOptionen.find((o) => o.id === v.mietvertrag_id)?.text.replace(/ – Name passt$/, "") ?? `Vertrag ${v.mietvertrag_id}`)
@@ -383,6 +393,7 @@ function Inhalt({ u, schliessen, weiter }: {
     if (v.ausgabe_neu) return `neue Ausgabe (${katName(v.ausgabe_neu.kategorie)}) · ${zielVon(v.ausgabe_neu.immobilie_id, v.ausgabe_neu.einheit_id)}`;
     if (v.darlehensgruppe_id) return `Darlehensgruppe ${darlehensgruppen.data?.find((g) => g.id === v.darlehensgruppe_id)?.bezeichnung ?? v.darlehensgruppe_id}`;
     if (v.darlehen_id) return darlehen.data?.find((d) => d.id === v.darlehen_id)?.kreditgeber ?? `Darlehen ${v.darlehen_id}`;
+    if (v.ruecklage_id) return ruecklageName(v.ruecklage_id, v.ruecklage_typ);
     if (v.bezug_text) return v.bezug_text;
     return `${betragAlsText(v.betrag)} €`;
   };
@@ -480,6 +491,7 @@ function Inhalt({ u, schliessen, weiter }: {
     if (a.ziel === "erwerb" && !a.erwerb) fehler.push(`${n}Erwerb wählen`);
     if (a.ziel === "erwerb" && a.erwerb && !a.nkPosition) fehler.push(`${n}Position wählen (Kaufpreis oder Nebenkostenposition)`);
     if (a.ziel === "darlehen_auszahlung" && !a.darlehen) fehler.push(`${n}Darlehen wählen`);
+    if (a.ziel === "ruecklage" && !a.ruecklage) fehler.push(`${n}Rücklage wählen`);
     if (a.ziel === "bankentgelt" && !a.bankentgeltArt) fehler.push(`${n}Unterart wählen`);
     if (a.ziel === "bankentgelt" && !konto?.einheit_ids.length && !a.entgeltEinheiten.length) fehler.push(`${n}Einheit(en) wählen oder am Konto hinterlegen`);
     if (a.ziel === "mietzahlung" && a.verrechnungModus === "verrechnen" && !(vorschauJeAnteil.get(a.schluessel)?.verrechnung.length))
@@ -515,6 +527,8 @@ function Inhalt({ u, schliessen, weiter }: {
     bankentgelt_art: a.ziel === "bankentgelt" ? (a.bankentgeltArt as BankAnteilIn["bankentgelt_art"]) : null,
     einheit_ids: a.ziel === "bankentgelt" && a.entgeltEinheiten.length ? a.entgeltEinheiten : null,
     bankentgelt_einheiten_merken: a.ziel === "bankentgelt" && a.kontoEinheitenMerken,
+    ruecklage_id: a.ziel === "ruecklage" && a.ruecklage ? Number(a.ruecklage) : null,
+    ruecklage_typ: a.ziel === "ruecklage" ? a.ruecklageTyp || (eingang ? "entnahme" : "einlage") : null,
     verrechnung: a.ziel === "mietzahlung" && a.verrechnungModus === "verrechnen"
       ? (vorschauJeAnteil.get(a.schluessel)?.verrechnung ?? []).map((v) => ({ forderung_id: v.forderung_id, betrag: v.betrag }))
       : null,
@@ -543,6 +557,7 @@ function Inhalt({ u, schliessen, weiter }: {
               <span className="flex justify-between gap-3">
                 <span>
                   {z.gruppenbuchung ? (gruppeFuerDarlehen(z.darlehen_id) ? `Anteil aus Darlehensgruppe „${gruppeFuerDarlehen(z.darlehen_id)?.bezeichnung}“` : "Anteil einer Ausgabengruppe") : zielText(z.ziel)}{z.ausgabe_erstellt ? " (neu angelegt)" : ""}{z.notiz ? ` · ${z.notiz}` : ""}{z.status === "storniert" ? ` · storniert: ${z.storno_grund}` : ""}
+                  {z.ruecklage_id ? ` · ${ruecklageName(z.ruecklage_id, z.ruecklage_typ)}` : ""}
                   {z.mietmonate?.length ? ` · ${z.mietmonate.map(monatText).join(", ")}` : ""}
                   {z.mietguthaben ? ` · ${betragAlsText(z.mietguthaben)} € Guthaben` : ""}
                 </span>
@@ -625,7 +640,7 @@ function Inhalt({ u, schliessen, weiter }: {
             <fieldset key={a.schluessel} className="m-0 grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-2 rounded-lg border border-line p-3">
               <legend className="px-1 text-[12.5px] text-muted">{anteile.length > 1 ? `Anteil ${i + 1}` : "Zuordnung"}</legend>
               <Feld label="Ziel">
-                <Auswahl value={a.ziel} onChange={(e) => setze(i, { ziel: e.target.value as BankZiel, abrechnung: "", vorhandeneZahlung: "", zahlungsdatum: "", bezug: "", kautionsanteil: "", skontoUebernehmen: false, erwerb: "", nkPosition: "", bankentgeltArt: "kontofuehrung", verrechnungModus: "guthaben" })}>
+                <Auswahl value={a.ziel} onChange={(e) => setze(i, { ziel: e.target.value as BankZiel, abrechnung: "", vorhandeneZahlung: "", zahlungsdatum: "", bezug: "", kautionsanteil: "", skontoUebernehmen: false, erwerb: "", nkPosition: "", bankentgeltArt: "kontofuehrung", ruecklage: "", ruecklageTyp: "", verrechnungModus: "guthaben" })}>
                   <option value="">Bitte wählen</option>
                   {ziele.map((z) => <option key={z.ziel} value={z.ziel}>{z.text}</option>)}
                 </Auswahl>
@@ -797,6 +812,10 @@ function Inhalt({ u, schliessen, weiter }: {
                     setze={(teil) => setze(i, teil)} einheiten={einheiten.data ?? []} objekte={immobilien.data ?? []} />
                   {konto?.art === "gemischt" ? <span className="text-[12.5px] text-muted">Anteil privat? Ggf. weiteren Anteil (privat) hinzufügen und aufteilen.</span> : null}
                 </>
+              ) : null}
+              {a.ziel === "ruecklage" ? (
+                <RuecklageZuordnung ruecklage={a.ruecklage} typ={a.ruecklageTyp || (eingang ? "entnahme" : "einlage")} setzen={(teil) => setze(i, teil)}
+                  betrag={parseBetrag(a.betrag) ?? u.rest} buchungstag={u.buchungstag} umsatzId={u.id} />
               ) : null}
               {a.ziel === "kapitalertrag" ? (
                 <span className="text-[12.5px] text-muted">Kapitalertrag – nicht Anlage V: reine Einordnung ohne Buchung.</span>

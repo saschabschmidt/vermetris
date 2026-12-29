@@ -22,7 +22,7 @@ from sqlalchemy import and_, func, or_
 from sqlalchemy.orm import Session, selectinload
 
 from app.geld import auf_cent
-from app.models import Ausgabe, AusgabeGruppe, AusgabePosition, Darlehen, Einheit, Forderung, Kautionsbewegung, Mietvertrag, Zahlung
+from app.models import Ausgabe, AusgabeGruppe, AusgabePosition, Darlehen, Einheit, Forderung, Kautionsbewegung, Mietvertrag, RuecklageBewegung, Zahlung
 from app.models_darlehensgruppe import Darlehensgruppe, DarlehensgruppeMitglied
 from app.models_extensions import BankUmsatz, BankZuordnung, DarlehensBelastung
 from app.services import ausgabe_abgleich, ausgabengruppen
@@ -74,7 +74,7 @@ def _vorschlag(ziel: str, betrag: Decimal, gruende: list[str], muster: bool = Fa
     staerke = "hoch" if len(gruende) >= 2 or any(g.startswith("IBAN") for g in gruende) else "mittel"
     anteil: dict = {"ziel": ziel, "betrag": float(betrag)}
     for k in ("mietvertrag_id", "darlehen_id", "darlehensgruppe_id", "ausgabe_id", "bezug_umsatz_id", "erwerb_id",
-              "erwerb_nebenkosten_id", "bankentgelt_art", "einheit_ids", "ausgabe_gruppe_id"):
+              "erwerb_nebenkosten_id", "bankentgelt_art", "einheit_ids", "ausgabe_gruppe_id", "ruecklage_id", "ruecklage_typ"):
         if ids.get(k) is not None:
             anteil[k] = ids[k]
     if ids.get("erwerb_kaufpreis"):
@@ -179,6 +179,14 @@ def _bankentgelt_einheiten(db: Session, z: BankZuordnung) -> list[int]:
     return sorted(a.einheit_id for a in gruppe.ausgaben if a.einheit_id is not None)
 
 
+def _ruecklage_wie(db: Session, z: BankZuordnung, u: BankUmsatz, eingang: bool) -> Optional[dict]:
+    """Rücklage und Typ der früheren Zuordnung; None bei anderer Richtung oder fehlender Bewegung."""
+    b = db.get(RuecklageBewegung, z.ruecklage_bewegung_id) if z.ruecklage_bewegung_id else None
+    if b is None or u.waehrung != "EUR" or (auf_cent(bz._umsatz(db, z.bankumsatz_id).betrag) > 0) != eingang:
+        return None
+    return {"ruecklage_id": b.ruecklage_id, "ruecklage_typ": b.typ}
+
+
 def _muster_anteil(db: Session, z: BankZuordnung, u: BankUmsatz, eingang: bool) -> Optional[dict]:
     """Einen bestätigten Anteil der früheren Buchung auf den neuen Umsatz übertragen; None = nicht übertragbar."""
     betrag = auf_cent(z.betrag)
@@ -208,6 +216,9 @@ def _muster_anteil(db: Session, z: BankZuordnung, u: BankUmsatz, eingang: bool) 
         if not ids:
             return None
         return {"ziel": z.ziel, "betrag": float(betrag), "bankentgelt_art": z.bankentgelt_art, "einheit_ids": ids}
+    if z.ziel == "ruecklage":
+        ids_r = _ruecklage_wie(db, z, u, eingang)
+        return {"ziel": z.ziel, "betrag": float(betrag), **ids_r} if ids_r else None
     if z.ziel == "kapitalertrag":
         return {"ziel": "kapitalertrag", "betrag": float(betrag)}
     if z.ziel in ("mietzahlung", "kaution", "mieter_sonstiges", "kaution_rueckzahlung"):
@@ -306,7 +317,7 @@ def _gesamtmuster(db: Session, u: BankUmsatz, rest: Decimal, eingang: bool, quel
          "anteile": anteile, "sicher": True}
     if len(anteile) == 1:  # Top-Level-IDs übernehmen, damit hinzu() mit Einzelziel-Vorschlägen zusammenführt
         for k in ("mietvertrag_id", "darlehen_id", "darlehensgruppe_id", "ausgabe_id", "ausgabe_gruppe_id", "bezug_umsatz_id",
-                  "erwerb_id", "erwerb_nebenkosten_id", "bankentgelt_art", "einheit_ids"):
+                  "erwerb_id", "erwerb_nebenkosten_id", "bankentgelt_art", "einheit_ids", "ruecklage_id", "ruecklage_typ"):
             if anteile[0].get(k) is not None:
                 v[k] = anteile[0][k]
         if anteile[0].get("erwerb_kaufpreis"):
@@ -673,6 +684,11 @@ def vorschlaege(db: Session, u: BankUmsatz, erfasst: Optional[list[Kandidat]] = 
                 v = _vorschlag("bankentgelt", rest, [grund], bankentgelt_art=alt.bankentgelt_art, einheit_ids=ids)
                 v["sicher"] = _sicher_bankentgelt_oder_kapitalertrag(db, u, v["anteile"][0])
                 hinzu(v)
+            continue
+        if alt.ziel == "ruecklage":
+            wie = _ruecklage_wie(db, alt, u, eingang)
+            if wie is not None:
+                hinzu(_vorschlag("ruecklage", rest, [grund], **wie))
             continue
         hinzu(_vorschlag(alt.ziel, rest, [grund], mietvertrag_id=alt.mietvertrag_id, darlehen_id=alt.darlehen_id))
 

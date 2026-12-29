@@ -1904,10 +1904,26 @@ class RuecklageIn(BaseModel):
     ende: Optional[date] = None
     anfangsbestand: float = 0
     zielbestand: Optional[float] = Field(None, ge=0)
+    zufuehrung_gebucht: bool = False  # True = nur gebuchte Einlagen erhöhen den Bestand, der Plan ist nur der Vergleich
     konto_bezeichnung: Optional[str] = None
     notiz: Optional[str] = None
     if V2:
         model_config = ConfigDict(extra="forbid")
+
+
+class RuecklageStufeIn(BaseModel):
+    """Neue Zuführung ab einem Monat; die Monate davor bleiben unverändert."""
+    gueltig_ab: date  # wird auf den Monatsersten gesetzt
+    zufuehrung_art: Literal["betrag", "prozent", "flaeche"]
+    zufuehrung_wert: float = Field(..., ge=0)
+    if V2:
+        model_config = ConfigDict(extra="forbid")
+
+
+class RuecklageStufeRead(RuecklageStufeIn):
+    id: int
+    if V2:
+        model_config = ConfigDict(from_attributes=True)
 
 
 class RuecklageBewegungIn(BaseModel):
@@ -1923,6 +1939,7 @@ class RuecklageBewegungIn(BaseModel):
 class RuecklageBewegungRead(RuecklageBewegungIn):
     id: int
     ruecklage_id: int
+    bankumsatz_id: Optional[int] = None  # aus einem Bankumsatz gebucht: nur über das Storno der Zuordnung entfernbar
     if V2:
         model_config = ConfigDict(from_attributes=True)
 
@@ -1939,12 +1956,18 @@ class RuecklageRead(BaseModel):
     ende: Optional[date] = None
     anfangsbestand: float
     zielbestand: Optional[float] = None
+    zufuehrung_gebucht: bool
     konto_bezeichnung: Optional[str] = None
     notiz: Optional[str] = None
     bewegungen: list[RuecklageBewegungRead]
+    stufen: list[RuecklageStufeRead]  # spätere Änderungen der Zuführung
+    aktuell_art: str  # Zuführung, die im Stichtagsmonat gilt
+    aktuell_wert: float
     bestand: float  # rechnerisch zum Stichtag
     zufuehrung_aktuell: float  # geplante Zuführung im Stichtagsmonat
-    zufuehrung_gesamt: float
+    zufuehrung_gesamt: float  # geplant seit Beginn; zählt nur ohne zufuehrung_gebucht zum Bestand
+    einlagen_gesamt: float
+    entnahmen_gesamt: float
     flaeche_aktuell: Optional[float] = None  # Wohnfläche (m²) im Stichtagsmonat, nur bei Art „flaeche“
     stichtag: date
     hinweise: list[str]
@@ -1990,6 +2013,8 @@ class UeTopf(BaseModel):
 class UeRuecklagen(BaseModel):
     toepfe: list[UeTopf]
     zufuehrung: float
+    entnahmen: float
+    einlagen: float
     bestand: float
 
 
@@ -2478,7 +2503,7 @@ class BankUmsatzRead(BaseModel):
 # --- Bankumsatzimport: Zuordnung ---
 BankZiel = Literal["mietzahlung", "kaution", "mieter_sonstiges", "kaution_rueckzahlung", "ausgabe", "darlehensrate",
                    "umbuchung", "privat", "sonstiges", "ruecklastschrift", "nk_nachzahlung", "nk_erstattung", "nk_ruecklastschrift",
-                   "erwerb", "darlehen_auszahlung", "bankentgelt", "kapitalertrag", "mietrueckzahlung"]
+                   "erwerb", "darlehen_auszahlung", "bankentgelt", "kapitalertrag", "mietrueckzahlung", "ruecklage"]
 
 
 class BankAusgabeNeu(BaseModel):
@@ -2525,6 +2550,9 @@ class BankAnteilIn(BaseModel):
     bankentgelt_art: Optional[Literal["kontofuehrung", "sollzinsen", "sonstiges_entgelt"]] = None
     einheit_ids: Optional[list[int]] = None
     bankentgelt_einheiten_merken: bool = False
+    # Ziel "ruecklage": ohne Typ gilt ein Ausgang als Zuführung (Einlage) und ein Eingang als Entnahme
+    ruecklage_id: Optional[int] = None
+    ruecklage_typ: Optional[Literal["einlage", "entnahme"]] = None
     notiz: Optional[str] = None
     model_config = ConfigDict(extra="forbid")
 
@@ -2561,6 +2589,8 @@ class BankZuordnungRead(BaseModel):
     erwerb_id: Optional[int] = None
     erwerb_nebenkosten_id: Optional[int] = None
     bankentgelt_art: Optional[str] = None
+    ruecklage_id: Optional[int] = None  # nur solange die Zuordnung bestätigt ist
+    ruecklage_typ: Optional[str] = None
     notiz: Optional[str] = None
     status: str
     erstellt_am: datetime
@@ -2604,6 +2634,8 @@ class BankVorschlag(BaseModel):
     erwerb_kaufpreis: bool = False
     bankentgelt_art: Optional[str] = None
     einheit_ids: Optional[list[int]] = None
+    ruecklage_id: Optional[int] = None
+    ruecklage_typ: Optional[Literal["einlage", "entnahme"]] = None
     doppelt_moeglich: bool = False  # vorhandene Ausgabe, neben der eine neue wohl doppelt zählt
     hinweis: Optional[str] = None  # z. B. mögliche Doppelerfassung; ein solcher Vorschlag ist nie sicher
 
