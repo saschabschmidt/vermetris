@@ -49,6 +49,8 @@ function Aufstellung({ d }: { d: UeSumme }) {
       <Zeile label="Tilgung laut Plan (mit Sondertilgungen)" wert={d.kapitaldienst.tilgung} minus />
       <Zeile label="Cashflow nach Kapitaldienst" wert={d.cashflow.nach_kapitaldienst} stark />
       <Zeile label="Geplante Zuführung zu Rücklagen" wert={d.ruecklagen.zufuehrung} minus />
+      {d.ruecklagen.einlagen ? <Zeile label="Einlagen in Rücklagen" wert={d.ruecklagen.einlagen} minus /> : null}
+      {d.ruecklagen.entnahmen ? <Zeile label="Entnahmen aus Rücklagen" wert={d.ruecklagen.entnahmen} /> : null}
       <Zeile label="Frei verfügbar nach Rücklagen" wert={d.cashflow.nach_ruecklagen} stark />
       <div className="flex flex-wrap gap-x-6 gap-y-1 border-t border-line-soft px-4 pt-2 text-[13px] text-muted">
         <span>Rücklagen rechnerisch: <Betrag wert={d.ruecklagen.bestand} waehrung /></span>
