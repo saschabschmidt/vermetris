@@ -16,7 +16,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app import zeitbasis
-from app.models import Immobilie
+from app.models import Darlehen, Immobilie
 from app.services.objektaenderungen import abloesedatum_im_vorschlag, auszahlungen_im_vorschlag, erwerbswechsel_ziel, offene_aenderungen
 from app.reports import stil as berichtsstil
 
@@ -150,7 +150,7 @@ def generate_bank_report(db: Session, immobilie_id: int) -> bytes:
     (immo, aenderung_offen, darlehensaenderung_offen, erwerbswechsel_offen, abloesung_offen,
      auszahlungen_offen, darlehensneuanlage_offen) = zeile
 
-    from app.services.finanzierung import beleihung, ltv_fussnote, ltv_kuerzel
+    from app.services.finanzierung import am_objekt, beleihung, ltv_fussnote, ltv_kuerzel
 
     b = beleihung(db, immobilie_id)
     owners = _current_beteiligungen(db, immobilie_id)
@@ -200,7 +200,7 @@ def generate_bank_report(db: Session, immobilie_id: int) -> bytes:
         ["Adresse", _wert(immo.adresse)],
         ["Erster Erwerb", _wert(b.erstes_kaufdatum.strftime('%d.%m.%Y') if b.erstes_kaufdatum else "—")],
         ["Kaufpreis", _wert(_fmt_eur(float(b.kaufpreis) if b.kaufpreis is not None else None))],
-        ["Finanziert", _wert("Ja" if immo.darlehen else "Nein")],
+        ["Finanziert", _wert("Ja" if db.query(Darlehen.id).filter(am_objekt([immo.id])).first() else "Nein")],
     ]
     table_obj = Table(data_obj, colWidths=[45 * mm, 120 * mm])
     table_obj.setStyle(TableStyle([

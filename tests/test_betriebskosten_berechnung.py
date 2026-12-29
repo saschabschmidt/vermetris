@@ -361,6 +361,29 @@ def test_zwanzig_positionen_mit_umrechnung_passen_auf_eine_seite(client):
     assert "Seite1von1" in text
 
 
+@pytest.mark.parametrize("einzug, auszug, mietzeit", [
+    ("2023-07-01", None, "01.07.2023 bis 31.12.2023"),
+    ("2022-01-01", "2023-06-30", "01.01.2023 bis 30.06.2023"),
+    ("2022-01-01", None, None),
+])
+def test_anschreiben_nennt_bei_ein_oder_auszug_nur_den_mietzeitraum(client, einzug, auszug, mietzeit):
+    vid, daten = _heizung_bei_spaeterem_einzug(client, einzug=einzug, auszug=auszug)
+    if mietzeit is None:
+        daten["positionen"][0].pop("umrechnung")
+    f = _daten(_erstellen(client, vid, daten), 201)["fassungen"][0]
+    anschreiben, abrechnung = (
+        _pdf_norm(client.get(f"/dokumente/{f[feld]}/datei").content) for feld in ("anschreiben_id", "abrechnung_dokument_id"))
+    jahr = "01.01.2023bis31.12.2023"
+    # Die Abrechnung nennt immer den Abrechnungszeitraum, bei kürzerer Mietzeit zusätzlich diese
+    assert "Abrechnungszeitraum" in abrechnung and jahr in abrechnung
+    if mietzeit is None:
+        assert f"Abrechnungszeitraum{jahr}" in anschreiben and "Mietzeit" not in anschreiben + abrechnung
+    else:
+        mietzeit = mietzeit.replace(" ", "")
+        assert f"Mietzeitraum{mietzeit}" in anschreiben and "IhreMietzeit" in abrechnung and mietzeit in abrechnung
+        assert "Abrechnungszeitraum" not in anschreiben and jahr not in anschreiben
+
+
 def test_namen_in_der_anschrift_erkennen():
     from app.reports.report_betriebskosten import _empfaenger
 

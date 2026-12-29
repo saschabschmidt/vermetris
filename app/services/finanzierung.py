@@ -19,17 +19,19 @@ Ertragswert dort wäre zirkulär). Zentrale Funktion: ltv_wert().
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, fields
 from datetime import date
 from decimal import Decimal
 from typing import Optional
 
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from app import zeitbasis
 from app.geld import auf_cent
-from app.models import Darlehen, Einheit
-from app.models_extensions import Bewertung, KennzahlEinstellung
+from app.models import Ausgabe, Darlehen, Einheit, Immobilie
+from app.models_extensions import BankZuordnung, Bewertung, KennzahlEinstellung
+from app.services import darlehensplan
 from app.services.erwerbe import kauf_je_objekt
 
 NULL = Decimal("0.00")
@@ -71,8 +73,6 @@ def ltv_fussnote(db: Session) -> str:
 
 def restschuld_zum(d: Darlehen, stichtag: date) -> Optional[Decimal]:
     """Restschuld zum Stichtag aus dem Darlehensplan, sonst der gepflegte Wert; None = unbekannt."""
-    from app.services import darlehensplan
-
     return darlehensplan.restschuld_zum(d, stichtag)
 
 
@@ -136,8 +136,8 @@ def beleihung(db: Session, immobilie_id: int, stichtag: Optional[date] = None, k
     stichtag = stichtag or zeitbasis.heute()
     kaeufe = kauf_je_objekt(db) if kaeufe is None else kaeufe
     b = Beleihung(immobilie_id=immobilie_id, stichtag=stichtag)
-    for d in db.query(Darlehen).filter(Darlehen.immobilie_id == immobilie_id):
-        b.ursprung += auf_cent(d.ursprungsbetrag or 0)
+    for d in db.query(Darlehen).filter(am_objekt([immobilie_id])):
+        b.ursprung += objekt_betrag(d, auf_cent(d.ursprungsbetrag or 0), immobilie_id)
         rest = restschuld_zum(d, stichtag)
         if rest is None:
             b.restschuld_vollstaendig = False
@@ -146,7 +146,7 @@ def beleihung(db: Session, immobilie_id: int, stichtag: Optional[date] = None, k
                 "Gesamtrestschuld und Beleihungsgrad werden nicht berechnet."
             )
         else:
-            b.restschuld += rest
+            b.restschuld += objekt_betrag(d, rest, immobilie_id)
     kauf = kaeufe.get(immobilie_id)
     if kauf:
         b.kaufpreis, b.erstes_kaufdatum = kauf.kaufpreis, kauf.erstes_kaufdatum
@@ -211,6 +211,78 @@ def darlehen_einheiten(db: Session, d: Darlehen, objekt_einheiten: list[Einheit]
         if aus_erwerb:
             return aus_erwerb
     return alle
+
+
+# --- Darlehen über mehrere Objekte ---
+# Finanziert ein Darlehen einen Kauf mit Einheiten in mehreren Objekten, bleibt `immobilie_id` das führende
+# Objekt; die übrigen ergeben sich aus den ausdrücklich zugeordneten Einheiten. Auswertungen je Objekt zählen
+# nur dessen Anteil (nach Kaufpreisanteilen, sonst wie `gewicht`).
+
+def am_objekt(immobilie_ids):
+    """SQL-Bedingung: Darlehen, die mindestens eines der Objekte finanzieren."""
+    ids = list(immobilie_ids)
+    return or_(Darlehen.immobilie_id.in_(ids), Darlehen.einheiten.any(Einheit.immobilie_id.in_(ids)))
+
+
+def objekt_anteile(d: Darlehen) -> dict[int, Decimal]:
+    """Anteil jedes finanzierten Objekts am Darlehen; das führende Objekt steht zuerst."""
+    gruppe = list(d.einheiten)
+    if len({e.immobilie_id for e in gruppe}) <= 1:
+        return {d.immobilie_id: Decimal(1)}
+    anteile = {d.immobilie_id: Decimal(0)}
+    for e in gruppe:
+        anteile[e.immobilie_id] = anteile.get(e.immobilie_id, Decimal(0)) + gewicht(e, gruppe)[0]
+    return anteile
+
+
+def objekt_betraege(d: Darlehen, betrag: Decimal) -> dict[int, Decimal]:
+    """Betrag centgenau auf die finanzierten Objekte verteilt; die Rundung trägt das führende Objekt."""
+    anteile = objekt_anteile(d)
+    teile = {i: auf_cent(betrag * a) for i, a in anteile.items()}
+    teile[d.immobilie_id] += betrag - sum(teile.values(), NULL)
+    return teile
+
+
+def objekt_betrag(d: Darlehen, betrag: Decimal, immobilie_id: int | None) -> Decimal:
+    """Teil des Betrags für ein Objekt; ohne Objekt (Portfolio) der volle Betrag."""
+    if immobilie_id is None or not d.einheiten:
+        return betrag
+    return objekt_betraege(d, betrag).get(immobilie_id, NULL)
+
+
+def finanzierte_objekte(d: Darlehen) -> list[Immobilie]:
+    """Alle finanzierten Objekte, das führende zuerst."""
+    weitere = {e.immobilie_id: e.immobilie for e in d.einheiten if e.immobilie_id != d.immobilie_id}
+    return [d.immobilie, *(weitere[i] for i in sorted(weitere))]
+
+
+def objekt_anteile_text(db: Session, d: Darlehen) -> str:
+    """„Haus A 90 %, Haus B 10 %“; leer, wenn das Darlehen nur ein Objekt finanziert."""
+    anteile = objekt_anteile(d)
+    if len(anteile) < 2:
+        return ""
+    namen = dict(db.execute(select(Immobilie.id, Immobilie.name).where(Immobilie.id.in_(anteile))).all())
+    return ", ".join(f"{namen.get(i, '–')} {_dez((a * 100).quantize(Decimal('0.1')))} %" for i, a in anteile.items() if a)
+
+
+def ungeteilte_zinsen(db: Session, d: Darlehen, ab_jahr: int = 0) -> list[Ausgabe]:
+    """Aus dem Plan übernommene Zinsen, die noch vollständig beim führenden Objekt stehen.
+
+    Entsteht, wenn ein Darlehen erst nach der Übernahme weitere Objekte zugeordnet bekommt.
+    Ausgaben mit bestätigter Bankzuordnung bleiben unberührt, ihr Betrag ist belegt.
+    """
+    if len(objekt_anteile(d)) < 2:
+        return []
+    gebucht = select(BankZuordnung.ausgabe_id).where(BankZuordnung.ausgabe_id.isnot(None), BankZuordnung.status == "bestaetigt")
+    ausgaben = [a for a in db.query(Ausgabe).filter(Ausgabe.darlehen_id == d.id, Ausgabe.id.not_in(gebucht)).order_by(Ausgabe.datum, Ausgabe.id)
+                if (a.beschreibung or "").startswith("Schuldzinsen laut Darlehensplan")]
+    geteilt = {(a.leistung_von, a.leistung_bis) for a in ausgaben if a.immobilie_id != d.immobilie_id}
+    return [a for a in ausgaben if a.immobilie_id == d.immobilie_id and a.einheit_id is None and len(a.positionen) == 1
+            and (a.leistung_von, a.leistung_bis) not in geteilt and (a.bezahlt_am or a.datum).year >= ab_jahr]
+
+
+def objekt_kapitaldienst(d: Darlehen, k: darlehensplan.Kapitaldienst, immobilie_id: int) -> darlehensplan.Kapitaldienst:
+    return darlehensplan.Kapitaldienst(**{f.name: objekt_betrag(d, getattr(k, f.name), immobilie_id) for f in fields(k)})
 
 
 @dataclass
@@ -307,7 +379,19 @@ def aufgeteilt(db: Session, immobilie_id: int) -> bool:
 
 
 def darlehen_hinweise(db: Session, d: Darlehen) -> list[str]:
-    """Bei aufgeteilten Objekten gibt es eigentlich keine Darlehen auf Objektebene."""
+    """Hinweise zur Zuordnung der finanzierten Einheiten."""
+    if len({e.immobilie_id for e in d.einheiten}) > 1:
+        if any(kaufpreis_einheit(e) is None for e in d.einheiten):
+            return ["Das Darlehen finanziert Einheiten in mehreren Objekten, aber die Kaufpreisanteile sind nicht vollständig. "
+                    "Die Aufteilung auf die Objekte ist bis dahin nur ein Vorschlag; bitte die Kaufpreisanteile am Erwerb ergänzen."]
+        return []
+    if not d.einheiten and d.erwerb_id is not None and db.query(Einheit.id).filter(
+            Einheit.erwerb_id == d.erwerb_id, Einheit.immobilie_id != d.immobilie_id).first():
+        from app.models_darlehensgruppe import DarlehensgruppeMitglied  # lokaler Import: Modul lädt die Modelle nach
+
+        if db.query(DarlehensgruppeMitglied.id).filter(DarlehensgruppeMitglied.darlehen_id == d.id).first() is None:
+            return ["Der Erwerb umfasst auch Einheiten in anderen Objekten. Das Darlehen zählt bisher nur für dieses Objekt. "
+                    "Finanziert es den ganzen Kauf, bitte beim Darlehen alle finanzierten Einheiten wählen."]
     if d.einheiten or not aufgeteilt(db, d.immobilie_id):
         return []
     if len(darlehen_einheiten(db, d)) <= 1:

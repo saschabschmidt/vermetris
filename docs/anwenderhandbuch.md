@@ -34,7 +34,7 @@ Das Menü links ist in Gruppen gegliedert: **Übersicht** sowie die Gruppen **Be
 
 ### Erwerb Schritt für Schritt erfassen
 
-Öffnen Sie unter **Objekte** den Assistenten **Erwerb erfassen**. Tragen Sie zuerst den Übergang von Nutzen und Lasten, den Kaufpreis und mindestens ein Objekt mit einer Einheit ein. Wenn der Übergang noch nicht feststeht, verwenden Sie das voraussichtliche Datum und markieren Sie **Übergang noch nicht sicher (voraussichtlich)**. Vermetris rechnet mit dem eingetragenen Datum und kennzeichnet es am Erwerb und in der Steueransicht.
+Öffnen Sie unter **Erwerbe** oder **Objekte** den Assistenten **Erwerb erfassen**. Tragen Sie zuerst den Übergang von Nutzen und Lasten, den Kaufpreis und mindestens ein Objekt mit einer Einheit ein. Wenn der Übergang noch nicht feststeht, verwenden Sie das voraussichtliche Datum und markieren Sie **Übergang noch nicht sicher (voraussichtlich)**. Vermetris rechnet mit dem eingetragenen Datum und kennzeichnet es am Erwerb und in der Steueransicht.
 
 Nach **Objekte und Einheiten** legen **Weiter** und **Erwerb anlegen und später fortsetzen** den Erwerb mit seinen Einheiten an. Sie können sofort Mietverträge anlegen und das Objekt bei Mieten und Bankumsätzen nutzen. Auf der Objektseite gelangen Sie unter **Erwerbe → Im Assistenten fortsetzen** zum gespeicherten Stand zurück.
 
@@ -56,9 +56,24 @@ Eine Einheit lässt sich nutzen, bevor alle Unterlagen erfasst sind. Der Block *
 
 Die Liste unter **Einheiten** und die Übersicht nennen je Einheit die Anzahl. Die Hinweise ersetzen keine Prüfung der Unterlagen: Vermetris erkennt fehlende Angaben, nicht falsche. Nur angemietete Einheiten brauchen weder WEG-Abrechnung noch Kanzleipaket.
 
+### Einnahmen, Rendite, Bewertung und Eigentum einer Einheit
+
+Die Seite einer Einheit zeigt auch **Einnahmen und Kosten**, **Rendite**, **Bewertung**, **Eigentum** und **Dokumente zur Einheit**. Bewertungen und Eigentumsanteile lassen sich dort wie auf der Objektseite erfassen; beide Seiten zeigen dieselben Daten.
+
+- **Einnahmen und Kosten** enthält nur, was der Einheit eindeutig zugeordnet ist, auch die Zinsen eines Darlehens, das nur diese Einheit finanziert. Beträge für mehrere Einheiten nennt eine Zeile darunter; sie stehen auf der Objektseite.
+- **Rendite** rechnet gemeinsame Beträge anteilig mit: Darlehen für mehrere Einheiten nach Kaufpreisanteil (ersatzweise nach Fläche oder zu gleichen Teilen), gemeinsame Kosten des Hauses nach Wohnfläche. Hinweise nennen die verwendete Aufteilung. Fehlt eine Wohnfläche, bleiben Kosten, Cashflow und die davon abhängigen Kennzahlen leer. Umfasst der Erwerb mehrere Einheiten und fehlen die Kaufpreisanteile, bleiben die Renditen der einzelnen Einheit leer; die Zeile **Ganzer Erwerb** zeigt dann die Werte des Kaufs.
+
+Auf der **Übersicht** lässt sich die Rendite nach **Erwerb**, **Einheit** und **Objekt** aufteilen. Die Sicht je Erwerb passt, wenn ein Haus in mehreren Käufen erworben wurde oder ein Kauf mehrere Objekte betrifft, etwa eine Wohnung und einen Stellplatz auf eigenem Flurstück.
+
+### Erwerbe ansehen und bearbeiten
+
+Unter **Erwerbe** stehen alle Käufe, Erbschaften und Schenkungen, der neueste zuerst. Die Liste nennt Einheiten und Objekte, Kaufpreis, Nebenkosten und offene Punkte. Auch ein Erwerb ohne Einheit ist hier zu finden.
+
+Die Seite eines Erwerbs fasst alles zu einem Kauf zusammen, auch wenn er Einheiten aus mehreren Objekten umfasst: Eckdaten mit Haltefrist und offenen Punkten, Einheiten mit Kaufpreisanteil, Nebenkosten, Darlehen, Rendite sowie Kaufvertrag und Unterlagen. **Bearbeiten** öffnet alle Angaben in einem Dialog, **Im Assistenten fortsetzen** den geführten Ablauf. Der Block **Erwerbe** auf der Objektseite bleibt und führt zur jeweiligen Seite; ebenso der Erwerb in den Stammdaten einer Einheit.
+
 ### Haltefrist nach § 23 EStG am Erwerb
 
-Im Block **Erwerbe** auf der Objektseite zeigt Vermetris zu jedem Erwerb einen Hinweis zur zehnjährigen Haltefrist für private Veräußerungsgeschäfte (§ 23 Abs. 1 Satz 1 Nr. 1 EStG), etwa „Haltefrist § 23 EStG: bis 15.03.2026 – läuft noch 14 Monate“. Der vollständige Hinweistext steht als Tooltip auf der Zeile. Maßgeblich ist das Datum des notariellen Vertrags (Beurkundung), nicht der Übergang von Nutzen und Lasten; fehlt das Beurkundungsdatum, rechnet Vermetris vorläufig ab Erwerbsdatum und kennzeichnet das. Bei Erbschaft oder Schenkung wird die Anschaffung des Rechtsvorgängers zugerechnet (§ 23 Abs. 1 Satz 3 EStG); fehlt deren Anschaffungsdatum, gibt es keine Frist, sondern einen entsprechenden Hinweis. Bei Neubau zählt die Anschaffung des Grundstücks. Die Frist endet nach §§ 187, 188 BGB mit Ablauf des Tages, der dem Anschaffungstag zehn Jahre später entspricht (bei Anschaffung am 29.02. am letzten Februartag). Diese Angaben sind Hinweise; ob ein privates Veräußerungsgeschäft steuerpflichtig ist, entscheidet nicht Vermetris, sondern die Steuerberatung.
+Auf der Seite des Erwerbs und im Block **Erwerbe** der Objektseite zeigt Vermetris zu jedem Erwerb einen Hinweis zur zehnjährigen Haltefrist für private Veräußerungsgeschäfte (§ 23 Abs. 1 Satz 1 Nr. 1 EStG), etwa „Haltefrist § 23 EStG: bis 15.03.2026 – läuft noch 14 Monate“. Der vollständige Hinweistext steht als Tooltip auf der Zeile. Maßgeblich ist das Datum des notariellen Vertrags (Beurkundung), nicht der Übergang von Nutzen und Lasten; fehlt das Beurkundungsdatum, rechnet Vermetris vorläufig ab Erwerbsdatum und kennzeichnet das. Bei Erbschaft oder Schenkung wird die Anschaffung des Rechtsvorgängers zugerechnet (§ 23 Abs. 1 Satz 3 EStG); fehlt deren Anschaffungsdatum, gibt es keine Frist, sondern einen entsprechenden Hinweis. Bei Neubau zählt die Anschaffung des Grundstücks. Die Frist endet nach §§ 187, 188 BGB mit Ablauf des Tages, der dem Anschaffungstag zehn Jahre später entspricht (bei Anschaffung am 29.02. am letzten Februartag). Diese Angaben sind Hinweise; ob ein privates Veräußerungsgeschäft steuerpflichtig ist, entscheidet nicht Vermetris, sondern die Steuerberatung.
 
 ### Mietverwaltung
 
@@ -195,7 +210,7 @@ Wer eine Wohnung (auch mit Garage oder Stellplatz) selbst mietet und weitervermi
 
 Am Mietvertrag öffnet **Abrechnung erstellen** einen vorbelegten Entwurf:
 
-- **Abrechnungszeitraum** ist der Zeitraum der Kosten, meist das Kalenderjahr, auch wenn der Mietvertrag erst später beginnt oder früher endet. Vermetris zeigt die Mietzeit in diesem Zeitraum und berechnet den Mieteranteil je Position nur für diese Tage. Wer den Zeitraum auf den Mietbeginn verkürzt, legt dem Mieter dagegen die Kosten des ganzen Jahres auf.
+- **Abrechnungszeitraum** ist der Zeitraum der Kosten, meist das Kalenderjahr, auch wenn der Mietvertrag erst später beginnt oder früher endet. Vermetris zeigt die Mietzeit in diesem Zeitraum und berechnet den Mieteranteil je Position nur für diese Tage. Wer den Zeitraum auf den Mietbeginn verkürzt, legt dem Mieter dagegen die Kosten des ganzen Jahres auf. Hat der Mieter nur einen Teil des Zeitraums gemietet, nennt das Anschreiben nur den Mietzeitraum; die Abrechnung nennt beides.
 - **Anschrift des Mieters** ist mit den Namen der Mietparteien und der Anschrift des Objekts vorbelegt. Die interne Bezeichnung der Einheit erscheint dort nicht. Fehlt in der Anschrift eine Namenszeile, ergänzt Vermetris die Namen im Schreiben. Der **Absender** übernimmt den der letzten Abrechnung, bei der ersten Abrechnung die Namen der Eigentümer der Einheit; die Anschrift ergänzt du. Seine erste Zeile steht als Name im Briefkopf und unter dem Gruß, die weiteren Zeilen klein darunter.
 - **Zahlungsfrist und Konto:** Ergibt sich eine Nachzahlung, nennt das Anschreiben eine Frist ab Erhalt, vorbelegt mit 14 Tagen. Du kannst sie ändern oder leeren, dann steht keine Frist im Schreiben. Die Forderung im Mietkonto wird erst nach dieser Frist ab dem erfassten Zugang fällig; ein eingetragenes „Fällig am“ geht vor. Als Konto erscheint das **Empfangskonto der Miete**, das am Mietvertrag hinterlegt ist, mit Kontoinhaber, IBAN und Verwendungszweck. Fehlt es oder hat es keine IBAN, verweist das Anschreiben auf das Konto, auf das der Mieter die Miete zahlt. Nach „Berechnung prüfen“ siehst du, was gilt.
 - **Guthaben:** Ergibt sich ein Guthaben, bittet das Anschreiben den Mieter, schriftlich mitzuteilen, auf welches Konto es überwiesen werden darf. Nennt der Absender mehrere Personen oder eine Gesellschaft, steht der Satz in der Mehrzahl. Willst du das Guthaben stattdessen mit einem Mietrückstand aufrechnen, erkläre das dem Mieter gesondert.
@@ -253,7 +268,7 @@ Sind in der Jahresabrechnung die Hausgeld-Vorschüsse eingetragen, zeigt Vermetr
 
 #### Eigentumswechsel: wer rechnet ab?
 
-Beim Übernehmen ins Mietkonto bestimmt Vermetris den zuständigen Vermieter aus dem Panel **Eigentum je Einheit** auf der Objektseite und zeigt ihn an. Zuständig ist, wer am letzten Tag des Abrechnungszeitraums Eigentümer ist, bei früherem Mietende am letzten Tag des Mietvertrags. Miteigentümer rechnen gemeinsam ab.
+Beim Übernehmen ins Mietkonto bestimmt Vermetris den zuständigen Vermieter aus dem Panel **Eigentum je Einheit** auf der Objektseite (auf der Einheitenseite: **Eigentum**) und zeigt ihn an. Zuständig ist, wer am letzten Tag des Abrechnungszeitraums Eigentümer ist, bei früherem Mietende am letzten Tag des Mietvertrags. Miteigentümer rechnen gemeinsam ab.
 
 - **Wechsel während des Zeitraums:** Der neue Eigentümer rechnet für den ganzen Zeitraum ab, auch über Vorauszahlungen, die der Mieter noch an den früheren Eigentümer gezahlt hat. Du musst nichts eingeben.
 - **Wechsel nach dem Ende des Zeitraums oder nach dem Mietende:** Die Abrechnung bleibt grundsätzlich Sache des früheren Eigentümers (BGH, VIII ZR 168/03 und VIII ZR 219/06). Vermetris fragt deshalb nach, wer abrechnet.
@@ -372,6 +387,8 @@ Kosten des Stellplatz-Flurstücks (z. B. Rechnungen der Gemeinschaft der Miteige
 ## Bewirtschaftung
 
 - Unter **Ausgaben** Rechnungen mit Kategorie, Datum, Zahlungsdatum und ggf. Leistungszeitraum erfassen. Unbezahlte Rechnungen nicht als tatsächlichen Abfluss behandeln. Hat der Lieferant **Skonto** gewährt, tragen Sie optional das Skonto ein (Einheit % oder € wählbar direkt am Feld, Standard Prozent; gespeichert wird der Betrag): Vermetris kürzt die Positionen centgenau, sodass die Summe der Kürzungen exakt dem Skonto entspricht. Gespeichert werden der Rechnungsbetrag je Position und der tatsächlich gezahlte Zahlbetrag; Nebenkosten, Steuer und Berichte rechnen weiter mit dem Zahlbetrag. Während Sie das Formular ausfüllen, schlägt Vermetris unter **Passende Bankumsätze** bereits importierte, noch offene Ausgänge vor (Buchungstag im Fenster von 7 Tagen vor bis 120 Tagen nach dem Rechnungsdatum; dieselben Regeln wie im Bankabgleich: Betrag, Lieferant in der Gegenseite, Rechnungsnummer im Verwendungszweck). Wenn Sie einen Umsatz wählen, wird die Ausgabe beim Speichern in einem Schritt diesem Umsatz zugeordnet und „bezahlt am“ auf den Buchungstag gesetzt. Ist der Umsatz größer als der Zahlbetrag, erfolgt eine Teilzuordnung; bei passendem Lieferant/Rechnungsnummer und höchstens 5 % Differenz bietet der Dialog an, die Differenz als Skonto zu übernehmen.
+- **Einheit oder ganzes Objekt:** Bei Ausgaben, wiederkehrenden Kosten, Maßnahmen, Bewertungen und neuen Ausgaben aus dem Bankabgleich legen Sie fest, ob der Eintrag für eine Einheit oder für das ganze Objekt gilt. Hat das Objekt nur eine Einheit, ist sie vorbelegt; bei Bewertungen gilt dann das ganze Objekt. Bei Häusern mit Eigentumswohnungen (Miteigentumsanteile erfasst oder Einheiten aus verschiedenen Erwerben) gibt es keine Vorgabe, damit die Rechnung einer Wohnung nicht versehentlich für das ganze Haus zählt. Bei anderen Häusern mit mehreren Einheiten ist das ganze Objekt vorbelegt.
+- **Vorhandene Ausgaben einer Einheit zuordnen:** Wählen Sie unter **Ausgaben** das Objekt und den Filter **nur ohne Einheit**. Markieren Sie die Ausgaben, die nur eine Einheit betreffen, wählen Sie die Einheit und bestätigen Sie mit **Ausgaben zuordnen**. Betrag, Kategorie, Zahlung, Bankzuordnung und Beleg bleiben unverändert. Gemeinsame Kosten des Hauses bleiben ohne Einheit. Teilausgaben einer Ausgabengruppe, Ausgaben eines Grundsteuerbescheids und Belastungen am Darlehenskonto ändern Sie an ihrem jeweiligen Beleg.
 - **Ausgaben → Instandhaltung** (Reiter neben Ausgaben), **Rücklagen** und die Objektübersichten für Maßnahmen, geplante bzw. tatsächlich erfasste Kosten nutzen.
 - **Dokumente** am jeweiligen Objekt, Vertrag oder der Einheit hochladen. Wo ein Dialog einen Beleg verlangt, lässt sich die Datei auch dort gleich hochladen; sie landet am passenden Vertrag, Objekt, Erwerb oder an der Einheit. Die Ablage enthält auch einen Papierkorb, der im Backup gesichert wird.
 - Unter **Finanzierung** Darlehen und verfügbare Konditionen pflegen. Planwerte und echte Ist-Raten nicht verwechseln. Im Panel **Beleihung** wechseln Sie zwischen **Objekt** und **Einheit**. Die Einheitenansicht kennzeichnet anteilig aufgeteilte Darlehen oder Objektbewertungen mit **anteilig (Vorschlag)**. Der Objektbericht für Admins zeigt die Beleihung unter **Bewertung & Verschuldung** ebenfalls je Einheit. Objekt- und Portfoliobericht enthalten zwei Diagramme: **Ertrag und Kapitaldienst** der letzten bis zu fünf vollen Jahre (Einnahmen abzüglich nicht umlagefähiger Kosten neben Zins und Tilgung, darüber die DSCR je Jahr) und den **Verlauf der Restschuld** aller Darlehen zum Jahresende laut Plan bis zur vollständigen Tilgung, mit den Enden der Zinsbindung als Punkte und der heutigen Wertbasis (LTV) als gestrichelte Linie. Die Wertbasis wird nicht fortgeschrieben. Darlehen ohne Tilgungsplan gehen mit ihrer heutigen Restschuld ein; reicht ein importierter Tilgungsplan der Bank nicht bis zur Tilgung, bleibt danach der letzte Bankstand stehen; Darlehen ohne bekannte Restschuld fehlen im Verlauf. Jeder dieser Fälle steht als Hinweis unter dem Diagramm. Jahre ohne Einnahmen und Kapitaldienst zwischen zwei Jahren mit Werten bleiben als Lücke sichtbar.
@@ -391,11 +408,32 @@ Die wirtschaftliche Jahresabrechnung verwendet den Jahresbetrag im Leistungszeit
 
 ### Rücklagen und Zuführungsarten
 
-Unter **Rücklagen** am Objekt legen Sie rechnerische Töpfe an (z. B. Instandhaltung, Mietausfall, Steuern). Der Bestand ergibt sich aus Anfangsbestand, der geplanten Zuführung ab Beginn und den Buchungen (Einlagen, Entnahmen, Korrekturen). Für die Zuführung wählen Sie die Art:
+Unter **Rücklagen** am Objekt legen Sie rechnerische Töpfe an (z. B. Instandhaltung, Mietausfall, Steuern). Der Bestand ergibt sich aus Anfangsbestand, der geplanten Zuführung ab Beginn und den Buchungen (Einlagen, Entnahmen, Korrekturen); auf Wunsch zählen statt des Plans nur gebuchte Einlagen (siehe unten). Für die Zuführung wählen Sie die Art:
 
 - **€ je Monat**: fester Betrag, z. B. 100,00 €/Monat.
 - **% der Soll-Kaltmiete**: Prozent der Soll-Kaltmiete des Objekts im jeweiligen Monat (maximal 100 %).
 - **€ je m² und Jahr**: Betrag je Quadratmeter Wohnfläche und Jahr (0 bis 1.000 €). Der Monatsbetrag ist `Wohnfläche × Betrag ÷ 12`, auf Cent gerundet. Maßgeblich ist die Summe der Wohnflächen der Einheiten des Objekts, die im jeweiligen Monat zum Bestand gehören (ab dem Monat des Erwerbs; Einheiten ohne Erwerb zählen immer). Einheiten ohne erfasste Wohnfläche zählen mit 0 und erzeugen einen Hinweis („n Einheiten ohne Wohnfläche – bitte erfassen“); ist gar keine Wohnfläche erfasst, lautet der Hinweis „Keine Wohnfläche erfasst – Zuführung 0“. Im Formular zeigt eine Vorschau die Rechnung direkt an, z. B. „412,5 m² × 12,00 € ÷ 12 = 412,50 € je Monat“; in der Liste steht der Wert mit Einheit, z. B. „12,00 €/m²/Jahr“.
+
+Einen Topf legen Sie auf der Seite des Objekts für das ganze Objekt oder auf der Seite einer Einheit nur für diese an. Die Objektseite zeigt alle Töpfe und nennt jeweils die Einheit.
+
+**Rechnung aus der Rücklage bezahlen:** Klicken Sie auf den Topf und wählen Sie **Entnahme** und die Rechnung. Vermetris übernimmt den Betrag, der noch nicht entnommen ist, und das Zahlungsdatum; beides lässt sich ändern. Eine Rechnung kann auf mehrere Töpfe verteilt werden, insgesamt aber höchstens bis zu ihrem Betrag.
+
+Die **Bewirtschaftung** zeigt darunter **Frei verfügbar nach Rücklagen**: Cashflow nach Kapitaldienst abzüglich der geplanten Zuführungen und der Einlagen, zuzüglich der Entnahmen. Eine aus der Rücklage bezahlte Rechnung mindert den frei verfügbaren Betrag deshalb nicht zusätzlich. Korrekturen ändern nur den Bestand.
+
+**Zuführung ändern:** Wollen Sie künftig mehr, weniger oder nach einer anderen Art zuführen, klicken Sie auf den Topf und auf **Zuführung ändern**. Der neue Wert gilt ab dem gewählten Monat, die Monate davor bleiben unverändert. Der Topf listet alle Zuführungen mit ihrem Datum auf; eine geänderte Zuführung lässt sich dort wieder löschen. **Bearbeiten** ist für Korrekturen gedacht: Eine dort geänderte Zuführung gilt rückwirkend ab Beginn und verändert den Bestand.
+
+**Überweisung einer Rücklage zuordnen:** Überweisen Sie Geld auf ein Rücklagenkonto oder holen Sie es zurück, wählen Sie unter **Bankumsätze** beim Zuordnen das Ziel **Rücklage** und den Topf. Ein Ausgang gilt als Einlage, ein Eingang als Entnahme. Ist das Rücklagenkonto selbst importiert, ist es umgekehrt; ändern Sie dann die **Art**. Eine Überweisung für mehrere Töpfe teilen Sie mit **Weiteren Anteil hinzufügen** auf. Bei der nächsten Überweisung an dieselbe Gegenseite schlägt Vermetris die Zuordnung vor. Am Topf steht bei der Bewegung „Bank“; entfernen lässt sie sich nur, indem Sie die Zuordnung unter **Bankumsätze** stornieren.
+
+Sind beide Konten importiert, erscheint dieselbe Überweisung zweimal. Ordnen Sie eine Seite der Rücklage zu und die andere als **Umbuchung zwischen eigenen Konten**. Vermetris warnt, wenn für den Topf im Abstand von höchstens fünf Tagen schon eine gleich hohe Bewegung gebucht ist.
+
+**Bestand nach Plan oder nach Buchungen:** Beim Anlegen und Bearbeiten legt **Bestand wächst durch** fest, was zählt:
+
+- **geplante Zuführung** (Vorgabe): Vermetris rechnet jeden Monat die geplante Zuführung hinzu, auch wenn kein Geld überwiesen wird. Einlagen zählen zusätzlich.
+- **nur gebuchte Einlagen**: Der Bestand wächst nur durch Einlagen, die Sie von Hand buchen oder aus Bankumsätzen zuordnen. Der Topf zeigt daneben, was laut Plan bis heute zusammengekommen wäre. Auch „Frei verfügbar nach Rücklagen“ zieht dann nur die Einlagen ab.
+
+Überweisen Sie die geplante Zuführung tatsächlich, wählen Sie „nur gebuchte Einlagen“, sonst zählt sie doppelt. Vermetris weist beim Zuordnen darauf hin und kann den Topf dort direkt umstellen.
+
+**Alle Rücklagen auf einen Blick:** Die Startseite zeigt im Block **Rücklagen** alle Töpfe mit Einheit, Objekt, Plan je Monat, Ziel und Bestand sowie die Summen, auch nach Zweck. Der Name führt zur Seite der Einheit oder des Objekts.
 
 ### Skonto bei Ausgaben und Bankabgleich
 
@@ -477,9 +515,24 @@ Bei einem Altdarlehen ohne ausdrücklich gespeicherte Einheitszuordnung wähle a
 
 Bei einem vor Eigentumsbeginn datierten Finanzierungsbeleg kann der Admin **Originalbeleg nur für diesen Vorschlag freigeben** wählen. Prüfen Sie den vollständigen Originalbeleg und die angezeigte Personengruppe, bevor Sie die Freigabe begründen und den Vorschlag erfassen. Die bestätigenden Personen öffnen den Originalbeleg direkt im offenen Vorschlag. Für einen bestehenden offenen Auszahlungsvorschlag können Sie **Mit Originalbeleg erneut vorlegen** wählen. Die neue Version übernimmt Einheiten und Auszahlungen. Alle Beteiligten bestätigen sie erneut. Mit Wirksamkeit, Widerruf oder Veraltung endet der Zugriff über den Vorschlag.
 
-### Ein Darlehen für mehrere Objekte
+### Ein Darlehen für einen Kauf über mehrere Objekte
 
-Finanziert ein Bankdarlehen mehrere Objekte, führen Sie es unter **Finanzierung → Darlehensgruppen** als **Darlehensgruppe**. Je Objekt bleibt ein eigenes **Teildarlehen** mit eigenem Tilgungsplan, Steuerbezug und Dokumenten. Die Gruppe hält je Teildarlehen den Betrag der **Mittelverwendung**; Vermetris rechnet daraus die Prozente und verteilt Beträge centgenau. Gingen beispielsweise 30.000 € in Haus A und 70.000 € in Haus B, beträgt die Aufteilung 30 % zu 70 %. Steuerlich werden Zinsen dem Objekt zugerechnet, für das das Geld verwendet wurde.
+Umfasst ein Erwerb Einheiten aus mehreren Objekten, zum Beispiel eine Wohnung und einen Stellplatz auf einem eigenen Grundstück, genügt ein einziges Darlehen.
+
+1. Tragen Sie am Erwerb für jede Einheit einen **Kaufpreisanteil** ein.
+2. Wählen Sie beim Darlehen unter **Finanzierung** oder im Schritt **Steuer und Darlehen** des Erwerbsassistenten die **finanzierten Einheiten**. Sie stehen nach Objekten geordnet zur Auswahl. Bei einem neuen Darlehen sind alle Einheiten des Kaufs vorbelegt, sobald die Kaufpreisanteile vollständig sind.
+
+Restschuld, Rate, Zinsen und Belastungen teilt Vermetris nach den Kaufpreisanteilen auf die Objekte auf, ein Rundungsrest bleibt beim ersten Objekt. Das Darlehen selbst behält einen gemeinsamen Tilgungsplan; seine Seite nennt die Aufteilung. Beim Übernehmen der Zinsen entsteht je Objekt eine Ausgabe. Berichte zu einem Objekt zeigen den Anteil und nennen den Gesamtbetrag des Darlehens.
+
+**Vorhandene Darlehen:** Ein Darlehen, das bisher nur über den Erwerb verknüpft ist, zählt weiter vollständig für sein Objekt; ein Hinweis macht darauf aufmerksam. Wählen Sie die weiteren Einheiten, gilt die Aufteilung für Plan und Auswertungen sofort. Schon als Ausgabe übernommene Zinsen bleiben zunächst beim bisherigen Objekt. **Zinsen aufteilen** verteilt sie ab dem gewählten Jahr. Wählen Sie nur Jahre, für die noch keine Steuererklärung abgegeben ist. Ausgaben mit bestätigter Bankzuordnung bleiben unverändert.
+
+**Gemeinsames Eigentum:** Ist ein Darlehen ausdrücklich allen Einheiten eines Objekts zugeordnet und dort Eigentum erfasst, lässt es sich nur auf weitere Objekte erweitern, wenn alle beteiligten Einheiten derselben Person gehören.
+
+Für ein Darlehen über mehrere Käufe nutzen Sie eine Darlehensgruppe.
+
+### Ein Darlehen für mehrere Käufe
+
+Finanziert ein Bankdarlehen mehrere Käufe in verschiedenen Objekten, führen Sie es unter **Finanzierung → Darlehensgruppen** als **Darlehensgruppe**. Je Objekt bleibt ein eigenes **Teildarlehen** mit eigenem Tilgungsplan, Steuerbezug und Dokumenten. Die Gruppe hält je Teildarlehen den Betrag der **Mittelverwendung**; Vermetris rechnet daraus die Prozente und verteilt Beträge centgenau. Gingen beispielsweise 30.000 € in Haus A und 70.000 € in Haus B, beträgt die Aufteilung 30 % zu 70 %. Steuerlich werden Zinsen dem Objekt zugerechnet, für das das Geld verwendet wurde.
 
 **Bestand zusammenfassen:** **Aus Bestand zusammenfassen** öffnet die Auswahl vorhandener Darlehen. Wählen Sie mindestens zwei Teildarlehen, vergeben Sie eine Bezeichnung und tragen Sie optional die Mittelverwendung je Darlehen ein. Bleibt das Feld leer, gilt der Ursprungsbetrag des Teildarlehens. Unter **Vorschläge für den Bestandsumzug** schlägt Vermetris Darlehen derselben Bank mit gleichem Laufzeitbeginn und Zinssatz in verschiedenen Objekten vor; **Vorschlag übernehmen** übernimmt die Auswahl in den Dialog. Bei **Neues Gruppendarlehen** tragen Sie die Konditionen des Gesamtdarlehens und die Mittelverwendung je Objekt ein. Ursprungsbetrag, eine eingetragene Restschuld und die Rate werden nach diesen Verwendungen auf die neuen Teildarlehen aufgeteilt.
 
@@ -548,6 +601,12 @@ Das Diagramm zeigt den Zahlungsfluss je Monat oder Jahr. Über der Nulllinie ste
 
 - **Tilgung zeigen** blendet die Tilgung blass unter den Ausgaben ein, dazu eine gestrichelte Linie **Saldo nach Tilgung**. Gezählt werden Ist-Raten mit Zins-/Tilgungsaufteilung und Sondertilgungen. Die Tilgung ist keine Ausgabe und bleibt aus dem Saldo heraus. Raten ohne Aufteilung nennt ein Hinweis.
 - **Mieteinnahmen je Vertrag** teilt die Mieteinnahmen auf. Bis zu fünf Verträge erscheinen einzeln; bei mehr Verträgen die vier mit den höchsten Einnahmen im Zeitraum, der Rest gesammelt als **Weitere Verträge**. Mietzahlungen ohne Vertragsbezug zählen ebenfalls dorthin.
+
+### Mietentwicklung (Analysen)
+
+- **Miete je Einheit** zeigt die Kaltmiete je m² oder absolut, mit Mieterwechsel, Staffelsprung und Indexanpassung.
+- **Portfolio** zeigt das flächengewichtete Mittel der vermieteten Einheiten. Die gestrichelte Linie zeigt dieselben Einheiten, wenn jede Miete seit Vertragsbeginn mit dem Verbraucherpreisindex gestiegen wäre. Liegt die Miete darunter, ist sie seit Vertragsbeginn langsamer gestiegen als die Preise. Ein neuer Vertrag beginnt wieder bei seiner Ausgangsmiete. Die gestrichelte Linie endet beim letzten Monat mit erfasstem Index; fehlt er für einen Vertragsbeginn, bleiben die betroffenen Monate leer und ein Hinweis nennt den fehlenden Monat.
+- **Miete vs. Inflation** vergleicht Miete und Index eines einzelnen Vertrags, beide mit dem Vertragsbeginn als 100.
 
 ## Steuer
 
@@ -685,7 +744,7 @@ Prüfung im Container: `docker compose exec backend getent hosts <Name>` und
 
 ## Seiten anpassen
 
-Die Hauptseiten – Startseite, Objekt, Einheit, Vertrag, Bank und Finanzierung – bestehen aus Blöcken (z. B. „Einheiten“, „Erwerbe“, „Darlehen“). Jeder Block lässt sich **einklappen**: Über die Pfeil-Schaltfläche rechts in der Titelzeile bleibt nur die Überschrift stehen, ein erneuter Klick klappt den Block wieder auf.
+Die Hauptseiten – Startseite, Objekt, Einheit, Erwerb, Vertrag, Bank und Finanzierung – bestehen aus Blöcken (z. B. „Einheiten“, „Erwerbe“, „Darlehen“). Jeder Block lässt sich **einklappen**: Über die Pfeil-Schaltfläche rechts in der Titelzeile bleibt nur die Überschrift stehen, ein erneuter Klick klappt den Block wieder auf.
 
 Über den Knopf **„Anordnen“** oben rechts im Seitenkopf wechseln die Blöcke in den Anordnen-Modus: Jeder Block bekommt einen Griff (⠿). Damit lässt sich der Block mit der Maus, per Touch oder per Tastatur verschieben (Griff fokussieren, Leertaste zum Anheben, Pfeiltasten zum Verschieben, Leertaste zum Ablegen). **„Fertig“** beendet den Modus, **„Standard wiederherstellen“** setzt die Reihenfolge auf den Auslieferungszustand zurück. Außerhalb des Modus ist nichts verschiebbar.
 

@@ -163,6 +163,8 @@ test("Als Kostenzeile erfasste Zuführung zur Rücklage in das Feld übernehmen"
   await expect(dialog.getByRole("checkbox", { name: /Zuführung zählt zum Ergebnis/ })).toBeChecked();
   await expect(ergebnis).toContainText(/Nachzahlung 100,00/);
   await expect(dialog.getByText(/Ohne Zuführung wäre es Erstattung 300,00/)).toBeVisible();
+  // Ohne geladene Kostenarten hält die Formularprüfung des Browsers das Speichern ohne Meldung an.
+  await expect(dialog.getByLabel("Kostenart Position 1")).toHaveValue("verwaltung");
   await dialog.getByRole("button", { name: "Speichern" }).click();
   await expect(dialog).toBeHidden();
   const gespeichert = await (await request.get(`/api/weg-abrechnungen/${(await erstellt.json()).id}`)).json();
@@ -369,6 +371,8 @@ test("Positionen in Jahresabrechnung und Wirtschaftsplan verschieben", async ({ 
   await dialog.getByRole("button", { name: "Position 2 nach oben verschieben" }).click();
   await expect(dialog.getByLabel("Bezeichnung Position 1")).toHaveValue("Gebäudeversicherung");
   if (process.env.BILD) await dialog.getByRole("region", { name: "Positionen" }).screenshot({ path: process.env.BILD });
+  // Der Dialog schließt erst mit der neuen Liste, auch wenn sie langsam lädt; sonst startet der Plan mit der alten Reihenfolge.
+  await page.route(/\/api\/weg-abrechnungen\?/, async (route) => { await new Promise((fertig) => setTimeout(fertig, 700)); await route.continue(); });
   await dialog.getByRole("button", { name: "Speichern" }).click();
   await expect(dialog).toBeHidden();
   const gespeichert = await (await request.get(`/api/weg-abrechnungen/${abrechnungId}`)).json();

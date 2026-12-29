@@ -11,6 +11,7 @@ import { useDarlehen } from "../api/finanzierung";
 import { useDarlehensgruppen } from "../api/darlehensgruppen";
 import { monatText } from "../api/mietkonto";
 import { einheitName, parteienTextVertrag, useEinheiten, useMieter, useVertraege } from "../api/stammdaten";
+import { useRuecklagen } from "../api/ruecklagen";
 import { betragAlsText, heute } from "../lib/zahlen";
 
 const ERGEBNIS_TEXT: Record<BankSammelErgebnis["ergebnis"], string> = {
@@ -23,7 +24,7 @@ function anteilText(a: BankAnteilIn, kontext: {
   vertraege: ReturnType<typeof useVertraege>["data"]; mieter: ReturnType<typeof useMieter>["data"];
   einheiten: ReturnType<typeof useEinheiten>["data"]; ausgaben: ReturnType<typeof useAusgaben>["data"];
   gruppen: ReturnType<typeof useAusgabengruppen>["data"]; darlehen: ReturnType<typeof useDarlehen>["data"];
-  darlehensgruppen: ReturnType<typeof useDarlehensgruppen>["data"];
+  darlehensgruppen: ReturnType<typeof useDarlehensgruppen>["data"]; ruecklagen: ReturnType<typeof useRuecklagen>["data"];
 }): string {
   const basis = zielText(a.ziel);
   let ziel = "";
@@ -43,6 +44,10 @@ function anteilText(a: BankAnteilIn, kontext: {
     ziel = `Darlehensgruppe ${kontext.darlehensgruppen?.find((g) => g.id === a.darlehensgruppe_id)?.bezeichnung ?? a.darlehensgruppe_id}`;
   } else if (a.darlehen_id) {
     ziel = kontext.darlehen?.find((d) => d.id === a.darlehen_id)?.kreditgeber ?? `Darlehen ${a.darlehen_id}`;
+  } else if (a.ruecklage_id) {
+    const r = kontext.ruecklagen?.find((x) => x.id === a.ruecklage_id);
+    ziel = `${a.ruecklage_typ === "entnahme" ? "Entnahme" : "Einlage"} „${r?.name ?? a.ruecklage_id}“`;
+    if (r?.einheit_id) ziel += ` · ${einheitName(kontext.einheiten?.find((e) => e.id === r.einheit_id))}`;
   } else if (a.bezug_umsatz_id) {
     ziel = `Gutschrift Umsatz ${a.bezug_umsatz_id}`;
   }
@@ -64,6 +69,7 @@ export function BankSammelpruefung({ kontoId, importlaufId, offen, schliessen, o
   const gruppen = useAusgabengruppen();
   const darlehen = useDarlehen();
   const darlehensgruppen = useDarlehensgruppen();
+  const ruecklagen = useRuecklagen();
   const [markiert, setMarkiert] = useState<Set<number>>(new Set());
   const [ergebnisse, setErgebnisse] = useState<BankSammelErgebnis[] | null>(null);
   const eintraege = sammel.data ?? [];
@@ -71,11 +77,12 @@ export function BankSammelpruefung({ kontoId, importlaufId, offen, schliessen, o
   // Sichere Vorschlaege vorab markieren, sobald die Daten da sind (oder sich der Importlauf aendert)
   useEffect(() => {
     setMarkiert(new Set(eintraege.filter((e) => e.vorschlag?.sicher && e.vorschlag_hash).map((e) => e.umsatz.id)));
-    setErgebnisse(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sammel.data, importlaufId]);
+  // Das Ergebnis bleibt stehen, wenn die Liste nach dem Buchen neu lädt; erst eine neue Prüfung leert es.
+  useEffect(() => { setErgebnisse(null); }, [offen, kontoId, importlaufId]);
 
-  const kontext = { vertraege: vertraege.data, mieter: mieter.data, einheiten: einheiten.data, ausgaben: ausgaben.data, gruppen: gruppen.data, darlehen: darlehen.data, darlehensgruppen: darlehensgruppen.data };
+  const kontext = { vertraege: vertraege.data, mieter: mieter.data, einheiten: einheiten.data, ausgaben: ausgaben.data, gruppen: gruppen.data, darlehen: darlehen.data, darlehensgruppen: darlehensgruppen.data, ruecklagen: ruecklagen.data };
   const vorschlagText = (e: BankSammelEintrag) =>
     (e.vorschlag?.anteile ?? []).map((a) => anteilText(a, kontext)).join(" + ");
 

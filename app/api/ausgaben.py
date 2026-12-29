@@ -12,9 +12,10 @@ from app.db import get_db, sqlite_schreibsperre
 from app.geld import auf_cent
 from app.models import Ausgabe, AusgabePosition, Darlehen, KostenVorlage, Massnahme, EigeneKategorie, Einheit, Immobilie, Kautionsbewegung, Mietvertrag, RuecklageBewegung, Zahlung, ZahlungZuordnung
 from app.models_extensions import BankUmsatz, BankZuordnung, Dokument
-from app.schemas import AusgabeCreate, AusgabeRead, AusgabeUpdate, Buchung, EigeneKategorieIn, EigeneKategorieRead, KategorienRead
+from app.schemas import AusgabeCreate, AusgabenEinheitErgebnis, AusgabenEinheitZuordnen, AusgabeRead, AusgabeUpdate, Buchung, EigeneKategorieIn, EigeneKategorieRead, KategorienRead
 from app.schemas import AusgabeBankvorschlagIn, AusgabeBankvorschlagRead, BankAnteilIn
 from app.services import vertragsparteien
+from app.services.finanzierung import objekt_anteile
 from app.services.kategorien import GRUNDKATEGORIEN, grundkategorie
 
 from app.services import ausgabe_abgleich
@@ -74,7 +75,7 @@ def _pruefen(db: Session, a: Ausgabe) -> None:
     if a.darlehen_id is not None:
         from app.models import Darlehen
         d = db.get(Darlehen, a.darlehen_id)
-        if d is None or d.immobilie_id != a.immobilie_id:
+        if d is None or a.immobilie_id not in objekt_anteile(d):
             raise HTTPException(status_code=422, detail="Das Darlehen gehört nicht zu diesem Objekt.")
     if a.leistung_von and a.leistung_bis and a.leistung_bis < a.leistung_von:
         raise HTTPException(status_code=422, detail="Der Leistungszeitraum endet vor seinem Beginn.")
@@ -93,7 +94,10 @@ def _beleg_objekte(db: Session, dok: Dokument) -> set[int]:
         return {db.get(Einheit, eid).immobilie_id for eid in v.einheit_ids} if v else set()
     if t == "erwerb":
         return set(db.scalars(select(Einheit.immobilie_id).where(Einheit.erwerb_id == i)))
-    ziel = db.get(Massnahme if t == "massnahme" else Darlehen, i)
+    if t == "darlehen":
+        d = db.get(Darlehen, i)
+        return set(objekt_anteile(d)) if d is not None else set()
+    ziel = db.get(Massnahme, i)
     return {ziel.immobilie_id} if ziel is not None and ziel.immobilie_id is not None else set()
 
 
@@ -263,6 +267,37 @@ def anlegen(payload: AusgabeCreate, db: Session = Depends(get_db)):
     db.commit()
     db.refresh(a)
     return lesen(a, db)
+
+
+@router.post("/ausgaben/einheit", dependencies=[nur_admin], response_model=AusgabenEinheitErgebnis,
+             summary="Ausgaben ohne Einheit gesammelt einer Einheit zuordnen")
+def einheit_zuordnen(payload: AusgabenEinheitZuordnen, db: Session = Depends(get_db)):
+    """Setzt nur den Bezug auf die Einheit; Beträge, Zahlungen und Belege bleiben unverändert."""
+    from app.models_extensions import DarlehensBelastung
+
+    sqlite_schreibsperre(db)
+    einheit = db.get(Einheit, payload.einheit_id)
+    if einheit is None:
+        raise HTTPException(status_code=422, detail="Einheit nicht gefunden.")
+    ids = set(payload.ausgabe_ids)
+    ausgaben = list(db.scalars(select(Ausgabe).where(Ausgabe.id.in_(ids)).order_by(Ausgabe.id).with_for_update()))
+    if len(ausgaben) != len(ids):
+        raise HTTPException(status_code=404, detail="Mindestens eine Ausgabe wurde nicht gefunden.")
+    if any(a.immobilie_id != einheit.immobilie_id for a in ausgaben):
+        raise HTTPException(status_code=422, detail="Die Einheit gehört nicht zum Objekt aller gewählten Ausgaben.")
+    if any(a.einheit_id not in (None, einheit.id) for a in ausgaben):
+        raise HTTPException(status_code=409, detail="Mindestens eine Ausgabe gehört schon zu einer anderen Einheit. Bitte die Liste neu laden.")
+    belastungen = set(db.scalars(select(DarlehensBelastung.ausgabe_id).where(DarlehensBelastung.ausgabe_id.in_(ids))))
+    geaendert = uebersprungen = 0
+    for a in ausgaben:
+        if a.gruppe_id is not None or a.grundsteuerbescheid_id is not None or a.id in belastungen:
+            uebersprungen += 1
+        elif a.einheit_id is None:
+            protokollieren(db, a, "korrigiert", "Ausgabe einer Einheit zugeordnet", {"einheit_id": einheit.id})
+            a.einheit_id = einheit.id
+            geaendert += 1
+    db.commit()
+    return {"geaendert": geaendert, "uebersprungen": uebersprungen}
 
 
 @router.get("/ausgaben/{ausgabe_id}", dependencies=[nur_admin], response_model=AusgabeRead)

@@ -49,6 +49,8 @@ function Aufstellung({ d }: { d: UeSumme }) {
       <Zeile label="Tilgung laut Plan (mit Sondertilgungen)" wert={d.kapitaldienst.tilgung} minus />
       <Zeile label="Cashflow nach Kapitaldienst" wert={d.cashflow.nach_kapitaldienst} stark />
       <Zeile label="Geplante Zuführung zu Rücklagen" wert={d.ruecklagen.zufuehrung} minus />
+      {d.ruecklagen.einlagen ? <Zeile label="Einlagen in Rücklagen" wert={d.ruecklagen.einlagen} minus /> : null}
+      {d.ruecklagen.entnahmen ? <Zeile label="Entnahmen aus Rücklagen" wert={d.ruecklagen.entnahmen} /> : null}
       <Zeile label="Frei verfügbar nach Rücklagen" wert={d.cashflow.nach_ruecklagen} stark />
       <div className="flex flex-wrap gap-x-6 gap-y-1 border-t border-line-soft px-4 pt-2 text-[13px] text-muted">
         <span>Rücklagen rechnerisch: <Betrag wert={d.ruecklagen.bestand} waehrung /></span>
@@ -73,6 +75,31 @@ export function BewirtschaftungObjekt({ immobilieId }: { immobilieId: number }) 
         <>
           {o.hinweise.length ? <div className="flex flex-col gap-2 px-4 pb-3">{o.hinweise.map((h) => <Hinweis key={h} art="warnung">{h}</Hinweis>)}</div> : null}
           <Aufstellung d={o} />
+        </>
+      ) : null}
+    </Panel>
+  );
+}
+
+/** Einnahmen und Kosten einer Einheit; gemeinsame Beträge des Hauses bleiben beim Objekt und werden nur genannt. */
+export function BewirtschaftungEinheit({ immobilieId, einheitId }: { immobilieId: number; einheitId: number }) {
+  const [jahr, setJahr] = useState(new Date().getFullYear());
+  const q = useBewirtschaftung(jahr, immobilieId);
+  const o = q.data?.objekte[0];
+  const e = o?.einheiten.find((x) => x.einheit_id === einheitId);
+  const g = o && o.einheiten.length > 1 ? o.gemeinsam : undefined;
+  const gemeinsam = g ? ([["Einnahmen", g.einnahmen.summe], ["Ausgaben", g.ausgaben.summe], ["Kapitaldienst", g.kapitaldienst.summe]] as const).filter(([, wert]) => wert) : [];
+  return (
+    <Panel titel="Einnahmen und Kosten" aktionen={<JahrWahl jahr={jahr} setJahr={setJahr} />}>
+      {q.isPending ? <Laden /> : q.isError ? <FehlerAnzeige fehler={q.error} erneut={() => q.refetch()} /> : e ? (
+        <>
+          <Aufstellung d={e} />
+          {gemeinsam.length ? (
+            <p className="m-0 px-4 pb-4 pt-1 text-[13px] text-muted">
+              Nicht enthalten, weil für mehrere Einheiten gebucht: {gemeinsam.map(([name, wert], i) => <span key={name}>{i ? ", " : ""}{name} <Betrag wert={wert} waehrung /></span>)}.{" "}
+              <Link to={`/objekte/${immobilieId}`} className="text-accent-text underline">Zum Objekt</Link>
+            </p>
+          ) : null}
         </>
       ) : null}
     </Panel>

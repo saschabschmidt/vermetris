@@ -218,6 +218,15 @@ export function useZinsenUebernehmen() {
     onSuccess: () => neu(qc),
   });
 }
+/** Früher übernommene Zinsen eines Darlehens über mehrere Objekte ab dem gewählten Jahr auf die Objekte verteilen. */
+export function useZinsenAufteilen() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, abJahr }: { id: number; abJahr: number }) =>
+      auspacken(api.POST("/finanzierung/darlehen/{darlehen_id}/zinsen/aufteilen", { params: { path: { darlehen_id: id } }, body: { ab_jahr: abJahr } })),
+    onSuccess: () => neu(qc),
+  });
+}
 
 export const ARTEN: [string, string][] = [["annuitaet", "Annuitätendarlehen"], ["endfaellig", "Endfällig / Tilgungsaussetzung"]];
 export const ZINSMETHODEN: [string, string][] = [["30/360", "30/360 (üblich)"], ["act/365", "act/365"], ["act/360", "act/360"], ["act/act", "act/act (taggenau, 365/366)"]];

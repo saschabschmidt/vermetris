@@ -9,7 +9,7 @@ test("Hauptmenü mit Gruppen und Fußzeile", async ({ page }) => {
   for (const gruppe of ["Bestand", "Laufend", "Auswertung"]) {
     await expect(nav.getByText(gruppe, { exact: true })).toBeVisible();
   }
-  for (const eintrag of ["Objekte", "Einheiten", "Verträge", "Mieten", "Ausgaben", "Bankumsätze", "Finanzierung", "Steuer", "Analysen"]) {
+  for (const eintrag of ["Objekte", "Einheiten", "Erwerbe", "Verträge", "Mieten", "Ausgaben", "Bankumsätze", "Finanzierung", "Steuer", "Analysen"]) {
     await expect(nav.getByRole("link", { name: eintrag, exact: true })).toBeVisible();
   }
   // Instandhaltung und Steuer je Beteiligtem sind keine Menüeinträge mehr

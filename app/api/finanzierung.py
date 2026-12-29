@@ -14,8 +14,8 @@ from app import zeitbasis
 from app.api.auth import admin_aenderung
 from app.db import get_db
 from app.geld import auf_cent
-from app.models import Darlehen, Erwerb
-from app.models_extensions import Auszahlung
+from app.models import Ausgabe, Darlehen, Erwerb, Immobilie
+from app.models_extensions import Auszahlung, DarlehensBelastung
 from app.reports import report_zinsbescheinigung
 from app.schemas import BelastungIn, BelastungRead, DokumentRead, EinheitBeleihungRead, ErwerbsFinanzierungSpeichern, PortfolioKpis, ZinsbescheinigungRead
 from app.services import anschaffungspruefung, dokumente as dokumente_service, erwerbsstand, objektaenderungen
@@ -68,9 +68,10 @@ def _mit_plan(d) -> dict:
     rest = darlehensplan.stichtagssaldo(d, heute, plan)
     from sqlalchemy.orm import object_session
 
-    from app.services.finanzierung import darlehen_einheiten, darlehen_hinweise
+    from app.services.finanzierung import darlehen_einheiten, darlehen_hinweise, objekt_anteile, objekt_anteile_text, ungeteilte_zinsen
 
     db = object_session(d)
+    assert db is not None  # das Darlehen kommt hier immer aus einer Sitzung
     from app.services.bankzuordnung import bank_summe_auszahlungen, bank_zuordnungen_auszahlungen
 
     laut_bank = bank_summe_auszahlungen(db, d.id)
@@ -78,6 +79,8 @@ def _mit_plan(d) -> dict:
                  rate_aktuell=float(rate) if (rate := darlehensplan.rate_am(d, heute, plan)) is not None else None, plan_quelle=plan.quelle,
                  auszahlungen_direkt_bearbeitbar=not _auszahlungen_bestaetigung_noetig(db, d),
                  einheit_ids_wirksam=[e.id for e in darlehen_einheiten(db, d)],
+                 immobilie_ids=list(objekt_anteile(d)), objekt_aufteilung=objekt_anteile_text(db, d),
+                 ungeteilte_zinsen=sorted({(a.bezahlt_am or a.datum).year for a in ungeteilte_zinsen(db, d)}),
                  ausgezahlt_laut_bank=float(laut_bank),
                  auszahlungen_laut_bank=bank_zuordnungen_auszahlungen(db, d.id),
                  hinweise=darlehen_hinweise(db, d))
@@ -249,13 +252,12 @@ def delete_darlehen(darlehen_id: int, request: Request, db: Session = Depends(ge
         raise HTTPException(409, f"Das Darlehen gehört zur Darlehensgruppe „{gruppe.bezeichnung}“. "
                                  "Bitte es zuerst aus der Gruppe nehmen oder die Gruppe auflösen.")
     dokumente_service.loeschen_verhindern_wenn_dokumente(db, "darlehen", darlehen_id)
-    from app.models import Ausgabe, Tilgungsplan
+    from app.models import Tilgungsplan
     if db.query(Tilgungsplan).filter(Tilgungsplan.darlehen_id == darlehen_id).first():
         raise HTTPException(status_code=409, detail="Zu diesem Darlehen ist ein Tilgungsplan der Bank importiert. Bitte zuerst den Bankplan entfernen.")
     from app.models_extensions import DarlehensZahlung
     if db.query(DarlehensZahlung).filter(DarlehensZahlung.darlehen_id == darlehen_id).first():
         raise HTTPException(status_code=409, detail="Zu diesem Darlehen sind tatsächlich gezahlte Raten erfasst. Bitte diese zuerst entfernen.")
-    from app.models_extensions import DarlehensBelastung
     if db.query(DarlehensBelastung).filter(DarlehensBelastung.darlehen_id == darlehen_id).first():
         raise HTTPException(status_code=409, detail="Zu diesem Darlehen sind Belastungen am Darlehenskonto erfasst. Bitte diese zuerst löschen.")
     if db.query(Ausgabe).filter(Ausgabe.darlehen_id == darlehen_id).first():
@@ -474,11 +476,23 @@ def delete_ratenaenderung(ratenaenderung_id: int, request: Request, db: Session 
 # Belastungen am Darlehenskonto
 # -------------------------
 
+def _belastung_lesen(db: Session, b: DarlehensBelastung) -> BelastungRead:
+    """Bei einem Darlehen über mehrere Objekte mit dem Objekt dieses Anteils."""
+    from app.services.finanzierung import objekt_anteile
+
+    gelesen = BelastungRead.model_validate(b)
+    ausgabe = db.get(Ausgabe, b.ausgabe_id) if b.ausgabe_id is not None else None
+    if ausgabe is not None and len(objekt_anteile(b.darlehen)) > 1:
+        objekt = db.get(Immobilie, ausgabe.immobilie_id)
+        gelesen.objekt = objekt.name if objekt is not None else None
+    return gelesen
+
+
 @router.get("/darlehen/{darlehen_id}/belastungen", dependencies=[nur_admin], response_model=List[BelastungRead])
 def list_belastungen(darlehen_id: int, db: Session = Depends(get_db)):
     if not crud.get_darlehen(db, darlehen_id):
         raise HTTPException(status_code=404, detail="Darlehen nicht gefunden.")
-    return crud.list_belastungen(db, darlehen_id)
+    return [_belastung_lesen(db, b) for b in crud.list_belastungen(db, darlehen_id)]
 
 
 @router.post("/darlehen/{darlehen_id}/belastungen", dependencies=[nur_admin], response_model=BelastungRead, status_code=201)
@@ -488,7 +502,7 @@ def create_belastung(darlehen_id: int, payload: BelastungIn, request: Request, d
     darlehen = crud.get_darlehen(db, darlehen_id)
     if darlehen is None:
         raise HTTPException(status_code=404, detail="Darlehen nicht gefunden.")
-    return crud.create_belastung(db, darlehen, payload)
+    return _belastung_lesen(db, crud.create_belastung(db, darlehen, payload))
 
 
 @router.put("/belastungen/{belastung_id}", dependencies=[nur_admin], response_model=BelastungRead)
@@ -497,7 +511,7 @@ def update_belastung(belastung_id: int, payload: BelastungIn, request: Request, 
     b = crud.update_belastung(db, belastung_id, payload)
     if b is None:
         raise HTTPException(status_code=404, detail="Belastung nicht gefunden.")
-    return b
+    return _belastung_lesen(db, b)
 
 
 @router.delete("/belastungen/{belastung_id}", dependencies=[nur_admin], status_code=204)
@@ -678,6 +692,7 @@ class ZinsszenarioRate(BaseModel):
 class ZinsszenarioDarlehen(BaseModel):
     darlehen_id: int
     immobilie_id: int
+    immobilie_ids: List[int]
     bezeichnung: str
     end_zinsbindung: Optional[date] = None
     zinssatz: Optional[Decimal] = None

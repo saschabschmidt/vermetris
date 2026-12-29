@@ -229,6 +229,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/ausgaben/einheit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ausgaben ohne Einheit gesammelt einer Einheit zuordnen
+         * @description Setzt nur den Bezug auf die Einheit; Beträge, Zahlungen und Belege bleiben unverändert.
+         */
+        post: operations["einheit_zuordnen_ausgaben_einheit_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/ausgaben/kategorien": {
         parameters: {
             query?: never;
@@ -2962,6 +2982,26 @@ export interface paths {
         get: operations["zinsen_abweichungen_finanzierung_darlehen__darlehen_id__zinsen_abweichungen_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/finanzierung/darlehen/{darlehen_id}/zinsen/aufteilen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Zinsen Aufteilen
+         * @description Früher übernommene Zinsen eines Darlehens über mehrere Objekte auf die Objekte verteilen, ab dem gewählten Jahr.
+         */
+        post: operations["zinsen_aufteilen_finanzierung_darlehen__darlehen_id__zinsen_aufteilen_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5996,6 +6036,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/ruecklagen/stufen/{stufe_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Stufe Loeschen */
+        delete: operations["stufe_loeschen_ruecklagen_stufen__stufe_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/ruecklagen/{ruecklage_id}": {
         parameters: {
             query?: never;
@@ -6025,6 +6082,23 @@ export interface paths {
         put?: never;
         /** Bewegung Anlegen */
         post: operations["bewegung_anlegen_ruecklagen__ruecklage_id__bewegungen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ruecklagen/{ruecklage_id}/stufen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Stufe Anlegen */
+        post: operations["stufe_anlegen_ruecklagen__ruecklage_id__stufen_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8182,6 +8256,20 @@ export interface components {
             /** Vorlage Termin */
             vorlage_termin?: string | null;
         };
+        /** AusgabenEinheitErgebnis */
+        AusgabenEinheitErgebnis: {
+            /** Geaendert */
+            geaendert: number;
+            /** Uebersprungen */
+            uebersprungen: number;
+        };
+        /** AusgabenEinheitZuordnen */
+        AusgabenEinheitZuordnen: {
+            /** Ausgabe Ids */
+            ausgabe_ids: number[];
+            /** Einheit Id */
+            einheit_id: number;
+        };
         /** AusgabengruppeIn */
         AusgabengruppeIn: {
             /** Begruendung */
@@ -8543,6 +8631,10 @@ export interface components {
              * @description Ratenmonat als Monatserster für eine Darlehensrate.
              */
             ratenmonat?: string | null;
+            /** Ruecklage Id */
+            ruecklage_id?: number | null;
+            /** Ruecklage Typ */
+            ruecklage_typ?: ("einlage" | "entnahme") | null;
             /**
              * Skonto Uebernehmen
              * @default false
@@ -8558,7 +8650,7 @@ export interface components {
              * Ziel
              * @enum {string}
              */
-            ziel: "mietzahlung" | "kaution" | "mieter_sonstiges" | "kaution_rueckzahlung" | "ausgabe" | "darlehensrate" | "umbuchung" | "privat" | "sonstiges" | "ruecklastschrift" | "nk_nachzahlung" | "nk_erstattung" | "nk_ruecklastschrift" | "erwerb" | "darlehen_auszahlung" | "bankentgelt" | "kapitalertrag" | "mietrueckzahlung";
+            ziel: "mietzahlung" | "kaution" | "mieter_sonstiges" | "kaution_rueckzahlung" | "ausgabe" | "darlehensrate" | "umbuchung" | "privat" | "sonstiges" | "ruecklastschrift" | "nk_nachzahlung" | "nk_erstattung" | "nk_ruecklastschrift" | "erwerb" | "darlehen_auszahlung" | "bankentgelt" | "kapitalertrag" | "mietrueckzahlung" | "ruecklage";
         };
         /**
          * BankAusgabeNeu
@@ -8935,6 +9027,10 @@ export interface components {
             mietmonat?: string | null;
             /** Mietvertrag Id */
             mietvertrag_id?: number | null;
+            /** Ruecklage Id */
+            ruecklage_id?: number | null;
+            /** Ruecklage Typ */
+            ruecklage_typ?: ("einlage" | "entnahme") | null;
             /**
              * Sicher
              * @default false
@@ -8997,6 +9093,10 @@ export interface components {
             mietvertrag_id?: number | null;
             /** Notiz */
             notiz?: string | null;
+            /** Ruecklage Id */
+            ruecklage_id?: number | null;
+            /** Ruecklage Typ */
+            ruecklage_typ?: string | null;
             /** Status */
             status: string;
             /** Storniert Am */
@@ -9299,6 +9399,8 @@ export interface components {
             id: number;
             /** Notiz */
             notiz?: string | null;
+            /** Objekt */
+            objekt?: string | null;
         };
         /** BenutzerAnlegenIn */
         BenutzerAnlegenIn: {
@@ -10055,6 +10157,11 @@ export interface components {
             id: number;
             /** Immobilie Id */
             immobilie_id: number;
+            /**
+             * Immobilie Ids
+             * @default []
+             */
+            immobilie_ids: number[];
             /** Kreditgeber */
             kreditgeber: string;
             /**
@@ -10067,6 +10174,11 @@ export interface components {
             laufzeit_beginn?: string | null;
             /** Laufzeitende */
             laufzeitende?: string | null;
+            /**
+             * Objekt Aufteilung
+             * @default
+             */
+            objekt_aufteilung: string;
             /**
              * Plan Quelle
              * @default keiner
@@ -10086,6 +10198,11 @@ export interface components {
             tilgungsfreie_monate?: number | null;
             /** Tilgungsmodalitaet */
             tilgungsmodalitaet?: string | null;
+            /**
+             * Ungeteilte Zinsen
+             * @default []
+             */
+            ungeteilte_zinsen: number[];
             /** Ursprungsbetrag */
             ursprungsbetrag: number;
             /** Vertragsdatum */
@@ -12186,6 +12303,8 @@ export interface components {
             hinweise: string[];
             /** Immobilie Id */
             immobilie_id: number;
+            /** Immobilie Ids */
+            immobilie_ids: number[];
             /** Kreditgeber */
             kreditgeber: string;
             /** Laufzeitende */
@@ -13979,6 +14098,54 @@ export interface components {
             /** Zinsen */
             zinsen: number;
         };
+        /** KennzahlEinheit */
+        KennzahlEinheit: {
+            /** Anschaffungskosten */
+            anschaffungskosten?: number | null;
+            /** Bewirtschaftungskosten */
+            bewirtschaftungskosten?: number | null;
+            /** Bruttorendite */
+            bruttorendite?: number | null;
+            /** Cashflow */
+            cashflow?: number | null;
+            /** Dscr */
+            dscr?: number | null;
+            /** Eigenkapital */
+            eigenkapital?: number | null;
+            /** Einheit Id */
+            einheit_id: number;
+            /** Einnahmen */
+            einnahmen: number;
+            /** Ek Rendite */
+            ek_rendite?: number | null;
+            /** Ek Rendite Mit Tilgung */
+            ek_rendite_mit_tilgung?: number | null;
+            /** Erwerb Id */
+            erwerb_id?: number | null;
+            /** Grundlage */
+            grundlage?: number | null;
+            /** Hinweise */
+            hinweise: string[];
+            /** Immobilie Id */
+            immobilie_id: number;
+            /** Kapitaldienst */
+            kapitaldienst: number;
+            /** Kaufpreisfaktor */
+            kaufpreisfaktor?: number | null;
+            /** Nettorendite */
+            nettorendite?: number | null;
+            /**
+             * Nur Angemietet
+             * @default false
+             */
+            nur_angemietet: boolean;
+            /** Soll Kaltmiete */
+            soll_kaltmiete: number;
+            /** Tilgung */
+            tilgung: number;
+            /** Vollstaendiges Jahr */
+            vollstaendiges_jahr: boolean;
+        };
         /**
          * KennzahlEinstellungenIn
          * @description Wertbasis für den LTV; Standard bleibt „bewertung“.
@@ -14000,6 +14167,54 @@ export interface components {
              */
             ltv_wertbasis: "bewertung" | "ertragswert";
         };
+        /** KennzahlErwerb */
+        KennzahlErwerb: {
+            /** Anschaffungskosten */
+            anschaffungskosten?: number | null;
+            /** Bewirtschaftungskosten */
+            bewirtschaftungskosten?: number | null;
+            /** Bruttorendite */
+            bruttorendite?: number | null;
+            /** Cashflow */
+            cashflow?: number | null;
+            /**
+             * Datum
+             * Format: date
+             */
+            datum: string;
+            /** Dscr */
+            dscr?: number | null;
+            /** Eigenkapital */
+            eigenkapital?: number | null;
+            /** Einheit Ids */
+            einheit_ids: number[];
+            /** Einnahmen */
+            einnahmen: number;
+            /** Ek Rendite */
+            ek_rendite?: number | null;
+            /** Ek Rendite Mit Tilgung */
+            ek_rendite_mit_tilgung?: number | null;
+            /** Erwerb Id */
+            erwerb_id: number;
+            /** Grundlage */
+            grundlage?: number | null;
+            /** Hinweise */
+            hinweise: string[];
+            /** Kapitaldienst */
+            kapitaldienst: number;
+            /** Kaufpreisfaktor */
+            kaufpreisfaktor?: number | null;
+            /** Name */
+            name: string;
+            /** Nettorendite */
+            nettorendite?: number | null;
+            /** Soll Kaltmiete */
+            soll_kaltmiete: number;
+            /** Tilgung */
+            tilgung: number;
+            /** Vollstaendiges Jahr */
+            vollstaendiges_jahr: boolean;
+        };
         /** KennzahlObjekt */
         KennzahlObjekt: {
             /** Anschaffungskosten */
@@ -14007,11 +14222,11 @@ export interface components {
             /** Basis */
             basis: string;
             /** Bewirtschaftungskosten */
-            bewirtschaftungskosten: number;
+            bewirtschaftungskosten?: number | null;
             /** Bruttorendite */
             bruttorendite?: number | null;
             /** Cashflow */
-            cashflow: number;
+            cashflow?: number | null;
             /** Dscr */
             dscr?: number | null;
             /** Eigenkapital */
@@ -14053,11 +14268,11 @@ export interface components {
             /** Anschaffungskosten */
             anschaffungskosten?: number | null;
             /** Bewirtschaftungskosten */
-            bewirtschaftungskosten: number;
+            bewirtschaftungskosten?: number | null;
             /** Bruttorendite */
             bruttorendite?: number | null;
             /** Cashflow */
-            cashflow: number;
+            cashflow?: number | null;
             /** Dscr */
             dscr?: number | null;
             /** Eigenkapital */
@@ -14085,6 +14300,16 @@ export interface components {
         Kennzahlen: {
             /** Basis */
             basis: string;
+            /**
+             * Einheiten
+             * @default []
+             */
+            einheiten: components["schemas"]["KennzahlEinheit"][];
+            /**
+             * Erwerbe
+             * @default []
+             */
+            erwerbe: components["schemas"]["KennzahlErwerb"][];
             /** Hinweise */
             hinweise: string[];
             /** Jahr */
@@ -15307,6 +15532,8 @@ export interface components {
             anzahl_einheiten: number;
             /** Eur Je Qm */
             eur_je_qm?: number | null;
+            /** Eur Je Qm Inflation */
+            eur_je_qm_inflation?: number | null;
             /**
              * Monat
              * Format: date
@@ -16826,6 +17053,8 @@ export interface components {
         RuecklageBewegungRead: {
             /** Ausgabe Id */
             ausgabe_id?: number | null;
+            /** Bankumsatz Id */
+            bankumsatz_id?: number | null;
             /** Betrag */
             betrag: number;
             /**
@@ -16878,6 +17107,11 @@ export interface components {
              */
             zufuehrung_art: "betrag" | "prozent" | "flaeche";
             /**
+             * Zufuehrung Gebucht
+             * @default false
+             */
+            zufuehrung_gebucht: boolean;
+            /**
              * Zufuehrung Wert
              * @default 0
              */
@@ -16891,6 +17125,10 @@ export interface components {
         };
         /** RuecklageRead */
         RuecklageRead: {
+            /** Aktuell Art */
+            aktuell_art: string;
+            /** Aktuell Wert */
+            aktuell_wert: number;
             /** Anfangsbestand */
             anfangsbestand: number;
             /**
@@ -16904,8 +17142,12 @@ export interface components {
             bewegungen: components["schemas"]["RuecklageBewegungRead"][];
             /** Einheit Id */
             einheit_id?: number | null;
+            /** Einlagen Gesamt */
+            einlagen_gesamt: number;
             /** Ende */
             ende?: string | null;
+            /** Entnahmen Gesamt */
+            entnahmen_gesamt: number;
             /** Flaeche Aktuell */
             flaeche_aktuell?: number | null;
             /** Hinweise */
@@ -16925,18 +17167,57 @@ export interface components {
              * Format: date
              */
             stichtag: string;
+            /** Stufen */
+            stufen: components["schemas"]["RuecklageStufeRead"][];
             /** Zielbestand */
             zielbestand?: number | null;
             /** Zufuehrung Aktuell */
             zufuehrung_aktuell: number;
             /** Zufuehrung Art */
             zufuehrung_art: string;
+            /** Zufuehrung Gebucht */
+            zufuehrung_gebucht: boolean;
             /** Zufuehrung Gesamt */
             zufuehrung_gesamt: number;
             /** Zufuehrung Wert */
             zufuehrung_wert: number;
             /** Zweck */
             zweck: string;
+        };
+        /**
+         * RuecklageStufeIn
+         * @description Neue Zuführung ab einem Monat; die Monate davor bleiben unverändert.
+         */
+        RuecklageStufeIn: {
+            /**
+             * Gueltig Ab
+             * Format: date
+             */
+            gueltig_ab: string;
+            /**
+             * Zufuehrung Art
+             * @enum {string}
+             */
+            zufuehrung_art: "betrag" | "prozent" | "flaeche";
+            /** Zufuehrung Wert */
+            zufuehrung_wert: number;
+        };
+        /** RuecklageStufeRead */
+        RuecklageStufeRead: {
+            /**
+             * Gueltig Ab
+             * Format: date
+             */
+            gueltig_ab: string;
+            /** Id */
+            id: number;
+            /**
+             * Zufuehrung Art
+             * @enum {string}
+             */
+            zufuehrung_art: "betrag" | "prozent" | "flaeche";
+            /** Zufuehrung Wert */
+            zufuehrung_wert: number;
         };
         /** RuecksetzenIn */
         RuecksetzenIn: {
@@ -18076,6 +18357,10 @@ export interface components {
         UeRuecklagen: {
             /** Bestand */
             bestand: number;
+            /** Einlagen */
+            einlagen: number;
+            /** Entnahmen */
+            entnahmen: number;
             /** Toepfe */
             toepfe: components["schemas"]["UeTopf"][];
             /** Zufuehrung */
@@ -19546,6 +19831,11 @@ export interface components {
             /** Zinsen */
             zinsen?: number | null;
         };
+        /** ZinsenAufteilen */
+        ZinsenAufteilen: {
+            /** Ab Jahr */
+            ab_jahr: number;
+        };
         /** ZinsenErgebnis */
         ZinsenErgebnis: {
             /** Angelegt */
@@ -19659,6 +19949,8 @@ export interface components {
             im_szenario: boolean;
             /** Immobilie Id */
             immobilie_id: number;
+            /** Immobilie Ids */
+            immobilie_ids: number[];
             /** Rate Heute */
             rate_heute?: string | null;
             /** Restschuld Zinsbindungsende */
@@ -20344,6 +20636,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EigeneAusgabenposition"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    einheit_zuordnen_ausgaben_einheit_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AusgabenEinheitZuordnen"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AusgabenEinheitErgebnis"];
                 };
             };
             /** @description Validation Error */
@@ -26656,6 +26981,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ZinsAbweichung"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    zinsen_aufteilen_finanzierung_darlehen__darlehen_id__zinsen_aufteilen_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                darlehen_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ZinsenAufteilen"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZinsenErgebnis"];
                 };
             };
             /** @description Validation Error */
@@ -33938,6 +34298,35 @@ export interface operations {
             };
         };
     };
+    stufe_loeschen_ruecklagen_stufen__stufe_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                stufe_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     aendern_ruecklagen__ruecklage_id__put: {
         parameters: {
             query?: never;
@@ -34024,6 +34413,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RuecklageBewegungRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    stufe_anlegen_ruecklagen__ruecklage_id__stufen_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ruecklage_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RuecklageStufeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuecklageRead"];
                 };
             };
             /** @description Validation Error */

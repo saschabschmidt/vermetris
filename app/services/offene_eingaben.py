@@ -18,7 +18,7 @@ from app.models_extensions import EigentumsAnteil
 from app.models_weg import WegAbrechnung, Wirtschaftsplan
 from app.schemas_eingaben import Arbeitsschritt, EinheitEingaben, OffeneEingabe
 from app.services import anmietung, darlehensplan, erwerbsstand, mietkonto, steuer
-from app.services.finanzierung import darlehen_einheiten
+from app.services.finanzierung import am_objekt, darlehen_einheiten
 from app.services.mietkonto import STELLPLATZ_TYPEN, fmt_datum, fmt_euro, kontobeginn, monatserster, naechster_monat, soll_berechnen
 from app.services.wirtschaftsplan import HAUSGELD_SERIE
 
@@ -222,7 +222,7 @@ def ermitteln(db: Session, einheiten: Sequence[Einheit], heute: date) -> list[Ei
         if any(p.kategorie in HAUSGELD_SERIE for p in s.positionen):
             serien[s.immobilie_id].append(s)
     darlehen = defaultdict(list)
-    for d in db.scalars(select(Darlehen).where(Darlehen.immobilie_id.in_(objekte)).order_by(Darlehen.id).options(
+    for d in db.scalars(select(Darlehen).where(am_objekt(objekte)).order_by(Darlehen.id).options(
             selectinload(Darlehen.einheiten), selectinload(Darlehen.tilgungsplan), selectinload(Darlehen.zinsperioden),
             selectinload(Darlehen.sondertilgungen), selectinload(Darlehen.belastungen), selectinload(Darlehen.auszahlungen),
             selectinload(Darlehen.ratenaenderungen))):

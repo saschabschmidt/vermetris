@@ -18,8 +18,10 @@ from app.api.auth import admin_aenderung
 from app.db import get_db
 from app.geld import auf_cent
 from app.models import Ausgabe, AusgabePosition, Darlehen, Tilgungsplan
-from app.schemas import BankplanErgebnis, BankplanZeile, DarlehensplanRead, ZinsenErgebnis, ZinsenUebernehmen, ZinsVorschlag, ZinsAbweichung
+from app.schemas import BankplanErgebnis, BankplanZeile, DarlehensplanRead, ZinsenAufteilen, ZinsenErgebnis, ZinsenUebernehmen, ZinsVorschlag, ZinsAbweichung
 from app.services import darlehensplan as dp
+from app.services.audit import protokollieren
+from app.services.finanzierung import objekt_anteile, objekt_betraege, ungeteilte_zinsen
 
 from app.zugriff import nur_admin
 
@@ -234,13 +236,27 @@ def zinsen_abweichungen(darlehen_id: int, db: Session = Depends(get_db)):
     # Schlusszinsen einer Sondertilgung gehören als Plan-Zins in den Vergleich
     raten = [z for z in plan.zeilen if dp.zinsereignis(z)]
     abw = []
-    for a in db.query(Ausgabe).filter(Ausgabe.darlehen_id == d.id).order_by(Ausgabe.datum, Ausgabe.id):
+    ausgaben = db.query(Ausgabe).filter(Ausgabe.darlehen_id == d.id).order_by(Ausgabe.datum, Ausgabe.id).all()
+    # Darlehen über mehrere Objekte: Die Ausgaben der Objekte ergeben erst zusammen die Zinsen des Zeitraums.
+    objekte = {a.immobilie_id for a in ausgaben}
+    je_zeitraum: dict[tuple, Decimal] = {}
+    if len(objekte) > 1:
+        for a in ausgaben:
+            je_zeitraum[a.leistung_von, a.leistung_bis] = je_zeitraum.get((a.leistung_von, a.leistung_bis), Decimal(0)) + sum(
+                (auf_cent(p.betrag) for p in a.positionen if p.kategorie == "schuldzinsen"), Decimal(0))
+    gemeldet = set()
+    for a in ausgaben:
         if not (a.leistung_von and a.leistung_bis):
             continue
         pos = [p for p in a.positionen if p.kategorie == "schuldzinsen"]
         if not pos:
             continue  # keine Schuldzinsposition: keine Zinsübernahme, nicht vergleichen
         betrag = sum((auf_cent(p.betrag) for p in pos), Decimal(0))
+        if je_zeitraum:
+            if (a.leistung_von, a.leistung_bis) in gemeldet:
+                continue
+            gemeldet.add((a.leistung_von, a.leistung_bis))
+            betrag = je_zeitraum[a.leistung_von, a.leistung_bis]
         treffer = [z for z in raten if a.leistung_von <= z.datum <= a.leistung_bis]
         if not treffer:
             abw.append(ZinsAbweichung(ausgabe_id=a.id, datum=a.datum, von=a.leistung_von, bis=a.leistung_bis, betrag=float(betrag),
@@ -271,11 +287,42 @@ def zinsen_uebernehmen(darlehen_id: int, payload: ZinsenUebernehmen, request: Re
     for g in gruppen:
         summe = auf_cent(sum((Decimal(str(v["zinsen"])) for v in g), Decimal(0)))
         letzter = g[-1]["datum"]
-        a = Ausgabe(datum=letzter, bezahlt_am=letzter, lieferant=d.kreditgeber, immobilie_id=d.immobilie_id, erwerb_id=d.erwerb_id,
-                    darlehen_id=d.id, leistung_von=g[0]["von"], leistung_bis=letzter,
-                    beschreibung="Schuldzinsen laut Darlehensplan" + (f" ({len(g)} Raten)" if len(g) > 1 else ""),
-                    positionen=[AusgabePosition(kategorie="schuldzinsen", betrag=summe, umlagefaehig=False)])
-        db.add(a)
-        neu.append(a)
+        # Darlehen über mehrere Objekte: je Objekt eine Ausgabe mit seinem Anteil
+        for immobilie_id, betrag in objekt_betraege(d, summe).items():
+            if betrag <= 0:
+                continue
+            a = Ausgabe(datum=letzter, bezahlt_am=letzter, lieferant=d.kreditgeber, immobilie_id=immobilie_id, erwerb_id=d.erwerb_id,
+                        darlehen_id=d.id, leistung_von=g[0]["von"], leistung_bis=letzter,
+                        beschreibung="Schuldzinsen laut Darlehensplan" + (f" ({len(g)} Raten)" if len(g) > 1 else ""),
+                        positionen=[AusgabePosition(kategorie="schuldzinsen", betrag=betrag, umlagefaehig=False)])
+            db.add(a)
+            neu.append(a)
     db.commit()
     return {"angelegt": len(neu), "summe": float(sum((Decimal(str(v["zinsen"])) for v in offen), Decimal(0))), "ausgabe_ids": [a.id for a in neu]}
+
+
+@router.post("/{darlehen_id}/zinsen/aufteilen", dependencies=[nur_admin], response_model=ZinsenErgebnis)
+def zinsen_aufteilen(darlehen_id: int, payload: ZinsenAufteilen, request: Request, db: Session = Depends(get_db)):
+    """Früher übernommene Zinsen eines Darlehens über mehrere Objekte auf die Objekte verteilen, ab dem gewählten Jahr."""
+    admin_aenderung(db, request)
+    d = _darlehen(db, darlehen_id)
+    if len(objekt_anteile(d)) < 2:
+        raise HTTPException(status_code=422, detail="Das Darlehen finanziert nur ein Objekt.")
+    neu: list[Ausgabe] = []
+    summe = Decimal(0)
+    for a in ungeteilte_zinsen(db, d, payload.ab_jahr):
+        [position] = a.positionen
+        teile = objekt_betraege(d, auf_cent(position.betrag))
+        protokollieren(db, a, "korrigiert", "Schuldzinsen auf die finanzierten Objekte verteilt",
+                       {"betrag": str(position.betrag), "teile": {str(i): str(b) for i, b in teile.items()}})
+        summe += position.betrag
+        position.betrag = teile.pop(d.immobilie_id)
+        for immobilie_id, betrag in teile.items():
+            if betrag > 0:
+                neu.append(Ausgabe(datum=a.datum, bezahlt_am=a.bezahlt_am, lieferant=a.lieferant, immobilie_id=immobilie_id,
+                                   erwerb_id=a.erwerb_id, darlehen_id=d.id, leistung_von=a.leistung_von, leistung_bis=a.leistung_bis,
+                                   beschreibung=a.beschreibung,
+                                   positionen=[AusgabePosition(kategorie="schuldzinsen", betrag=betrag, umlagefaehig=False)]))
+    db.add_all(neu)
+    db.commit()
+    return {"angelegt": len(neu), "summe": float(summe), "ausgabe_ids": [a.id for a in neu]}

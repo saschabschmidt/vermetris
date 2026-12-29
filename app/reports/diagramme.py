@@ -162,11 +162,15 @@ def daten_restschuld(db: Session, immobilie_ids: list[int] | None, heute: date |
     """
     from app.models import Darlehen
     from app.services import darlehensplan as dp
+    from app.services.finanzierung import am_objekt, objekt_betrag
+
+    def anteil(d, betrag: Decimal) -> Decimal:
+        return betrag if immobilie_ids is None else sum((objekt_betrag(d, betrag, i) for i in set(immobilie_ids)), Decimal(0))
 
     heute = heute or zeitbasis.heute()
     q = db.query(Darlehen)
     if immobilie_ids is not None:
-        q = q.filter(Darlehen.immobilie_id.in_(immobilie_ids))
+        q = q.filter(am_objekt(immobilie_ids))
     laufend = [d for d in q.order_by(Darlehen.id) if d.abgeloest_am is None or d.abgeloest_am > heute]
     if not laufend:
         return {"punkte": [], "zinsbindungen": [], "hinweise": []}
@@ -196,7 +200,7 @@ def daten_restschuld(db: Session, immobilie_ids: list[int] | None, heute: date |
             stand = dp.stichtagssaldo(d, heute if d in ohne_plan else tag, plaene[d.id])
             if stand is None:  # später unbekannt: letzten bekannten Stand halten statt 0
                 stand = dp.stichtagssaldo(d, heute, plaene[d.id])
-            summe += Decimal(str(stand or 0))
+            summe += anteil(d, Decimal(str(stand or 0)))
         punkte.append((jahr if jahr > heute.year else heute.year + (heute.timetuple().tm_yday - 1) / 365, float(summe)))
         if summe <= 0 and jahr > heute.year:
             break
