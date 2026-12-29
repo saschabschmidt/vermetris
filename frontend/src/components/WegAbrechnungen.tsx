@@ -426,7 +426,7 @@ function WegAbrechnungDialog({ einheitId, immobilieId, abrechnung: a, vorlage, s
         {speichern.isError ? <Hinweis art="fehler" titel="Nicht gespeichert">{speichern.error.message}</Hinweis> : null}
         {dokFehler ? <FehlerAnzeige fehler={dokFehler} /> : null}
         <div className="flex justify-end">
-          <Button type="submit" variante="primaer" disabled={speichern.isPending}>Speichern</Button>
+          <Button type="submit" variante="primaer" disabled={speichern.isPending || !kategorien.data}>Speichern</Button>
         </div>
       </form>
     </Dialog>
