@@ -1,6 +1,6 @@
-import { useMemo, useState } from "react";
+import { lazy, Suspense, useMemo, useState } from "react";
 import type { ReactNode } from "react";
-import { Link, Outlet, useLocation } from "react-router-dom";
+import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { Fehlergrenze } from "./Fehlergrenze";
 import { useDarstellung, VermetrisLogo } from "../design";
 import { AbmeldenKnopf } from "../auth/Zugriff";
@@ -10,10 +10,15 @@ import { useObjektaenderungen } from "../api/objektaenderungen";
 import { OffeneBestaetigungen } from "../components/OffeneBestaetigungen";
 import { Befehlspalette } from "./Befehlspalette";
 import type { Befehl } from "./Befehlspalette";
+import { ErfassenMenue } from "./ErfassenMenue";
+import { erfassenPunkte } from "./erfassen";
+import type { ErfassenArt, ErfassenPunkt } from "./erfassen";
 import { Verlustschutz } from "./Verlustschutz";
 import { useScrollposition } from "../lib/verlauf";
 import { navigation, fussNavigation, objekteSeite, reiterSeiten } from "./navigation";
 import type { NavEintrag, NavGruppe } from "./navigation";
+
+const ErfassenDialoge = lazy(() => import("../components/ErfassenDialoge"));
 
 const fokus = "focus:outline-none focus-visible:ring-2 focus-visible:ring-accent";
 
@@ -21,20 +26,14 @@ function linkKlasse(schmal: boolean, aktiv: boolean) {
   return [
     "flex items-center gap-2.5 whitespace-nowrap rounded-lg px-3 py-2 text-sm no-underline transition",
     schmal ? "md:justify-center md:px-0" : "",
+    // Niedrige Notebook-Fenster: enger, damit alle Menüpunkte ohne Scrollen zu sehen sind
+    "md:[@media(max-height:760px)_and_(hover:hover)]:py-[5px]",
     fokus,
     aktiv ? "bg-sel font-semibold text-ink" : "text-muted hover:bg-raised hover:text-ink",
   ].join(" ");
 }
 
 const strich = { fill: "none", stroke: "currentColor", strokeWidth: 1.6, strokeLinecap: "round", strokeLinejoin: "round" } as const;
-
-function Symbol({ children }: { children: ReactNode }) {
-  return (
-    <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" className="shrink-0">
-      {children}
-    </svg>
-  );
-}
 
 /** Beschriftung, die in der schmalen Leiste nur für Screenreader bleibt. */
 function Text({ schmal, children }: { schmal: boolean; children: ReactNode }) {
@@ -52,16 +51,21 @@ function GruppenKopf({ name, schmal }: { name: string; schmal: boolean }) {
   );
 }
 
-function FussKnopf({ onClick, children, label, schmal }: { onClick: () => void; children: ReactNode; label: string; schmal: boolean }) {
+/** Öffnet die Befehlspalette; sieht aus wie ein Suchfeld, damit die Suche als solche erkennbar ist. */
+function SuchKnopf({ onClick, kuerzel, schmal }: { onClick: () => void; kuerzel: string; schmal: boolean }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      aria-label={label}
-      title={schmal ? label : undefined}
-      className={`flex items-center gap-2.5 rounded-lg bg-transparent px-3 py-2 text-left text-[13px] text-muted hover:bg-raised hover:text-ink ${fokus} ${schmal ? "justify-center px-0" : "justify-between"}`}
+      aria-label="Suchen (Befehlspalette öffnen)"
+      title={schmal ? `Suchen (${kuerzel})` : undefined}
+      className={`flex h-9 items-center gap-2 rounded-lg border border-line bg-bg px-3 text-sm text-muted transition hover:text-ink ${fokus} ${schmal ? "md:justify-center md:px-0" : ""}`}
     >
-      {children}
+      <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" className="shrink-0">
+        <circle cx="7" cy="7" r="4.2" {...strich} /><path d="M10.2 10.2l3.3 3.3" {...strich} />
+      </svg>
+      <Text schmal={schmal}>Suchen</Text>
+      <kbd className={`ml-auto hidden font-mono text-[11px] text-muted ${schmal ? "" : "md:inline"}`}>{kuerzel}</kbd>
     </button>
   );
 }
@@ -90,6 +94,8 @@ export function AppRahmen() {
   const { thema, dichte, leiste, themaWechseln, dichteWechseln, leisteWechseln, attribute } = useDarstellung();
   const [paletteOffen, setPaletteOffen] = useState(false);
   const ort = useLocation();
+  const navigate = useNavigate();
+  const [erfassen, setErfassen] = useState<ErfassenArt | null>(null);
   useScrollposition();
   const mac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
   const schmal = leiste === "schmal";
@@ -127,12 +133,16 @@ export function AppRahmen() {
 
   const befehle = useMemo<Befehl[]>(
     () => [
+      ...(istAdmin ? erfassenPunkte.map((p) => ({ id: `erfassen-${p.titel}`, titel: p.befehl, hinweis: "Erfassen", stichworte: p.stichworte,
+        ausfuehren: () => { if ("pfad" in p) void navigate(p.pfad); else setErfassen(p.art); } })) : []),
       { id: "thema", titel: thema === "hell" ? "Dunkles Design" : "Helles Design", hinweis: "Darstellung", stichworte: "thema farbe dunkel hell", ausfuehren: themaWechseln },
       { id: "dichte", titel: dichte === "standard" ? "Kompakte Dichte" : "Standard-Dichte", hinweis: "Darstellung", stichworte: "dichte kompakt", ausfuehren: dichteWechseln },
       { id: "leiste", titel: schmal ? "Navigation ausklappen" : "Navigation einklappen", hinweis: "Darstellung", stichworte: "seitenleiste schmal breit menü", ausfuehren: leisteWechseln },
     ],
-    [thema, dichte, schmal, themaWechseln, dichteWechseln, leisteWechseln],
+    [istAdmin, navigate, thema, dichte, schmal, themaWechseln, dichteWechseln, leisteWechseln],
   );
+
+  const erfassenStarten = (p: ErfassenPunkt) => { if ("pfad" in p) void navigate(p.pfad); else setErfassen(p.art); };
 
   // Fußzeilen-Link mit optionalem Bestätigungs-Zähler; wird in der Fußzeile (ab md) und in der waagerechten Leiste (nur mobil) gerendert.
   const fussLink = (n: NavEintrag, schmal: boolean) => (
@@ -158,19 +168,18 @@ export function AppRahmen() {
       </a>
       <aside
         data-leiste={leiste}
-        className={`group/leiste border-b border-line bg-side md:sticky md:top-0 md:flex md:h-screen md:shrink-0 md:flex-col md:border-b-0 md:border-r ${schmal ? "md:w-[64px]" : "md:w-[232px]"}`}
+        className={`group/leiste relative z-30 border-b border-line bg-side md:sticky md:top-0 md:flex md:h-screen md:shrink-0 md:flex-col md:border-b-0 md:border-r ${schmal ? "md:w-[64px]" : "md:w-[232px]"}`}
       >
-        <div className={`flex items-center gap-2.5 px-4 py-3 md:py-4 ${schmal ? "md:justify-center md:px-0" : ""}`}>
-          <VermetrisLogo alt="" className={`h-8 w-auto shrink-0 ${schmal ? "md:hidden" : ""}`} />
-          {schmal && <VermetrisLogo art="bildmarke" alt="" className="hidden h-8 w-8 shrink-0 md:block" />}
-          <span className="sr-only">Vermetris</span>
-          <button
-            type="button"
-            onClick={() => setPaletteOffen(true)}
-            className="ml-auto rounded-md border border-line bg-transparent px-2 py-1 text-[12px] text-muted hover:text-ink md:hidden"
-          >
-            Suchen
-          </button>
+        <div className={`flex items-center gap-2.5 px-4 py-3 md:flex-col md:items-stretch md:pb-3 md:pt-4 ${schmal ? "md:px-2" : "md:px-3"}`}>
+          <div className={`flex items-center md:mb-1.5 ${schmal ? "md:justify-center" : "md:px-1"}`}>
+            <VermetrisLogo alt="" className={`h-8 w-auto shrink-0 ${schmal ? "md:hidden" : ""}`} />
+            {schmal && <VermetrisLogo art="bildmarke" alt="" className="hidden h-8 w-8 shrink-0 md:block" />}
+            <span className="sr-only">Vermetris</span>
+          </div>
+          <div className="ml-auto flex gap-2 md:ml-0 md:flex-col">
+            <SuchKnopf schmal={schmal} kuerzel={mac ? "⌘K" : "Strg K"} onClick={() => setPaletteOffen(true)} />
+            {istAdmin ? <ErfassenMenue schmal={schmal} waehlen={erfassenStarten} /> : null}
+          </div>
         </div>
         <nav aria-label="Hauptnavigation" className={`flex gap-1 overflow-x-auto px-2 pb-2 md:min-h-0 md:flex-1 md:flex-col md:overflow-x-visible md:overflow-y-auto ${schmal ? "md:px-2" : "md:px-3"}`}>
           {gruppen.map((g, gi) => (
@@ -198,16 +207,6 @@ export function AppRahmen() {
           </div>
         </nav>
         <div className={`mt-auto hidden flex-col gap-0.5 border-t border-line py-3 md:flex ${schmal ? "px-2" : "px-3"}`}>
-          <FussKnopf schmal={schmal} onClick={() => setPaletteOffen(true)} label="Befehlspalette öffnen">
-            {schmal ? (
-              <Symbol><circle cx="8" cy="8" r="4.5" {...strich} /><path d="M11.5 11.5l3.5 3.5" {...strich} /></Symbol>
-            ) : (
-              <>
-                <span>Suchen und springen</span>
-                <kbd className="rounded border border-line px-1.5 font-mono text-[11px]">{mac ? "⌘K" : "Strg K"}</kbd>
-              </>
-            )}
-          </FussKnopf>
           {fuss.map((n) => fussLink(n, schmal))}
           <AbmeldenKnopf schmal={schmal} />
         </div>
@@ -222,6 +221,7 @@ export function AppRahmen() {
         </div>
       </main>
       <Befehlspalette offen={paletteOffen} setOffen={setPaletteOffen} seiten={seiten} befehle={befehle} />
+      {erfassen ? <Suspense fallback={null}><ErfassenDialoge art={erfassen} schliessen={() => setErfassen(null)} /></Suspense> : null}
       <Verlustschutz />
     </div>
   );

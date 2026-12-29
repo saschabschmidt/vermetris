@@ -25,9 +25,12 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 - **Ausgaben gesammelt einer Einheit zuordnen:** Unter „Ausgaben“ zeigt der Filter „nur ohne Einheit“ alles, was für das ganze Objekt erfasst ist. Nach Wahl eines Objekts lassen sich mehrere Ausgaben auf einmal der Einheit zuordnen, zu der sie gehören. Beträge, Zahlungen und Belege bleiben unverändert.
 - **Suche nach Mietern, Erwerben und Darlehen:** Die Befehlspalette (Strg K bzw. ⌘K) findet Mietverträge über den Namen der Mieter, Erwerbe über Bezeichnung oder Datum und Darlehen über den Kreditgeber. Treffer im Bestand stehen vor Seiten, die nur über ein Stichwort passen.
 - **Ausgaben durchsuchen:** Ein Suchfeld findet Ausgaben nach Lieferant, Beschreibung, Rechnungsnummer, Kategorie oder Betrag.
+- **„Erfassen“ im Menü:** Mietzahlung, Ausgabe, Dokument, Mietvertrag, Instandhaltung und Erwerb lassen sich von jeder Seite aus erfassen, auch über die Befehlspalette.
 
 ### Geändert
 
+- **Suche oben im Menü:** „Suchen“ steht über dem Menü statt in der Fußzeile.
+- **Mehr Platz auf Tablets:** Die Seitenleiste ist dort anfangs schmal. Wer sie umschaltet, behält seine Wahl.
 - **Lange Seiten in Reitern:** Übersicht, Einheit, Objekt, Erwerb, Vertrag, Mieten und Finanzierung zeigen ihre Blöcke in Reitern, etwa „Überblick“, „Mietkonto“, „Betriebskosten“, „Kaution“ und „Unterlagen“ beim Vertrag. Die Leiste bleibt beim Scrollen sichtbar, der gewählte Reiter steht in der Adresse. Banktabellen und Zinsszenarien sind Reiter der Finanzierung. Eigene Anordnungen und eingeklappte Blöcke bleiben erhalten.
 - **Übersicht ohne Einheitentabelle:** Die Liste steht vollständig unter „Einheiten“, mit Status, Rückstand, Restschuld und LTV.
 - **Ausgaben auf mehrere Seiten verteilt:** Die Liste zeigt 50 Ausgaben je Seite. Wiederkehrende Kosten und Grundsteuerbescheide haben eigene Reiter neben „Ausgaben“ und stehen nicht mehr unter der Liste.
