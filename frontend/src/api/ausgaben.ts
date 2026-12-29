@@ -63,6 +63,15 @@ export function useAusgabeSpeichern() {
   });
 }
 
+/** Ausgaben ohne Einheit gesammelt einer Einheit desselben Objekts zuordnen. */
+export function useAusgabenEinheitZuordnen() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: Schemas["AusgabenEinheitZuordnen"]) => auspacken(api.POST("/ausgaben/einheit", { body })),
+    onSuccess: () => geaendert(qc),
+  });
+}
+
 export function useAusgabeLoeschen() {
   const qc = useQueryClient();
   return useMutation({
