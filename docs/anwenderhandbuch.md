@@ -24,7 +24,7 @@ Standardmäßig beträgt die Leerlaufzeit 30 Minuten. Beim selbst gehosteten Bet
 
 ## Navigation und Darstellung
 
-Das Menü links ist in Gruppen gegliedert: **Übersicht** sowie die Gruppen **Bestand** (Objekte, Einheiten, Verträge), **Laufend** (Mieten, Ausgaben, Bankumsätze) und **Auswertung** (Finanzierung, Steuer, Analysen). In der schmalen Leiste und auf dem Handy erscheinen die Gruppen als Trennstrich. Untergeordnete Seiten sitzen als **Reiter** auf ihrer Hauptseite: **Instandhaltung** neben **Ausgaben** (`/ausgaben`), **Steuer je Beteiligtem** neben **Steuer** (`/steuer`) – die Adressen bleiben gleich, Lesezeichen gelten weiter. In der **Fußzeile** der Leiste liegen Befehlspalette (Strg K bzw. ⌘K), **Änderungen** (mit Zähler offener Bestätigungen), **Einstellungen** und **Mein Konto**.
+Das Menü links ist in Gruppen gegliedert: **Übersicht** sowie die Gruppen **Bestand** (Objekte, Einheiten, Verträge), **Laufend** (Mieten, Ausgaben, Bankumsätze) und **Auswertung** (Finanzierung, Steuer, Szenarien, Analysen). In der schmalen Leiste und auf dem Handy erscheinen die Gruppen als Trennstrich. Untergeordnete Seiten sitzen als **Reiter** auf ihrer Hauptseite: **Instandhaltung** neben **Ausgaben** (`/ausgaben`), **Steuer je Beteiligtem** neben **Steuer** (`/steuer`) – die Adressen bleiben gleich, Lesezeichen gelten weiter. In der **Fußzeile** der Leiste liegen Befehlspalette (Strg K bzw. ⌘K), **Änderungen** (mit Zähler offener Bestätigungen), **Einstellungen** und **Mein Konto**.
 
 Über den schmalen Griff auf der Trennlinie zwischen Leiste und Inhalt (ab Tablet-Breite, bei Tastaturfokus sichtbar) klappt die Seitenleiste ein und aus. **Thema** (hell/dunkel), **Dichte** (Standard/kompakt) und **Seitenleiste** (breit/schmal) stellen Sie unter **Einstellungen → Darstellung** ein, dazu den Link **Design-System ansehen** (`/design`); dieselben Wechsel bietet die Befehlspalette. Die Einstellungen gelten für den jeweiligen Browser.
 
@@ -692,6 +692,27 @@ Unter **Finanzierung → Zinsszenarien** rechnet Vermetris durch, wie sich höhe
 Einzelheiten: Das Zinsbindungsende ist dasselbe wie in der Planansicht des Darlehens; nur wenn es abgelaufen ist und bereits eine neue Zinsperiode läuft, gilt deren Ende. Reicht eine erfasste Zinsperiode über das Zinsbindungsende hinaus, gilt sie als vereinbarte Anschlusskondition. In einer Ratenaussetzung rechnet der Kapitaldienst mit der regulären Rate. Die DSCR ist hier planbasiert (Raten × 12) und kann von der DSCR der Finanzierungsanalyse abweichen, die die tatsächlich gezahlten Raten verwendet. Im Portfolio zählt der Ertrag aller Objekte, auch ohne Darlehen. Finanziert ein Darlehen Einheiten mehrerer Objekte, steht es vollständig bei seinem Objekt; ein Hinweis nennt das. Doppelt eingegebene Zinssätze werden einmal gerechnet.
 
 Die Übersicht gibt es auch als PDF. Sie ist eine Rechnung aus den erfassten Daten, keine Finanzierungsberatung; Angebote der Banken können abweichen.
+
+## Szenarien: Prognose für die nächsten Jahre
+
+Unter **Szenarien** sehen Sie, wie sich Überschuss, Restschuld und Wert in den nächsten 5 bis 30 Jahren entwickeln könnten, für den ganzen Bestand, ein Objekt oder eine Einheit. Drei Verläufe stehen nebeneinander: **Vorsichtig**, **Basis** und **Günstig**. Die Prognose beginnt mit dem nächsten vollen Kalenderjahr; vergangene Zahlungen kommen nicht vor.
+
+- **Ergebnis:** Überschuss im ersten Jahr, schwächstes Jahr, Summe, Restschuld und Wert am Ende. Der Überschuss ist die Miete abzüglich Kosten, geplanter Maßnahmen, Zins und Tilgung, vor Steuern und vor eigener Rücklagenbildung.
+- **Annahmen:** Inflation, Anschlusszins, Mieterhöhung, Kosten, Mietausfall, Leerstand und Wertentwicklung lassen sich je Szenario ändern, weitere Werte für alle Szenarien gemeinsam. Änderungen bleiben im Browser gespeichert; **Vorgaben wiederherstellen** verwirft sie. Die Inflation der nächsten Jahre folgt der Prognose der Bundesbank, danach dem Ziel der EZB. Die übrigen Vorgaben sind Annahmen und keine Vorhersage; prüfen Sie, ob sie zu Ihrem Bestand passen.
+- **Was sich wann ändert:** Vertragsenden, Folgeverträge, vereinbarte Mietstufen, das Ende einer Zinsbindung mit alter und neuer Rate, getilgte Darlehen und geplante Maßnahmen. Über **Einzelheiten für** wählen Sie das Szenario für diese Liste, für Wert und Restschuld und für die Werte je Jahr.
+- **Angenommen, weil nicht erfasst:** Fehlt eine Angabe, setzt Vermetris einen Richtwert ein und nennt ihn hier mit einem Link zur Eingabe. Was sich nicht annehmen lässt, steht unter **Nicht enthalten**.
+
+So rechnet Vermetris:
+
+- **Miete:** Kaltmiete und Stellplatz. Umlagefähige Kosten trägt der Mieter, sie mindern den Überschuss nur bei Leerstand und Inklusivmiete. Eine Pauschale gilt als kostendeckend.
+- **Mieterhöhungen:** Indexmieten steigen mit der Inflation, frühestens zwölf Monate nach der letzten Änderung. Andere Mieten steigen nach vereinbarten Staffeln alle drei Jahre um den angenommenen Satz, höchstens bis zur Kappungsgrenze von 20 oder 15 %. Ob die ortsübliche Vergleichsmiete das zulässt, prüft Vermetris nicht. Eine schon aufgelaufene Indexsteigerung, die Sie noch nicht verlangt haben, steht unter **Möglich, aber nicht eingerechnet**.
+- **Vertragsende:** Es gilt der schon erfasste Folgevertrag. Ohne ihn folgt der angenommene Leerstand und danach die hinterlegte Marktmiete, ersatzweise die letzte Miete. Unbefristete Verträge laufen weiter. Heute leer stehende Einheiten lassen sich von der Neuvermietung ausnehmen.
+- **Kosten:** Wiederkehrende Kosten einschließlich Hausgeld steigen mit der Inflation und dem angenommenen Aufschlag. Reicht die erfasste Instandhaltung samt Zuführung zur WEG-Rücklage nicht an den Richtwert je m² heran, ergänzt Vermetris den Unterschied; für Eigentumswohnungen ohne erfasste Verwaltung gilt ein Richtwert je Wohnung. Beide Richtwerte folgen der Immobilienwertermittlungsverordnung (Stand 2026) und lassen sich ändern.
+- **Geplante Maßnahmen:** offene Maßnahmen mit angenommenem Angebot, sonst mit Budget, abzüglich schon bezahlter Rechnungen, im gewählten Jahr.
+- **Darlehen:** laut Darlehensplan bis zum Ende der Zinsbindung, danach mit der Rate wie in den Zinsszenarien. Erfasste Anschlusskonditionen haben Vorrang. Endet die Laufzeit mit einer Restschuld, nimmt Vermetris ebenfalls eine Anschlussfinanzierung an. Ist die neue Rate niedriger als die bisherige, steigt der Überschuss, dafür dauert die Tilgung länger.
+- **Wert:** Ausgangswert nach der eingestellten Wertbasis (siehe Beleihung), danach die angenommene Wertentwicklung.
+
+Bei einer einzelnen Einheit zählen gemeinsame Hauskosten nach Wohnfläche und Darlehen für mehrere Einheiten nach Kaufpreisanteil. Die Szenarien sind eine Prognose auf Basis der Annahmen, keine Finanz- oder Steuerberatung.
 
 ## Zinsbescheinigung für private Darlehen
 

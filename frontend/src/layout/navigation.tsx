@@ -151,6 +151,17 @@ export const navigation: NavGruppe[] = [
         ),
       },
       {
+        pfad: "/szenarien",
+        titel: "Szenarien",
+        stichworte: "szenario prognose zukunft annahmen inflation anschlusszins leerstand überschuss cashflow vorschau",
+        icon: icon(
+          <>
+            <path d="M2.5 12h4l8.5-7" {...strich} />
+            <path d="M6.5 12L15 9.5M6.5 12l8.5 2.5" {...strich} />
+          </>,
+        ),
+      },
+      {
         pfad: "/analysen",
         titel: "Analysen",
         stichworte: "analysen diagramme grafiken auswertung verlauf soll ist forderungen alter",

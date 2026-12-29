@@ -221,6 +221,9 @@ app.include_router(einstellungen.router)
 from app.api import analytics
 app.include_router(analytics.router)
 
+from app.api import szenarien
+app.include_router(szenarien.router)
+
 from app.api import konto
 app.include_router(konto.router)
 
