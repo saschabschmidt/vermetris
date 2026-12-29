@@ -22,6 +22,7 @@ import {
   Laden,
   Leer,
   Panel,
+  Reiterleiste,
   SeitenKopf,
   StatusAnzeige,
   Tabelle,
@@ -96,12 +97,15 @@ function offenKlasse(offen: number | null | undefined): string {
   return offen < 0 ? "text-info" : "font-medium text-warn";
 }
 
+const REITER = [{ id: "eingang", titel: "Mieteingang" }, { id: "auswertung", titel: "Auswertung" }];
+
 export default function Mietuebersicht() {
   const [jahr, monat, setMonat] = useMonat();
   const abfrage = useMietuebersicht(jahr, monat);
   // Startseite verlinkt mit ?filter=offen|hinweise und ?vertrag=ID
   const [params] = useSearchParams();
   const [ausgewaehltId, setAusgewaehltId] = useState<number | null>(() => Number(params.get("vertrag")) || null);
+  const reiter = params.get("reiter") === "auswertung" ? "auswertung" : "eingang";
   const [filter, setFilter] = useState<Filter>(() => {
     const f = params.get("filter");
     return f === "offen" || f === "hinweise" ? f : "alle";
@@ -205,6 +209,15 @@ export default function Mietuebersicht() {
         <Panel><FehlerAnzeige fehler={abfrage.error} erneut={() => abfrage.refetch()} /></Panel>
       ) : (
         <>
+          <Reiterleiste label="Bereiche der Seite" reiter={REITER} aktiv={reiter} />
+          {reiter === "auswertung" ? (
+            <>
+              <MieteJeMonat monate={12} immobilieId={null} />
+              <OffeneForderungen immobilieId={null} nurWennOffen />
+              <MietentwicklungPanel immobilieId={null} />
+            </>
+          ) : (
+          <>
           <div className="grid grid-cols-[repeat(auto-fit,minmax(190px,1fr))] gap-3">
             <Kennzahl label={`Soll ${MONATE[monat - 1]}`} wert={formatEUR(s?.soll)} hinweis="ohne Verträge mit Hinweis" />
             <Kennzahl label="Eingegangen" wert={formatEUR(s?.ist)} hinweis={<Fortschritt wert={quote} label={`${Math.round(quote)} Prozent eingegangen`} />} />
@@ -225,7 +238,6 @@ export default function Mietuebersicht() {
             <Kennzahl label="Hinweise" wert={String(mitHinweis)} hinweis={mitHinweis ? "bitte prüfen" : "keine"} />
           </div>
 
-          <>
             <Panel
               titel="Mieteingang"
               aktionen={
@@ -261,9 +273,7 @@ export default function Mietuebersicht() {
               <VertragDetail key={`${ausgewaehlt.mietvertrag_id}-${jahr}-${monat}`} zeile={ausgewaehlt} jahr={jahr} monat={monat} mieterText={mieterText(ausgewaehlt)} schliessen={() => setAusgewaehltId(null)} />
             ) : null}
           </>
-          <MieteJeMonat monate={12} immobilieId={null} />
-          <OffeneForderungen immobilieId={null} nurWennOffen />
-          <MietentwicklungPanel immobilieId={null} />
+          )}
         </>
       )}
     </>
@@ -384,7 +394,7 @@ function VertragDetail({ zeile, jahr, monat, mieterText, schliessen }: { zeile: 
     >
       <div className="flex flex-col gap-4 px-4 pb-4">
         <div className="flex flex-col gap-0.5 text-[13px] text-muted">
-          <span>{zeile.immobilie} · {zeile.einheit} · <Link to={`/vertraege/${zeile.mietvertrag_id}`} className="text-accent-text underline">Vertrag und Mietkonto</Link></span>
+          <span>{zeile.immobilie} · {zeile.einheit} · <Link to={`/vertraege/${zeile.mietvertrag_id}?reiter=mietkonto`} className="text-accent-text underline">Vertrag und Mietkonto</Link></span>
           <span>
             Vertrag seit <Datum iso={zeile.vertragsbeginn} />
             {zeile.faellig_am ? <> · fällig am <Datum iso={zeile.faellig_am} /></> : null}

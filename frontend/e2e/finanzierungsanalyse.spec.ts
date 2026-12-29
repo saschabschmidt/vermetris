@@ -1,5 +1,5 @@
 // zwei synthetische Darlehen, eine Bewertung, beide Themen.
-import { expect, nurObjekt, test } from "./fixtures";
+import { expect, nurObjekt, reiterOeffnen, test } from "./fixtures";
 
 for (const thema of ["hell", "dunkel"] as const) {
   test("Finanzierungsgrafiken " + thema, async ({ page, request }) => {
@@ -15,13 +15,14 @@ for (const thema of ["hell", "dunkel"] as const) {
     }
     await page.addInitScript(t => localStorage.setItem("vermetris.thema", t), thema);
     await nurObjekt(page, o.id);
-    await page.goto("/finanzierung");
+    await page.goto("/finanzierung?reiter=beleihung");
     await expect(page.locator('[data-theme="' + thema + '"]').first()).toBeVisible();
     const panel = (titel: string) => page.locator("section").filter({ has: page.getByRole("heading", { name: titel, exact: true }) }).last();
     await page.getByRole("group", { name: "Beleihungssicht" }).getByRole("button", { name: "Objekt", exact: true }).click();
     const beleihung = panel("Beleihung je Objekt").getByRole("row").filter({ hasText: "AN5 Test " + thema });
     await expect(beleihung).toContainText("40,0 % (G)");  // LTV mit Kürzel der Grundlage
     await expect(beleihung).toContainText("80.000,00");
+    await reiterOeffnen(page, "Verlauf");
     const dscr = panel("Kapitaldienstdeckung (DSCR)");
     await dscr.getByRole("group", { name: "DSCR-Sicht" }).getByRole("button", { name: "Nettokaltmiete" }).click();
     await expect(dscr.getByRole("button", { name: "Nettokaltmiete" })).toHaveAttribute("aria-pressed", "true");
@@ -71,7 +72,7 @@ test("Restschuldverlauf: Bankplan-Lücke bleibt sichtbar", async ({ page, reques
   const luecke = new Date(Date.UTC(jetzt.getUTCFullYear(), jetzt.getUTCMonth() - 3, 1));
   const lueckenText = `${String(luecke.getUTCMonth() + 1).padStart(2, "0")}/${luecke.getUTCFullYear()}`;
   await nurObjekt(page, o.id);
-  await page.goto("/finanzierung");
+  await page.goto("/finanzierung?reiter=verlauf");
   const panel = page.locator("section").filter({ has: page.getByRole("heading", { name: "Restschuldverlauf", exact: true }) }).last();
   const grafik = page.getByRole("img", { name: /Restschuldverlauf/ });
   await expect(grafik).toBeVisible();
@@ -102,7 +103,7 @@ test("Restschuldverlauf: Darlehen mit, ohne Laufzeitende und endfällig bleiben 
   await posten("/api/finanzierung/darlehen", { immobilie_id: o.id, kreditgeber: "TEST-Bank C", art: "annuitaet",
     ursprungsbetrag: 80000, laufzeit_beginn: "2022-01-01", zinssatz: 2, rate: 600 });
   await nurObjekt(page, o.id);
-  await page.goto("/finanzierung");
+  await page.goto("/finanzierung?reiter=verlauf");
   const grafik = page.getByRole("img", { name: /Restschuldverlauf/ });
   await expect(grafik).toBeVisible();
   // Nach den Laufzeitenden von A und B bleibt die Fläche gestapelt (fortgeschriebene, offene Restschuld) …

@@ -13,7 +13,7 @@ test("Mietwert aus Ortsfaktor oder eigener Bruttomietrendite berechnen", async (
   } });
   expect(vertrag.ok()).toBeTruthy();
 
-  await page.goto(`/objekte/${o.id}`);
+  await page.goto(`/objekte/${o.id}?reiter=wert`);
   await page.getByRole("button", { name: "Ort anlegen" }).click();
   const dialog = page.getByRole("dialog", { name: "Bewertungsort anlegen" });
   await dialog.getByLabel("Ort", { exact: true }).fill("TEST-Ort Mietwert");

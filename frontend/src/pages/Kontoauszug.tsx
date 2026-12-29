@@ -42,7 +42,7 @@ export default function Kontoauszug() {
     <SeitenKopf titel={auszug.data?.mieter ? `Kontoauszug – ${auszug.data.mieter}` : "Kontoauszug"} aktionen={<div className="flex gap-4">
       <a className={link} href={datei("pdf")} target="_blank" rel="noreferrer">PDF</a>
       <a className={link} href={datei("csv")}>CSV</a>
-      <Link className={link} to={`/vertraege/${id}`}>Zum Vertrag</Link>
+      <Link className={link} to={`/vertraege/${id}?reiter=mietkonto`}>Zum Vertrag</Link>
     </div>} />
     <Panel>
       <div className="flex flex-wrap items-end gap-3 px-4 pt-3">

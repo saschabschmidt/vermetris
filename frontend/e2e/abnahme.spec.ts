@@ -1,7 +1,7 @@
 // Abnahmeszenario aus dem Entwicklungsplan, vollständig in der Oberfläche:
 // Objekt und Einheit anlegen, Mietvertrag mit erster Kondition, Dokument ablegen,
 // Mietübersicht prüfen, Zahlung buchen, Startseite.
-import { expect, test } from "./fixtures";
+import { expect, reiterOeffnen, test } from "./fixtures";
 
 const PDF = Buffer.from("%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n");
 
@@ -52,6 +52,7 @@ test("Abnahmeszenario Mietverwaltung", async ({ page }) => {
   await expect(page.getByRole("row").filter({ hasText: "01.01.2026" })).toContainText("647,60");
 
   // 4. Dokument ablegen; dieselbe Datei ein zweites Mal ergibt einen Hinweis
+  await reiterOeffnen(page, "Unterlagen");
   await page.getByLabel("Datei auswählen").setInputFiles({ name: "Mietvertrag TEST-Becker.pdf", mimeType: "application/pdf", buffer: PDF });
   await page.getByRole("button", { name: "Hochladen" }).click();
   await expect(page.getByRole("link", { name: "Mietvertrag TEST-Becker.pdf" })).toBeVisible();
@@ -97,6 +98,7 @@ test("Abnahmeszenario Mietverwaltung", async ({ page }) => {
   await buchen.getByRole("button", { name: "Zahlung buchen" }).click();
   await expect(page.getByText(/noch nicht zugeordnet/).first()).toBeVisible();
   await page.getByRole("link", { name: "Vertrag und Mietkonto" }).click();
+  await reiterOeffnen(page, "Mietkonto");
   await page.getByRole("button", { name: /647,60\s€ zuordnen/ }).click();
   const zuordnung = page.getByRole("dialog", { name: "Zahlung zuordnen" });
   await expect(zuordnung.getByRole("list", { name: "Zuordnungen" })).toContainText("Jan. 2026"); // älteste offene zuerst
@@ -105,6 +107,7 @@ test("Abnahmeszenario Mietverwaltung", async ({ page }) => {
   await expect(page.getByRole("button", { name: /zuordnen$/ })).toHaveCount(0);
 
   // 6b. Kautionskonto: Einzahlung buchen
+  await reiterOeffnen(page, "Kaution");
   const kaution = page.getByRole("form", { name: "Kaution buchen" });
   await kaution.getByLabel("Betrag (€)").fill("1.536,90");
   await kaution.getByRole("button", { name: "Buchen" }).click();
@@ -146,14 +149,18 @@ test("Abnahmeszenario Mietverwaltung", async ({ page }) => {
   await page.getByRole("link", { name: /^Offen / }).click(); // nicht die Kachel „Offenes Mietguthaben“
   await expect(page).toHaveURL(/\/mieten\?.*filter=offen/);
   await page.goto("/");
+  await reiterOeffnen(page, "Einnahmen und Kosten");
   await expect(page.getByText(/Portfolio \d{4}/)).toBeVisible(); // Bewirtschaftung
+  await reiterOeffnen(page, "Rendite");
   await expect(page.getByRole("link", { name: "Portfoliobericht (PDF)" })).toHaveAttribute("href", /\/api\/reports\/portfolio\/bank\?jahr=\d{4}/); // 5.5
-  // Einheiten-Übersicht; kompakt ohne Mieterspalte, der Status verlinkt den Vertrag
-  await expect(page.getByRole("row").filter({ hasText: "Lindenhof 12" }).first().getByRole("link", { name: /vermietet/ })).toHaveAttribute("title", /Max TEST-Becker/);
+  // Einheitenliste: Mieter mit Link zum Vertrag
+  await page.getByRole("link", { name: "Einheiten", exact: true }).click();
+  await expect(page.getByRole("row").filter({ hasText: "Lindenhof 12" }).first().getByRole("link", { name: /Max TEST-Becker/ })).toHaveAttribute("href", /\/vertraege\/\d+/);
   await page.getByRole("row").filter({ hasText: "Lindenhof 12" }).first().getByRole("link", { name: /Lindenhof 12/ }).click();
   await expect(page.getByRole("heading", { name: "Lindenhof 12", level: 1 })).toBeVisible();
 
   // 7a. Objektseite: Bewirtschaftung und Rücklage
+  await reiterOeffnen(page, "Einnahmen und Kosten");
   await expect(page.getByText("Überschuss vor Kapitaldienst")).toBeVisible();
   await page.getByRole("button", { name: "Rücklage anlegen" }).click();
   const rl = page.getByRole("form", { name: "Rücklage" });
@@ -162,6 +169,7 @@ test("Abnahmeszenario Mietverwaltung", async ({ page }) => {
   await rl.getByRole("button", { name: "Speichern" }).click();
   await expect(page.getByRole("list", { name: "Rücklagen" })).toContainText("100,00 €/Monat");
 
+  await reiterOeffnen(page, "Finanzierung und Wert");
   await expect(page.getByRole("group", { name: "Renditen" })).toContainText("Bruttomietrendite"); // 5.4
 
   // 7a2. Bewertung erfassen: Wertbasis wechselt vom Kaufpreis zur Bewertung
@@ -171,6 +179,7 @@ test("Abnahmeszenario Mietverwaltung", async ({ page }) => {
   await expect(page.getByRole("group", { name: "Beleihung" })).toContainText("Gutachten vom");
 
   // 7a3. Eigentümer allein für alle Einheiten erfassen (Eigentum je Einheit)
+  await reiterOeffnen(page, "Überblick");
   await page.getByLabel("Eigentümer", { exact: true }).selectOption({ label: "Neuer Eigentümer …" });
   await page.getByLabel("Name", { exact: true }).fill("TEST Eigentümer");
   await expect(page.getByLabel("Anteil", { exact: true })).toHaveValue("1");

@@ -1,6 +1,6 @@
 // Wer speichert, während eine Liste noch zum ersten Mal lädt, sieht den neuen Eintrag trotzdem,
 // und die Grafiken der Seite rechnen danach mit den neuen Daten.
-import { expect, test } from "./fixtures";
+import { expect, reiterOeffnen, test } from "./fixtures";
 
 test("Darlehen erscheint auch, wenn die Liste beim Speichern noch lädt; Restschuldverlauf zieht nach", async ({ page, request }) => {
   const name = "TEST Ladehaus";
@@ -17,10 +17,11 @@ test("Darlehen erscheint auch, wenn die Liste beim Speichern noch lädt; Restsch
     await gespeichert;
     await route.fulfill({ response: antwort }).catch(() => undefined); // Anfrage kann schon verworfen sein
   });
-  await page.goto("/finanzierung");
+  await page.goto("/finanzierung?reiter=verlauf");
   const verlauf = page.locator("section").filter({ has: page.getByRole("heading", { name: "Restschuldverlauf", exact: true }) }).last();
   await expect(verlauf.getByText("Wird geladen")).toHaveCount(0);
 
+  await reiterOeffnen(page, "Darlehen");
   await page.getByRole("button", { name: "Darlehen anlegen" }).first().click();
   const formular = page.getByRole("form", { name: "Darlehen anlegen" });
   await formular.getByLabel("Objekt", { exact: true }).selectOption({ label: name });
@@ -35,6 +36,7 @@ test("Darlehen erscheint auch, wenn die Liste beim Speichern noch lädt; Restsch
   await page.waitForTimeout(300);
   freigeben();
   await expect(page.getByRole("region", { name: "Tilgungsplan der Bank" })).toBeVisible();
+  await reiterOeffnen(page, "Verlauf");
   // Der Name steht im Diagramm als Titel (Hinweis beim Zeigen), deshalb nicht „sichtbar“.
   await expect(verlauf.getByText(/Testbank Ladezeit/).first()).toBeAttached();
 });

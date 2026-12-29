@@ -28,6 +28,8 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Geändert
 
+- **Lange Seiten in Reitern:** Übersicht, Einheit, Objekt, Erwerb, Vertrag, Mieten und Finanzierung zeigen ihre Blöcke in Reitern, etwa „Überblick“, „Mietkonto“, „Betriebskosten“, „Kaution“ und „Unterlagen“ beim Vertrag. Die Leiste bleibt beim Scrollen sichtbar, der gewählte Reiter steht in der Adresse. Banktabellen und Zinsszenarien sind Reiter der Finanzierung. Eigene Anordnungen und eingeklappte Blöcke bleiben erhalten.
+- **Übersicht ohne Einheitentabelle:** Die Liste steht vollständig unter „Einheiten“, mit Status, Rückstand, Restschuld und LTV.
 - **Ausgaben auf mehrere Seiten verteilt:** Die Liste zeigt 50 Ausgaben je Seite. Wiederkehrende Kosten und Grundsteuerbescheide haben eigene Reiter neben „Ausgaben“ und stehen nicht mehr unter der Liste.
 - **Mieten mit mehr Platz:** Die Tabelle nutzt die ganze Breite. Zahlungen und Buchung eines Mieters öffnen sich am rechten Rand, auf dem Tablet und dem Handy also gleich im sichtbaren Bereich.
 - **Bankumsätze in voller Breite:** Die Konten stehen über den Umsätzen statt daneben.

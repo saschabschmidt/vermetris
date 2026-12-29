@@ -19,7 +19,7 @@ test("Überschuss je Objekt und Einheit, fehlende Raten aus dem Plan, Darlehen o
     immobilie_id: o.id, einheit_ids: [e.id], kreditgeber: "Testbank Plan", ursprungsbetrag: 100000, art: "annuitaet",
     laufzeit_beginn: monatsanfang(-24), zinssatz: 3, rate: 400, end_zinsbindung: "2035-01-01" });
 
-  await page.goto(`/objekte/${o.id}`);
+  await page.goto(`/objekte/${o.id}?reiter=ergebnis`);
   const panel = page.locator("section").filter({ has: page.getByRole("heading", { name: "Einnahmen, Ausgaben und Überschuss", exact: true }) }).last();
   await expect(panel.getByRole("figure", { name: "Einnahmen, Ausgaben und Überschuss je Periode" })).toBeVisible();
   // Keine Rate erfasst: Sie kommt aus dem Plan und ist als solche benannt, es bleibt keine Lücke.
@@ -30,21 +30,21 @@ test("Überschuss je Objekt und Einheit, fehlende Raten aus dem Plan, Darlehen o
   await expect(panel.getByRole("row").filter({ hasText: String(jetzt.getFullYear()) }).first()).toBeVisible();
   await expect(page.getByRole("heading", { name: "Miete und Inflation" }).last()).toBeVisible();
 
-  await page.goto(`/einheiten/${e.id}`);
+  await page.goto(`/einheiten/${e.id}?reiter=ergebnis`);
   await expect(page.getByRole("figure", { name: "Einnahmen, Ausgaben und Überschuss je Periode" })).toBeVisible();
 
   // Darlehen ohne Plan und Rate: Der Überschuss bleibt lesbar, das Darlehen wird mit Link genannt.
   const ohne = await posten("/api/finanzierung/darlehen", {
     immobilie_id: o.id, kreditgeber: "Testbank ohne Plan", ursprungsbetrag: 5000, restschuld: 5000, laufzeit_beginn: monatsanfang(-3) });
-  await page.goto(`/objekte/${o.id}`);
+  await page.goto(`/objekte/${o.id}?reiter=ergebnis`);
   await expect(panel.getByText(/Testbank ohne Plan.*weder erfasst noch aus einem Plan bekannt/)).toBeVisible();
   await expect(panel.getByRole("link", { name: "Darlehen ergänzen" })).toHaveAttribute("href", `/finanzierung?darlehen=${ohne.id}`);
 
-  await page.goto("/finanzierung");
+  await page.goto("/finanzierung?reiter=verlauf");
   await expect(page.getByRole("img", { name: /Restschuldverlauf/ })).toBeVisible();
   await expect(page.getByRole("figure", { name: /Zinsbindungs-Zeitstrahl/ })).toContainText("Testbank Plan");
   await expect(page.getByText(/^DSCR = |Noch kein Jahr mit erfassten Mieten/)).toBeVisible();
-  await page.goto("/mieten");
+  await page.goto("/mieten?reiter=auswertung");
   await expect(page.getByRole("heading", { name: "Miete je Monat: Soll und Eingang" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Mietentwicklung", exact: true })).toBeVisible();
 });

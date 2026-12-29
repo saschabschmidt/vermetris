@@ -27,8 +27,8 @@ test("Neue Seite beginnt oben, Zurück führt an die verlassene Stelle", async (
   const link = page.locator(`main a[href="/vertraege/${vertrag.id}"]`).first();
   await expect(link).toBeVisible();
   await page.waitForLoadState("networkidle");
-  await page.evaluate(() => window.scrollTo(0, 400));
-  await expect.poll(() => hoehe(page)).toBe(400);
+  await page.evaluate(() => window.scrollTo(0, 200));
+  await expect.poll(() => hoehe(page)).toBe(200);
   await link.evaluate((a: HTMLElement) => a.click());
 
   await expect(page).toHaveURL(`/vertraege/${vertrag.id}`);
@@ -38,7 +38,7 @@ test("Neue Seite beginnt oben, Zurück führt an die verlassene Stelle", async (
   // Der Rückweg nennt die Seite, von der man kam, nicht die Vertragsliste
   await page.locator("main").getByRole("link", { name: /^← .*TEST-Wohnung TEST-Scrollname/ }).click();
   await expect(page).toHaveURL(`/einheiten/${einheit.id}`);
-  await expect.poll(() => hoehe(page)).toBe(400);
+  await expect.poll(() => hoehe(page)).toBe(200);
 
   // Direkt geöffnet führt er zur Liste
   await page.goto(`/vertraege/${vertrag.id}`);

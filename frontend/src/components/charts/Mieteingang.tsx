@@ -114,7 +114,7 @@ export function OffeneForderungen({ immobilieId, nurWennOffen = false }: { immob
             <ul className="m-0 flex list-none flex-col gap-1 p-0" aria-label="Verträge mit offenen Beträgen">
               {q.data.vertraege.slice(0, 8).map((v) => (
                 <li key={v.mietvertrag_id} className="flex justify-between gap-3">
-                  <Link to={`/vertraege/${v.mietvertrag_id}`} className="text-accent-text underline">{mieterText(v) || "Vertrag"}{v.einheit ? ` · ${v.einheit}` : ""}</Link>
+                  <Link to={`/vertraege/${v.mietvertrag_id}?reiter=mietkonto`} className="text-accent-text underline">{mieterText(v) || "Vertrag"}{v.einheit ? ` · ${v.einheit}` : ""}</Link>
                   <span className="font-mono tabular-nums">{formatEUR(v.offen)}</span>
                 </li>
               ))}

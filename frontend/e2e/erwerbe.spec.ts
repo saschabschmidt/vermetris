@@ -1,5 +1,5 @@
 // Liste der Erwerbe und Seite eines Erwerbs mit Einheiten aus zwei Objekten.
-import { expect, test } from "./fixtures";
+import { expect, reiterOeffnen, test } from "./fixtures";
 
 test("Erwerbe: Liste, Seite mit Einheiten beider Objekte, Bearbeiten und Löschen", async ({ page, request }) => {
   const name = `TEST-EW-${Date.now()}`;
@@ -34,6 +34,7 @@ test("Erwerbe: Liste, Seite mit Einheiten beider Objekte, Bearbeiten und Lösche
   await expect(panel("Eckdaten")).toContainText("Haltefrist § 23 EStG");
   await expect(panel("Einheiten").getByRole("row").filter({ hasText: `${name} SP` })).toContainText("10.000,00");
   await expect(panel("Nebenkosten").getByRole("list", { name: "Nebenkosten", exact: true })).toContainText("6.500,00");
+  await reiterOeffnen(page, "Finanzierung und Wert");
   await expect(panel("Darlehen").getByRole("row").filter({ hasText: `${name} Bank` })).toContainText("80.000,00");
   await expect(panel("Rendite").getByRole("table", { name: "Rendite je Einheit", exact: true })).toContainText(`${name} WE`);
 
@@ -46,6 +47,7 @@ test("Erwerbe: Liste, Seite mit Einheiten beider Objekte, Bearbeiten und Lösche
   await expect(page.getByRole("heading", { level: 1 })).toContainText(`${name} Paketkauf`);
 
   // Stammdaten der Einheit verweisen auf den Erwerb
+  await reiterOeffnen(page, "Überblick");
   await panel("Einheiten").getByRole("link", { name: new RegExp(`${name} WE`) }).click();
   await panel("Stammdaten").getByRole("link", { name: new RegExp(`${name} Paketkauf`) }).click();
   await expect(page.getByRole("heading", { level: 1 })).toContainText(`${name} Paketkauf`);

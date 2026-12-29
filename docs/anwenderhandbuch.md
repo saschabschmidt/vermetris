@@ -28,6 +28,19 @@ Das Menü links ist in Gruppen gegliedert: **Übersicht** sowie die Gruppen **Be
 
 **Suchen:** Die Befehlspalette findet Mietverträge über den Namen der Mieter, dazu Einheiten, Objekte, Erwerbe, Darlehen nach Kreditgeber und Dokumente. Es genügen Teile der Wörter in beliebiger Reihenfolge. Eigentümer mit eigenem Zugang finden nur ihren freigegebenen Bestand und freigegebene Dokumente.
 
+**Reiter auf langen Seiten:** Übersicht, Einheit, Objekt, Erwerb, Vertrag, Mieten und Finanzierung sind in Reiter aufgeteilt. Die Leiste steht unter der Überschrift und bleibt beim Scrollen sichtbar; auf dem Handy lässt sie sich seitlich wischen.
+
+| Seite | Reiter |
+|---|---|
+| Übersicht | Aktuell (Kacheln, offene Posten), Einnahmen und Kosten, Rendite, Eigentümer |
+| Einheit und Objekt | Überblick, Einnahmen und Kosten, Finanzierung und Wert, Unterlagen |
+| Erwerb | Überblick, Finanzierung und Wert, Unterlagen |
+| Vertrag | Überblick, Mietkonto (mit Mahnvorgängen), Betriebskosten, Kaution, Unterlagen |
+| Mieten | Eingang, Auswertung |
+| Finanzierung | Darlehen, Beleihung, Verlauf, Banktabellen, Zinsszenarien |
+
+Reiter ohne Inhalt entfallen, etwa „Eigentümer“, solange keine Eigentümer erfasst sind. Der gewählte Reiter steht in der Adresse: Nach dem Neuladen und über ein Lesezeichen öffnet sich dieselbe Stelle. Links zu einem bestimmten Block wählen den passenden Reiter selbst. Die Suche und das Drucken des Browsers erfassen nur den geöffneten Reiter.
+
 **Zurück zur vorigen Seite:** Der Link über der Überschrift einer Einheit, eines Vertrags, Objekts oder Erwerbs nennt die Seite, von der Sie kamen, und führt an dieselbe Stelle zurück, ebenso „Zurück“ im Browser. Haben Sie die Seite direkt geöffnet, führt er zur Liste.
 
 Über den schmalen Griff auf der Trennlinie zwischen Leiste und Inhalt (ab Tablet-Breite, bei Tastaturfokus sichtbar) klappt die Seitenleiste ein und aus. **Thema** (hell/dunkel), **Dichte** (Standard/kompakt) und **Seitenleiste** (breit/schmal) stellen Sie unter **Einstellungen → Darstellung** ein, dazu den Link **Design-System ansehen** (`/design`); dieselben Wechsel bietet die Befehlspalette. Die Einstellungen gelten für den jeweiligen Browser.
@@ -52,13 +65,13 @@ Bei einem Kauf erscheint der fehlende Kaufvertrag als offener Punkt. Unterlagen 
 
 ### Offene Eingaben je Einheit
 
-Eine Einheit lässt sich nutzen, bevor alle Unterlagen erfasst sind. Der Block **Offene Eingaben** auf der Seite der Einheit zeigt, was für die nächsten Arbeitsschritte noch fehlt. Klicken Sie einen Punkt an, um zur passenden Eingabe zu springen.
+Eine Einheit lässt sich nutzen, bevor alle Unterlagen erfasst sind. Der Block **Offene Eingaben** auf der Seite der Einheit (Reiter **Überblick**) zeigt, was für die nächsten Arbeitsschritte noch fehlt. Klicken Sie einen Punkt an, um zur passenden Eingabe zu springen.
 
 - **Laufendes Mietkonto:** Mieter im Vertrag, Monate ohne hinterlegte Miete, das Vertragsende nach einer Kündigung und das Bundesland, wenn der Vertrag keinen festen Fälligkeitstag hat. Hat der Mietvertrag schon vor dem Erwerb begonnen, legen Sie den Beginn des Mietkontos fest, damit Mieten des Verkäufers nicht als Rückstand erscheinen. Liegt der Übergang mitten im Monat, erinnert Vermetris daran, den Anteil des Verkäufers an der noch offenen Miete dieses Monats zu erlassen. Ohne laufenden Vertrag zählt nichts als offen, weil die Einheit leer stehen oder selbst genutzt sein kann.
 - **Nächste WEG-Abrechnung:** Miteigentumsanteil, Wohnfläche, Wirtschaftsplan oder laufendes Hausgeld, Vorschüsse der letzten Jahresabrechnung und die nächste Jahresabrechnung, sobald das Wirtschaftsjahr beendet ist. Der Abschnitt gilt nur, wenn ein Miteigentumsanteil, Hausgeld, ein Wirtschaftsplan oder eine Jahresabrechnung erfasst ist. Bei Stellplätzen genügt der Anteil allein nicht, weil er auch ein Bruchteil an einem Flurstück ohne eigene WEG sein kann.
 - **Kanzleipaket:** Erwerb mit seinen offenen Punkten aus dem Assistenten, Aktenzeichen laut Grundsteuermessbescheid und Darlehenszinsen, die noch nicht als Ausgabe übernommen sind oder mangels Angaben (etwa Zinssatz) nicht berechnet werden können. Ein gemeinsames Darlehen erscheint bei jeder zugeordneten Einheit mit dem vollen Betrag und einem Vermerk. Maßgeblich ist das Vorjahr, nach einem späteren Erwerb das Jahr des Erwerbs.
 
-Die Liste unter **Einheiten** und die Übersicht nennen je Einheit die Anzahl. Die Hinweise ersetzen keine Prüfung der Unterlagen: Vermetris erkennt fehlende Angaben, nicht falsche. Nur angemietete Einheiten brauchen weder WEG-Abrechnung noch Kanzleipaket.
+Die Liste unter **Einheiten** nennt je Einheit die Anzahl. Die Hinweise ersetzen keine Prüfung der Unterlagen: Vermetris erkennt fehlende Angaben, nicht falsche. Nur angemietete Einheiten brauchen weder WEG-Abrechnung noch Kanzleipaket.
 
 ### Einnahmen, Rendite, Bewertung und Eigentum einer Einheit
 
@@ -67,7 +80,7 @@ Die Seite einer Einheit zeigt auch **Einnahmen und Kosten**, **Rendite**, **Bewe
 - **Einnahmen und Kosten** enthält nur, was der Einheit eindeutig zugeordnet ist, auch die Zinsen eines Darlehens, das nur diese Einheit finanziert. Beträge für mehrere Einheiten nennt eine Zeile darunter; sie stehen auf der Objektseite.
 - **Rendite** rechnet gemeinsame Beträge anteilig mit: Darlehen für mehrere Einheiten nach Kaufpreisanteil (ersatzweise nach Fläche oder zu gleichen Teilen), gemeinsame Kosten des Hauses nach Wohnfläche. Hinweise nennen die verwendete Aufteilung. Fehlt eine Wohnfläche, bleiben Kosten, Cashflow und die davon abhängigen Kennzahlen leer. Umfasst der Erwerb mehrere Einheiten und fehlen die Kaufpreisanteile, bleiben die Renditen der einzelnen Einheit leer; die Zeile **Ganzer Erwerb** zeigt dann die Werte des Kaufs.
 
-Auf der **Übersicht** lässt sich die Rendite nach **Erwerb**, **Einheit** und **Objekt** aufteilen. Die Sicht je Erwerb passt, wenn ein Haus in mehreren Käufen erworben wurde oder ein Kauf mehrere Objekte betrifft, etwa eine Wohnung und einen Stellplatz auf eigenem Flurstück.
+Auf der **Übersicht** lässt sich im Reiter **Rendite** die Rendite nach **Erwerb**, **Einheit** und **Objekt** aufteilen. Die Sicht je Erwerb passt, wenn ein Haus in mehreren Käufen erworben wurde oder ein Kauf mehrere Objekte betrifft, etwa eine Wohnung und einen Stellplatz auf eigenem Flurstück.
 
 ### Erwerbe ansehen und bearbeiten
 
@@ -102,7 +115,7 @@ Hängen an **beiden** Forderungen eines Monats schon Zahlungen oder Erlasse, hä
 
 ### Kontoauszug zum Mietkonto (11.12.2026)
 
-Für schwierige Fälle mit vielen Teil- und Nachzahlungen öffnest du im Abschnitt **Mietkonto** der Vertragsansicht den **Kontoauszug**. Er zeigt alle Buchungen eines Vertrags in zeitlicher Reihenfolge mit **Soll**, **Haben** und **laufendem Saldo**:
+Für schwierige Fälle mit vielen Teil- und Nachzahlungen öffnest du im Reiter **Mietkonto** der Vertragsansicht den **Kontoauszug**. Er zeigt alle Buchungen eines Vertrags in zeitlicher Reihenfolge mit **Soll**, **Haben** und **laufendem Saldo**:
 
 - **Soll:** fällige Mieten und Nebenkostenvorauszahlungen, Betriebskostennachforderungen, ein Anfangssaldo sowie ausgezahlte oder aufgerechnete Betriebskostenguthaben.
 - **Haben:** Zahlungen – mit der Angabe, auf welche Forderungen sie angerechnet wurden und was nicht zugeordnet ist –, Erlasse, durch eine Betriebskostenabrechnung abgelöste Vorauszahlungen und Guthaben aus einer Abrechnung.
@@ -141,7 +154,7 @@ Ist eine Zahlung keiner Forderung zugeordnet, obwohl fällige Forderungen offen 
 
 ### Mahnvorgänge und Forderungsaufstellung
 
-Öffne am Mietvertrag **Mahnvorgänge** und lege einen Vorgang an. Erfasse vorhandene Mahnungen, Mahnbescheide und Vollstreckungsbescheide als **Stufen**. Für Urteile, Vergleiche und sonstige Titel gibt es eigene Stufenarten. Ein Dokument kannst du direkt im Dialog hochladen; es wird beim Mietvertrag abgelegt und ist gleich ausgewählt.
+Öffne am Mietvertrag den Reiter **Mietkonto** und dort **Mahnvorgänge** und lege einen Vorgang an. Erfasse vorhandene Mahnungen, Mahnbescheide und Vollstreckungsbescheide als **Stufen**. Für Urteile, Vergleiche und sonstige Titel gibt es eigene Stufenarten. Ein Dokument kannst du direkt im Dialog hochladen; es wird beim Mietvertrag abgelegt und ist gleich ausgewählt.
 
 - Gib die **Posten** so ein, wie sie im Schriftstück stehen. Bereits berechnete Zinsen sind ein eigener Posten. Trage bei der Stufe den letzten Tag ein, bis zu dem das Schriftstück diese Zinsen berechnet hat. Bei Hauptforderungen kannst du einen berechtigten Betrag mit Begründung und die passenden Mietkonto-Forderungen hinterlegen.
 - Erfasse **Zahlungen** frei oder wähle eine Mietkonto-Zahlung aus. Ein erfasster Teilbetrag belegt nur seinen Anteil an der ausgewählten Zahlung. Bei gesetzlicher Anrechnung werden zuerst Kosten, dann Zinsen und zuletzt Hauptforderungen getilgt. Ein niedrigerer Rang wird zuerst getilgt. Soll die Zahlung auf einen bestimmten Posten gehen, wähle ihn aus.
@@ -421,7 +434,7 @@ Unter **Rücklagen** am Objekt legen Sie rechnerische Töpfe an (z. B. Instandha
 - **% der Soll-Kaltmiete**: Prozent der Soll-Kaltmiete des Objekts im jeweiligen Monat (maximal 100 %).
 - **€ je m² und Jahr**: Betrag je Quadratmeter Wohnfläche und Jahr (0 bis 1.000 €). Der Monatsbetrag ist `Wohnfläche × Betrag ÷ 12`, auf Cent gerundet. Maßgeblich ist die Summe der Wohnflächen der Einheiten des Objekts, die im jeweiligen Monat zum Bestand gehören (ab dem Monat des Erwerbs; Einheiten ohne Erwerb zählen immer). Einheiten ohne erfasste Wohnfläche zählen mit 0 und erzeugen einen Hinweis („n Einheiten ohne Wohnfläche – bitte erfassen“); ist gar keine Wohnfläche erfasst, lautet der Hinweis „Keine Wohnfläche erfasst – Zuführung 0“. Im Formular zeigt eine Vorschau die Rechnung direkt an, z. B. „412,5 m² × 12,00 € ÷ 12 = 412,50 € je Monat“; in der Liste steht der Wert mit Einheit, z. B. „12,00 €/m²/Jahr“.
 
-Einen Topf legen Sie auf der Seite des Objekts für das ganze Objekt oder auf der Seite einer Einheit nur für diese an. Die Objektseite zeigt alle Töpfe und nennt jeweils die Einheit.
+Einen Topf legen Sie auf der Seite des Objekts für das ganze Objekt oder auf der Seite einer Einheit nur für diese an, jeweils im Reiter **Einnahmen und Kosten**. Die Objektseite zeigt alle Töpfe und nennt jeweils die Einheit.
 
 **Rechnung aus der Rücklage bezahlen:** Klicken Sie auf den Topf und wählen Sie **Entnahme** und die Rechnung. Vermetris übernimmt den Betrag, der noch nicht entnommen ist, und das Zahlungsdatum; beides lässt sich ändern. Eine Rechnung kann auf mehrere Töpfe verteilt werden, insgesamt aber höchstens bis zu ihrem Betrag.
 
@@ -440,7 +453,7 @@ Sind beide Konten importiert, erscheint dieselbe Überweisung zweimal. Ordnen Si
 
 Überweisen Sie die geplante Zuführung tatsächlich, wählen Sie „nur gebuchte Einlagen“, sonst zählt sie doppelt. Vermetris weist beim Zuordnen darauf hin und kann den Topf dort direkt umstellen.
 
-**Alle Rücklagen auf einen Blick:** Die Startseite zeigt im Block **Rücklagen** alle Töpfe mit Einheit, Objekt, Plan je Monat, Ziel und Bestand sowie die Summen, auch nach Zweck. Der Name führt zur Seite der Einheit oder des Objekts.
+**Alle Rücklagen auf einen Blick:** Die Startseite zeigt unter **Einnahmen und Kosten** im Block **Rücklagen** alle Töpfe mit Einheit, Objekt, Plan je Monat, Ziel und Bestand sowie die Summen, auch nach Zweck. Der Name führt zur Seite der Einheit oder des Objekts.
 
 ### Skonto bei Ausgaben und Bankabgleich
 
@@ -621,6 +634,8 @@ Der Block **Finanzierung im Verlauf** zeigt beim Objekt, bei der Einheit und bei
 | Finanzierung | Restschuldverlauf, Zinsbindungen, Kapitaldienstdeckung (DSCR) |
 
 Auf Übersicht, Objekt, Einheit und Finanzierung sind die Grafiken Blöcke: Sie lassen sich über **Anordnen** verschieben und einklappen. Sind keine Forderungen offen, entfällt deren Grafik. Eine Prognose für die nächsten Jahre zeigt die Seite **Szenarien**.
+
+Einnahmen, Ausgaben, Überschuss, Miete und Inflation stehen dort im Reiter **Einnahmen und Kosten**, die Finanzierung im Verlauf unter **Finanzierung und Wert**, die Grafiken der Mieten unter **Auswertung** und die der Finanzierung unter **Verlauf**.
 
 **Einnahmen, Ausgaben und Überschuss** zeigt die letzten 12 Monate, ein einzelnes Jahr oder die letzten fünf Jahre im Vergleich. Über der Nulllinie stehen die Einnahmen, darunter die Ausgaben nach Gruppen sowie Zins und Tilgung. Die Linie ist der Überschuss, also was nach allen Zahlungen übrig bleibt.
 
@@ -806,9 +821,9 @@ Prüfung im Container: `docker compose exec backend getent hosts <Name>` und
 
 ## Seiten anpassen
 
-Die Hauptseiten – Startseite, Objekt, Einheit, Erwerb, Vertrag, Bank und Finanzierung – bestehen aus Blöcken (z. B. „Einheiten“, „Erwerbe“, „Darlehen“). Jeder Block lässt sich **einklappen**: Über die Pfeil-Schaltfläche rechts in der Titelzeile bleibt nur die Überschrift stehen, ein erneuter Klick klappt den Block wieder auf.
+Die Hauptseiten – Startseite, Objekt, Einheit, Erwerb, Vertrag, Bank und Finanzierung – bestehen aus Blöcken (z. B. „Einheiten“, „Erwerbe“, „Darlehen“). Jeder Block lässt sich **einklappen**: Über die Pfeil-Schaltfläche rechts in der Titelzeile bleibt nur die Überschrift stehen, ein erneuter Klick klappt den Block wieder auf. Lange Seiten verteilen ihre Blöcke auf [Reiter](#navigation-und-darstellung).
 
-Über den Knopf **„Anordnen“** oben rechts im Seitenkopf wechseln die Blöcke in den Anordnen-Modus: Jeder Block bekommt einen Griff (⠿). Damit lässt sich der Block mit der Maus, per Touch oder per Tastatur verschieben (Griff fokussieren, Leertaste zum Anheben, Pfeiltasten zum Verschieben, Leertaste zum Ablegen). **„Fertig“** beendet den Modus, **„Standard wiederherstellen“** setzt die Reihenfolge auf den Auslieferungszustand zurück. Außerhalb des Modus ist nichts verschiebbar.
+Über den Knopf **„Anordnen“** oben rechts im Seitenkopf wechseln die Blöcke in den Anordnen-Modus: Jeder Block bekommt einen Griff (⠿). Damit lässt sich der Block mit der Maus, per Touch oder per Tastatur verschieben (Griff fokussieren, Leertaste zum Anheben, Pfeiltasten zum Verschieben, Leertaste zum Ablegen). **„Fertig“** beendet den Modus, **„Standard wiederherstellen“** setzt die Reihenfolge auf den Auslieferungszustand zurück. Außerhalb des Modus ist nichts verschiebbar. Verschieben lassen sich die Blöcke innerhalb ihres Reiters.
 
 Reihenfolge und eingeklappte Blöcke werden **pro Benutzer auf dem Server gespeichert** und gelten damit an jedem Gerät gleich. Neu hinzugekommene Blöcke erscheinen an ihrer üblichen Position; Blöcke, die es nicht mehr gibt, werden ignoriert. Mehrspaltige Bereiche (z. B. Kachelreihen) sind jeweils ein einzelner Block.
 

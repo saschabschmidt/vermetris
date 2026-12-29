@@ -87,7 +87,7 @@ function AppRouten() {
           <Route path="/einstellungen" element={<Einstellungen />} />
           <Route path="/szenarien" element={<Suspense fallback={<p className="text-muted">Lade Szenarien …</p>}><Szenarien /></Suspense>} />
           {/* Die Grafiken stehen auf den Fachseiten; alte Lesezeichen führen zur Übersicht. */}
-          <Route path="/analysen" element={<Navigate to="/" replace />} />
+          <Route path="/analysen" element={<Navigate to="/?reiter=ergebnis" replace />} />
           <Route path="/miete" element={<Navigate to="/mieten" replace />} />
         </>}
         {DesignSystem && <Route path="/design" element={<Suspense fallback={<p className="text-muted">Lade Design-System …</p>}><DesignSystem /></Suspense>} />}

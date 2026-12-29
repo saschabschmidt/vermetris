@@ -54,6 +54,8 @@ test("Admin verwaltet zwei Eigentümerkonten und trennt aktuellen Bestand und Hi
     vertraege.push(vertrag.id);
   }
 
+  // Die Eigentümer sind an der Oberfläche vorbei angelegt, die Übersicht hat die Liste schon geladen
+  await page.reload();
   await page.getByRole("tab", { name: "Benutzer", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Benutzerverwaltung" })).toBeVisible();
   // Thema wechseln über die Befehlspalette (Fußzeilen-Knopf entfällt beim Menü-Aufräumen)

@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
 import { useZinsszenario, zinsszenarioPdf } from "../api/zinsszenario";
 import type { Zinsszenario as ZinsszenarioDaten, ZinsszenarioAnnahmen, ZinsszenarioDarlehen, ZinsszenarioKapitaldienst } from "../api/zinsszenario";
-import { Betrag, Button, Datum, Eingabe, FehlerAnzeige, Feld, Hinweis, Laden, Panel, SeitenKopf, Tabelle } from "../design";
+import { Betrag, Button, Datum, Eingabe, FehlerAnzeige, Feld, Hinweis, Laden, Panel, Reiterleiste, SeitenKopf, Tabelle } from "../design";
+import { FINANZIERUNG_LEISTE } from "../components/seitenReiter";
 import type { Spalte } from "../design";
 
 const zahl = (wert: string | number | null | undefined) => (wert == null ? null : Number(wert));
@@ -107,8 +107,8 @@ export default function Zinsszenario() {
   }
 
   return <>
-    <SeitenKopf titel="Zinsszenarien" unter="Anschlussraten und Kapitaldienstdeckung zum Ende der Zinsbindung"
-      zurueck={<Link to="/finanzierung" className="text-[13px] text-muted no-underline hover:text-ink">← Finanzierung</Link>} />
+    <SeitenKopf titel="Zinsszenarien" unter="Anschlussraten und Kapitaldienstdeckung zum Ende der Zinsbindung" />
+    <Reiterleiste label="Bereiche der Seite" reiter={FINANZIERUNG_LEISTE} aktiv="zinsszenarien" />
     <Panel titel="Annahmen">
       <div className="flex flex-wrap items-end gap-4 px-4 pb-4 text-sm">
         <Feld label="Anschlusszinsen in % p. a." hinweis="Bis zu sechs Werte, getrennt durch Semikolon"

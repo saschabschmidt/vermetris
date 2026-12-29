@@ -30,7 +30,7 @@ test("Rest einer Zahlung einem anderen offenen Monat zuordnen", async ({ page, r
   await zahlen("2026-12-01", 1000, "2026-12-01"); // neue Miete und Differenz für November
 
   // Vorgeschlagen wird der älteste offene Monat, gewählt wird November.
-  await page.goto(`/vertraege/${vertrag.id}`);
+  await page.goto(`/vertraege/${vertrag.id}?reiter=mietkonto`);
   await page.getByRole("button", { name: /^50,00\s€ zuordnen$/ }).click();
   const dialog = page.getByRole("dialog", { name: "Zahlung zuordnen" });
   const liste = dialog.getByRole("list", { name: "Zuordnungen" });

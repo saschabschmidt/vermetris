@@ -14,6 +14,7 @@ import { HaltefristText, OffenePunkte } from "../components/ErwerbAngaben";
 import { ErwerbDialog } from "../components/ErwerbDialog";
 import { RenditeErwerb } from "../components/Rendite";
 import FinanzierungImVerlauf from "../components/charts/FinanzierungImVerlauf";
+import { ERWERB_REITER } from "../components/seitenReiter";
 import { ERWERB_ARTEN, NK_STEUER, UNENTGELTLICH, nkText } from "../lib/erwerb";
 
 const link = "text-ink underline decoration-line underline-offset-2 hover:decoration-ink";
@@ -45,7 +46,7 @@ export default function ErwerbDetail() {
           <Button variante="primaer" onClick={() => setBearbeiten(true)}>Bearbeiten</Button>
           <BlockAnordnenKnopf />
         </>} />
-      <BlockListe>
+      <BlockListe reiter={ERWERB_REITER}>
         <Block id="eckdaten" titel="Eckdaten"><Eckdaten e={e} /></Block>
         <Block id="einheiten" titel="Einheiten"><EinheitenDesErwerbs e={e} einheiten={meine} objektName={objektName} /></Block>
         <Block id="nebenkosten" titel="Nebenkosten"><Nebenkosten e={e} /></Block>

@@ -24,7 +24,7 @@ test("Finanzierung im Verlauf je Einheit, Erwerb und Objekt mit dem jeweiligen A
   const art = (name: string) => panel.getByRole("group", { name: "Finanzierungsgrafik" }).getByRole("button", { name, exact: true });
   const zeile = panel.getByRole("row").filter({ hasText: String(jahr) }).first();
 
-  await page.goto(`/einheiten/${we.id}`);
+  await page.goto(`/einheiten/${we.id}?reiter=wert`);
   await expect(panel.getByRole("img", { name: /Restschuldverlauf/ })).toBeVisible();
   await expect(panel.getByText(/Hier zählen 90 % des Darlehens, nach Kaufpreisanteil/)).toBeVisible();
   await art("Zinsbindungen").click();
@@ -33,14 +33,14 @@ test("Finanzierung im Verlauf je Einheit, Erwerb und Objekt mit dem jeweiligen A
   await expect(zeile).toContainText("5.400,00"); // 90 % von 12 × 500 € aus dem Plan
   await expect(zeile).toContainText("2,00"); // 10.800 / 5.400
 
-  await page.goto(`/erwerbe/${erwerb.id}`);
+  await page.goto(`/erwerbe/${erwerb.id}?reiter=wert`);
   await expect(panel.getByRole("img", { name: /Restschuldverlauf/ })).toBeVisible();
   await expect(panel.getByText(/Hier zählen/)).toHaveCount(0);
   await art("Kapitaldienstdeckung (DSCR)").click();
   await expect(zeile).toContainText("6.000,00");
   await expect(zeile).toContainText("1,80");
 
-  await page.goto(`/objekte/${platz.id}`);
+  await page.goto(`/objekte/${platz.id}?reiter=wert`);
   await expect(panel.getByText(/Hier zählen 10 % des Darlehens/)).toBeVisible();
   await panel.getByRole("button", { name: "Tabelle", exact: true }).click();
   await expect(panel.getByRole("row").filter({ hasText: "Prognose" }).first()).toBeVisible();

@@ -1,22 +1,30 @@
 // Wirtschaftliche Abrechnung je Eigentümer nach Leistungszeitraum:
 // Mieten nach Leistungsmonat, Kosten mit Einheitsbezug an die Eigentümer der Einheit, sonst nach MEA.
 import { useState } from "react";
-import { Auswahl, Betrag, Hinweis, Panel } from "../design";
+import { Auswahl, Betrag, FehlerAnzeige, Hinweis, Laden, Panel } from "../design";
 import { useEigentuemerAbrechnung } from "../api/eigentum";
 
 export function EigentuemerAbrechnungBereich() {
   const [jahr, setJahr] = useState(new Date().getFullYear());
   const q = useEigentuemerAbrechnung(jahr);
-  if (!q.data || q.data.eigentuemer.length === 0) return null;
+  const jahrwahl = (
+    <Auswahl aria-label="Jahr der Abrechnung" value={jahr} onChange={(e) => setJahr(Number(e.target.value))} className="h-8 w-24 text-[13px]">
+      {[0, 1, 2, 3].map((d) => <option key={d} value={new Date().getFullYear() - d}>{new Date().getFullYear() - d}</option>)}
+    </Auswahl>
+  );
+  if (!q.data?.eigentuemer.length) {
+    return (
+      <Panel titel="Abrechnung je Eigentümer (Leistungszeitraum)" aktionen={jahrwahl}>
+        {q.isPending ? <Laden /> : q.isError ? <FehlerAnzeige fehler={q.error} erneut={() => q.refetch()} />
+          : <p className="m-0 px-4 pb-4 text-sm text-muted">Für {jahr} ist kein Eigentum erfasst.</p>}
+      </Panel>
+    );
+  }
   const [erster, ...weitere] = q.data.hinweise;
   return (
     <Panel
       titel="Abrechnung je Eigentümer (Leistungszeitraum)"
-      aktionen={
-        <Auswahl aria-label="Jahr der Abrechnung" value={jahr} onChange={(e) => setJahr(Number(e.target.value))} className="h-8 w-24 text-[13px]">
-          {[0, 1, 2, 3].map((d) => <option key={d} value={new Date().getFullYear() - d}>{new Date().getFullYear() - d}</option>)}
-        </Auswahl>
-      }
+      aktionen={jahrwahl}
     >
       <div className="px-4 pb-3"><Hinweis art="info" titel="Wirtschaftliche Abrechnung">{erster}</Hinweis></div>
       <div className="overflow-x-auto px-4 pb-4">

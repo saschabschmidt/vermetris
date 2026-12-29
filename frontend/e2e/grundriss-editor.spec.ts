@@ -38,7 +38,7 @@ test("Grundriss im Editor korrigieren", async ({ page, request }) => {
   });
   expect(angelegt.ok()).toBe(true);
 
-  await page.goto(`/einheiten/${e.id}`);
+  await page.goto(`/einheiten/${e.id}?reiter=unterlagen`);
   const bereich = page.locator("section").filter({ has: page.getByRole("heading", { name: "Digitaler Grundriss" }) });
   await bereich.getByRole("button", { name: "Grundriss bearbeiten" }).click();
   const dialog = page.getByRole("dialog", { name: "Grundriss bearbeiten" });

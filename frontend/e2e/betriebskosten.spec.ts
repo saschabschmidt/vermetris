@@ -21,7 +21,7 @@ test("Vorhandene Betriebskostenabrechnung mit drei Belegen und Teilzahlung erfas
   } });
   expect(zahlung.status()).toBe(201);
 
-  await page.goto(`/vertraege/${v.id}`);
+  await page.goto(`/vertraege/${v.id}?reiter=betriebskosten`);
   await page.getByRole("button", { name: "Abrechnung erfassen", exact: true }).click();
   const entwurf = page.getByRole("dialog", { name: "Vorhandene Abrechnung erfassen" });
   await entwurf.getByLabel("Abrechnungszeitraum von").fill("2023-01-01");
@@ -82,7 +82,7 @@ test("WEG-Kosten berechnen und Anschreiben und Abrechnung als PDFs ablegen", asy
   expect(erstellt.status()).toBe(201);
   const vertrag = await erstellt.json();
 
-  await page.goto(`/vertraege/${vertrag.id}`);
+  await page.goto(`/vertraege/${vertrag.id}?reiter=betriebskosten`);
   await page.getByRole("button", { name: "Abrechnung erstellen", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Betriebskostenabrechnung erstellen" });
   await dialog.getByLabel("Abrechnungszeitraum von").fill("2025-01-01");
@@ -143,7 +143,7 @@ test("Geschätzte Heizkosten bei späterem Einzug nach Gradtagszahlen umrechnen"
   expect(erstellt.status()).toBe(201);
   const vertrag = await erstellt.json();
 
-  await page.goto(`/vertraege/${vertrag.id}`);
+  await page.goto(`/vertraege/${vertrag.id}?reiter=betriebskosten`);
   await page.getByRole("button", { name: "Abrechnung erstellen", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Betriebskostenabrechnung erstellen" });
   await dialog.getByLabel("Abrechnungszeitraum von").fill("2025-01-01");
@@ -199,7 +199,7 @@ test("Kaltwasser, Nutzerwechsel und CO₂-Anteil einer gespeicherten Heizkostena
   expect(erstellt.status()).toBe(201);
   const vertrag = await erstellt.json();
 
-  await page.goto(`/vertraege/${vertrag.id}`);
+  await page.goto(`/vertraege/${vertrag.id}?reiter=betriebskosten`);
   await page.getByRole("button", { name: "Abrechnung erstellen", exact: true }).click();
   const neu = page.getByRole("dialog", { name: "Betriebskostenabrechnung erstellen" });
   await neu.getByLabel("Abrechnungszeitraum von").fill("2025-01-01");
@@ -281,7 +281,7 @@ test("Vorauszahlungen aus dem Mietkonto beim Erstellen übernehmen", async ({ pa
   } });
   expect(zahlung.status()).toBe(201);
 
-  await page.goto(`/vertraege/${vertrag.id}`);
+  await page.goto(`/vertraege/${vertrag.id}?reiter=betriebskosten`);
   await page.getByRole("button", { name: "Abrechnung erstellen", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Betriebskostenabrechnung erstellen" });
   const voraus = dialog.getByRole("group", { name: "Vorauszahlungen aus dem Mietkonto" });
@@ -342,7 +342,7 @@ test("Vorauszahlung beim Erfassen einer vorhandenen Abrechnung vorschlagen", asy
   const beendet = await vertragMit({ startdatum: "2024-01-01", enddatum: "2025-06-30" });
   const laufend = await vertragMit({ startdatum: "2025-07-01" });
 
-  await page.goto(`/vertraege/${laufend.id}`);
+  await page.goto(`/vertraege/${laufend.id}?reiter=betriebskosten`);
   await page.getByRole("button", { name: "Abrechnung erfassen", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Vorhandene Abrechnung erfassen" });
   await dialog.getByLabel("Abrechnungszeitraum von").fill("2025-01-01");
@@ -384,7 +384,7 @@ test("Vorauszahlung beim Erfassen einer vorhandenen Abrechnung vorschlagen", asy
   await dialog.getByLabel("Kostenanteil laut Abrechnung (€)", { exact: true }).fill("300");
   await dialog.getByText("Anpassung der Vorauszahlung", { exact: true }).click();
   await expect(dialog).toContainText("Grundlage ist die letzte Abrechnung, hier die bis 31.12.2025");
-  await page.goto(`/vertraege/${beendet.id}`);
+  await page.goto(`/vertraege/${beendet.id}?reiter=betriebskosten`);
   await page.getByRole("button", { name: "Abrechnung erfassen", exact: true }).click();
   await dialog.getByLabel("Kostenanteil laut Abrechnung (€)", { exact: true }).fill("900");
   await dialog.getByText("Anpassung der Vorauszahlung", { exact: true }).click();
@@ -419,7 +419,7 @@ test("Grundsteuerbescheid mit nachgereichtem PDF als Betriebskostenquelle wähle
   } });
   expect(folgejahr.status()).toBe(201);
 
-  await page.goto(`/vertraege/${vertrag.id}`);
+  await page.goto(`/vertraege/${vertrag.id}?reiter=betriebskosten`);
   await page.getByRole("button", { name: "Abrechnung erstellen", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Betriebskostenabrechnung erstellen" });
   await dialog.getByLabel("Abrechnungszeitraum von").fill("2025-01-01");
@@ -499,7 +499,7 @@ test("Zuständigen Vermieter aus dem Eigentum bestimmen und nur im Zweifel nachf
   const bestaetigen = uebernahme.getByRole("button", { name: "Im Mietkonto übernehmen" });
 
   // Wechsel im Zeitraum: nichts einzugeben
-  await page.goto(`/vertraege/${await vertragMitWechsel("TEST-WE 1", "2023-06-30", "2023-07-01")}`);
+  await page.goto(`/vertraege/${await vertragMitWechsel("TEST-WE 1", "2023-06-30", "2023-07-01")}?reiter=betriebskosten`);
   await zeile.getByRole("button", { name: "Fassung übernehmen" }).click();
   await expect(uebernahme).toContainText("Zuständiger Vermieter: TEST Käufer A und TEST Käufer B");
   await bestaetigen.click();
@@ -507,7 +507,7 @@ test("Zuständigen Vermieter aus dem Eigentum bestimmen und nur im Zweifel nachf
   await expect(zeile).toContainText(/Nachforderung offen\s+200,00/);
 
   // Wechsel danach: Rückfrage führt direkt zur Eingabe
-  await page.goto(`/vertraege/${await vertragMitWechsel("TEST-WE 2", "2024-01-31", "2024-02-01")}`);
+  await page.goto(`/vertraege/${await vertragMitWechsel("TEST-WE 2", "2024-01-31", "2024-02-01")}?reiter=betriebskosten`);
   await zeile.getByRole("button", { name: "Fassung übernehmen" }).click();
   await expect(uebernahme).toContainText("grundsätzlich noch Sache von TEST Verkäufer");
   await expect(bestaetigen).toBeDisabled();

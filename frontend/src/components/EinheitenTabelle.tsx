@@ -78,7 +78,7 @@ function Vormieter({ z }: { z: Zeile }) {
   );
 }
 
-export function EinheitenTabelle({ kompakt = false }: { kompakt?: boolean }) {
+export function EinheitenTabelle() {
   const jetzt = new Date();
   const uebersicht = useMietuebersicht(jetzt.getFullYear(), jetzt.getMonth() + 1);
   const einheiten = useEinheiten();
@@ -136,7 +136,7 @@ export function EinheitenTabelle({ kompakt = false }: { kompakt?: boolean }) {
     ? zeilen.filter((z) => `${z.einheit} ${z.objekt} ${z.adresse} ${z.mieter}`.toLowerCase().includes(suche.trim().toLowerCase()))
     : zeilen;
 
-  const alleSpalten: Spalte<Zeile>[] = [
+  const spalten: Spalte<Zeile>[] = [
     {
       kopf: "Einheit · Objekt",
       breite: "minmax(200px, 2fr)",
@@ -200,45 +200,13 @@ export function EinheitenTabelle({ kompakt = false }: { kompakt?: boolean }) {
     },
     { kopf: "LTV", breite: "minmax(90px, 0.9fr)", rechts: true, zelle: (z) => <LtvWert ltv={z.ltv} quelle={z.ltvQuelle} details={z.ltvDetails} /> },
   ];
-  // Kompakt (Übersicht): ohne Mieterspalte, Offen und Rückstand in einer Spalte, Status verlinkt den Vertrag –
-  // passt so ohne seitliches Scrollen neben die rechte Spalte.
-  const kompaktSpalten: Spalte<Zeile>[] = [
-    alleSpalten[0],
-    {
-      kopf: "Status",
-      breite: "minmax(130px, 1.2fr)",
-      zelle: (z) => {
-        const status = alleSpalten[2].zelle(z);
-        return z.vertragId ? <Link to={`/vertraege/${z.vertragId}`} className="no-underline hover:underline" title={`Vertrag: ${z.mieter}`}>{status}</Link> : status;
-      },
-    },
-    alleSpalten[3],
-    {
-      kopf: "Offen",
-      breite: "minmax(96px, 1fr)",
-      rechts: true,
-      zelle: (z) => (
-        <span className="flex flex-col items-end">
-          {z.offen === null ? <span className="text-faint">–</span> : <Betrag wert={z.offen} className={z.offen > 0 ? "font-medium text-warn" : "text-faint"} />}
-          {z.rueckstand > 0 ? <span className="text-[11.5px] text-danger" title={z.rueckstandTeile || undefined}>Rückstand <Betrag wert={z.rueckstand} /></span> : null}
-          {z.guthaben > 0 ? <span className="text-[11.5px] text-info" title="Offenes Mietguthaben (nicht verrechnete Überzahlungen)">Guthaben <Betrag wert={z.guthaben} /></span> : null}
-          <Vormieter z={z} />
-        </span>
-      ),
-    },
-    alleSpalten[6],
-    alleSpalten[7],
-  ];
-  const spalten = kompakt ? kompaktSpalten : alleSpalten;
 
   return (
     <div className="flex flex-col gap-2">
-      {kompakt ? null : (
-        <div className="px-4">
-          <Eingabe aria-label="Einheiten durchsuchen" placeholder="Einheit, Adresse, Objekt oder Mieter" value={suche} onChange={(e) => setSuche(e.target.value)} className="w-full max-w-sm" />
-        </div>
-      )}
-      <Tabelle spalten={spalten} zeilen={sichtbar} schluessel={(z) => z.id} leer="Keine Einheiten." mindestbreite={kompakt ? 680 : 980} />
+      <div className="px-4">
+        <Eingabe aria-label="Einheiten durchsuchen" placeholder="Einheit, Adresse, Objekt oder Mieter" value={suche} onChange={(e) => setSuche(e.target.value)} className="w-full max-w-sm" />
+      </div>
+      <Tabelle spalten={spalten} zeilen={sichtbar} schluessel={(z) => z.id} leer="Keine Einheiten." mindestbreite={980} />
       <label className="flex items-center gap-2 px-4 text-[12.5px] text-muted">
         <input type="checkbox" checked={beendeteZeigen}
           onChange={(e) => { setBeendeteZeigen(e.target.checked); beendeteSpeichern(e.target.checked); }} />

@@ -1,5 +1,6 @@
 // Echte Browser-Freigabe mit aktivem Login: Login -> API -> Multipart -> Logout.
 import { expect, test } from "@playwright/test";
+import { reiterOeffnen } from "../e2e/fixtures";
 import { testLogin, testPasswort } from "../e2e/test-zugang";
 
 const PDF = Buffer.from("%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n");
@@ -49,6 +50,7 @@ test("Login, Mietvertragsdokument, Bankplan-CSV und Logout bei aktivem Schutz", 
 
   const dokumentAntwort = page.waitForResponse(r =>
     r.url().includes("/api/dokumente") && r.request().method() === "POST");
+  await reiterOeffnen(page, "Unterlagen");
   await page.getByLabel("Datei auswählen").setInputFiles({
     name: "Sicherheitstest.pdf", mimeType: "application/pdf", buffer: PDF,
   });

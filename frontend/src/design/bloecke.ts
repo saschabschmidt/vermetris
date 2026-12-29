@@ -26,3 +26,12 @@ export function bloeckeZusammenfuehren(standard: string[], gespeichert: string[]
   }
   return ergebnis;
 }
+
+/** Reiter einer BlockSeite mit seinen Blöcken; mit `pfad` ein Verweis auf eine eigene Seite. */
+export type BlockReiter = { id: string; titel: string; bloecke: string[]; pfad?: string };
+
+/** Reiter mit dem Block, auf den der Anker zeigt: `#block-weg-titel` oder `#betriebskosten-12`. */
+export function reiterZumAnker(reiter: BlockReiter[], hash: string): string | undefined {
+  const anker = hash.replace(/^#(block-)?/, "");
+  return anker ? reiter.find((r) => r.bloecke.some((id) => anker === id || anker.startsWith(`${id}-`)))?.id : undefined;
+}

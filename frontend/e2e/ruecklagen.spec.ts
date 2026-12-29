@@ -6,7 +6,7 @@ test("Instandhaltungsrücklage mit 12 €/m²/Jahr anlegen: Vorschau und Bestand
   await request.post("/api/einheiten/", { data: { immobilie_id: o.id, typ: "Wohnung", bezeichnung: "WE 1", flaeche: 250 } });
   await request.post("/api/einheiten/", { data: { immobilie_id: o.id, typ: "Wohnung", bezeichnung: "WE 2", flaeche: 162.5 } });
 
-  await page.goto(`/objekte/${o.id}`);
+  await page.goto(`/objekte/${o.id}?reiter=ergebnis`);
   const anlegen = page.getByRole("button", { name: "Rücklage anlegen" });
   await expect(anlegen).toBeVisible();
   await anlegen.click();
@@ -37,7 +37,7 @@ test("Rücklage an der Admin-Einheit anlegen: vorbelegte Einheit, Bestand je m²
   const we1 = await (await request.post("/api/einheiten/", { data: { immobilie_id: o.id, typ: "Wohnung", bezeichnung: "WE 1", flaeche: 50 } })).json();
   await request.post("/api/einheiten/", { data: { immobilie_id: o.id, typ: "Wohnung", bezeichnung: "WE 2", flaeche: 75 } });
 
-  await page.goto(`/einheiten/${we1.id}`);
+  await page.goto(`/einheiten/${we1.id}?reiter=ergebnis`);
   const anlegen = page.getByRole("button", { name: "Rücklage anlegen" });
   await expect(anlegen).toBeVisible();
   await anlegen.click();
@@ -61,7 +61,7 @@ test("Rücklage an der Admin-Einheit anlegen: vorbelegte Einheit, Bestand je m²
   expect(toepfe[0].bestand).toBeCloseTo(50);
 
   // Objektseite: Beim Bearbeiten des Einheitstopfs zeigt die Vorschau nur dessen Fläche (50 m², nicht 125 m²)
-  await page.goto(`/objekte/${o.id}`);
+  await page.goto(`/objekte/${o.id}?reiter=ergebnis`);
   const ruecklagenListe = page.getByRole("list", { name: "Rücklagen" });
   await ruecklagenListe.getByRole("button", { name: /Instandhaltung WE 1/ }).click();
   await ruecklagenListe.getByRole("button", { name: "Bearbeiten" }).click();
@@ -79,7 +79,7 @@ test("Entnahme mit Rechnung: Betrag übernommen, Eingaben bleiben bei Fehlern, R
   await request.post("/api/ruecklagen", { data: { immobilie_id: o.id, einheit_id: we.id, name: "TEST-Reparaturen", anfangsbestand: 1000, beginn: `${jahr}-01-01` } });
   await request.post("/api/ruecklagen", { data: { immobilie_id: o.id, name: "TEST-Dach", beginn: `${jahr}-01-01` } });
 
-  await page.goto(`/objekte/${o.id}`);
+  await page.goto(`/objekte/${o.id}?reiter=ergebnis`);
   const liste = page.getByRole("list", { name: "Rücklagen" });
   await expect(liste.getByRole("button", { name: /TEST-Reparaturen/ })).toContainText("TEST-WE 1 (Wohnung)");
   await expect(liste.getByRole("button", { name: /TEST-Dach/ })).toContainText("ganzes Objekt");
@@ -123,7 +123,7 @@ test("Zuführung ab einem Monat ändern: bisheriger Bestand bleibt, Änderung l�
   };
   await request.post("/api/ruecklagen", { data: { immobilie_id: o.id, name: "TEST-Topf", zufuehrung_wert: 100, beginn: monat(-2) } });
 
-  await page.goto(`/objekte/${o.id}`);
+  await page.goto(`/objekte/${o.id}?reiter=ergebnis`);
   const topf = page.getByRole("list", { name: "Rücklagen" }).getByRole("button", { name: /TEST-Topf/ });
   await topf.click();
   await page.getByRole("button", { name: "Zuführung ändern" }).click();
@@ -160,7 +160,7 @@ test("Startseite Bewirtschaftung: Einheiten als Hauptzeilen mit Link, gemeinsame
   await request.post("/api/ausgaben", { data: { datum: `${jahr}-01-10`, bezahlt_am: `${jahr}-01-10`, immobilie_id: o.id,
     positionen: [{ kategorie: "grundsteuer", betrag: 60 }] } });
 
-  await page.goto("/");
+  await page.goto("/?reiter=ergebnis");
   // Bewirtschaftungstabelle: Einheiten als Hauptzeilen, darunter je Objekt die gemeinsamen Werte
   const tabelle = page.getByRole("table").filter({ has: page.getByRole("columnheader", { name: "Einheit" }) })
     .filter({ has: page.getByRole("columnheader", { name: "Kapitaldienst" }) });
@@ -200,13 +200,13 @@ test("Überweisung im Bankabgleich einer Rücklage zuordnen und auf gebuchte Ein
   await dialog.getByRole("button", { name: "Schließen", exact: true }).click();
 
   // Startseite: alle Rücklagen, der Name führt zur Einheit
-  await page.goto("/");
+  await page.goto("/?reiter=ergebnis");
   const block = page.locator('[data-block="ruecklagen"]');
   const zeile = block.getByRole("row").filter({ hasText: "TEST-Bankruecklage" });
   await expect(zeile).toContainText("TEST-Bankhaus");
   await expect(zeile).toContainText("140,00"); // Anfangsbestand und Einlage, ohne Plan
   await zeile.getByRole("link", { name: "TEST-Bankruecklage" }).click();
-  await expect(page).toHaveURL(new RegExp(`/einheiten/${we.id}$`));
+  await expect(page).toHaveURL(new RegExp(`/einheiten/${we.id}#block-ruecklagen-titel$`));
 
   // Aus der Bank gebuchte Bewegungen haben keinen Löschknopf
   await page.getByRole("list", { name: "Rücklagen" }).getByRole("button", { name: /TEST-Bankruecklage/ }).click();

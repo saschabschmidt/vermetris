@@ -28,7 +28,7 @@ for (const thema of ["hell", "dunkel"] as const) {
     await post(request, `/miete/vertraege/${v2.id}/indexanpassungen`, { zugang_am: "2025-03-20", index_monat: "2025-02-01" });
     await page.addInitScript(t => localStorage.setItem("vermetris.thema", t), thema);
     await nurObjekt(page, o.id);
-    await page.goto("/mieten");
+    await page.goto("/mieten?reiter=auswertung");
     await expect(page.locator(`[data-theme="${thema}"]`).first()).toBeVisible();
     await page.getByLabel("Mietentwicklung von", { exact: true }).fill("2024-02");
     await page.getByLabel("Mietentwicklung bis", { exact: true }).fill("2025-06");

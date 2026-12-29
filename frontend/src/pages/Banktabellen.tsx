@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
 import { csvHerunterladen, excelHerunterladen, mietaufstellungExcel, mietaufstellungPdf, useBankvorschau, useMietaufstellung } from "../api/banktabellen";
 import type { AdressZeile, BankAuswahl, Bankvorschau, EigentumZeile, FinanzierungZeile, Mietaufstellung, MietaufstellungZeile } from "../api/banktabellen";
-import { Betrag, Button, Datum, Eingabe, FehlerAnzeige, Feld, Hinweis, Laden, Panel, SeitenKopf, Tabelle } from "../design";
+import { Betrag, Button, Datum, Eingabe, FehlerAnzeige, Feld, Hinweis, Laden, Panel, Reiterleiste, SeitenKopf, Tabelle } from "../design";
+import { FINANZIERUNG_LEISTE } from "../components/seitenReiter";
 import { LtvLegende } from "../components/LtvWert";
 import { ltvKuerzel } from "../lib/ltv";
 import type { Spalte } from "../design";
@@ -145,8 +145,8 @@ export default function Banktabellen() {
   }
 
   return <>
-    <SeitenKopf titel="Banktabellen" unter="Finanzierung, Eigentum, Mieter und Mietaufstellung je Einheit zum Stichtag – Vorschau, CSV, Excel und PDF"
-      zurueck={<Link to="/finanzierung" className="text-[13px] text-muted no-underline hover:text-ink">← Finanzierung</Link>} />
+    <SeitenKopf titel="Banktabellen" unter="Finanzierung, Eigentum, Mieter und Mietaufstellung je Einheit zum Stichtag – Vorschau, CSV, Excel und PDF" />
+    <Reiterleiste label="Bereiche der Seite" reiter={FINANZIERUNG_LEISTE} aktiv="banktabellen" />
     <Panel titel="Auswahl">
       <div className="flex flex-col gap-4 px-4 pb-4 text-sm">
         <div className="flex flex-wrap items-end gap-4">
