@@ -1,6 +1,6 @@
 // Wirksame Ablösung: Abrechnung übernommen, danach Zahlung per „Monat ändern"
 // zuordnen; „Saldo veraltet“-Hinweis erscheint und verschwindet nach Neu berechnen + Übernehmen.
-import { expect, test } from "./fixtures";
+import { expect, reiterOeffnen, test } from "./fixtures";
 
 test("Zahlung nach Abrechnungsübernahme per Monat ändern zuordnen; Saldo-veraltet-Hinweis", async ({ page, request }) => {
   const o = await (await request.post("/api/immobilien/", { data: { name: "ABL E2E", adresse: "Weg 9", bundesland: "NW" } })).json();
@@ -21,7 +21,7 @@ test("Zahlung nach Abrechnungsübernahme per Monat ändern zuordnen; Saldo-veral
   } });
   expect(aResp.status()).toBe(201);
 
-  await page.goto(`/vertraege/${v.id}`);
+  await page.goto(`/vertraege/${v.id}?reiter=betriebskosten`);
   const zeile = page.getByRole("article").filter({ has: page.getByRole("heading", { name: /Betriebs- und Heizkosten/ }) });
   await zeile.getByRole("button", { name: "Fassung übernehmen" }).click();
   const uebernahme = page.getByRole("dialog", { name: "Abrechnung ins Mietkonto übernehmen" });
@@ -38,6 +38,7 @@ test("Zahlung nach Abrechnungsübernahme per Monat ändern zuordnen; Saldo-veral
 
   // UI: Monat ändern auf März 2023 – Kaltmiete und NK landen im selben Monat
   await page.reload();
+  await reiterOeffnen(page, "Mietkonto");
   await page.getByRole("button", { name: "Monat ändern", exact: true }).click();
   const monatDialog = page.getByRole("dialog", { name: "Monat ändern" });
   await monatDialog.getByLabel("Mietmonat").fill("2023-03");
@@ -53,6 +54,8 @@ test("Zahlung nach Abrechnungsübernahme per Monat ändern zuordnen; Saldo-veral
   expect(zahlung.rest).toBe(0);
 
   // Hinweis „Saldo veraltet“ erscheint an Abrechnung und Mietkonto
+  await expect(page.getByText(/Saldo veraltet/).first()).toBeVisible();
+  await reiterOeffnen(page, "Betriebskosten");
   await expect(page.getByText(/Saldo veraltet/).first()).toBeVisible();
   const abrechnung1 = (await (await request.get(`/api/betriebskosten/vertraege/${v.id}`)).json())[0];
   expect(abrechnung1.saldo_veraltet).toEqual({ jahr: 2023, betrag: 100 });

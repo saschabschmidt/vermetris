@@ -1,7 +1,7 @@
 // Blöcke anordnen und einklappen: je Benutzer serverseitig gespeichert.
 // Objekt-, Einheit- und Bankseite: per Tastatur verschieben, neu laden, Reihenfolge bleibt;
 // Einklappen und Standard wiederherstellen auf der Objektseite.
-import { expect, test } from "./fixtures";
+import { expect, reiterOeffnen, test } from "./fixtures";
 
 type Request = import("@playwright/test").APIRequestContext;
 type Page = import("@playwright/test").Page;
@@ -111,16 +111,23 @@ test("Einheitseite (Admin): Block in Fragment-Zweig verschieben bleibt nach Neul
   const schluessel = "seite.einheit.bloecke";
 
   let reihenfolge = await blockReihenfolge(page);
-  expect(reihenfolge).toEqual(["offen", "stammdaten", "vertraege", "bewirtschaftung", "ueberschuss", "mietentwicklung", "rendite", "finanzierung", "finanzierungsverlauf", "bewertung",
-    "mietwert", "eigentum", "weg", "ruecklagen", "dokumente", "grundriss", "bilder"]);
+  expect(reihenfolge).toEqual(["offen", "stammdaten", "vertraege", "eigentum"]);
 
-  // bewirtschaftung über vertraege verschieben (Blöcke stecken im istAdmin-Fragment)
-  await blockHochziehen(page, schluessel, "bewirtschaftung");
+  // eigentum über vertraege verschieben (Blöcke stecken im istAdmin-Fragment)
+  await blockHochziehen(page, schluessel, "eigentum");
   await page.reload();
   await expect(page.getByRole("heading", { name: "WE Anordnen (Wohnung)", level: 1 })).toBeVisible();
-  await expect.poll(async () => (await blockReihenfolge(page)).indexOf("bewirtschaftung")).toBe(2);
+  await expect.poll(async () => (await blockReihenfolge(page)).indexOf("eigentum")).toBe(2);
   reihenfolge = await blockReihenfolge(page);
   expect(reihenfolge.indexOf("vertraege")).toBe(3);
+
+  // Die übrigen Reiter behalten ihre Reihenfolge
+  await reiterOeffnen(page, "Einnahmen und Kosten");
+  await expect.poll(() => blockReihenfolge(page)).toEqual(["bewirtschaftung", "ueberschuss", "mietentwicklung", "weg", "ruecklagen"]);
+  await reiterOeffnen(page, "Finanzierung und Wert");
+  await expect.poll(() => blockReihenfolge(page)).toEqual(["rendite", "finanzierung", "finanzierungsverlauf", "bewertung", "mietwert"]);
+  await reiterOeffnen(page, "Unterlagen");
+  await expect.poll(() => blockReihenfolge(page)).toEqual(["dokumente", "grundriss", "bilder"]);
 });
 
 test("Bankseite: Block verschieben bleibt nach Neuladen gespeichert", async ({ page, request }) => {

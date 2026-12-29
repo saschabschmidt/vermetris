@@ -30,7 +30,7 @@ test("Zwei Kautionsanteile anlegen; Abtretung an TEST-Jobcenter im Rückzahlungs
     { vorname: "TEST", nachname: `${s}-Beta` },
   ]);
 
-  await page.goto(`/vertraege/${v.id}`);
+  await page.goto(`/vertraege/${v.id}?reiter=kaution`);
 
   // Anteil 1: Partei Alpha, zahlt und rückzahlungsberechtigt ist TEST-Jobcenter (Abtretung)
   await page.getByRole("button", { name: "Kautionsanteil anlegen" }).click();

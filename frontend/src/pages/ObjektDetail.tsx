@@ -65,6 +65,7 @@ import { BewertungBereich } from "../components/Bewertungen";
 import { MietwertBereich } from "../components/Mietwert";
 import { RenditeObjekt } from "../components/Rendite";
 import { EigentumBereich } from "../components/Eigentum";
+import { OBJEKT_REITER } from "../components/seitenReiter";
 
 export default function ObjektDetail() {
   const id = Number(useParams().id);
@@ -169,7 +170,7 @@ export default function ObjektDetail() {
           <BlockAnordnenKnopf />
         </>}
       />
-      <BlockListe>
+      <BlockListe reiter={OBJEKT_REITER}>
       <Block id="kennzahlen" titel="Kennzahlen" frei>
       <div className="grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-3 text-sm">
         <Panel><div className="flex flex-col gap-1 px-4 py-3.5"><span className="text-[12.5px] text-muted">Erster Erwerb</span><Datum iso={kauf?.erstes_kaufdatum} /></div></Panel>

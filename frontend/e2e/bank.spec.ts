@@ -73,7 +73,7 @@ test("Kontoauszug importieren, zuordnen und Wiederholung erkennen", async ({ pag
   await expect(page.getByText("Diese Datei wurde für dieses Konto schon importiert.")).toBeVisible();
   await expect(page.getByRole("button", { name: "0 Umsätze importieren" })).toBeVisible();
 
-  await page.goto(`/vertraege/${v.id}`);
+  await page.goto(`/vertraege/${v.id}?reiter=mietkonto`);
   const forderungen = page.getByRole("region", { name: "Forderungen" });
   await forderungen.getByLabel("Nur offene Monate").check();
   const januar = forderungen.getByRole("group", { name: "Jan. 2026" });

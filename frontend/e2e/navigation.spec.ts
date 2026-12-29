@@ -29,9 +29,9 @@ test("Hauptmenü mit Gruppen und Fußzeile", async ({ page }) => {
   await expect(leiste.getByRole("button", { name: /Dichte/ })).toHaveCount(0);
 });
 
-test("Altes Lesezeichen „Analysen“ führt zur Übersicht", async ({ page }) => {
+test("Altes Lesezeichen „Analysen“ führt zu den Grafiken der Übersicht", async ({ page }) => {
   await page.goto("/analysen");
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL("/?reiter=ergebnis");
   await expect(page.getByRole("heading", { name: "Einnahmen, Ausgaben und Überschuss", exact: true }).first()).toBeVisible();
 });
 

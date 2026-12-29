@@ -1,6 +1,6 @@
 // Digitaler Grundriss: KI-Antwort einfügen, prüfen, Wohnfläche je Raum sehen, Balkonfaktor wählen.
 import { readFileSync } from "node:fs";
-import { expect, test } from "./fixtures";
+import { expect, reiterOeffnen, test } from "./fixtures";
 
 const beispiel = readFileSync(new URL("../../tests/fixtures/grundriss_test_wohnung.json", import.meta.url), "utf-8");
 
@@ -10,7 +10,7 @@ test("Grundriss importieren und Balkon zur Hälfte anrechnen", async ({ page, re
     data: { immobilie_id: o.id, typ: "Wohnung", bezeichnung: "TEST WE G", flaeche: 23.5, zimmeranzahl: 1.5 },
   })).json();
 
-  await page.goto(`/einheiten/${e.id}`);
+  await page.goto(`/einheiten/${e.id}?reiter=unterlagen`);
   const bereich = page.locator("section").filter({ has: page.getByRole("heading", { name: "Digitaler Grundriss" }) });
   await expect(bereich.getByText("Noch kein digitaler Grundriss")).toBeVisible();
   await bereich.getByRole("button", { name: "Grundriss importieren" }).click();
@@ -41,7 +41,7 @@ test("Räume von Hand erfassen und bearbeiten", async ({ page, request }) => {
     data: { immobilie_id: o.id, typ: "Wohnung", bezeichnung: "TEST WE H", flaeche: 20.5, zimmeranzahl: 1 },
   })).json();
 
-  await page.goto(`/einheiten/${e.id}`);
+  await page.goto(`/einheiten/${e.id}?reiter=unterlagen`);
   const bereich = page.locator("section").filter({ has: page.getByRole("heading", { name: "Digitaler Grundriss" }) });
   await bereich.getByRole("button", { name: "Von Hand erfassen" }).click();
   const dialog = page.getByRole("dialog", { name: "Räume von Hand erfassen" });
@@ -88,7 +88,7 @@ test("Zeichnung und Fläche übernehmen oder behalten", async ({ page, request }
     data: { inhalt: beispiel, gueltig_ab: "2020-01-01" },
   })).json();
 
-  await page.goto(`/einheiten/${e.id}`);
+  await page.goto(`/einheiten/${e.id}?reiter=unterlagen`);
   const bereich = page.locator("section").filter({ has: page.getByRole("heading", { name: "Digitaler Grundriss" }) });
   const bild = bereich.getByRole("img", { name: /Grundriss TEST WE A/ });
   await expect(bild).toBeVisible();
@@ -107,6 +107,7 @@ test("Zeichnung und Fläche übernehmen oder behalten", async ({ page, request }
   await dialog.getByRole("button", { name: "Fläche übernehmen" }).click();
   await expect(dialog).toBeHidden();
   await expect(bereich.getByText("Fläche aus diesem Grundriss in die Einheit übernommen")).toBeVisible();
+  await reiterOeffnen(page, "Überblick");
   await expect(page.locator("section").filter({ has: page.getByRole("heading", { name: "Stammdaten" }) })).toContainText("23,47 m²");
   expect(fassung.id).toBeGreaterThan(0);
 });
@@ -129,7 +130,7 @@ test("Maßnahme einzelnen Räumen zuordnen", async ({ page, request }) => {
   await expect(page.getByLabel("Mengen der Räume")).toContainText("23,54 m²");
   await expect(page.getByLabel("Mengen der Räume")).toContainText("60,37 m²");
 
-  await page.goto(`/einheiten/${e.id}`);
+  await page.goto(`/einheiten/${e.id}?reiter=unterlagen`);
   const liste = page.getByRole("region", { name: "Maßnahmen je Raum" });
   await expect(liste).toContainText("TEST Boden erneuern");
   await expect(liste).toContainText("Wohnen/Kochen, Schlafen");
@@ -153,7 +154,7 @@ test("Zwei Fassungen vergleichen", async ({ page, request }) => {
     expect(r.status()).toBe(201);
   }
 
-  await page.goto(`/einheiten/${e.id}`);
+  await page.goto(`/einheiten/${e.id}?reiter=unterlagen`);
   const bereich = page.locator("section").filter({ has: page.getByRole("heading", { name: "Digitaler Grundriss" }) });
   await bereich.getByText("Mit anderer Fassung vergleichen").click();
   await expect(bereich.getByLabel("Vergleichen mit")).toHaveValue(/\d+/);

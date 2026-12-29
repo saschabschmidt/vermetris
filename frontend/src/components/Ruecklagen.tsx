@@ -84,7 +84,7 @@ export function RuecklagenUebersicht({ ruecklagen }: { ruecklagen: Ruecklage[] }
   const zwecke = ZWECKE.map(([k, name]) => ({ name, wert: ruecklagen.filter((r) => r.zweck === k).reduce((s, r) => s + r.bestand, 0), n: ruecklagen.filter((r) => r.zweck === k).length })).filter((z) => z.n);
   const spalten: Spalte<Ruecklage>[] = [
     { kopf: "Rücklage", breite: "minmax(150px, 1.4fr)", zelle: (r) => <span className="flex flex-col">
-      <Link to={r.einheit_id != null ? `/einheiten/${r.einheit_id}` : `/objekte/${r.immobilie_id}`} className="font-semibold text-ink no-underline hover:underline">{r.name}</Link>
+      <Link to={`${r.einheit_id != null ? `/einheiten/${r.einheit_id}` : `/objekte/${r.immobilie_id}`}#block-ruecklagen-titel`} className="font-semibold text-ink no-underline hover:underline">{r.name}</Link>
       <span className="text-[12.5px] text-muted">{ZWECKE.find(([k]) => k === r.zweck)?.[1]}{r.zufuehrung_gebucht ? " · nur gebuchte Einlagen" : ""}</span>
     </span> },
     { kopf: "Einheit", breite: "minmax(130px, 1.2fr)", zelle: (r) => r.einheit_id != null ? einheitName(einheiten.data?.find((e) => e.id === r.einheit_id)) : <span className="text-muted">ganzes Objekt</span> },

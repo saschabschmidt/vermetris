@@ -80,8 +80,9 @@ export function useScrollposition() {
     const seiteGewechselt = vorher?.pfad !== ort.pathname;
     if (seiteGewechselt || ort.hash) laufend?.abort();
     if (ort.hash) {
-      const ziel = document.getElementById(ort.hash.slice(1));
-      if (ziel) { ziel.scrollIntoView({ block: "start" }); return; }
+      if (seiteGewechselt) window.scrollTo(0, 0);
+      ankerAnsteuern(ort.hash.slice(1));
+      return;
     }
     if (vorher === null) {
       const hoehe = hoeheVorNeuladen(ort.pathname);
@@ -113,9 +114,17 @@ let laufend: AbortController | null = null;
  * erneut hinscrollen, bis jemand selbst eingreift, die Seite wechselt oder einige Sekunden vergangen sind.
  */
 function anStelleBringen(ziel: number) {
+  wiederholen(() => window.scrollTo(0, ziel));
+}
+
+/** Der Block kann erst erscheinen, wenn seine Daten da sind. */
+function ankerAnsteuern(id: string) {
+  wiederholen(() => document.getElementById(id)?.scrollIntoView({ block: "start" }));
+}
+
+function wiederholen(versuchen: () => void) {
   const schluss = new AbortController();
   laufend = schluss;
-  const versuchen = () => window.scrollTo(0, ziel);
   const beobachter = new ResizeObserver(versuchen);
   const frist = window.setTimeout(() => schluss.abort(), 4000);
   schluss.signal.addEventListener("abort", () => { beobachter.disconnect(); window.clearTimeout(frist); });

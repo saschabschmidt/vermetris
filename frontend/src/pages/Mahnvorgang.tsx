@@ -112,7 +112,7 @@ function Akteninhalt({ vorgang }: { vorgang: Vorgang }) {
   ];
 
   return <>
-    <SeitenKopf titel={vorgang.bezeichnung} zurueck={<Link className={link} to={vertragPfad}>Zum Mietvertrag</Link>}
+    <SeitenKopf titel={vorgang.bezeichnung} zurueck={<Link className={link} to={`${vertragPfad}?reiter=mietkonto`}>Zum Mietvertrag</Link>}
       unter={`${MAHNSTATUS[vorgang.status]} · ${vorgang.zinsmethode}`} aktionen={<>
         <Button onClick={() => setDialog({ art: "vorgang" })}>Vorgang bearbeiten</Button>
         <Button variante="leise" onClick={() => loeschen({ art: "vorgang", id: vorgang.id, bezeichnung: vorgang.bezeichnung })}>Vorgang löschen</Button>
@@ -202,7 +202,7 @@ function Akteninhalt({ vorgang }: { vorgang: Vorgang }) {
     {dialog?.art === "zahlung" && <ZahlungDialog vorgangId={vorgang.id} zahlung={dialog.zahlung} stufen={vorgang.stufen}
       mietzahlungen={zahlungen.filter(z => z.betrag > 0)} schliessen={schliessen} />}
     {dialog?.art === "loeschen" && <MahndatenLoeschen ziel={dialog.ziel} schliessen={schliessen}
-      fertig={() => { schliessen(); if (dialog.ziel.art === "vorgang") navigieren(vertragPfad); }} />}
+      fertig={() => { schliessen(); if (dialog.ziel.art === "vorgang") navigieren(`${vertragPfad}?reiter=mietkonto`); }} />}
   </>;
 }
 

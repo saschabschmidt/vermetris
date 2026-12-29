@@ -1,5 +1,5 @@
 // Beleihung je Einheit auf der Finanzierungsseite: Umschalter Objekt/Einheit im Panel „Beleihung“.
-import { expect, test } from "./fixtures";
+import { expect, reiterOeffnen, test } from "./fixtures";
 
 test("Finanzierung: Beleihung je Objekt und je Einheit umschalten", async ({ page, request }) => {
   const posten = async (url: string, data: object) => {
@@ -13,7 +13,7 @@ test("Finanzierung: Beleihung je Objekt und je Einheit umschalten", async ({ pag
   await posten("/api/bewertungen", { immobilie_id: o.id, einheit_id: we1.id, datum: "2026-01-01", methode: "gutachten", betrag: 200000 });
   await posten("/api/finanzierung/darlehen", { immobilie_id: o.id, kreditgeber: "TEST-LTV Bank", ursprungsbetrag: 150000, restschuld: 150000, einheit_ids: [we1.id] });
 
-  await page.goto("/finanzierung");
+  await page.goto("/finanzierung?reiter=beleihung");
   const einheitPanel = page.locator("section").filter({ has: page.getByRole("heading", { name: "Beleihung je Einheit", exact: true }) });
   const zeile1 = einheitPanel.getByRole("row").filter({ hasText: "TEST-LTV-Haus" }).filter({ hasText: "TEST-WE 1" });
   await expect(zeile1.getByRole("cell").nth(2)).toHaveText("150.000,00");
@@ -42,7 +42,7 @@ test("Finanzierung: Beleihung sortieren, Darlehen nennen Einheit oder Erwerb", a
     .then((erwerb) => posten("/api/finanzierung/darlehen", { immobilie_id: o.id, erwerb_id: erwerb.id, kreditgeber: "TEST-Sortbank A", ursprungsbetrag: 90000, restschuld: 90000 }));
   await posten("/api/finanzierung/darlehen", { immobilie_id: o.id, kreditgeber: "TEST-Sortbank B", ursprungsbetrag: 50000, restschuld: 50000, einheit_ids: [we2.id] });
 
-  await page.goto("/finanzierung");
+  await page.goto("/finanzierung?reiter=beleihung");
   const beleihung = page.locator("section").filter({ has: page.getByRole("heading", { name: "Beleihung je Einheit", exact: true }) });
   const zeilen = beleihung.getByRole("row").filter({ hasText: "TEST-Sort " });
   await expect(zeilen).toHaveText([/TEST-Sort 2/, /TEST-Sort 10/]);
@@ -54,6 +54,7 @@ test("Finanzierung: Beleihung sortieren, Darlehen nennen Einheit oder Erwerb", a
   await beleihung.getByRole("columnheader", { name: /Restschuld/ }).getByRole("button").click();
   await expect(zeilen).toHaveText([/TEST-Sort 2/, /TEST-Sort 10/]);
 
+  await reiterOeffnen(page, "Darlehen");
   const darlehen = page.locator("section").filter({ has: page.getByRole("heading", { name: "Darlehen", exact: true }) });
   await expect(darlehen.getByRole("row").filter({ hasText: "TEST-Sortbank A" })).toContainText("Erwerb TEST-Sortierkauf · 01.05.2021");
   await expect(darlehen.getByRole("row").filter({ hasText: "TEST-Sortbank B" })).toContainText("TEST-Sort 2");

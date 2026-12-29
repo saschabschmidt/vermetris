@@ -2,6 +2,8 @@
 @import "./design/tokens.css";
 
 html, body { margin: 0; }
+/* Anker, Fokus und Sprünge bleiben unter der stehenden Reiterleiste sichtbar. */
+html { scroll-padding-top: 4.5rem; }
 
 /* Waagerechtes Scrollen soll bei offenen Eingaben nicht in die Zurück-Geste des Browsers übergehen.
    Safari beachtet das nicht; dort greift die Rückfrage (layout/Verlustschutz.tsx). */

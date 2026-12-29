@@ -25,7 +25,7 @@ test("Verzugszinsen erscheinen nur bei offener Forderung", async ({ page, reques
   await zahlen("2025-01-01", null);
   await zahlen("2025-02-01", "2025-03-20");
 
-  await page.goto(`/vertraege/${vertrag.id}`);
+  await page.goto(`/vertraege/${vertrag.id}?reiter=mietkonto`);
   const verzug = page.getByRole("region", { name: "Zahlungsverzug" });
   await expect(verzug.getByText(/Verzugszinsen ohne Mahnvorgang/)).toBeVisible();
 

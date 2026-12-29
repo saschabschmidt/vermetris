@@ -1,5 +1,5 @@
 // laufender Vertrag ab Stichtag mit Anfangssaldo, danach Historie nachtragen.
-import { expect, test } from "./fixtures";
+import { expect, reiterOeffnen, test } from "./fixtures";
 
 test("Mietkonto ab Stichtag, dann volle Historie", async ({ page, request }) => {
   const immo = await (await request.post("/api/immobilien/", { data: { name: "Stichtaghaus", adresse: "Stichtagweg 1, 12345 Musterstadt" } })).json();
@@ -20,6 +20,7 @@ test("Mietkonto ab Stichtag, dann volle Historie", async ({ page, request }) => 
   await page.getByRole("button", { name: "Mietvertrag anlegen" }).click();
 
   await expect(page.getByRole("heading", { name: "Erika Alt", level: 1 })).toBeVisible();
+  await reiterOeffnen(page, "Mietkonto");
   const konto = page.getByRole("group", { name: "Kontoführung" });
   await expect(konto).toContainText("Geführt ab 01/2026");
   await expect(konto).toContainText(/1\.200,00\s€ Rückstand/);

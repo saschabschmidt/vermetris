@@ -2,7 +2,7 @@
 import { useMemo } from "react";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { Betrag, Block, BlockAnordnenKnopf, BlockListe, BlockSeite, FehlerAnzeige, Fortschritt, Laden, Leer, Panel, SeitenKopf, StatusAnzeige, formatDatum, formatEUR } from "../design";
+import { Betrag, Block, BlockAnordnenKnopf, BlockListe, BlockSeite, FehlerAnzeige, Fortschritt, Laden, Leer, NurImReiter, Panel, SeitenKopf, StatusAnzeige, formatDatum, formatEUR } from "../design";
 import type { Status } from "../design";
 import { useFristwarnungen, useRueckstandswarnungen } from "../api/mahnwesen";
 import { MahnfristWarnung } from "../components/Mahnfristen";
@@ -14,16 +14,17 @@ import { aktiverVertragFuer, erwerbName, parteienTextVertrag, useEinheiten, useE
 import { heute } from "../lib/zahlen";
 import { BewirtschaftungPortfolio } from "../components/Bewirtschaftung";
 import { RuecklagenUebersicht } from "../components/Ruecklagen";
+import { useEigentuemer } from "../api/eigentum";
 import { useRuecklagen } from "../api/ruecklagen";
 import { RenditePortfolio } from "../components/Rendite";
 import { EigentuemerAuswertungBereich } from "../components/EigentuemerAuswertung";
 import { EigentuemerAbrechnungBereich } from "../components/EigentuemerAbrechnung";
-import { EinheitenTabelle } from "../components/EinheitenTabelle";
 import { IndexFaelligBereich } from "../components/Indexmiete";
 import { SicherungHinweis } from "../components/SicherungHinweis";
 import { useKennzahlEinstellungen, useSicherung } from "../api/einstellungen";
 import { LtvWert } from "../components/LtvWert";
 import Ueberschuss from "../components/charts/Ueberschuss";
+import { START_REITER } from "../components/seitenReiter";
 
 const MONATE = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
 
@@ -110,6 +111,7 @@ export default function Startseite() {
     [uebersicht.data],
   );
 
+  const eigentuemer = useEigentuemer();
   const laedt = uebersicht.isPending || kpis.isPending || immobilien.isPending || einheiten.isPending || vertraege.isPending;
   const fehler = uebersicht.error ?? kpis.error ?? immobilien.error ?? einheiten.error ?? vertraege.error;
 
@@ -163,7 +165,7 @@ export default function Startseite() {
         unter={`${MONATE[monat - 1]} ${jahr} · Stand ${formatDatum(heute())} · ${objekte.length} Objekte, ${vermietetGesamt} von ${einheitenGesamt} Einheiten vermietet`}
         aktionen={<BlockAnordnenKnopf />}
       />
-      <BlockListe>
+      <BlockListe reiter={START_REITER}>
       <Block id="kacheln" titel="Kennzahlen" frei>
       <div className="grid grid-cols-[repeat(auto-fit,minmax(190px,1fr))] gap-3">
         <KachelLink
@@ -204,7 +206,7 @@ export default function Startseite() {
           {verzug.map(w => {
             const v = vertraege.data?.find((x) => x.id === w.mietvertrag_id);
             return <li key={w.mietvertrag_id}>
-              <Link to={`/vertraege/${w.mietvertrag_id}`} className="text-accent-text underline">
+              <Link to={`/vertraege/${w.mietvertrag_id}?reiter=mietkonto`} className="text-accent-text underline">
                 {v ? parteienTextVertrag(v, heute(), mieter.data) : `Vertrag ${w.mietvertrag_id}`}
               </Link>
               {" · "}{w.stand === "erreicht"
@@ -225,16 +227,13 @@ export default function Startseite() {
       </details>}
       </Block>
 
-      <SicherungHinweis />
-      <IndexFaelligBereich />
+      <NurImReiter id="aktuell">
+        <SicherungHinweis />
+        <IndexFaelligBereich />
+      </NurImReiter>
 
       <Block id="ueberschuss" titel="Einnahmen, Ausgaben und Überschuss"><Ueberschuss umfang={{ ebene: "portfolio" }} /></Block>
-      <Block id="uebersicht" titel="Einheiten und offene Posten" frei>
-      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
-        <Panel titel="Einheiten" aktionen={<span className="flex gap-3"><Link to="/einheiten" className="text-[13px] text-accent-text underline">Alle Einheiten</Link><Link to="/objekte" className="text-[13px] text-accent-text underline">Objekte</Link></span>}>
-          <div className="pb-2"><EinheitenTabelle kompakt /></div>
-        </Panel>
-
+      <Block id="offene-posten" titel={`Offene Posten ${MONATE[monat - 1]}`}>
         <Panel titel={`Offene Posten ${MONATE[monat - 1]}`}>
           {offenePosten.length === 0 ? (
             <p className="m-0 px-4 pb-4 text-sm text-muted">Alle Mieten dieses Monats sind eingegangen.</p>
@@ -265,14 +264,13 @@ export default function Startseite() {
             </ul>
           )}
         </Panel>
-      </div>
       </Block>
 
       <Block id="bewirtschaftung" titel="Bewirtschaftung"><BewirtschaftungPortfolio /></Block>
       {ruecklagen.data?.length ? <Block id="ruecklagen" titel="Rücklagen"><RuecklagenUebersicht ruecklagen={ruecklagen.data} /></Block> : null}
       <Block id="rendite" titel="Rendite"><RenditePortfolio /></Block>
-      <EigentuemerAbrechnungBereich />
-      <EigentuemerAuswertungBereich />
+      {eigentuemer.data?.length ? <Block id="eigentuemer-abrechnung" titel="Abrechnung je Eigentümer (Leistungszeitraum)"><EigentuemerAbrechnungBereich /></Block> : null}
+      {eigentuemer.data?.length ? <Block id="eigentuemer-auswertung" titel="Je Eigentümer"><EigentuemerAuswertungBereich /></Block> : null}
       </BlockListe>
     </BlockSeite>
   );

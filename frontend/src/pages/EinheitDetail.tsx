@@ -25,6 +25,7 @@ import { WegAbrechnungenBereich } from "../components/WegAbrechnungen";
 import { AnmietungBereich, AnmietungDialog } from "../components/Anmietung";
 import { useAnmietungen } from "../api/anmietungen";
 import { LtvWert } from "../components/LtvWert";
+import { EINHEIT_REITER } from "../components/seitenReiter";
 import { Betrag, Block, BlockAnordnenKnopf, BlockListe, BlockSeite, Button, Datum, Dialog, FehlerAnzeige, Hinweis, Laden, Leer, Panel, SeitenKopf } from "../design";
 import { meaText } from "../lib/mea";
 import { zimmerText } from "../lib/einheit";
@@ -69,7 +70,7 @@ export default function EinheitDetail() {
           <Link to={`/objekte/${e.immobilie_id}`} className={link}>{objekt.data?.name ?? "Zum Objekt"}</Link>
           <BlockAnordnenKnopf />
         </>} />
-      <BlockListe>
+      <BlockListe reiter={EINHEIT_REITER}>
         {istAdmin ? (
           <>
             <Block id="offen" titel="Offene Eingaben"><OffeneEingabenBereich einheitId={e.id} bearbeiten={() => setBearbeiten(true)} /></Block>

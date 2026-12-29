@@ -3,7 +3,7 @@
 // Hintergrund: Beim Pi-Test zeigte die Oberfläche nach dem
 // Anlegen einer Einheit eine weiße Seite, ohne dass das Backend etwas loggte.
 import { expect, test as basis } from "@playwright/test";
-import type { APIRequestContext, Locator } from "@playwright/test";
+import type { APIRequestContext, Locator, Page } from "@playwright/test";
 import { testLogin, testPasswort } from "./test-zugang";
 
 type Anmeldung = {
@@ -55,6 +55,10 @@ export const test = basis.extend<{ browserFehler: string[] }, { anmeldung: Anmel
 });
 
 export { expect };
+
+/** Reiter einer langen Seite öffnen, z. B. „Mietkonto“ beim Vertrag. */
+export const reiterOeffnen = (page: Page, titel: string) =>
+  page.getByRole("navigation", { name: "Bereiche der Seite" }).getByRole("link", { name: titel, exact: true }).click();
 
 /** Erster Tag des übernächsten Monats in der Zeitzone der Tests, wie beim Vorschlag für die Vorauszahlung. */
 export function uebernaechsterMonat() {

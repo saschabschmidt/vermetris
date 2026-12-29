@@ -1,6 +1,6 @@
 // Einheitenseite mit Einnahmen und Kosten, Rendite, Bewertung, Eigentum und Dokumenten;
 // Rendite auf der Übersicht je Erwerb, Einheit und Objekt.
-import { expect, test } from "./fixtures";
+import { expect, reiterOeffnen, test } from "./fixtures";
 
 test("Einheit zeigt Kosten, Rendite, Bewertung und Eigentum; Übersicht rechnet je Erwerb", async ({ page, request }) => {
   const name = `TEST-RE-${Date.now()}`;
@@ -25,11 +25,13 @@ test("Einheit zeigt Kosten, Rendite, Bewertung und Eigentum; Übersicht rechnet 
   const panel = (titel: string) => page.locator("section").filter({ has: page.getByRole("heading", { name: titel, exact: true }) });
   await page.goto(`/einheiten/${we1.id}`);
 
+  await reiterOeffnen(page, "Einnahmen und Kosten");
   const kosten = panel("Einnahmen und Kosten");
   await kosten.getByLabel("Jahr", { exact: true }).selectOption(String(jahr));
   await expect(kosten).toContainText("−240,00");
   await expect(kosten).toContainText("Nicht enthalten, weil für mehrere Einheiten gebucht: Ausgaben 300,00");
 
+  await reiterOeffnen(page, "Finanzierung und Wert");
   const rendite = panel("Rendite");
   await expect(rendite.getByRole("group", { name: "Renditen", exact: true })).toContainText("6,0 %"); // 6.600 / 110.000
   await expect(rendite).toContainText("Bewirtschaftungskosten 340,00"); // 240 + 300 × 50/150 m²
@@ -41,22 +43,25 @@ test("Einheit zeigt Kosten, Rendite, Bewertung und Eigentum; Übersicht rechnet 
   await expect(bewertung.getByRole("list", { name: "Bewertungen", exact: true })).toContainText("150.000,00");
   await expect(panel("Finanzierung")).toContainText("150.000,00");
 
+  await reiterOeffnen(page, "Überblick");
   const eigentum = panel("Eigentum");
   await eigentum.getByLabel("Eigentümer", { exact: true }).selectOption("neu");
   await eigentum.getByLabel("Name", { exact: true }).fill(`${name} Eigentümer`);
   await eigentum.getByRole("button", { name: "Eigentum erfassen", exact: true }).click();
   await expect(eigentum.getByRole("list", { name: "Eigentumsanteile", exact: true })).toContainText(`${name} Eigentümer`);
+  await reiterOeffnen(page, "Unterlagen");
   await expect(page.getByRole("heading", { name: "Dokumente zur Einheit", exact: true })).toBeVisible();
 
   // Die andere Einheit bleibt unberührt
   await page.goto(`/einheiten/${we2.id}`);
   await expect(panel("Eigentum")).toContainText("Noch keine Eigentümer erfasst");
+  await reiterOeffnen(page, "Finanzierung und Wert");
   await expect(panel("Bewertung")).toContainText("Ohne eigene Bewertung gilt der Kaufpreis der Einheit als Wertbasis.");
 
-  await page.goto(`/objekte/${o.id}`);
+  await page.goto(`/objekte/${o.id}?reiter=wert`);
   await expect(page.getByRole("table", { name: "Rendite je Einheit", exact: true }).getByRole("row").filter({ hasText: `${name} WE 1` })).toContainText("6,0 %");
 
-  await page.goto("/");
+  await page.goto("/?reiter=rendite");
   await expect(page.getByRole("table", { name: "Rendite je Erwerb", exact: true }).getByRole("row").filter({ hasText: `${name} WE 1` })).toContainText("6,0 %");
   const sicht = page.getByRole("group", { name: "Rendite aufteilen nach", exact: true });
   await sicht.getByRole("button", { name: "Einheit", exact: true }).click();

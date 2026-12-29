@@ -11,7 +11,7 @@ test("Mahnvorgang mit Stufe, verknüpfter Forderung und übersehener Zahlung erf
   expect(antwort.status()).toBe(201);
   const vertrag = await antwort.json();
 
-  await page.goto(`/vertraege/${vertrag.id}`);
+  await page.goto(`/vertraege/${vertrag.id}?reiter=mietkonto`);
   await page.getByRole("button", { name: "Mahnvorgang anlegen" }).press("Enter");
   const vorgang = page.getByRole("dialog", { name: "Mahnvorgang anlegen" });
   await expect(vorgang.getByLabel("Bezeichnung")).toBeFocused();
@@ -116,7 +116,7 @@ test("Betriebskosten zeigen die Titeltilgung und schlagen nur den offenen Rest v
   const mahn = await erfassen(`${pfad}/zahlungen`, { datum: "2026-03-02", betrag: 100, zahlung_id: zahlung.id });
   await erfassen(`/mahnwesen/zahlungen/${mahn.id}/buchen`, {});
 
-  await page.goto(`/vertraege/${vertrag.id}`);
+  await page.goto(`/vertraege/${vertrag.id}?reiter=betriebskosten`);
   const abrechnung = page.locator(`#betriebskosten-${a.id}`);
   const verweis = abrechnung.getByRole("link", { name: "„Testvorgang Betriebskosten“" });
   await expect(verweis).toHaveAttribute("href", pfad);

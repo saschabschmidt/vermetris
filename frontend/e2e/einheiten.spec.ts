@@ -39,7 +39,7 @@ test("Einheit direkt öffnen, bearbeiten und beim Vertrag vorauswählen", async 
   const stellplatz = await request.post("/api/einheiten/", { data: { immobilie_id: o.id, typ: "Stellplatz", bezeichnung: "TEST-SP Direkt" } });
   expect(stellplatz.ok()).toBeTruthy();
 
-  await page.goto("/");
+  await page.goto("/einheiten");
   await page.getByRole("link", { name: "TEST-WE Direkt (Wohnung)", exact: true }).click();
   await expect(page).toHaveURL(`/einheiten/${e.id}`);
   await expect(page.getByRole("heading", { name: "TEST-WE Direkt (Wohnung)", level: 1 })).toBeVisible();

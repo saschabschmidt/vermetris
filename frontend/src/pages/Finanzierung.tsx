@@ -5,7 +5,7 @@ import { FinanzierungsvorschlagLink, VorschlagLink } from "../components/Vorschl
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { Auswahl, Betrag, BetragEingabe, Block, BlockAnordnenKnopf, BlockListe, BlockSeite, Button, Datum, Dialog, Eingabe, FehlerAnzeige, Feld, Hinweis, Laden, Leer, Panel, SeitenKopf, Tabelle } from "../design";
+import { Auswahl, Betrag, BetragEingabe, Block, BlockAnordnenKnopf, BlockListe, BlockSeite, Button, Datum, Dialog, Eingabe, FehlerAnzeige, Feld, Hinweis, Laden, Leer, NurImReiter, Panel, SeitenKopf, Tabelle } from "../design";
 import type { Spalte } from "../design";
 import {
   useBankplanHochladen, useBankplanLoeschen, useBelastungAnlegen, useBelastungLoeschen, useBelastungen, useDarlehen, useDarlehenAendern, useDarlehenAnlegen, useDarlehenLoeschen, usePlan,
@@ -23,6 +23,7 @@ import { DarlehenAuszahlungen } from "../components/DarlehenAuszahlungen";
 import { Konditionen } from "../components/DarlehenKonditionen";
 import { IstZahlungen } from "../components/DarlehenIst";
 import { ZinsbescheinigungBlock } from "../components/DarlehenZinsbescheinigung";
+import { FINANZIERUNG_REITER } from "../components/seitenReiter";
 import { body, startWerte } from "../lib/darlehen";
 import type { Werte } from "../lib/darlehen";
 import { betragAlsText, heute, parseBetrag } from "../lib/zahlen";
@@ -124,8 +125,8 @@ export default function Finanzierung() {
 
   return (
     <BlockSeite seite="finanzierung">
-      <SeitenKopf titel="Finanzierung" unter="Darlehen, Restschuld aus dem Tilgungsplan und Beleihung je Einheit oder Objekt" aktionen={<><Link to="/finanzierung/banktabellen" className="rounded-md border border-line px-3 py-2 text-sm font-semibold text-accent-text hover:bg-raised">Banktabellen</Link><Link to="/finanzierung/zinsszenario" className="rounded-md border border-line px-3 py-2 text-sm font-semibold text-accent-text hover:bg-raised">Zinsszenarien</Link><FinanzierungsvorschlagLink /><Button variante="primaer" onClick={() => setNeu(true)}>Darlehen anlegen</Button><BlockAnordnenKnopf /></>} />
-      <BlockListe>
+      <SeitenKopf titel="Finanzierung" unter="Darlehen, Restschuld aus dem Tilgungsplan und Beleihung je Einheit oder Objekt" aktionen={<><FinanzierungsvorschlagLink /><Button variante="primaer" onClick={() => setNeu(true)}>Darlehen anlegen</Button><BlockAnordnenKnopf /></>} />
+      <BlockListe reiter={FINANZIERUNG_REITER}>
       <Block id="kacheln" titel="Kennzahlen" frei>
       <div className="grid grid-cols-[repeat(auto-fit,minmax(170px,1fr))] gap-3">
         <Kachel label="Ursprungsdarlehen"><Betrag wert={p?.summe_ursprungsdarlehen} waehrung /></Kachel>
@@ -184,7 +185,7 @@ export default function Finanzierung() {
       <Block id="darlehensgruppen" titel="Darlehensgruppen">
         <DarlehensgruppenBereich />
       </Block>
-      {gewaehlt ? <DarlehenDetail key={gewaehlt.id} d={gewaehlt} anspringen={gewaehlt.id === angesprungen} objektName={finanziertes(gewaehlt)} schliessen={() => setAuswahl(null)} /> : null}
+      {gewaehlt ? <NurImReiter id="darlehen"><DarlehenDetail key={gewaehlt.id} d={gewaehlt} anspringen={gewaehlt.id === angesprungen} objektName={finanziertes(gewaehlt)} schliessen={() => setAuswahl(null)} /></NurImReiter> : null}
       {neu ? <NeuesDarlehen vorbelegt={filter} schliessen={(id) => { setNeu(false); if (id) setAuswahl(id); }} /> : null}
       </BlockListe>
     </BlockSeite>

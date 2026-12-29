@@ -56,6 +56,7 @@ import { KautionBereich } from "../components/Kaution";
 import { KuendigungBereich } from "../components/Kuendigung";
 import { MietartBereich } from "../components/Mietart";
 import { EmpfangskontoBereich } from "../components/Empfangskonto";
+import { VERTRAG_REITER } from "../components/seitenReiter";
 import { dateiUrl, useDokumente } from "../api/dokumente";
 import { betragAlsText, betragOptional, datumOptional, datumPflicht, heute, parseBetrag } from "../lib/zahlen";
 
@@ -149,7 +150,7 @@ export default function VertragDetail() {
           </>
         }
       />
-      <BlockListe>
+      <BlockListe reiter={VERTRAG_REITER}>
       <Block id="uebersicht" titel="Übersicht" frei>
       <div className="grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-3">
         <Info label="Aktuelle Monatsmiete">{aktuell ? <Betrag wert={summeKondition(aktuell)} waehrung /> : <StatusAnzeige status="kondition_fehlt" />}</Info>

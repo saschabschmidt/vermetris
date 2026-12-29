@@ -9,7 +9,7 @@ test("Mieten zeigen Soll und Eingang je Monat", async ({ page, request }) => {
 
   await page.addInitScript(() => localStorage.setItem("vermetris.thema", "hell"));
   await nurObjekt(page, o.id);
-  await page.goto("/mieten");
+  await page.goto("/mieten?reiter=auswertung");
   const diagramm = page.getByRole("figure", { name: /^Säulendiagramm Soll und/ });
   const balken = diagramm.locator('.recharts-bar-rectangle path[fill="var(--vm-reihe-1)"]:visible').first();
   const achse = diagramm.locator(".recharts-cartesian-axis-tick-value").first();

@@ -2,8 +2,9 @@
 // anordnen und einklappen. BlockSeite stellt Kontext und Speicherung bereit, BlockListe ist
 // der sortierbare Container (entpackt auch Fragmente), Block ist ein schlichter Wrapper -
 // das äußere Panel zeichnet Rahmen und Kopf (siehe Panel in Struktur.tsx).
-import { Children, Fragment, createContext, isValidElement, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { Children, Fragment, cloneElement, createContext, isValidElement, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactElement, ReactNode } from "react";
+import { useLocation, useSearchParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors } from "@dnd-kit/core";
 import type { Announcements, DragEndEvent } from "@dnd-kit/core";
@@ -12,7 +13,9 @@ import { Button } from "./Button";
 import { Hinweis } from "./Anzeigen";
 import { kontoEinstellungSpeichern, useKontoEinstellung } from "../../api/konto";
 import type { BlockEinstellung } from "../../api/konto";
-import { bloeckeZusammenfuehren } from "../bloecke";
+import { bloeckeZusammenfuehren, reiterZumAnker } from "../bloecke";
+import type { BlockReiter } from "../bloecke";
+import { Reiterleiste } from "./Reiterleiste";
 
 type BlockInfo = { id: string; titel: string };
 
@@ -26,11 +29,13 @@ type BlockSeiteKontextWert = {
   anordnenUmschalten: (an: boolean) => void;
   standardWiederherstellen: () => void;
   titelVon: (id: string) => string;
-  setBlockInfo: (info: BlockInfo[]) => void;
+  setBlockInfo: (info: BlockInfo[], sichtbar: number) => void;
   fehler: string | null;
 };
 
 const BlockSeiteKontext = createContext<BlockSeiteKontextWert | null>(null);
+/** Offener Reiter der BlockListe; null ohne Reiter. */
+const ReiterKontext = createContext<string | null>(null);
 
 import { BlockKontext } from "./blockKontext";
 import type { BlockKontextWert } from "./blockKontext";
@@ -155,21 +160,40 @@ export function Block({ id, titel, frei = false, children }: BlockProps) {
   );
 }
 
+/** Inhalt einer BlockListe, der kein Block ist und nur zu einem Reiter gehört, z. B. ein Warnhinweis. */
+export function NurImReiter({ id, children }: { id: string; children: ReactNode }) {
+  const aktiv = useContext(ReiterKontext);
+  return aktiv === null || aktiv === id ? children : null;
+}
+
 /**
  * Sortierbarer Container der Blöcke. Entpackt Fragmente, damit auch Blöcke in bedingten
  * Zweigen (z. B. {bedingung ? <>…</> : …}) gefunden und verschoben werden.
+ *
+ * Mit `reiter` verteilt er die Blöcke auf Reiter und zeigt nur die des offenen. Der offene Reiter
+ * steht in `?reiter=`; ein Anker auf einen Block (`#block-weg-titel`) öffnet dessen Reiter. Blöcke,
+ * die kein Reiter nennt, stehen im ersten. Reiter ohne Block entfallen.
  */
-export function BlockListe({ children }: { children: ReactNode }) {
+export function BlockListe({ children, reiter }: { children: ReactNode; reiter?: BlockReiter[] }) {
   const seite = useContext(BlockSeiteKontext);
   const bloecke = useMemo(() => {
     const out: ReactElement<BlockProps>[] = [];
     sammleBloecke(children, out);
     return out;
   }, [children]);
+  const { hash } = useLocation();
+  const [params] = useSearchParams();
+  const reiterVon = (id: string) => (reiter?.find((r) => r.bloecke.includes(id)) ?? reiter?.[0])?.id;
+  const belegt = new Set(bloecke.map((b) => reiterVon(b.props.id)));
+  const leiste = (reiter ?? []).filter((r) => r.pfad !== undefined || belegt.has(r.id));
+  const gewuenscht = reiterZumAnker(leiste, hash) ?? params.get("reiter");
+  const aktiv = reiter ? (leiste.find((r) => r.pfad === undefined && r.id === gewuenscht) ?? leiste[0])?.id ?? null : null;
+  const sichtbar = bloecke.filter((b) => aktiv === null || reiterVon(b.props.id) === aktiv);
+  const anzahl = sichtbar.length;
   const info = useMemo<BlockInfo[]>(() => bloecke.map((b) => ({ id: b.props.id, titel: b.props.titel })), [bloecke]);
   useEffect(() => {
-    seite?.setBlockInfo(info);
-  }, [seite, info]);
+    seite?.setBlockInfo(info, anzahl);
+  }, [seite, info, anzahl]);
 
   const sensoren = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
@@ -192,10 +216,10 @@ export function BlockListe({ children }: { children: ReactNode }) {
     onDragCancel: ({ active }) => `Verschieben von „${titelVon(String(active.id))}“ abgebrochen.`,
   };
 
-  const sortiert = useMemo(
-    () => [...bloecke].sort((a, b) => (seite?.reihenfolge ?? []).indexOf(a.props.id) - (seite?.reihenfolge ?? []).indexOf(b.props.id)),
-    [bloecke, seite?.reihenfolge],
-  );
+  const reihenfolge = seite?.reihenfolge ?? [];
+  const sortiert = [...sichtbar].sort((a, b) => reihenfolge.indexOf(a.props.id) - reihenfolge.indexOf(b.props.id))
+    // Der Schlüssel verhindert, dass ein Block beim Reiterwechsel Zustand des vorigen an derselben Stelle übernimmt.
+    .map((b) => cloneElement(b, { key: b.props.id }));
 
   return (
     <DndContext
@@ -204,9 +228,12 @@ export function BlockListe({ children }: { children: ReactNode }) {
       onDragEnd={beiDragEnde}
       accessibility={{ announcements: ansagen }}
     >
-      <SortableContext items={seite?.reihenfolge ?? []} strategy={verticalListSortingStrategy}>
-        <div className="flex min-w-0 flex-col gap-6">{rendern(children, sortiert)}</div>
-      </SortableContext>
+      {aktiv !== null && leiste.length > 1 ? <Reiterleiste label="Bereiche der Seite" reiter={leiste} aktiv={aktiv} /> : null}
+      <ReiterKontext.Provider value={aktiv}>
+        <SortableContext items={sortiert.map((b) => b.props.id)} strategy={verticalListSortingStrategy}>
+          <div className="flex min-w-0 flex-col gap-6">{rendern(children, sortiert)}</div>
+        </SortableContext>
+      </ReiterKontext.Provider>
     </DndContext>
   );
 }
@@ -223,6 +250,7 @@ export function BlockSeite({ seite, children }: { seite: string; children: React
   const [fehler, setFehler] = useState<string | null>(null);
   const [anordnen, setAnordnen] = useState(false);
   const [info, setInfo] = useState<BlockInfo[]>([]);
+  const [anzahl, setAnzahl] = useState(0);
   const letzterGespeicherter = useRef<BlockEinstellung | null>(null);
   const inFlight = useRef(false);
   const pending = useRef<BlockEinstellung | null>(null);
@@ -236,10 +264,12 @@ export function BlockSeite({ seite, children }: { seite: string; children: React
   }, [abfrage.data]);
 
   // Inhaltsvergleich, damit das Melden der Blöcke aus BlockListe keine Endlosschleife auslöst
-  const setBlockInfo = (neuInfo: BlockInfo[]) =>
+  const setBlockInfo = (neuInfo: BlockInfo[], sichtbar: number) => {
+    setAnzahl(sichtbar);
     setInfo((alt) =>
       alt.length === neuInfo.length && alt.every((b, i) => b.id === neuInfo[i].id && b.titel === neuInfo[i].titel) ? alt : neuInfo,
     );
+  };
   const standard = useMemo(() => info.map((b) => b.id), [info]);
   const reihenfolge = useMemo(
     () => bloeckeZusammenfuehren(standard, wert?.reihenfolge),
@@ -287,7 +317,7 @@ export function BlockSeite({ seite, children }: { seite: string; children: React
 
   const kontextWert: BlockSeiteKontextWert = {
     anordnen,
-    anzahl: standard.length,
+    anzahl,
     reihenfolge,
     eingeklappt,
     umschaltenEingeklappt,
@@ -310,8 +340,9 @@ export function BlockSeite({ seite, children }: { seite: string; children: React
 /** Knopf im Seitenkopf: „Anordnen“ bzw. im Modus „Standard wiederherstellen“ und „Fertig“. */
 export function BlockAnordnenKnopf() {
   const seite = useContext(BlockSeiteKontext);
-  if (!seite || seite.anzahl < 2) return null;
+  if (!seite) return null;
   if (!seite.anordnen) {
+    if (seite.anzahl < 2) return null;
     return <Button groesse="klein" variante="leise" onClick={() => seite.anordnenUmschalten(true)}>Anordnen</Button>;
   }
   return (

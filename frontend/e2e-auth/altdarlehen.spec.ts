@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { reiterOeffnen } from "../e2e/fixtures";
 import { testLogin, testPasswort } from "../e2e/test-zugang";
 
 const quelle = { "X-Real-IP": "192.0.2.55" };
@@ -45,7 +46,7 @@ test("Admin legt den Vorschlag für ein Altdarlehen mit Originalbeleg erneut vor
   });
 
   async function einheitenansicht() {
-    await page.goto("/finanzierung");
+    await page.goto("/finanzierung?reiter=beleihung");
     await page.getByRole("group", { name: "Beleihungssicht" }).getByRole("button", { name: "Einheit", exact: true }).click();
     return page.locator("section").filter({ has: page.getByRole("heading", { name: "Beleihung je Einheit", exact: true }) });
   }
@@ -56,6 +57,7 @@ test("Admin legt den Vorschlag für ein Altdarlehen mit Originalbeleg erneut vor
     await expect(zeile.getByRole("cell").nth(2)).toContainText("50.000,00");
     await expect(zeile).toContainText("anteilig (Vorschlag)");
   }
+  await reiterOeffnen(page, "Darlehen");
   await page.getByRole("button", { name: /TEST-Altdarlehen Bank/ }).click();
   await page.getByRole("link", { name: "Einheiten und Auszahlungen vorschlagen" }).click();
   await expect(page.getByLabel("Vorgang")).toHaveValue("erstzuordnung");

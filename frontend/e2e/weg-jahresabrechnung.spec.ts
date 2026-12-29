@@ -19,7 +19,7 @@ test("WEG-Jahresabrechnung an der Einheit erfassen und in die Betriebskostenabre
   } });
   expect(bescheid.status()).toBe(201);
 
-  await page.goto(`/einheiten/${einheit.id}`);
+  await page.goto(`/einheiten/${einheit.id}?reiter=ergebnis`);
   await page.getByRole("button", { name: "Jahresabrechnung erfassen" }).click();
   const dialog = page.getByRole("dialog", { name: "WEG-Jahresabrechnung erfassen" });
   await dialog.getByLabel("Wirtschaftsjahr von").fill("2025-01-01");
@@ -82,7 +82,7 @@ test("WEG-Jahresabrechnung an der Einheit erfassen und in die Betriebskostenabre
   await expect(liste).toContainText("als Ausgabe gebucht");
 
   // Betriebskostenabrechnung: nur die umlagefähige Position kommt als WEG-Zeile mit Schlüssel und Beleg.
-  await page.goto(`/vertraege/${vertrag.id}`);
+  await page.goto(`/vertraege/${vertrag.id}?reiter=betriebskosten`);
   await page.getByRole("button", { name: "Abrechnung erstellen", exact: true }).click();
   const bk = page.getByRole("dialog", { name: "Betriebskostenabrechnung erstellen" });
   await bk.getByLabel("Abrechnungszeitraum von").fill("2025-01-01");
@@ -150,7 +150,7 @@ test("Als Kostenzeile erfasste Zuführung zur Rücklage in das Feld übernehmen"
   } });
   expect(erstellt.status()).toBe(201);
 
-  await page.goto(`/einheiten/${einheit.id}`);
+  await page.goto(`/einheiten/${einheit.id}?reiter=ergebnis`);
   await page.getByRole("list", { name: "WEG-Jahresabrechnungen" }).getByRole("button", { name: "Bearbeiten" }).click();
   const dialog = page.getByRole("dialog", { name: "WEG-Jahresabrechnung bearbeiten" });
   const ergebnis = dialog.getByLabel("Ergebnis für die Einheit");
@@ -195,7 +195,7 @@ test("Wirtschaftsplan aus der Jahresabrechnung vorbelegen und Hausgeld-Serie for
   } });
   expect(ja.status()).toBe(201);
 
-  await page.goto(`/einheiten/${einheit.id}`);
+  await page.goto(`/einheiten/${einheit.id}?reiter=ergebnis`);
   await expect(page.getByRole("list", { name: "WEG-Jahresabrechnungen" })).toContainText("01.01.2025 bis 31.12.2025");
   await page.getByRole("button", { name: "Wirtschaftsplan erfassen" }).click();
   const dialog = page.getByRole("dialog", { name: "Wirtschaftsplan erfassen" });
@@ -235,7 +235,7 @@ test("Früheren Wirtschaftsplan nachträglich erfassen", async ({ page, request 
   } });
   expect(spaet.status()).toBe(201);
 
-  await page.goto(`/einheiten/${einheit.id}`);
+  await page.goto(`/einheiten/${einheit.id}?reiter=ergebnis`);
   const plaene = page.getByRole("list", { name: "Wirtschaftspläne" });
   await expect(plaene).toContainText("ab 01.07.2026");
   await page.getByRole("button", { name: "Wirtschaftsplan erfassen" }).click();
@@ -278,7 +278,7 @@ test("Rückwirkend neu beschlossenen Wirtschaftsplan zum selben Datum erfassen",
     expect(rate.status()).toBe(201);
   }
 
-  await page.goto(`/einheiten/${einheit.id}`);
+  await page.goto(`/einheiten/${einheit.id}?reiter=ergebnis`);
   const plaene = page.getByRole("list", { name: "Wirtschaftspläne" });
   await expect(plaene).toContainText("ab 01.01.2026");
   await page.getByRole("button", { name: "Wirtschaftsplan erfassen" }).click();
@@ -317,7 +317,7 @@ test("Gelöschte Hausgeld-Serie am Wirtschaftsplan wiederherstellen", async ({ p
   expect(rate.status()).toBe(201);
   expect((await request.delete(`/api/vorlagen/${serie}`)).status()).toBe(204);
 
-  await page.goto(`/einheiten/${einheit.id}`);
+  await page.goto(`/einheiten/${einheit.id}?reiter=ergebnis`);
   const plaene = page.getByRole("list", { name: "Wirtschaftspläne" });
   await expect(plaene).toContainText("Die Hausgeld-Serie dieses Plans wurde gelöscht.");
   await plaene.getByRole("button", { name: "Serie wiederherstellen" }).click();
@@ -347,7 +347,7 @@ test("Positionen in Jahresabrechnung und Wirtschaftsplan verschieben", async ({ 
   expect(ja.status()).toBe(201);
   const abrechnungId = (await ja.json()).id;
 
-  await page.goto(`/einheiten/${einheit.id}`);
+  await page.goto(`/einheiten/${einheit.id}?reiter=ergebnis`);
   const abrechnungen = page.getByRole("list", { name: "WEG-Jahresabrechnungen" });
   await abrechnungen.getByRole("button", { name: "Bearbeiten" }).click();
   const dialog = page.getByRole("dialog", { name: "WEG-Jahresabrechnung bearbeiten" });
@@ -405,7 +405,7 @@ test("Speichern wartet, bis die Kostenarten geladen sind", async ({ page, reques
   let freigeben = () => {};
   const angehalten = new Promise<void>((weiter) => { freigeben = weiter; });
   await page.route("**/api/ausgaben/kategorien", async (route) => { await angehalten; await route.continue(); });
-  await page.goto(`/einheiten/${einheit.id}`);
+  await page.goto(`/einheiten/${einheit.id}?reiter=ergebnis`);
   await page.getByRole("button", { name: "Wirtschaftsplan erfassen" }).click();
   const speichern = page.getByRole("dialog", { name: "Wirtschaftsplan erfassen" }).getByRole("button", { name: "Speichern" });
   await expect(speichern).toBeDisabled();

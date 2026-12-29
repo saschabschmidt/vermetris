@@ -22,8 +22,7 @@ function Eingabezeile({ punkt, bearbeiten }: { punkt: OffeneEingabe; bearbeiten:
   if (punkt.ziel === "einheit") {
     return <button type="button" className={`cursor-pointer border-0 bg-transparent p-0 text-left font-[inherit] text-[length:inherit] ${link}`} onClick={bearbeiten}>{punkt.text}</button>;
   }
-  // Sprung auf derselben Seite: einfacher Anker, damit der Browser dorthin blättert.
-  return punkt.ziel === "weg" ? <a href={pfad(punkt)} className={link}>{punkt.text}</a> : <Link to={pfad(punkt)} className={link}>{punkt.text}</Link>;
+  return <Link to={pfad(punkt)} className={link}>{punkt.text}</Link>;
 }
 
 function Schritt({ schritt: s, bearbeiten }: { schritt: Arbeitsschritt; bearbeiten: () => void }) {
