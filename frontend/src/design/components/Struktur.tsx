@@ -1,4 +1,4 @@
-import { useContext, useEffect, useRef } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Chevron, Griff } from "./BlockSeite";
 import { BlockKontext } from "./blockKontext";
@@ -44,7 +44,11 @@ export type Spalte<T> = {
   breite: string;
   rechts?: boolean;
   zelle: (zeile: T) => ReactNode;
+  /** Macht die Spalte sortierbar: Vergleichswert der Zeile; leere Werte stehen immer am Ende. */
+  sortierwert?: (zeile: T) => string | number | null | undefined;
 };
+
+export type Sortierung = { kopf: string; absteigend: boolean };
 
 type TabelleProps<T> = {
   spalten: Spalte<T>[];
@@ -53,21 +57,44 @@ type TabelleProps<T> = {
   hervorgehoben?: (zeile: T) => boolean;
   leer?: ReactNode;
   mindestbreite?: number;
+  /** Anfängliche Sortierung nach einer Spalte mit `sortierwert`; ohne Angabe gilt die Reihenfolge der Zeilen. */
+  sortierung?: Sortierung;
 };
+
+const textvergleich = new Intl.Collator("de-DE", { numeric: true });
+
+function vergleichen(a: string | number | null | undefined, b: string | number | null | undefined, absteigend: boolean): number {
+  const aLeer = a === null || a === undefined || a === "";
+  const bLeer = b === null || b === undefined || b === "";
+  if (aLeer || bLeer) return Number(aLeer) - Number(bLeer);
+  const wert = typeof a === "number" && typeof b === "number" ? a - b : textvergleich.compare(String(a), String(b));
+  return absteigend ? -wert : wert;
+}
 
 /**
  * Datenliste als Raster. Zeilenhöhe folgt der Dichte (data-density),
- * bei schmalem Fenster scrollt die Liste waagerecht.
+ * bei schmalem Fenster scrollt die Liste waagerecht. Spalten mit `sortierwert`
+ * lassen sich über ihren Kopf sortieren.
  */
-export function Tabelle<T>({ spalten, zeilen, schluessel, hervorgehoben, leer, mindestbreite = 720 }: TabelleProps<T>) {
+export function Tabelle<T>({ spalten, zeilen: unsortiert, schluessel, hervorgehoben, leer, mindestbreite = 720, sortierung: anfang }: TabelleProps<T>) {
+  const [sortierung, setSortierung] = useState<Sortierung | null>(anfang ?? null);
+  const wert = sortierung ? spalten.find((s) => s.kopf === sortierung.kopf)?.sortierwert : undefined;
+  const zeilen = wert && sortierung ? unsortiert.slice().sort((a, b) => vergleichen(wert(a), wert(b), sortierung.absteigend)) : unsortiert;
   const raster = { gridTemplateColumns: spalten.map((s) => s.breite).join(" ") };
   return (
     <div className="overflow-x-auto">
       <div style={{ minWidth: mindestbreite }} role="table">
         <div role="row" className="grid border-y border-line text-[12.5px] text-muted" style={raster}>
           {spalten.map((s, i) => (
-            <span key={s.kopf} role="columnheader" className={`px-2.5 py-2.5 ${i === 0 ? "pl-4" : ""} ${s.rechts ? "text-right" : ""}`}>
-              {s.kopf}
+            <span key={s.kopf} role="columnheader" className={`px-2.5 py-2.5 ${i === 0 ? "pl-4" : ""} ${s.rechts ? "text-right" : ""}`}
+              aria-sort={!s.sortierwert ? undefined : sortierung?.kopf !== s.kopf ? "none" : sortierung.absteigend ? "descending" : "ascending"}>
+              {s.sortierwert ? (
+                <button type="button" title={`Nach ${s.kopf} sortieren`} className="inline-flex items-center gap-1 rounded bg-transparent p-0 text-inherit hover:text-ink focus-visible:ring-2 focus-visible:ring-accent"
+                  onClick={() => setSortierung((alt) => ({ kopf: s.kopf, absteigend: alt?.kopf === s.kopf && !alt.absteigend }))}>
+                  {s.kopf}
+                  <span aria-hidden="true" className={sortierung?.kopf === s.kopf ? "text-ink" : "text-faint"}>{sortierung?.kopf !== s.kopf ? "↕" : sortierung.absteigend ? "↓" : "↑"}</span>
+                </button>
+              ) : s.kopf}
             </span>
           ))}
         </div>

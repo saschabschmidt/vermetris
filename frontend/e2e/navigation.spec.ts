@@ -9,9 +9,11 @@ test("Hauptmenü mit Gruppen und Fußzeile", async ({ page }) => {
   for (const gruppe of ["Bestand", "Laufend", "Auswertung"]) {
     await expect(nav.getByText(gruppe, { exact: true })).toBeVisible();
   }
-  for (const eintrag of ["Objekte", "Einheiten", "Erwerbe", "Verträge", "Mieten", "Ausgaben", "Bankumsätze", "Finanzierung", "Steuer", "Szenarien"]) {
+  for (const eintrag of ["Einheiten", "Erwerbe", "Verträge", "Mieten", "Ausgaben", "Bankumsätze", "Finanzierung", "Steuer", "Szenarien"]) {
     await expect(nav.getByRole("link", { name: eintrag, exact: true })).toBeVisible();
   }
+  // Objekte führen über Einheiten und Erwerbe
+  await expect(nav.getByRole("link", { name: "Objekte", exact: true })).toHaveCount(0);
   // Grafiken stehen auf den Fachseiten; das alte Lesezeichen führt zur Übersicht
   await expect(nav.getByRole("link", { name: "Analysen", exact: true })).toHaveCount(0);
   // Instandhaltung und Steuer je Beteiligtem sind keine Menüeinträge mehr
@@ -81,13 +83,22 @@ test("Griff auf der Trennlinie klappt die Leiste ein und aus", async ({ page }) 
   await expect(page.locator("aside[data-leiste='breit']")).toBeVisible();
 });
 
-test("Unterseiten markieren den Menüpunkt per Präfix (Objektdetail → Objekte aktiv)", async ({ page, request }) => {
+test("Unterseiten markieren den Menüpunkt per Präfix (Objektdetail → Einheiten aktiv)", async ({ page, request }) => {
   const haus = await (await request.post("/api/immobilien/", { data: { name: "Nav-Testhaus", adresse: "Weg 1" } })).json();
   await page.goto(`/objekte/${haus.id}`);
   await expect(page.getByRole("heading", { name: "Nav-Testhaus", level: 1 })).toBeVisible();
   const hauptnav = page.getByRole("navigation", { name: "Hauptnavigation" });
-  await expect(hauptnav.getByRole("link", { name: "Objekte", exact: true })).toHaveAttribute("aria-current", "page");
-  await expect(hauptnav.getByRole("link", { name: "Einheiten", exact: true })).not.toHaveAttribute("aria-current", "page");
+  await expect(hauptnav.getByRole("link", { name: "Einheiten", exact: true })).toHaveAttribute("aria-current", "page");
+  await expect(hauptnav.getByRole("link", { name: "Erwerbe", exact: true })).not.toHaveAttribute("aria-current", "page");
+});
+
+test("Objektliste ist über Einheiten und Erwerbe erreichbar", async ({ page }) => {
+  for (const seite of ["/einheiten", "/erwerbe"]) {
+    await page.goto(seite);
+    await page.getByRole("main").getByRole("link", { name: "Objekte", exact: true }).click();
+    await expect(page).toHaveURL(/\/objekte$/);
+    await expect(page.getByRole("heading", { name: "Objekte", level: 1 })).toBeVisible();
+  }
 });
 
 test("Fußzeilen-Seiten sind auf dem Handy in der waagerechten Leiste erreichbar", async ({ page }) => {

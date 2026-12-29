@@ -37,7 +37,7 @@ test("Darlehensformular: ganzer Kauf vorbelegt, Zinsen nachträglich aufgeteilt"
   await formular.getByLabel("Auszahlung", { exact: true }).fill(`${jahr}-01-01`);
   await formular.getByRole("button", { name: "Anlegen", exact: true }).click();
   await expect(page.getByText(`Aufteilung nach Kaufpreisanteilen: ${name} Haus 90 %, ${name} Stellplätze 10 %.`)).toBeVisible();
-  await expect(page.getByRole("button", { name: new RegExp(`${name} Bank`) })).toContainText(`${name} Haus + ${name} Stellplätze`);
+  await expect(page.getByRole("button", { name: new RegExp(`${name} Bank`) })).toContainText(`${name} WE (Wohnung) + ${name} SP (Stellplatz)`);
 
   // Vorhandenes Darlehen, zuerst nur für das Haus erfasst und mit übernommenen Zinsen
   const altes = await post("/api/finanzierung/darlehen", {

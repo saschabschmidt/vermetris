@@ -18,6 +18,7 @@ for (const thema of ["hell", "dunkel"] as const) {
     await page.goto("/finanzierung");
     await expect(page.locator('[data-theme="' + thema + '"]').first()).toBeVisible();
     const panel = (titel: string) => page.locator("section").filter({ has: page.getByRole("heading", { name: titel, exact: true }) }).last();
+    await page.getByRole("group", { name: "Beleihungssicht" }).getByRole("button", { name: "Objekt", exact: true }).click();
     const beleihung = panel("Beleihung je Objekt").getByRole("row").filter({ hasText: "AN5 Test " + thema });
     await expect(beleihung).toContainText("40,0 % (G)");  // LTV mit Kürzel der Grundlage
     await expect(beleihung).toContainText("80.000,00");

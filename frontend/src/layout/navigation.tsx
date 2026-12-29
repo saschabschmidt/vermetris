@@ -26,6 +26,19 @@ function icon(children: ReactNode) {
   );
 }
 
+/** Objekte stehen nicht im Hauptmenü der Verwaltung, sondern führen über Einheiten und Erwerbe; Eigentümer sehen den Punkt weiter. */
+export const objekteSeite: NavEintrag = {
+  pfad: "/objekte",
+  titel: "Objekte",
+  stichworte: "immobilien objekt einheiten bankbericht pdf",
+  icon: icon(
+    <>
+      <path d="M2.5 15.5h13M4 15.5V7l5-3.5L14 7v8.5" {...strich} />
+      <path d="M7.5 15.5v-4h3v4" {...strich} />
+    </>,
+  ),
+};
+
 /** Hauptnavigation in Gruppen; dieselbe Liste speist die Befehlspalette. */
 export const navigation: NavGruppe[] = [
   {
@@ -49,20 +62,10 @@ export const navigation: NavGruppe[] = [
     name: "Bestand",
     eintraege: [
       {
-        pfad: "/objekte",
-        titel: "Objekte",
-        stichworte: "immobilien objekt einheiten bankbericht pdf",
-        icon: icon(
-          <>
-            <path d="M2.5 15.5h13M4 15.5V7l5-3.5L14 7v8.5" {...strich} />
-            <path d="M7.5 15.5v-4h3v4" {...strich} />
-          </>,
-        ),
-      },
-      {
         pfad: "/einheiten",
         titel: "Einheiten",
         stichworte: "einheit wohnung stellplatz mieter frei vermietet gekündigt",
+        auchAktiv: ["/objekte"],
         icon: icon(
           <>
             <rect x="3" y="3" width="5" height="5" rx="1" {...strich} />
@@ -203,8 +206,9 @@ export const fussNavigation: NavEintrag[] = [
   },
 ];
 
-/** Reiter-Seiten ohne eigenen Menüpunkt; sie bleiben in der Befehlspalette auffindbar. */
+/** Seiten ohne eigenen Menüpunkt; sie bleiben in der Befehlspalette auffindbar. */
 export const reiterSeiten: NavEintrag[] = [
+  objekteSeite,
   {
     pfad: "/instandhaltung",
     titel: "Instandhaltung",
