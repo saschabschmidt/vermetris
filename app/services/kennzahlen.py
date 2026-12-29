@@ -82,15 +82,17 @@ def _q(zaehler: Decimal, nenner: Optional[Decimal]) -> Optional[float]:
     return float(zaehler / nenner) if nenner and nenner > 0 else None
 
 
-def _anteil(posten: uebersicht.Posten, gewaehlt: set[int], einheiten: list[Einheit]) -> tuple[Optional[Decimal], Optional[str]]:
-    """Anteil der gewählten Einheiten an einem Posten und die Grundlage (None = voll oder gar nicht)."""
-    ids = set(posten.einheiten) if posten.einheiten is not None else {e.id for e in einheiten}
+def anteil_der_auswahl(betroffen: tuple[int, ...] | None, gewaehlt: set[int], einheiten: list[Einheit]) -> tuple[Optional[Decimal], Optional[str]]:
+    """Anteil der gewählten Einheiten an einem Betrag und die Grundlage (None = voll oder gar nicht).
+
+    `betroffen`: Einheiten, zu denen der Betrag gehört; None = das ganze Haus mit allen `einheiten`."""
+    ids = set(betroffen) if betroffen is not None else {e.id for e in einheiten}
     if not ids & gewaehlt:
         return Decimal(0), None
     if ids <= gewaehlt:
         return Decimal(1), None
     gruppe = [e for e in einheiten if e.id in ids]
-    if posten.einheiten is not None:
+    if betroffen is not None:
         anteile = [gewicht(e, gruppe) for e in gruppe if e.id in gewaehlt]
         return sum((a for a, _ in anteile), Decimal(0)), anteile[0][1]
     mit_flaeche = [e for e in gruppe if (e.typ or "").strip().lower() not in OHNE_FLAECHE]
@@ -147,7 +149,7 @@ def auswahl_kennzahlen(einheiten: list[Einheit], uebersichten: dict[int, dict], 
         for posten in ue["posten"]:
             if not any(getattr(posten, f) for f in VERTEILT):
                 continue
-            anteil, grundlage = _anteil(posten, gewaehlt, bestand[objekt_id])
+            anteil, grundlage = anteil_der_auswahl(posten.einheiten, gewaehlt, bestand[objekt_id])
             if anteil is None:
                 unbekannt = True
                 continue

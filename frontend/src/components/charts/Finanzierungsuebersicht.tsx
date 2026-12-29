@@ -21,6 +21,8 @@ const nachBeginn = (a: Darlehen, b: Darlehen) => {
   if (!kb) return -1;
   return ka < kb ? -1 : ka > kb ? 1 : a.darlehen_id - b.darlehen_id;
 };
+// Nur diese Angaben brauchen die Grafiken; so passen Bestand und Auswahl (Objekt, Einheit, Erwerb).
+type Daten = Pick<FinanzierungsAnalyse, "stichtag" | "darlehen" | "dscr">;
 const farbe = (i: number) => "var(--vm-reihe-" + (i % 8 + 1) + ")";
 const monat = (s: string) => Number(s.slice(0, 4)) * 12 + Number(s.slice(5, 7)) - 1;
 const monatText = (n: number) => String(n % 12 + 1).padStart(2, "0") + "/" + Math.floor(n / 12);
@@ -34,7 +36,7 @@ const art = (p: Punkt) => punktart[p.art];
 const sp = <T,>(kopf: string, zelle: (r: T) => ReactNode, rechts = false): Spalte<T> =>
   ({ kopf, zelle, rechts, breite: "minmax(130px, 1fr)" });
 
-function RestschuldGrafik({ daten }: { daten: FinanzierungsAnalyse }) {
+function RestschuldGrafik({ daten }: { daten: Daten }) {
   const heute = monat(daten.stichtag);
   const monate = daten.darlehen.flatMap(d => d.punkte.map(p => monat(p.datum)));
   if (!monate.length) return <p className="text-muted">Keine Restschuldverläufe oder gepflegten Salden verfügbar.</p>;
@@ -132,7 +134,7 @@ function RestschuldGrafik({ daten }: { daten: FinanzierungsAnalyse }) {
   </figure>;
 }
 
-function ZinsbindungGrafik({ daten }: { daten: FinanzierungsAnalyse }) {
+function ZinsbindungGrafik({ daten }: { daten: Daten }) {
   const werte = daten.darlehen.filter(d => d.beginn && d.end_zinsbindung && d.end_zinsbindung >= d.beginn
     && (!d.abgeloest_am || d.end_zinsbindung < d.abgeloest_am)).sort(nachBeginn);
   if (!werte.length) return <p className="text-muted">Keine vollständigen Zinsbindungszeiträume erfasst.</p>;
@@ -171,11 +173,12 @@ const SICHT_NAME: Record<Sicht, string> = { zahlungsfluss: "Zahlungsfluss", kalt
 const mitPlan = (r: Dscr, s: Sicht) => s === "zahlungsfluss" ? r.dscr_zahlungsfluss_mit_plan : r.dscr_kaltmiete_mit_plan;
 
 /** Nur Jahre mit Ergebnis; nicht erfasste Raten kommen gekennzeichnet aus dem Darlehensplan. */
-function Kapitaldienstdeckung({ daten, sicht }: { daten: FinanzierungsAnalyse; sicht: Sicht }) {
+function Kapitaldienstdeckung({ daten, sicht }: { daten: Daten; sicht: Sicht }) {
   const jahre = daten.dscr.filter(r => mitPlan(r, sicht) != null);
   const fluss = sicht === "zahlungsfluss";
   const ausPlan = (r: Dscr) => r.kapitaldienst == null;
-  if (!jahre.length) return <p className="m-0 px-4 pb-4 text-sm text-muted">Noch kein Jahr mit erfassten Mieten und bekannten Darlehensraten.</p>;
+  const unteilbar = daten.dscr.flatMap(r => r.hinweise).find(h => h.startsWith("Gemeinsame Kosten"));
+  if (!jahre.length) return <p className="m-0 px-4 pb-4 text-sm text-muted">{unteilbar ?? "Noch kein Jahr mit erfassten Mieten und bekannten Darlehensraten."}</p>;
   const unzugeordnet = fluss ? [] : jahre.flatMap(r => r.hinweise.filter(h => h.startsWith("Nettokaltmiete:")).map(h => `${r.jahr}: ${h.replace("Nettokaltmiete: ", "")}`));
   const spalten: Spalte<Dscr>[] = [
     sp("Jahr", r => r.jahr + (r.vollstaendiges_jahr ? "" : " (bis " + formatDatum(r.bis) + ")")),
@@ -216,3 +219,18 @@ export function FinanzierungsGrafik({ art }: { art: "restschuld" | "zinsbindung"
         : tabelle ? <Tabelle spalten={bindungsSpalten} zeilen={d.darlehen} schluessel={r => r.darlehen_id} mindestbreite={650} /> : <ZinsbindungGrafik daten={d} />}</div>}
   </Panel>;
 }
+
+/** Restschuld je Darlehen und Stichtag, darunter die Hinweise zu den Darlehen. */
+export function RestschuldTabelle({ daten }: { daten: Daten }) {
+  return <>
+    <Tabelle spalten={restSpalten} zeilen={daten.darlehen.flatMap(d => d.punkte.map(p => ({ d, p })))} schluessel={r => r.d.darlehen_id + "-" + r.p.datum} mindestbreite={520} />
+    {daten.darlehen.flatMap(d => d.hinweise.map(h => <p key={d.darlehen_id + h} className="mb-0 mt-2 text-xs text-muted">{name(d)}: {h}</p>))}
+  </>;
+}
+
+export function ZinsbindungTabelle({ daten }: { daten: Daten }) {
+  return <Tabelle spalten={bindungsSpalten} zeilen={daten.darlehen} schluessel={d => d.darlehen_id} mindestbreite={650} />;
+}
+
+export { Kapitaldienstdeckung, RestschuldGrafik, ZinsbindungGrafik };
+export type { Sicht };

@@ -3376,6 +3376,9 @@ class FinanzierungsDarlehen(BaseModel):
     restschuld: Optional[float]
     restschuld_bindungsende: Optional[float]
     quelle: Literal["plan", "bank", "keiner"]
+    # Teil des Darlehens, auf den sich Restschuld und Punkte beziehen (1 = ganzes Darlehen)
+    anteil: float
+    anteil_text: Optional[str] = None
     punkte: list[FinanzierungsPunkt]
     hinweise: list[str]
 
@@ -3436,6 +3439,13 @@ class FinanzierungsAnalyse(BaseModel):
     definition_kaltmiete: str
     dscr_status: Literal["abgestimmt"]
     hinweise: list[str]
+
+
+class FinanzierungsVerlauf(BaseModel):
+    """Restschuld, Zinsbindungen und Kapitaldienstdeckung eines Objekts, einer Einheit oder eines Erwerbs."""
+    stichtag: date
+    darlehen: list[FinanzierungsDarlehen]
+    dscr: list[FinanzierungsDscr]
 
 
 # --- Anmietung zur Untervermietung ---

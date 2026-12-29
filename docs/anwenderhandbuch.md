@@ -597,12 +597,21 @@ Wird eine Rate über den Bankabgleich als **Darlehensrate** zugeordnet (oder von
 
 Der **Ratenmonat** steuert nur den Soll/Ist-Vergleich (Abschnitt **Gezahlte Raten**), die Übernahme der Zins-/Tilgungsaufteilung aus dem Plan und die Ratenabdeckung in der Kapitaldienstdeckung (DSCR) auf der Seite Finanzierung: Dort deckt die Rate den gewählten Monat, auch wenn sie später abgebucht wurde. Eine aus dem Plan übernommene Aufteilung wird beim Wechsel des Ratenmonats neu aus dem Plan des neuen Monats übernommen; eine manuell eingetragene Aufteilung bleibt unverändert (mit Hinweis). Bankabgleich, Zahlungsfluss/Cashflow, Steuer, Zinsbescheinigung und datumsbezogene Zugriffsrechte bleiben am tatsächlichen **Zahlungsdatum**.
 
+### Finanzierung im Verlauf je Objekt, Einheit und Erwerb
+
+Der Block **Finanzierung im Verlauf** zeigt beim Objekt, bei der Einheit und beim Erwerb dieselben drei Ansichten wie die Seite Finanzierung: Restschuldverlauf, Zinsbindungen und Kapitaldienstdeckung. Der Block lässt sich verschieben und einklappen.
+
+- Finanziert ein Darlehen mehrere Einheiten, zählt nur der Teil der Auswahl, nach Kaufpreisanteil (ersatzweise nach Fläche oder zu gleichen Teilen). Der Anteil steht unter der Grafik.
+- Kosten mit Einheitsbezug zählen voll, Kosten eines Erwerbs bei dessen Einheiten. Gemeinsame Kosten des Hauses zählen nach Wohnfläche und erst ab dem Erwerb. Fehlt eine Wohnfläche, bleibt die Kapitaldienstdeckung leer.
+- Die Kapitaldienstdeckung im Block **Rendite** kann abweichen: Sie rechnet mit allen Einnahmen, zieht nur nicht umlagefähige Kosten ab und nimmt die Raten immer aus dem Darlehensplan.
+
 ### Grafiken auf den einzelnen Seiten
 
 | Seite | Grafiken |
 |---|---|
 | Übersicht | Einnahmen, Ausgaben und Überschuss des gesamten Bestands |
-| Objekt, Einheit | Einnahmen, Ausgaben und Überschuss sowie Miete und Inflation, jeweils nur für das Objekt oder die Einheit |
+| Objekt, Einheit | Einnahmen, Ausgaben und Überschuss, Miete und Inflation, Finanzierung im Verlauf, jeweils nur für das Objekt oder die Einheit |
+| Erwerb | Finanzierung im Verlauf für alle Einheiten des Erwerbs, auch aus mehreren Objekten |
 | Mieten | Miete je Monat (Soll und Eingang), offene Forderungen nach Alter, Mietentwicklung |
 | Finanzierung | Restschuldverlauf, Zinsbindungen, Kapitaldienstdeckung (DSCR) |
 

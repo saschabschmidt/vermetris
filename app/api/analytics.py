@@ -10,9 +10,9 @@ from sqlalchemy.orm import Session
 
 from app import zeitbasis
 from app.db import get_db
-from app.models import Einheit, Mietvertrag
-from app.schemas import Cashflow, EinnahmenAusgaben, ForderungsAlter, MieteMonate, Mietentwicklung, FinanzierungsAnalyse
-from app.services import analytics, cashflow as cashflow_service, mietentwicklung as mietentwicklung_service, finanzierungsanalyse
+from app.models import Einheit, Erwerb, Immobilie, Mietvertrag
+from app.schemas import Cashflow, EinnahmenAusgaben, ForderungsAlter, MieteMonate, Mietentwicklung, FinanzierungsAnalyse, FinanzierungsVerlauf
+from app.services import analytics, cashflow as cashflow_service, mietentwicklung as mietentwicklung_service, finanzierung_auswahl, finanzierungsanalyse
 from app.services import vertragsparteien
 
 from app.zugriff import nur_admin
@@ -81,8 +81,25 @@ def mietentwicklung(von: date, bis: date, immobilie_id: Optional[int] = None,
 @router.get("/finanzierung", dependencies=[nur_admin], response_model=FinanzierungsAnalyse)
 def finanzierung(immobilie_id: Optional[int] = None, db: Session = Depends(get_db)):
     """Restschuld, Zinsbindungen, LTV und vorläufige Ist-Kapitaldienstdeckung."""
-    from app.models import Immobilie
-
     if immobilie_id is not None and db.get(Immobilie, immobilie_id) is None:
         raise HTTPException(status_code=404, detail="Objekt nicht gefunden.")
     return finanzierungsanalyse.berechnen(db, immobilie_id)
+
+
+@router.get("/finanzierung-verlauf", dependencies=[nur_admin], response_model=FinanzierungsVerlauf)
+def finanzierung_verlauf(immobilie_id: Optional[int] = None, einheit_id: Optional[int] = None, erwerb_id: Optional[int] = None,
+                         db: Session = Depends(get_db)):
+    """Restschuld, Zinsbindungen und Kapitaldienstdeckung für genau ein Objekt, eine Einheit oder einen Erwerb."""
+    if sum(x is not None for x in (immobilie_id, einheit_id, erwerb_id)) != 1:
+        raise HTTPException(status_code=422, detail="Bitte genau ein Objekt, eine Einheit oder einen Erwerb angeben.")
+    if immobilie_id is not None:
+        if (immobilie := db.get(Immobilie, immobilie_id)) is None:
+            raise HTTPException(status_code=404, detail="Objekt nicht gefunden.")
+        return finanzierung_auswahl.je_objekt(db, immobilie)
+    if einheit_id is not None:
+        if (einheit := db.get(Einheit, einheit_id)) is None:
+            raise HTTPException(status_code=404, detail="Einheit nicht gefunden.")
+        return finanzierung_auswahl.je_auswahl(db, [einheit])
+    if (erwerb := db.get(Erwerb, erwerb_id)) is None:
+        raise HTTPException(status_code=404, detail="Erwerb nicht gefunden.")
+    return finanzierung_auswahl.je_auswahl(db, list(erwerb.einheiten), erwerb)
