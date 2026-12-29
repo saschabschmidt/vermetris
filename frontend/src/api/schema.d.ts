@@ -5996,6 +5996,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/ruecklagen/stufen/{stufe_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Stufe Loeschen */
+        delete: operations["stufe_loeschen_ruecklagen_stufen__stufe_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/ruecklagen/{ruecklage_id}": {
         parameters: {
             query?: never;
@@ -6025,6 +6042,23 @@ export interface paths {
         put?: never;
         /** Bewegung Anlegen */
         post: operations["bewegung_anlegen_ruecklagen__ruecklage_id__bewegungen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ruecklagen/{ruecklage_id}/stufen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Stufe Anlegen */
+        post: operations["stufe_anlegen_ruecklagen__ruecklage_id__stufen_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8543,6 +8577,10 @@ export interface components {
              * @description Ratenmonat als Monatserster für eine Darlehensrate.
              */
             ratenmonat?: string | null;
+            /** Ruecklage Id */
+            ruecklage_id?: number | null;
+            /** Ruecklage Typ */
+            ruecklage_typ?: ("einlage" | "entnahme") | null;
             /**
              * Skonto Uebernehmen
              * @default false
@@ -8558,7 +8596,7 @@ export interface components {
              * Ziel
              * @enum {string}
              */
-            ziel: "mietzahlung" | "kaution" | "mieter_sonstiges" | "kaution_rueckzahlung" | "ausgabe" | "darlehensrate" | "umbuchung" | "privat" | "sonstiges" | "ruecklastschrift" | "nk_nachzahlung" | "nk_erstattung" | "nk_ruecklastschrift" | "erwerb" | "darlehen_auszahlung" | "bankentgelt" | "kapitalertrag" | "mietrueckzahlung";
+            ziel: "mietzahlung" | "kaution" | "mieter_sonstiges" | "kaution_rueckzahlung" | "ausgabe" | "darlehensrate" | "umbuchung" | "privat" | "sonstiges" | "ruecklastschrift" | "nk_nachzahlung" | "nk_erstattung" | "nk_ruecklastschrift" | "erwerb" | "darlehen_auszahlung" | "bankentgelt" | "kapitalertrag" | "mietrueckzahlung" | "ruecklage";
         };
         /**
          * BankAusgabeNeu
@@ -8935,6 +8973,10 @@ export interface components {
             mietmonat?: string | null;
             /** Mietvertrag Id */
             mietvertrag_id?: number | null;
+            /** Ruecklage Id */
+            ruecklage_id?: number | null;
+            /** Ruecklage Typ */
+            ruecklage_typ?: ("einlage" | "entnahme") | null;
             /**
              * Sicher
              * @default false
@@ -8997,6 +9039,10 @@ export interface components {
             mietvertrag_id?: number | null;
             /** Notiz */
             notiz?: string | null;
+            /** Ruecklage Id */
+            ruecklage_id?: number | null;
+            /** Ruecklage Typ */
+            ruecklage_typ?: string | null;
             /** Status */
             status: string;
             /** Storniert Am */
@@ -16828,6 +16874,8 @@ export interface components {
         RuecklageBewegungRead: {
             /** Ausgabe Id */
             ausgabe_id?: number | null;
+            /** Bankumsatz Id */
+            bankumsatz_id?: number | null;
             /** Betrag */
             betrag: number;
             /**
@@ -16880,6 +16928,11 @@ export interface components {
              */
             zufuehrung_art: "betrag" | "prozent" | "flaeche";
             /**
+             * Zufuehrung Gebucht
+             * @default false
+             */
+            zufuehrung_gebucht: boolean;
+            /**
              * Zufuehrung Wert
              * @default 0
              */
@@ -16893,6 +16946,10 @@ export interface components {
         };
         /** RuecklageRead */
         RuecklageRead: {
+            /** Aktuell Art */
+            aktuell_art: string;
+            /** Aktuell Wert */
+            aktuell_wert: number;
             /** Anfangsbestand */
             anfangsbestand: number;
             /**
@@ -16906,8 +16963,12 @@ export interface components {
             bewegungen: components["schemas"]["RuecklageBewegungRead"][];
             /** Einheit Id */
             einheit_id?: number | null;
+            /** Einlagen Gesamt */
+            einlagen_gesamt: number;
             /** Ende */
             ende?: string | null;
+            /** Entnahmen Gesamt */
+            entnahmen_gesamt: number;
             /** Flaeche Aktuell */
             flaeche_aktuell?: number | null;
             /** Hinweise */
@@ -16927,18 +16988,57 @@ export interface components {
              * Format: date
              */
             stichtag: string;
+            /** Stufen */
+            stufen: components["schemas"]["RuecklageStufeRead"][];
             /** Zielbestand */
             zielbestand?: number | null;
             /** Zufuehrung Aktuell */
             zufuehrung_aktuell: number;
             /** Zufuehrung Art */
             zufuehrung_art: string;
+            /** Zufuehrung Gebucht */
+            zufuehrung_gebucht: boolean;
             /** Zufuehrung Gesamt */
             zufuehrung_gesamt: number;
             /** Zufuehrung Wert */
             zufuehrung_wert: number;
             /** Zweck */
             zweck: string;
+        };
+        /**
+         * RuecklageStufeIn
+         * @description Neue Zuführung ab einem Monat; die Monate davor bleiben unverändert.
+         */
+        RuecklageStufeIn: {
+            /**
+             * Gueltig Ab
+             * Format: date
+             */
+            gueltig_ab: string;
+            /**
+             * Zufuehrung Art
+             * @enum {string}
+             */
+            zufuehrung_art: "betrag" | "prozent" | "flaeche";
+            /** Zufuehrung Wert */
+            zufuehrung_wert: number;
+        };
+        /** RuecklageStufeRead */
+        RuecklageStufeRead: {
+            /**
+             * Gueltig Ab
+             * Format: date
+             */
+            gueltig_ab: string;
+            /** Id */
+            id: number;
+            /**
+             * Zufuehrung Art
+             * @enum {string}
+             */
+            zufuehrung_art: "betrag" | "prozent" | "flaeche";
+            /** Zufuehrung Wert */
+            zufuehrung_wert: number;
         };
         /** RuecksetzenIn */
         RuecksetzenIn: {
@@ -18078,6 +18178,10 @@ export interface components {
         UeRuecklagen: {
             /** Bestand */
             bestand: number;
+            /** Einlagen */
+            einlagen: number;
+            /** Entnahmen */
+            entnahmen: number;
             /** Toepfe */
             toepfe: components["schemas"]["UeTopf"][];
             /** Zufuehrung */
@@ -33940,6 +34044,35 @@ export interface operations {
             };
         };
     };
+    stufe_loeschen_ruecklagen_stufen__stufe_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                stufe_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     aendern_ruecklagen__ruecklage_id__put: {
         parameters: {
             query?: never;
@@ -34026,6 +34159,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RuecklageBewegungRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    stufe_anlegen_ruecklagen__ruecklage_id__stufen_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ruecklage_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RuecklageStufeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuecklageRead"];
                 };
             };
             /** @description Validation Error */
