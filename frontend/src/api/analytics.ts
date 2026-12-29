@@ -81,12 +81,12 @@ export function useCashflow(parameter: CashflowParameter, gueltig: boolean) {
 
 export type Mietentwicklung = Schemas["Mietentwicklung"];
 
-export function useMietentwicklung(von: string, bis: string, immobilieId: number | null, gueltig: boolean) {
+export function useMietentwicklung(von: string, bis: string, immobilieId: number | null, gueltig: boolean, einheitId: number | null = null) {
   return useQuery({
-    queryKey: ["analytics", "mietentwicklung", von, bis, immobilieId],
+    queryKey: ["analytics", "mietentwicklung", von, bis, immobilieId, einheitId],
     enabled: gueltig,
     queryFn: () => auspacken(api.GET("/analytics/mietentwicklung", {
-      params: { query: { von: `${von}-01`, bis: `${bis}-01`, ...(immobilieId !== null ? { immobilie_id: immobilieId } : {}) } },
+      params: { query: { von: `${von}-01`, bis: `${bis}-01`, ...(immobilieId !== null ? { immobilie_id: immobilieId } : {}), ...(einheitId !== null ? { einheit_id: einheitId } : {}) } },
     })),
   });
 }

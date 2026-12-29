@@ -18,7 +18,8 @@ export function EigentuemerAuswertungBereich() {
     >
       <div className="px-4 pb-3">
         <Hinweis art="info" titel="Vereinfachte Jahresverteilung">
-          Die Beträge werden aus der Jahresgesamtsumme mit dem zeitgewichteten Eigentumsanteil errechnet.
+          Die Beträge jeder Einheit werden aus der Jahressumme mit dem zeitgewichteten Anteil an dieser Einheit errechnet,
+          gemeinsame Beträge des Hauses mit dem Anteil am Objekt.
           Zahlungen zum Zeitpunkt des Eigentümerwechsels, individuelle Kosten und steuerliche Zurechnung
           werden nicht berücksichtigt. Keine Eigentümerabrechnung oder Steuererklärung.
         </Hinweis>
@@ -32,7 +33,7 @@ export function EigentuemerAuswertungBereich() {
             {q.data.eigentuemer.map((e) => (
               <tr key={e.eigentuemer_id} className="border-t border-line-soft align-top">
                 <td className="py-1.5 pr-3 font-semibold">{e.name}</td>
-                <td className="py-1.5 pr-3 text-[13px] text-muted">{e.objekte.map((o) => `${o.name} ${(o.anteil * 100).toLocaleString("de-DE", { maximumFractionDigits: 1 })} %`).join(", ") || "–"}</td>
+                <td className="py-1.5 pr-3 text-[13px] text-muted">{e.objekte.map((o) => o.anteil == null ? `${o.name} (je Einheit)` : `${o.name} ${(o.anteil * 100).toLocaleString("de-DE", { maximumFractionDigits: 1 })} %`).join(", ") || "–"}</td>
                 <td className="py-1.5 pr-3 text-right"><Betrag wert={e.einnahmen} /></td>
                 <td className="py-1.5 pr-3 text-right"><Betrag wert={e.ausgaben} /></td>
                 <td className="py-1.5 pr-3 text-right"><Betrag wert={e.cashflow} className={e.cashflow < 0 ? "text-warn" : ""} /></td>

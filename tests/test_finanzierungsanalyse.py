@@ -204,6 +204,24 @@ def test_dscr_zwei_sichten(db_session):
     assert not any("ohne Zuordnung" in h for h in jahr["hinweise"])
 
 
+def test_dscr_mit_planraten_fuer_nicht_erfasste_monate(db_session):
+    """Fehlt eine Rate, bleibt der Ist-Wert leer; mit der Rate aus dem Plan ergibt sich dieselbe Deckung."""
+    db = db_session
+    _, d = _dscr_bestand(db)
+    db.query(DarlehensZahlung).filter_by(darlehen_id=d.id, datum=date(2025, 8, 1)).delete()
+    db.flush()
+    def jahr():
+        return next(x for x in berechnen(db, heute=date(2026, 6, 1))["dscr"] if x["jahr"] == 2025)
+    assert jahr()["kapitaldienst"] is None and jahr()["dscr_zahlungsfluss"] is None
+    assert jahr()["kapitaldienst_mit_plan"] == 6000
+    assert jahr()["dscr_zahlungsfluss_mit_plan"] == Decimal("1.7") and jahr()["dscr_kaltmiete_mit_plan"] == Decimal("1.4")
+    # Kennt auch der Plan die Rate nicht, bleibt die Deckung unbekannt.
+    d.art = d.rate = d.zinssatz = None
+    db.flush()
+    db.expire_all()
+    assert jahr()["kapitaldienst_mit_plan"] is None and jahr()["dscr_zahlungsfluss_mit_plan"] is None
+
+
 def test_dscr_sondertilgung_herausgerechnet(db_session):
     """Eine erfasste Sondertilgung (gleiches Datum und gleicher Betrag) zählt nicht zum Kapitaldienst."""
     db = db_session

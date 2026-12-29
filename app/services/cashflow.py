@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date, timedelta
 from decimal import Decimal
 from typing import Optional
@@ -13,8 +13,9 @@ from app import zeitbasis
 from app.geld import auf_cent
 from app.models import Ausgabe, Darlehen, Einheit, Immobilie, KostenVorlage, Mietvertrag, mietvertrag_einheiten
 from app.models_extensions import DarlehensZahlung
-from app.services import analytics, ausgabe_zahlungen, darlehensplan as dp, mietkonto
+from app.services import analytics, ausgabe_zahlungen, darlehensplan as dp, finanzierungsanalyse, mietkonto
 from app.services.finanzierung import am_objekt, objekt_anteile, objekt_betrag
+from app.services.kategorien import ausgabengruppe
 from app.services.kostentermine import termine
 
 NULL = Decimal("0.00")
@@ -35,17 +36,26 @@ class Werte:
     einnahmen_fehlen: bool = False
     ausgaben_fehlen: bool = False
     kapitaldienst_fehlt: bool = False
+    ausgaben_je_gruppe: dict[str, Decimal] = field(default_factory=dict)
+
+    def ausgabe(self, kategorie: str, betrag: Decimal) -> None:
+        gruppe = ausgabengruppe(kategorie)
+        self.ausgaben += betrag
+        self.ausgaben_je_gruppe[gruppe] = self.ausgaben_je_gruppe.get(gruppe, NULL) + betrag
 
     def addieren(self, andere: Werte) -> None:
         for feld in (*FELDER, "faellige_serienausgaben"):
             setattr(self, feld, getattr(self, feld) + getattr(andere, feld))
         for feld in ("beobachtet", "planersatz", "aufteilung_fehlt", "einnahmen_fehlen", "ausgaben_fehlen", "kapitaldienst_fehlt"):
             setattr(self, feld, getattr(self, feld) or getattr(andere, feld))
+        for gruppe, betrag in andere.ausgaben_je_gruppe.items():
+            self.ausgaben_je_gruppe[gruppe] = self.ausgaben_je_gruppe.get(gruppe, NULL) + betrag
 
     def lesen(self, prognose: bool) -> dict:
         quelle = "prognose" if prognose else "ist_mit_planwerten" if self.planersatz else "ist"
         metadaten = {"planersatz": self.planersatz, "quelle": quelle,
-                      "faellige_serienausgaben": None if prognose else self.faellige_serienausgaben}
+                      "faellige_serienausgaben": None if prognose else self.faellige_serienausgaben,
+                      "ausgaben_je_gruppe": dict(self.ausgaben_je_gruppe)}
         if not prognose and not self.beobachtet and not self.planersatz:
             return {**dict.fromkeys((*FELDER, "kapitaldienst_gesamt", "netto", "kumuliert", "kumuliert_prognose")), **metadaten}
         werte = {f: getattr(self, f) for f in FELDER}
@@ -211,6 +221,26 @@ def _planersatz_zeilen(d: Darlehen, plan: dp.Plan, heute: date) -> dict:
     return ergebnis
 
 
+def _fehlende_sondertilgungen(plan: dp.Plan, zahlungen: list, monat: date, heute: date) -> list:
+    """Sondertilgungen eines Monats mit erfasster Rate, zu denen keine Zahlung erfasst ist.
+
+    Als erfasst gilt eine Zahlung über denselben Betrag oder eine Monatssumme, die Rate und
+    Sondertilgung zusammen abdeckt (gemeinsame Abbuchung; 5 % Spielraum, weil Raten vom Plan abweichen).
+    """
+    zeilen = [z for z in plan.zeilen if _monat(z.datum) == monat and z.datum <= heute and z.zahlung > 0]
+    sonder = [z for z in zeilen if z.art == "sondertilgung"]
+    if not sonder or sum((z.betrag for z in zahlungen), NULL) >= Decimal("0.95") * sum((z.zahlung for z in zeilen), NULL):
+        return []
+    betraege = [auf_cent(z.betrag) for z in zahlungen]
+    fehlend = []
+    for z in sonder:
+        if auf_cent(z.zahlung) in betraege:
+            betraege.remove(auf_cent(z.zahlung))
+        else:
+            fehlend.append(z)
+    return fehlend
+
+
 def _plan(d, ende, anschlusszins):
     """Nur belastbare berechnete Pläne; Bankplan mit fehlenden Aufteilungen nicht zu Null machen."""
     if dp.fehlende_angaben(d):
@@ -302,6 +332,7 @@ def berechnen(db: Session, von: date, ebene: str = "portfolio", immobilie_id: Op
             w.einnahmen += z.betrag
             w.beobachtet = True
     ersatzmonate = defaultdict(dict)
+    ohne_rate: dict[int, list[date]] = {}
     for d in darlehen.values():
         eid = darlehen_einheit(d)
 
@@ -348,6 +379,13 @@ def berechnen(db: Session, von: date, ebene: str = "portfolio", immobilie_id: Op
                              (not d.laufzeitende or m <= d.laufzeitende)}
         elif not plan_ist.zeilen and plan_ist.hinweise:
             erwartet |= {m for m in monate if (not d.laufzeit_beginn or _monatsende(m) >= d.laufzeit_beginn)}
+        if planersatz:
+            for m in ist_monate:
+                w = topf(m, eid)
+                for z in _fehlende_sondertilgungen(plan_ist, [r for r in raten[d.id] if _monat(r.datum) == m], m, heute) if w else ():
+                    w.zins += anteil(z.zinsen)
+                    w.tilgung += anteil(z.zinsen + z.tilgung) - anteil(z.zinsen)
+                    w.planersatz = True
         zeilen = _planersatz_zeilen(d, plan_ist, heute) if planersatz and plan_ist.quelle != "keiner" else {}
         for m in erwartet.intersection(monate) - ist_monate:
             if d.abgeloest_am is not None and m >= d.abgeloest_am:
@@ -367,6 +405,7 @@ def berechnen(db: Session, von: date, ebene: str = "portfolio", immobilie_id: Op
                 ersatzmonate[d.id][m] = zeilen[m]
             else:
                 w.kapitaldienst_fehlt = True
+                ohne_rate.setdefault(d.id, []).append(m)
                 hinweise.add(f"Darlehen {d.id}: erwartete oder nicht prüfbare Ist-Raten fehlen; kein Planwert als Ist eingesetzt.")
         prognosemonate = [m for m in zukunft if d.abgeloest_am is None or m < d.abgeloest_am]
         if not prognosemonate or all(topf(m, eid) is None for m in prognosemonate):
@@ -435,7 +474,7 @@ def berechnen(db: Session, von: date, ebene: str = "portfolio", immobilie_id: Op
             w.ausgaben_fehlen = True
             hinweise.add(f"Schuldzinsen aus Ausgabe {a.id}: Abgrenzung zur Ist-Rate nicht eindeutig; Netto der betroffenen Periode fehlt.")
         else:
-            w.ausgaben += betrag
+            w.ausgabe(p.kategorie, betrag)
 
     if zukunft:
         vq = db.query(Mietvertrag).join(Einheit, Einheit.id == Mietvertrag.einheit_id).filter(
@@ -475,10 +514,10 @@ def berechnen(db: Session, von: date, ebene: str = "portfolio", immobilie_id: Op
                     w.ausgaben_fehlen = True
                     hinweise.add(f"Kostenvorlage {v.id}: Schuldzinsen nicht zusätzlich zum Plan gezählt; Zuordnung unklar.")
                 elif bestand is not None:
-                    w.ausgaben += betrag
+                    w.ausgabe(p.kategorie, betrag)
                 else:
                     faktor = (1 + kostensteigerung / 100) ** _jahre_seit(start, termin)
-                    w.ausgaben += auf_cent(betrag * faktor)
+                    w.ausgabe(p.kategorie, auf_cent(betrag * faktor))
 
     punkte = []
     kumuliert, kumuliert_gemeinsam = NULL, NULL
@@ -510,8 +549,11 @@ def berechnen(db: Session, von: date, ebene: str = "portfolio", immobilie_id: Op
         jahre[m.year].append(m)
     for ms in jahre.values():
         punkte.append(punkt(ms, True))
+    namen = finanzierungsanalyse.bezeichnungen(db, [darlehen[i] for i in ohne_rate])
     return {"definition_version": "cashflow-v1", "einheit": "EUR", "ebene": ebene, "immobilie_id": objekt,
             "einheit_id": einheit_id, "annahmen": {"prognose_jahre": prognose_jahre, "inflation": inflation,
                 "kostensteigerung": kostensteigerung, "anschlusszins": anschlusszins,
                 "anschlusszins_standard": "Bisheriger Zins je Darlehen", "stichtag": heute, "planersatz": planersatz},
-            "punkte": punkte, "hinweise": sorted(hinweise)}
+            "punkte": punkte, "hinweise": sorted(hinweise),
+            "darlehen_ohne_rate": [{"darlehen_id": i, "bezeichnung": namen[i], "monate": sorted(ms)}
+                                   for i, ms in ohne_rate.items()]}

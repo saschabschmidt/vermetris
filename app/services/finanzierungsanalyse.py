@@ -191,7 +191,7 @@ def _zweck(db: Session, d: Darlehen, erwerbe: dict[int, Erwerb]) -> str:
     return " ".join(filter(None, [objekt, ", ".join(namen[:2]) + (" u. a." if len(namen) > 2 else "") if namen else ""])) or "ohne Zuordnung"
 
 
-def _bezeichnungen(db: Session, darlehen: list[Darlehen]) -> dict[int, str]:
+def bezeichnungen(db: Session, darlehen: list[Darlehen]) -> dict[int, str]:
     """„Kreditgeber · Zweck“; bei Gleichstand mit Ursprungsbetrag, notfalls mit Nummer."""
     erwerbe: dict[int, Erwerb] = {}
     namen = {d.id: f"{d.kreditgeber} · {_zweck(db, d, erwerbe)}" for d in darlehen}
@@ -244,11 +244,12 @@ def _ltv(id_, name, rest, wert, bewertungen, hinweise, ltv_quelle=None, ltv_deta
 def _kapitaldienst(ix: _PlanIndex, raten, sonder, von, bis):
     """Ist-Kapitaldienst nur bei abgedeckten erwarteten Ratenmonaten; Sondertilgungen herausgerechnet.
 
-    Rückgabe: (Kapitaldienst oder None, herausgerechnete Sondertilgungen)."""
+    Rückgabe: (Kapitaldienst oder None, herausgerechnete Sondertilgungen, Kapitaldienst mit Planraten
+    für nicht erfasste Monate oder None)."""
     d, plan = ix.d, ix.plan
     beginn = dp.effektiver_beginn(d)
     if beginn and beginn > bis:
-        return NULL, NULL
+        return NULL, NULL, NULL
     # Ratenabdeckung nach Ratenmonat (leer = Monat des Zahlungsdatums); der Geldfluss
     # selbst bleibt in _dscr nach Zahlungsdatum.
     rmonat = lambda r: _monat(r.ratenmonat) if r.ratenmonat is not None else _monat(r.datum)  # noqa: E731
@@ -257,7 +258,11 @@ def _kapitaldienst(ix: _PlanIndex, raten, sonder, von, bis):
     herausgerechnet = _summe([r.betrag for r in aktuell if (r.datum, auf_cent(r.betrag)) in sonder])
     # Erwartet sind nur regelmäßige Raten; Sondertilgungszeilen des Plans begründen keine Ratenpflicht.
     k0, k1 = bisect_right(ix.daten, von - timedelta(days=1)), bisect_right(ix.daten, bis)
-    erwartet = {_monat(z.datum) for z in plan.zeilen[k0:k1] if z.art in ("rate", "bank") and z.zahlung > 0}
+    planraten: dict[date, Decimal] = defaultdict(lambda: NULL)
+    for z in plan.zeilen[k0:k1]:
+        if z.art in ("rate", "bank") and z.zahlung > 0:
+            planraten[_monat(z.datum)] += z.zahlung
+    erwartet = set(planraten)
     # Auch bei einem abgebrochenen/fehlenden Plan darf keine bestätigte Null entstehen.
     for m in _monate(von, bis):
         tag = min(_ende(m), bis)
@@ -269,9 +274,11 @@ def _kapitaldienst(ix: _PlanIndex, raten, sonder, von, bis):
             tag = min(tag, d.abgeloest_am - timedelta(days=1))
         if plan.quelle == "keiner" or _planstand(ix, tag) is None:
             erwartet.add(m)
-    if erwartet - {rmonat(z) for z in regulaer}:
-        return None, herausgerechnet
-    return _summe([z.betrag for z in regulaer]), herausgerechnet
+    ist = _summe([z.betrag for z in regulaer])
+    fehlend = erwartet - {rmonat(z) for z in regulaer}
+    if fehlend:
+        return None, herausgerechnet, ist + _summe([planraten[m] for m in fehlend]) if fehlend <= planraten.keys() else None
+    return ist, herausgerechnet, ist
 
 
 def _dscr(db, darlehen, indizes, heute, immobilie_id):
@@ -329,10 +336,11 @@ def _dscr(db, darlehen, indizes, heute, immobilie_id):
     for jahr in range(min(jahre), heute.year + 1):
         von, bis = date(jahr, 1, 1), min(date(jahr, 12, 31), heute)
         teile = [_kapitaldienst(indizes[d.id], raten[d.id], sonder[d.id], von, bis) for d in darlehen]
-        teile = [(None if k is None else fin.objekt_betrag(d, k, immobilie_id), fin.objekt_betrag(d, s, immobilie_id))
-                 for d, (k, s) in zip(darlehen, teile)]
-        kd = _vollstaendige_summe([k for k, _ in teile]) if darlehen else NULL
-        herausgerechnet = _summe([s for _, s in teile])
+        # Auf Objektebene zählt nur der Anteil des Objekts am Darlehen.
+        teile = [tuple(None if x is None else fin.objekt_betrag(d, x, immobilie_id) for x in t) for d, t in zip(darlehen, teile)]
+        kd = _vollstaendige_summe([k for k, _, _ in teile]) if darlehen else NULL
+        kd_plan = _vollstaendige_summe([p for _, _, p in teile]) if darlehen else NULL
+        herausgerechnet = _summe([s for _, s, _ in teile])
         hinweise = []
         if kd is None or kd <= 0:
             hinweise.append("Kapitaldienst unbekannt, unvollständig oder null; DSCR nicht berechenbar.")
@@ -349,6 +357,9 @@ def _dscr(db, darlehen, indizes, heute, immobilie_id):
         fluss = einnahmen[jahr] - ausgaben_alle[jahr] if bekannt else None
         netto = kalt[jahr] - ausgaben_nu[jahr] if bekannt else None
         ergebnis.append(dict(jahr=jahr, bis=bis, vollstaendiges_jahr=bis == date(jahr, 12, 31), kapitaldienst=kd,
+                             kapitaldienst_mit_plan=kd_plan,
+                             dscr_zahlungsfluss_mit_plan=_quote(fluss, kd_plan),
+                             dscr_kaltmiete_mit_plan=_quote(netto, kd_plan),
                              sondertilgungen=herausgerechnet,
                              einnahmen_zahlungsfluss=einnahmen[jahr] if bekannt else None,
                              ausgaben_zahlungsfluss=ausgaben_alle[jahr] if bekannt else None,
@@ -368,10 +379,10 @@ def berechnen(db: Session, immobilie_id: int | None = None, *, heute: date | Non
         dq = dq.filter(fin.am_objekt([immobilie_id]))
     darlehen = dq.order_by(Darlehen.id).all()
     daten, indizes = [], {}
-    bezeichnungen = _bezeichnungen(db, darlehen)
+    namen_je_darlehen = bezeichnungen(db, darlehen)
     for d in darlehen:
         row, ix = _darlehen(d, heute)
-        row["bezeichnung"] = bezeichnungen[d.id]
+        row["bezeichnung"] = namen_je_darlehen[d.id]
         row["immobilie_ids"] = list(fin.objekt_anteile(d))
         if aufteilung := fin.objekt_anteile_text(db, d):
             row["hinweise"].append(f"Finanziert Einheiten in mehreren Objekten: {aufteilung}. Hier steht das ganze Darlehen, je Objekt zählt der Anteil.")
