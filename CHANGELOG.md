@@ -20,6 +20,7 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 - **Frei verfügbar nach Rücklagen:** Eine aus der Rücklage bezahlte Rechnung minderte den Betrag voll, obwohl die Zuführungen schon abgezogen waren. Entnahmen werden jetzt gegengerechnet, Einlagen abgezogen; beide stehen als eigene Zeilen in der Bewirtschaftung.
 - **Rücklagen:** Dieselbe Rechnung ließ sich mehrfach oder über ihren Betrag hinaus entnehmen. Lehnt Vermetris eine Bewegung ab, bleiben die Eingaben jetzt stehen.
+- **Sammelprüfung im Bankabgleich:** Das Ergebnis der Übernahme („gebucht“, „veraltet“ oder Fehler) bleibt stehen, bis der Dialog geschlossen wird. Bisher verschwand es, sobald die Liste nach dem Buchen neu geladen war.
 
 ## [0.7.0] – 2026-12-29
 
