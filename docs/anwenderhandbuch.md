@@ -36,7 +36,7 @@ Das Menü links ist in Gruppen gegliedert: **Übersicht** sowie die Gruppen **Be
 | Einheit und Objekt | Überblick, Einnahmen und Kosten, Finanzierung und Wert, Unterlagen |
 | Erwerb | Überblick, Finanzierung und Wert, Unterlagen |
 | Vertrag | Überblick, Mietkonto (mit Mahnvorgängen), Betriebskosten, Kaution, Unterlagen |
-| Mieten | Eingang, Auswertung |
+| Mieten | Mieteingang, Auswertung |
 | Finanzierung | Darlehen, Beleihung, Verlauf, Banktabellen, Zinsszenarien |
 
 Reiter ohne Inhalt entfallen, etwa „Eigentümer“, solange keine Eigentümer erfasst sind. Der gewählte Reiter steht in der Adresse: Nach dem Neuladen und über ein Lesezeichen öffnet sich dieselbe Stelle. Links zu einem bestimmten Block wählen den passenden Reiter selbst. Die Suche und das Drucken des Browsers erfassen nur den geöffneten Reiter.
