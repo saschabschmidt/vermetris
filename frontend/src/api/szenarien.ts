@@ -20,7 +20,8 @@ export function useSzenarienVorgaben() {
 /** Rechnet nur; die Annahmen speichert der Browser. */
 export function useSzenarien(anfrage: SzenarienAnfrage, aktiv: boolean) {
   return useQuery({
-    queryKey: ["szenarien", "ergebnis", anfrage],
+    // Unter „analytics“, damit das Ergebnis nach jeder Änderung an den Daten neu gerechnet wird.
+    queryKey: ["analytics", "szenarien", anfrage],
     enabled: aktiv,
     placeholderData: keepPreviousData,
     queryFn: () => auspacken(api.POST("/szenarien/berechnen", { body: anfrage })),

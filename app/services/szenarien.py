@@ -386,7 +386,7 @@ class Berechnung:
     def _darlehen(self) -> list[tuple[darlehen_verlauf.Grundlage, Decimal, str]]:
         ergebnis = []
         liste = list(self.db.scalars(select(Darlehen).where(finanzierung.am_objekt(self.objekte)).order_by(Darlehen.id)))
-        namen = finanzierungsanalyse._bezeichnungen(self.db, liste)
+        namen = finanzierungsanalyse.bezeichnungen(self.db, liste)
         for d in liste:
             anteil = Decimal(1)
             if self.einheit_id is not None:

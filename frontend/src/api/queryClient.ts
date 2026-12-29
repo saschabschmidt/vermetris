@@ -1,10 +1,29 @@
-import { MutationCache, QueryClient } from "@tanstack/react-query";
+import { MutationCache, QueryClient, type InvalidateOptions, type InvalidateQueryFilters, type QueryKey } from "@tanstack/react-query";
 import { ApiFehler } from "./client";
 
-export const queryClient = new QueryClient({
-  // Offene Eingaben hängen von Vertrag, WEG, Erwerb und Darlehen ab: nach jeder Änderung neu ermitteln.
+/**
+ * Lädt eine Abfrage noch zum ersten Mal, verwendet React Query die laufende Anfrage auch nach
+ * `invalidateQueries` weiter. Wurde sie vor dem Speichern beantwortet, bliebe der alte Stand stehen.
+ * Deshalb wird eine solche Anfrage verworfen und neu gestellt.
+ */
+class AktuellerQueryClient extends QueryClient {
+  override invalidateQueries<TKey extends QueryKey = QueryKey>(filter?: InvalidateQueryFilters<TKey>, optionen: InvalidateOptions = {}): Promise<void> {
+    if (filter?.refetchType !== "none" && optionen.cancelRefetch !== false) {
+      for (const abfrage of this.getQueryCache().findAll({ ...filter, type: "active", fetchStatus: "fetching" })) {
+        if (abfrage.state.data === undefined) void abfrage.cancel({ silent: true });
+      }
+    }
+    return super.invalidateQueries(filter, optionen);
+  }
+}
+
+export const queryClient = new AktuellerQueryClient({
+  // Offene Eingaben und die Grafiken auf den Seiten hängen von fast allen Angaben ab:
+  // nach jeder Änderung neu ermitteln.
   mutationCache: new MutationCache({
-    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ["offene-eingaben"] }); },
+    onSuccess: () => {
+      for (const k of ["offene-eingaben", "analytics"]) void queryClient.invalidateQueries({ queryKey: [k] });
+    },
   }),
   defaultOptions: {
     queries: {

@@ -9922,6 +9922,8 @@ export interface components {
         /** Cashflow */
         Cashflow: {
             annahmen: components["schemas"]["CashflowAnnahmen"];
+            /** Darlehen Ohne Rate */
+            darlehen_ohne_rate: components["schemas"]["CashflowDarlehenOhneRate"][];
             /** Definition Version */
             definition_version: string;
             /**
@@ -9963,6 +9965,15 @@ export interface components {
              */
             stichtag: string;
         };
+        /** CashflowDarlehenOhneRate */
+        CashflowDarlehenOhneRate: {
+            /** Bezeichnung */
+            bezeichnung: string;
+            /** Darlehen Id */
+            darlehen_id: number;
+            /** Monate */
+            monate: string[];
+        };
         /** CashflowPunkt */
         CashflowPunkt: {
             /**
@@ -9972,6 +9983,10 @@ export interface components {
             art: "ist" | "prognose";
             /** Ausgaben */
             ausgaben: number | null;
+            /** Ausgaben Je Gruppe */
+            ausgaben_je_gruppe: {
+                [key: string]: number;
+            };
             /**
              * Bis
              * Format: date
@@ -10015,6 +10030,10 @@ export interface components {
         CashflowWerte: {
             /** Ausgaben */
             ausgaben: number | null;
+            /** Ausgaben Je Gruppe */
+            ausgaben_je_gruppe: {
+                [key: string]: number;
+            };
             /** Einnahmen */
             einnahmen: number | null;
             /** Faellige Serienausgaben */
@@ -12376,8 +12395,12 @@ export interface components {
             bis: string;
             /** Dscr Kaltmiete */
             dscr_kaltmiete: number | null;
+            /** Dscr Kaltmiete Mit Plan */
+            dscr_kaltmiete_mit_plan: number | null;
             /** Dscr Zahlungsfluss */
             dscr_zahlungsfluss: number | null;
+            /** Dscr Zahlungsfluss Mit Plan */
+            dscr_zahlungsfluss_mit_plan: number | null;
             /** Einnahmen Kaltmiete */
             einnahmen_kaltmiete: number | null;
             /** Einnahmen Zahlungsfluss */
@@ -12388,6 +12411,8 @@ export interface components {
             jahr: number;
             /** Kapitaldienst */
             kapitaldienst: number | null;
+            /** Kapitaldienst Mit Plan */
+            kapitaldienst_mit_plan: number | null;
             /** Sondertilgungen */
             sondertilgungen: number;
             /** Vollstaendiges Jahr */

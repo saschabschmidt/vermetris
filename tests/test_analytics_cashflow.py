@@ -455,3 +455,50 @@ def test_belastung_am_darlehenskonto_weder_tilgung_noch_ausgabe_im_cashflow(db_s
     assert all(x["tilgung"] >= 0 for x in mit)
     # Nur die höheren Zinsen mindern die Tilgung; die Belastung selbst zählt nicht als negative Tilgung.
     assert 0 < sum(x["tilgung"] for x in ohne) - sum(x["tilgung"] for x in mit) < 1000
+
+
+def test_ausgaben_je_gruppe_ergeben_die_ausgaben(db_session, bestand):
+    db = db_session
+    o, e, _, _ = bestand
+    ausgabe(db, o, e, date(2026, 2, 5), 300)
+    ausgabe(db, o, e, date(2026, 2, 6), 120, "versicherung")
+    ausgabe(db, o, e, date(2026, 2, 7), 30, "versicherung")
+    db.commit()
+    feb = analyse(db)["punkte"][1]
+    assert feb["ausgaben"] == 450 and sum(feb["ausgaben_je_gruppe"].values()) == 450
+    assert sorted(feb["ausgaben_je_gruppe"].values()) == [150, 300]
+
+
+def test_darlehen_ohne_rate_wird_genannt(db_session, bestand):
+    """Ein Darlehen ohne Rate und Plan nennt die offenen Monate, der Rest der Zahlen bleibt lesbar."""
+    db = db_session
+    o, e, _, v = bestand
+    d = darlehen(db, o, e, laufzeit_beginn=date(2026, 1, 1))
+    _miete_monat(db, v, 1)
+    rate(db, d, date(2026, 1, 15), 500)
+    db.commit()
+    erg = analyse(db, planersatz=True)
+    (offen,) = erg["darlehen_ohne_rate"]
+    assert offen["darlehen_id"] == d.id and "Testbank" in offen["bezeichnung"]
+    assert offen["monate"] == [date(2026, 2, 1), date(2026, 3, 1)]
+    assert erg["punkte"][0]["einnahmen"] == 1200
+
+
+@pytest.mark.parametrize("zahlungen, tilgung", [
+    ([900], 5000),            # Rate erfasst, Sondertilgung nicht: aus dem Darlehen ergänzt
+    ([900, 5000], 0),         # beide erfasst
+    ([5900], 0),              # gemeinsam abgebucht
+])
+def test_planersatz_sondertilgung_neben_erfasster_rate(db_session, bestand, zahlungen, tilgung):
+    db = db_session
+    o, e, _, _ = bestand
+    d = _ersatzdarlehen(db, o, e)
+    db.add(Sondertilgung(darlehen_id=d.id, datum=date(2026, 2, 20), betrag=5000))
+    for i, betrag in enumerate(zahlungen):
+        rate(db, d, date(2026, 2, 15 + i), betrag)
+    db.commit()
+    feb = analyse(db, planersatz=True)["punkte"][1]
+    assert feb["kapitaldienst_gesamt"] == 5900
+    assert feb["kapitaldienst_gesamt"] - feb["kapitaldienst_unaufgeteilt"] == tilgung
+    assert feb["planersatz"] is bool(tilgung)
+    assert analyse(db)["punkte"][1]["kapitaldienst_gesamt"] == sum(zahlungen)
