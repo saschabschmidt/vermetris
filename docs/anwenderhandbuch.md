@@ -34,7 +34,7 @@ Das Menü links ist in Gruppen gegliedert: **Übersicht** sowie die Gruppen **Be
 
 ### Erwerb Schritt für Schritt erfassen
 
-Öffnen Sie unter **Objekte** den Assistenten **Erwerb erfassen**. Tragen Sie zuerst den Übergang von Nutzen und Lasten, den Kaufpreis und mindestens ein Objekt mit einer Einheit ein. Wenn der Übergang noch nicht feststeht, verwenden Sie das voraussichtliche Datum und markieren Sie **Übergang noch nicht sicher (voraussichtlich)**. Vermetris rechnet mit dem eingetragenen Datum und kennzeichnet es am Erwerb und in der Steueransicht.
+Öffnen Sie unter **Erwerbe** oder **Objekte** den Assistenten **Erwerb erfassen**. Tragen Sie zuerst den Übergang von Nutzen und Lasten, den Kaufpreis und mindestens ein Objekt mit einer Einheit ein. Wenn der Übergang noch nicht feststeht, verwenden Sie das voraussichtliche Datum und markieren Sie **Übergang noch nicht sicher (voraussichtlich)**. Vermetris rechnet mit dem eingetragenen Datum und kennzeichnet es am Erwerb und in der Steueransicht.
 
 Nach **Objekte und Einheiten** legen **Weiter** und **Erwerb anlegen und später fortsetzen** den Erwerb mit seinen Einheiten an. Sie können sofort Mietverträge anlegen und das Objekt bei Mieten und Bankumsätzen nutzen. Auf der Objektseite gelangen Sie unter **Erwerbe → Im Assistenten fortsetzen** zum gespeicherten Stand zurück.
 
@@ -65,9 +65,15 @@ Die Seite einer Einheit zeigt auch **Einnahmen und Kosten**, **Rendite**, **Bewe
 
 Auf der **Übersicht** lässt sich die Rendite nach **Erwerb**, **Einheit** und **Objekt** aufteilen. Die Sicht je Erwerb passt, wenn ein Haus in mehreren Käufen erworben wurde oder ein Kauf mehrere Objekte betrifft, etwa eine Wohnung und einen Stellplatz auf eigenem Flurstück.
 
+### Erwerbe ansehen und bearbeiten
+
+Unter **Erwerbe** stehen alle Käufe, Erbschaften und Schenkungen, der neueste zuerst. Die Liste nennt Einheiten und Objekte, Kaufpreis, Nebenkosten und offene Punkte. Auch ein Erwerb ohne Einheit ist hier zu finden.
+
+Die Seite eines Erwerbs fasst alles zu einem Kauf zusammen, auch wenn er Einheiten aus mehreren Objekten umfasst: Eckdaten mit Haltefrist und offenen Punkten, Einheiten mit Kaufpreisanteil, Nebenkosten, Darlehen, Rendite sowie Kaufvertrag und Unterlagen. **Bearbeiten** öffnet alle Angaben in einem Dialog, **Im Assistenten fortsetzen** den geführten Ablauf. Der Block **Erwerbe** auf der Objektseite bleibt und führt zur jeweiligen Seite; ebenso der Erwerb in den Stammdaten einer Einheit.
+
 ### Haltefrist nach § 23 EStG am Erwerb
 
-Im Block **Erwerbe** auf der Objektseite zeigt Vermetris zu jedem Erwerb einen Hinweis zur zehnjährigen Haltefrist für private Veräußerungsgeschäfte (§ 23 Abs. 1 Satz 1 Nr. 1 EStG), etwa „Haltefrist § 23 EStG: bis 15.03.2026 – läuft noch 14 Monate“. Der vollständige Hinweistext steht als Tooltip auf der Zeile. Maßgeblich ist das Datum des notariellen Vertrags (Beurkundung), nicht der Übergang von Nutzen und Lasten; fehlt das Beurkundungsdatum, rechnet Vermetris vorläufig ab Erwerbsdatum und kennzeichnet das. Bei Erbschaft oder Schenkung wird die Anschaffung des Rechtsvorgängers zugerechnet (§ 23 Abs. 1 Satz 3 EStG); fehlt deren Anschaffungsdatum, gibt es keine Frist, sondern einen entsprechenden Hinweis. Bei Neubau zählt die Anschaffung des Grundstücks. Die Frist endet nach §§ 187, 188 BGB mit Ablauf des Tages, der dem Anschaffungstag zehn Jahre später entspricht (bei Anschaffung am 29.02. am letzten Februartag). Diese Angaben sind Hinweise; ob ein privates Veräußerungsgeschäft steuerpflichtig ist, entscheidet nicht Vermetris, sondern die Steuerberatung.
+Auf der Seite des Erwerbs und im Block **Erwerbe** der Objektseite zeigt Vermetris zu jedem Erwerb einen Hinweis zur zehnjährigen Haltefrist für private Veräußerungsgeschäfte (§ 23 Abs. 1 Satz 1 Nr. 1 EStG), etwa „Haltefrist § 23 EStG: bis 15.03.2026 – läuft noch 14 Monate“. Der vollständige Hinweistext steht als Tooltip auf der Zeile. Maßgeblich ist das Datum des notariellen Vertrags (Beurkundung), nicht der Übergang von Nutzen und Lasten; fehlt das Beurkundungsdatum, rechnet Vermetris vorläufig ab Erwerbsdatum und kennzeichnet das. Bei Erbschaft oder Schenkung wird die Anschaffung des Rechtsvorgängers zugerechnet (§ 23 Abs. 1 Satz 3 EStG); fehlt deren Anschaffungsdatum, gibt es keine Frist, sondern einen entsprechenden Hinweis. Bei Neubau zählt die Anschaffung des Grundstücks. Die Frist endet nach §§ 187, 188 BGB mit Ablauf des Tages, der dem Anschaffungstag zehn Jahre später entspricht (bei Anschaffung am 29.02. am letzten Februartag). Diese Angaben sind Hinweise; ob ein privates Veräußerungsgeschäft steuerpflichtig ist, entscheidet nicht Vermetris, sondern die Steuerberatung.
 
 ### Mietverwaltung
 
@@ -736,7 +742,7 @@ Prüfung im Container: `docker compose exec backend getent hosts <Name>` und
 
 ## Seiten anpassen
 
-Die Hauptseiten – Startseite, Objekt, Einheit, Vertrag, Bank und Finanzierung – bestehen aus Blöcken (z. B. „Einheiten“, „Erwerbe“, „Darlehen“). Jeder Block lässt sich **einklappen**: Über die Pfeil-Schaltfläche rechts in der Titelzeile bleibt nur die Überschrift stehen, ein erneuter Klick klappt den Block wieder auf.
+Die Hauptseiten – Startseite, Objekt, Einheit, Erwerb, Vertrag, Bank und Finanzierung – bestehen aus Blöcken (z. B. „Einheiten“, „Erwerbe“, „Darlehen“). Jeder Block lässt sich **einklappen**: Über die Pfeil-Schaltfläche rechts in der Titelzeile bleibt nur die Überschrift stehen, ein erneuter Klick klappt den Block wieder auf.
 
 Über den Knopf **„Anordnen“** oben rechts im Seitenkopf wechseln die Blöcke in den Anordnen-Modus: Jeder Block bekommt einen Griff (⠿). Damit lässt sich der Block mit der Maus, per Touch oder per Tastatur verschieben (Griff fokussieren, Leertaste zum Anheben, Pfeiltasten zum Verschieben, Leertaste zum Ablegen). **„Fertig“** beendet den Modus, **„Standard wiederherstellen“** setzt die Reihenfolge auf den Auslieferungszustand zurück. Außerhalb des Modus ist nichts verschiebbar.
 
