@@ -594,6 +594,12 @@ Das Diagramm zeigt den Zahlungsfluss je Monat oder Jahr. Über der Nulllinie ste
 - **Tilgung zeigen** blendet die Tilgung blass unter den Ausgaben ein, dazu eine gestrichelte Linie **Saldo nach Tilgung**. Gezählt werden Ist-Raten mit Zins-/Tilgungsaufteilung und Sondertilgungen. Die Tilgung ist keine Ausgabe und bleibt aus dem Saldo heraus. Raten ohne Aufteilung nennt ein Hinweis.
 - **Mieteinnahmen je Vertrag** teilt die Mieteinnahmen auf. Bis zu fünf Verträge erscheinen einzeln; bei mehr Verträgen die vier mit den höchsten Einnahmen im Zeitraum, der Rest gesammelt als **Weitere Verträge**. Mietzahlungen ohne Vertragsbezug zählen ebenfalls dorthin.
 
+### Mietentwicklung (Analysen)
+
+- **Miete je Einheit** zeigt die Kaltmiete je m² oder absolut, mit Mieterwechsel, Staffelsprung und Indexanpassung.
+- **Portfolio** zeigt das flächengewichtete Mittel der vermieteten Einheiten. Die gestrichelte Linie zeigt dieselben Einheiten, wenn jede Miete seit Vertragsbeginn mit dem Verbraucherpreisindex gestiegen wäre. Liegt die Miete darunter, ist sie seit Vertragsbeginn langsamer gestiegen als die Preise. Ein neuer Vertrag beginnt wieder bei seiner Ausgangsmiete. Die gestrichelte Linie endet beim letzten Monat mit erfasstem Index; fehlt er für einen Vertragsbeginn, bleiben die betroffenen Monate leer und ein Hinweis nennt den fehlenden Monat.
+- **Miete vs. Inflation** vergleicht Miete und Index eines einzelnen Vertrags, beide mit dem Vertragsbeginn als 100.
+
 ## Steuer
 
 Unter **Steuer → Aktenzeichen** finden Sie im **Gesamten Bestand** die erfassten Aktenzeichen laut Grundsteuermessbescheid zusammen mit den beteiligten Objekten. Wählen Sie ein Aktenzeichen, um die Einheiten auch über Objektgrenzen hinweg in einer Aufstellung für das gewählte Jahr zusammenzufassen und als CSV oder PDF zu exportieren. Kosten ohne Einheitsbezug werden je Objekt nach dem gewählten Schlüssel anteilig berücksichtigt. Die gemeinsame Aufstellung ist ein Vorschlag. Bitte mit der Steuerberatung prüfen, besonders wenn mehrere Objekte enthalten sind.
