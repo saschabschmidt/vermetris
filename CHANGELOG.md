@@ -26,7 +26,7 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Geändert
 
-- **Finanzierung nach Einheiten:** Die Beleihung zeigt zuerst die Einheiten und lässt sich nach jeder Spalte sortieren. In der Darlehensliste steht unter dem Kreditgeber die finanzierte Einheit oder der Erwerb statt des Objekts.
+- **Finanzierung nach Einheiten:** Die Beleihung zeigt zuerst die Einheiten und lässt sich nach Einheit, Beträgen und LTV sortieren. In der Darlehensliste steht unter dem Kreditgeber die finanzierte Einheit oder der Erwerb statt des Objekts.
 - **Erwerbe chronologisch:** Die Liste zeigt das Datum in einer eigenen Spalte, beginnt mit dem ältesten Erwerb und lässt sich nach Datum, Erwerb, Einheiten und Beträgen sortieren.
 - **Menü ohne „Objekte“:** Die Objektliste öffnet sich über die Seiten „Einheiten“ und „Erwerbe“ oder über die Befehlspalette. Adressen und Lesezeichen bleiben gültig; für Eigentümer ändert sich nichts.
 - **Zinsbescheinigung für private Darlehen neu gestaltet:** Briefkopf, Anschriftfeld für Fensterumschläge und die gezahlten Zinsen als hervorgehobener Betrag. Ein Jahr mit monatlichen Raten passt auf eine Seite; die Summen stehen in der Zahlungsliste, und jede Angabe steht nur einmal. Als Objekt steht die Adresse, nicht mehr der intern vergebene Name. Bereits abgelegte Bescheinigungen bleiben unverändert.
