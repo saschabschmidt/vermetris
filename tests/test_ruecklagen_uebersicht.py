@@ -55,6 +55,53 @@ def test_entnahme_mit_fremder_rechnung(client):
     assert client.post(f"/ruecklagen/{rid}/bewegungen", json={"datum": "2025-05-20", "typ": "einlage", "betrag": -5}).status_code == 422
 
 
+def test_geaenderte_zufuehrung_ab_monat(client):
+    o, _ = _stamm(client, kaltmiete=1000)
+    rid = client.post("/ruecklagen", json={"immobilie_id": o, "name": "R", "zufuehrung_wert": 100, "beginn": "2025-01-15", "ende": "2025-12-31"}).json()["id"]
+
+    def stufe(ab, wert, art="betrag"):
+        return client.post(f"/ruecklagen/{rid}/stufen", json={"gueltig_ab": ab, "zufuehrung_art": art, "zufuehrung_wert": wert})
+
+    def lesen(tag):
+        return client.get("/ruecklagen", params={"immobilie_id": o, "stichtag": tag}).json()[0]
+
+    erste = stufe("2025-07-20", 150)  # gilt ab dem Monatsersten
+    assert erste.status_code == 201, erste.text
+    assert [s["gueltig_ab"] for s in erste.json()["stufen"]] == ["2025-07-01"]
+    assert stufe("2025-10-01", 5, "prozent").status_code == 201  # 5 % von 1.000 €
+    x = lesen("2025-06-30")
+    assert (x["bestand"], x["aktuell_wert"], x["aktuell_art"]) == (600, 100, "betrag")
+    x = lesen("2025-09-30")
+    assert (x["bestand"], x["zufuehrung_aktuell"]) == (600 + 3 * 150, 150)
+    x = lesen("2025-12-31")
+    assert (x["bestand"], x["aktuell_art"], x["aktuell_wert"]) == (600 + 450 + 3 * 50, "prozent", 5)
+    assert client.get("/bewirtschaftung/uebersicht", params={"jahr": 2025}).json()["summe"]["ruecklagen"]["zufuehrung"] == 1200
+
+    assert stufe("2025-07-01", 1).status_code == 409  # Monat schon belegt
+    assert stufe("2025-01-31", 1).status_code == 422  # im Monat des Beginns
+    assert stufe("2026-01-01", 1).status_code == 422  # nach dem Ende
+    assert stufe("2025-11-01", 101, "prozent").status_code == 422
+    # Zeitraum der Rücklage darf keine geänderte Zuführung abschneiden
+    grund = {"immobilie_id": o, "name": "R", "zufuehrung_wert": 100, "ende": "2025-12-31"}
+    assert client.put(f"/ruecklagen/{rid}", json={**grund, "beginn": "2025-08-01"}).status_code == 422
+    assert client.put(f"/ruecklagen/{rid}", json={**grund, "beginn": "2025-02-01"}).status_code == 200
+
+    sid = erste.json()["stufen"][0]["id"]
+    assert client.delete(f"/ruecklagen/stufen/{sid}").status_code == 204
+    assert client.delete(f"/ruecklagen/stufen/{sid}").status_code == 404
+    assert lesen("2025-09-30")["bestand"] == 8 * 100
+    assert client.delete(f"/ruecklagen/{rid}").status_code == 204  # verbliebene Stufe wird mit gelöscht
+
+
+def test_geaenderte_zufuehrung_nach_flaeche(client):
+    o, _ = _flaechen_stamm(client, (60.0,))
+    rid = client.post("/ruecklagen", json={"immobilie_id": o, "name": "R", "zufuehrung_wert": 10, "beginn": "2025-01-01"}).json()["id"]
+    client.post(f"/ruecklagen/{rid}/stufen", json={"gueltig_ab": "2025-07-01", "zufuehrung_art": "flaeche", "zufuehrung_wert": 12})
+    vorher, nachher = (client.get("/ruecklagen", params={"immobilie_id": o, "stichtag": tag}).json()[0] for tag in ("2025-06-30", "2025-07-31"))
+    assert vorher["flaeche_aktuell"] is None and nachher["flaeche_aktuell"] == 60
+    assert nachher["bestand"] == 6 * 10 + 60
+
+
 def test_rechnung_hoechstens_einmal_entnehmen(client):
     """Über alle Töpfe des Objekts zusammen ist höchstens der Rechnungsbetrag entnehmbar."""
     o, _ = _stamm(client)

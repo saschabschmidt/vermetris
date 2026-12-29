@@ -114,6 +114,44 @@ test("Entnahme mit Rechnung: Betrag übernommen, Eingaben bleiben bei Fehlern, R
   await expect(bewegungen).toBeHidden();
 });
 
+test("Zuführung ab einem Monat ändern: bisheriger Bestand bleibt, Änderung löschbar", async ({ page, request }) => {
+  const o = await (await request.post("/api/immobilien/", { data: { name: "TEST-Stufenhaus", adresse: "Weg 13" } })).json();
+  const jetzt = new Date();
+  const monat = (versatz: number) => {
+    const d = new Date(jetzt.getFullYear(), jetzt.getMonth() + versatz, 1);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-01`;
+  };
+  await request.post("/api/ruecklagen", { data: { immobilie_id: o.id, name: "TEST-Topf", zufuehrung_wert: 100, beginn: monat(-2) } });
+
+  await page.goto(`/objekte/${o.id}`);
+  const topf = page.getByRole("list", { name: "Rücklagen" }).getByRole("button", { name: /TEST-Topf/ });
+  await topf.click();
+  await page.getByRole("button", { name: "Zuführung ändern" }).click();
+  const dialog = page.getByRole("dialog", { name: "Zuführung ändern" });
+  await expect(dialog.getByLabel("Gültig ab")).toHaveValue(monat(1));
+  await dialog.getByLabel("Betrag je Monat (€)").fill("150,00");
+  await dialog.getByLabel("Gültig ab").fill(monat(0));
+  await dialog.getByRole("button", { name: "Speichern" }).click();
+  await expect(dialog).toBeHidden();
+
+  await expect(topf).toContainText("150,00 €/Monat");
+  const zeile = page.getByRole("list", { name: "Rücklagen" }).getByRole("listitem").filter({ hasText: "TEST-Topf" }).first();
+  await expect(zeile).toContainText("350,00 €"); // zweimal 100 € und einmal 150 €
+  const stufen = page.getByRole("list", { name: "Zuführungen TEST-Topf" });
+  await expect(stufen.getByRole("listitem")).toHaveCount(2);
+
+  // „Bearbeiten“ weist auf die Rückwirkung hin
+  await page.getByRole("button", { name: "Bearbeiten" }).last().click();
+  const bearbeiten = page.getByRole("dialog", { name: "Rücklage bearbeiten" });
+  await bearbeiten.getByLabel("Betrag je Monat (€)").fill("200,00");
+  await expect(bearbeiten).toContainText("rückwirkend ab Beginn");
+  await bearbeiten.getByRole("button", { name: "Abbrechen" }).click();
+
+  await stufen.getByRole("button", { name: "Geänderte Zuführung löschen" }).click();
+  await page.getByRole("dialog", { name: "Geänderte Zuführung löschen?" }).getByRole("button", { name: "Löschen" }).click();
+  await expect(zeile).toContainText("300,00 €");
+});
+
 test("Startseite Bewirtschaftung: Einheiten als Hauptzeilen mit Link, gemeinsame Werte je Objekt", async ({ page, request }) => {
   const o = await (await request.post("/api/immobilien/", { data: { name: "StartHaus", adresse: "Weg 11" } })).json();
   const we1 = await (await request.post("/api/einheiten/", { data: { immobilie_id: o.id, typ: "Wohnung", bezeichnung: "WE 1", flaeche: 50 } })).json();

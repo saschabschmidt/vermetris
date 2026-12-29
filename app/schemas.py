@@ -1906,6 +1906,21 @@ class RuecklageIn(BaseModel):
         model_config = ConfigDict(extra="forbid")
 
 
+class RuecklageStufeIn(BaseModel):
+    """Neue Zuführung ab einem Monat; die Monate davor bleiben unverändert."""
+    gueltig_ab: date  # wird auf den Monatsersten gesetzt
+    zufuehrung_art: Literal["betrag", "prozent", "flaeche"]
+    zufuehrung_wert: float = Field(..., ge=0)
+    if V2:
+        model_config = ConfigDict(extra="forbid")
+
+
+class RuecklageStufeRead(RuecklageStufeIn):
+    id: int
+    if V2:
+        model_config = ConfigDict(from_attributes=True)
+
+
 class RuecklageBewegungIn(BaseModel):
     datum: date
     typ: Literal["entnahme", "einlage", "korrektur"]
@@ -1938,6 +1953,9 @@ class RuecklageRead(BaseModel):
     konto_bezeichnung: Optional[str] = None
     notiz: Optional[str] = None
     bewegungen: list[RuecklageBewegungRead]
+    stufen: list[RuecklageStufeRead]  # spätere Änderungen der Zuführung
+    aktuell_art: str  # Zuführung, die im Stichtagsmonat gilt
+    aktuell_wert: float
     bestand: float  # rechnerisch zum Stichtag
     zufuehrung_aktuell: float  # geplante Zuführung im Stichtagsmonat
     zufuehrung_gesamt: float

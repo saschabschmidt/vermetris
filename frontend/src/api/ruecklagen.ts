@@ -4,6 +4,7 @@ import type { Schemas } from "./client";
 
 export type Ruecklage = Schemas["RuecklageRead"];
 export type RuecklageIn = Schemas["RuecklageIn"];
+export type StufeIn = Schemas["RuecklageStufeIn"];
 export type BewegungIn = Schemas["RuecklageBewegungIn"];
 export type Bewirtschaftung = Schemas["Bewirtschaftung"];
 export type UeSumme = Schemas["UeSumme"];
@@ -29,6 +30,17 @@ export function useRuecklageSpeichern() {
 export function useRuecklageLoeschen() {
   const qc = useQueryClient();
   return useMutation({ mutationFn: (id: number) => auspacken(api.DELETE("/ruecklagen/{ruecklage_id}", { params: { path: { ruecklage_id: id } } })), onSuccess: () => neu(qc) });
+}
+export function useStufeAnlegen() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, body }: { id: number; body: StufeIn }) => auspacken(api.POST("/ruecklagen/{ruecklage_id}/stufen", { params: { path: { ruecklage_id: id } }, body })),
+    onSuccess: () => neu(qc),
+  });
+}
+export function useStufeLoeschen() {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: (id: number) => auspacken(api.DELETE("/ruecklagen/stufen/{stufe_id}", { params: { path: { stufe_id: id } } })), onSuccess: () => neu(qc) });
 }
 export function useBewegungAnlegen() {
   const qc = useQueryClient();
