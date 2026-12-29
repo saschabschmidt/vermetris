@@ -14,7 +14,7 @@ from app import zeitbasis
 from app.geld import auf_cent
 from app.models import Ausgabe, AusgabePosition, Darlehen, Einheit, Erwerb, Forderung, Immobilie, Mietvertrag, Zahlung, ZahlungZuordnung
 from app.models_extensions import DarlehensZahlung, Sondertilgung
-from app.services import analytics, darlehensplan as dp, finanzierung as fin, kategorien as K
+from app.services import analytics, darlehensplan as dp, finanzierung as fin, kategorien as K, tilgungsersatz
 from app.services.mietkonto import TITELFORDERUNGEN, fmt_euro, mietzufluss
 
 NULL = Decimal("0.00")
@@ -363,6 +363,9 @@ def dscr_je_jahr(db: Session, darlehen: list[Darlehen], indizes: dict[int, _Plan
             hinweise.append("Kapitaldienst unbekannt, unvollständig oder null; DSCR nicht berechenbar.")
         if herausgerechnet:
             hinweise.append(f"Sondertilgungen herausgerechnet: {fmt_euro(herausgerechnet)}.")
+        beitraege = _summe([anteilig(d, tilgungsersatz.im_zeitraum(d, von, bis)[0]) for d in darlehen])
+        if beitraege:
+            hinweise.append(f"Beiträge zum Tilgungsersatz ({fmt_euro(beitraege)}) zählen nicht zum Kapitaldienst.")
         bekannt = jahr in ertrag.jahre
         if not bekannt:
             hinweise.append("Keine erfassten Miet-/Bewirtschaftungsbewegungen; Ertrag unbekannt.")

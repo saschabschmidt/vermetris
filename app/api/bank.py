@@ -24,6 +24,7 @@ from app.db import get_db, sqlite_schreibsperre
 from app.geld import auf_cent
 from app.models import AusgabeGruppe, Einheit, KostenVorlage, Mietvertrag, RuecklageBewegung, Zahlung
 from app.models_extensions import Bankkonto, BankImportLauf, BankUmsatz, BankZuordnung, Eigentuemer
+from app.models_tilgungsersatz import TilgungsersatzZahlung
 from app.schemas import (BankAbgleich, BankAbgleichIn, BankAnteilIn, BankBelegvorschlag, BankImportLaufRead, BankkontoIn, BankkontoRead, BankkontoUpdate,
                          BankMietmonatIn, BankSammelEintrag, BankSammelUebernehmenErgebnis, BankSammelUebernehmenIn, BankStornoIn,
                          BankUmsatzDetail, BankUmsatzRead, BankVorschau, BankVorschlag, BankZuordnungIn, BankZuordnungRead,
@@ -371,6 +372,8 @@ def _detail(db: Session, u: BankUmsatz) -> dict:
                                 mietguthaben=float(mietkonto.rest_der_zahlung(zahlung)))
         if z.ruecklage_bewegung_id and (bewegung := db.get(RuecklageBewegung, z.ruecklage_bewegung_id)) is not None:
             position.update(ruecklage_id=bewegung.ruecklage_id, ruecklage_typ=bewegung.typ)
+        if z.tilgungsersatz_zahlung_id and (tz := db.get(TilgungsersatzZahlung, z.tilgungsersatz_zahlung_id)) is not None:
+            position.update(tilgungsersatz_id=tz.tilgungsersatz_id, tilgungsersatz_art=tz.art)
         positionen.append(position)
     daten.update(zugeordnet=float(summe), rest=float(abs(u.betrag) - summe), zuordnungen=positionen)
     return daten

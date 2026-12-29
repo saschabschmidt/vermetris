@@ -255,6 +255,7 @@ function Ereignisse({ liste }: { liste: SzenarioEreignis[] }) {
 function Jahrestabelle({ szenario }: { szenario: SzenarioErgebnis }) {
   const [offen, setOffen] = useState(false);
   const mitMassnahmen = szenario.jahre.some((z) => z.massnahmen > 0);
+  const mitErsatz = szenario.jahre.some((z) => z.tilgungsersatz > 0);
   const spalte = (kopf: string, wert: (z: SzenarioJahr) => number | null): Spalte<SzenarioJahr> => ({
     kopf, breite: "minmax(100px, 1fr)", rechts: true,
     zelle: (z) => { const w = wert(z); return <span className={`tabular-nums ${w !== null && w < 0 ? "text-danger" : ""}`}>{w === null ? "–" : euro(w)}</span>; },
@@ -263,7 +264,9 @@ function Jahrestabelle({ szenario }: { szenario: SzenarioErgebnis }) {
     { kopf: "Jahr", breite: "80px", zelle: (z) => z.jahr },
     spalte("Miete", (z) => z.miete), spalte("Kosten", (z) => z.kosten),
     ...(mitMassnahmen ? [spalte("Maßnahmen", (z) => z.massnahmen)] : []),
-    spalte("Zins", (z) => z.zins), spalte("Tilgung", (z) => z.tilgung), spalte("Überschuss", (z) => z.ueberschuss),
+    spalte("Zins", (z) => z.zins), spalte("Tilgung", (z) => z.tilgung),
+    ...(mitErsatz ? [spalte("Tilgungsersatz", (z) => z.tilgungsersatz)] : []),
+    spalte("Überschuss", (z) => z.ueberschuss),
     spalte("Restschuld", (z) => z.restschuld), spalte("Wert", (z) => z.wert),
   ];
   return <Panel titel="Werte je Jahr" aktionen={<Button groesse="klein" variante="leise" aria-expanded={offen} onClick={() => setOffen(!offen)}>{offen ? "Tabelle ausblenden" : "Tabelle anzeigen"}</Button>}>
@@ -303,6 +306,7 @@ function Rechenweg({ erstes }: { erstes: number }) {
       <li>Indexmieten steigen alle zwölf Monate mit der Inflation, andere Mieten nach vereinbarten Staffeln alle drei Jahre um den angenommenen Satz bis zur Kappungsgrenze. Ob die ortsübliche Vergleichsmiete das zulässt, prüft Vermetris nicht.</li>
       <li>Unbefristete Verträge laufen weiter. Nach einem Vertragsende folgt der unterschriebene neue Vertrag, sonst Leerstand und eine Neuvermietung zur Marktmiete oder zur letzten Miete.</li>
       <li>Nach der Zinsbindung gilt: Rate = Restschuld × (Anschlusszins + Tilgung) / 12. Erfasste Anschlusskonditionen haben Vorrang. Ist die neue Rate niedriger als die bisherige, steigt der Überschuss, dafür dauert die Tilgung länger. Einzelne Darlehen zeigen die <Link to="/finanzierung/zinsszenario" className="text-accent-text">Zinsszenarien</Link>.</li>
+      <li>Beiträge zum Tilgungsersatz eines Darlehens mindern den Überschuss. Die erwartete Auszahlung trägt geplante Sondertilgungen und mindert die Restschuld am Ende der Zinsbindung oder Laufzeit; sie zählt nicht als Überschuss, auch nicht ein Rest nach der Ablösung.</li>
       <li>Prognose auf Basis der Annahmen, keine Finanz- oder Steuerberatung.</li>
     </ul>
   </Panel>;

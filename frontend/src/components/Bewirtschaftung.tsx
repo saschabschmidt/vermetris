@@ -47,6 +47,8 @@ function Aufstellung({ d }: { d: UeSumme }) {
       <Zeile label="Überschuss vor Kapitaldienst" wert={d.cashflow.vor_kapitaldienst} stark />
       <Zeile label="Zinsen laut Plan, noch nicht als Ausgabe übernommen" wert={d.kapitaldienst.zinsen} minus />
       <Zeile label="Tilgung laut Plan (mit Sondertilgungen)" wert={d.kapitaldienst.tilgung} minus />
+      {d.tilgungsersatz.beitraege ? <Zeile label="Beiträge zum Tilgungsersatz" wert={d.tilgungsersatz.beitraege} minus /> : null}
+      {d.tilgungsersatz.auszahlungen ? <Zeile label="Auszahlung aus dem Tilgungsersatz" wert={d.tilgungsersatz.auszahlungen} /> : null}
       <Zeile label="Cashflow nach Kapitaldienst" wert={d.cashflow.nach_kapitaldienst} stark />
       <Zeile label="Geplante Zuführung zu Rücklagen" wert={d.ruecklagen.zufuehrung} minus />
       {d.ruecklagen.einlagen ? <Zeile label="Einlagen in Rücklagen" wert={d.ruecklagen.einlagen} minus /> : null}
@@ -88,7 +90,8 @@ export function BewirtschaftungEinheit({ immobilieId, einheitId }: { immobilieId
   const o = q.data?.objekte[0];
   const e = o?.einheiten.find((x) => x.einheit_id === einheitId);
   const g = o && o.einheiten.length > 1 ? o.gemeinsam : undefined;
-  const gemeinsam = g ? ([["Einnahmen", g.einnahmen.summe], ["Ausgaben", g.ausgaben.summe], ["Kapitaldienst", g.kapitaldienst.summe]] as const).filter(([, wert]) => wert) : [];
+  const gemeinsam = g ? ([["Einnahmen", g.einnahmen.summe], ["Ausgaben", g.ausgaben.summe], ["Kapitaldienst", g.kapitaldienst.summe],
+    ["Beiträge zum Tilgungsersatz", g.tilgungsersatz.beitraege], ["Auszahlung aus dem Tilgungsersatz", g.tilgungsersatz.auszahlungen]] as const).filter(([, wert]) => wert) : [];
   return (
     <Panel titel="Einnahmen und Kosten" aktionen={<JahrWahl jahr={jahr} setJahr={setJahr} />}>
       {q.isPending ? <Laden /> : q.isError ? <FehlerAnzeige fehler={q.error} erneut={() => q.refetch()} /> : e ? (

@@ -25,6 +25,7 @@ from app import zeitbasis
 from app.geld import auf_cent
 from app.models import Ausgabe, AusgabeGruppe, Darlehen, Einheit, Kautionsbewegung, Mietrueckzahlung, Mietvertrag, Ruecklage, RuecklageBewegung, Zahlung
 from app.models_extensions import Bankkonto, BankUmsatz, BankZuordnung
+from app.models_tilgungsersatz import Tilgungsersatz, TilgungsersatzZahlung
 from app.services import ausgabengruppen, betriebskosten, eigentum, mietkonto, mietrueckzahlungen, skonto as skonto_service
 from app.services.audit import protokollieren
 from app.services.q5.regeln import cent, verteilen
@@ -33,7 +34,8 @@ NULL = Decimal("0.00")
 B7_ZIELE = {"nk_nachzahlung": "nachzahlung", "nk_erstattung": "erstattung", "nk_ruecklastschrift": "ruecklastschrift"}
 EINGANG = {"mietzahlung", "kaution", "mieter_sonstiges", "nk_nachzahlung", "darlehen_auszahlung", "kapitalertrag"}
 AUSGANG = {"mietrueckzahlung", "kaution_rueckzahlung", "ausgabe", "darlehensrate", "ruecklastschrift", "nk_erstattung", "nk_ruecklastschrift", "bankentgelt"}
-BEIDE = {"umbuchung", "privat", "sonstiges", "erwerb", "ruecklage"}  # erwerb: Ausgang = Zahlung, Eingang = Erstattung
+# erwerb: Ausgang = Zahlung, Eingang = Erstattung; tilgungsersatz: Ausgang = Beitrag, Eingang = Erstattung oder Auszahlung
+BEIDE = {"umbuchung", "privat", "sonstiges", "erwerb", "ruecklage", "tilgungsersatz"}
 ZIEL_TEXT = {
     "mietrueckzahlung": "Rückzahlung an Mieter",
     "nk_nachzahlung": "Betriebskostennachzahlung", "nk_erstattung": "Betriebskostenerstattung",
@@ -44,7 +46,7 @@ ZIEL_TEXT = {
     "ruecklastschrift": "Rücklastschrift", "zurueckgebucht": "durch Rücklastschrift zurückgebucht",
     "erwerb": "Kauf / Erwerbsnebenkosten", "darlehen_auszahlung": "Darlehensauszahlung",
     "bankentgelt": "Bankentgelt", "kapitalertrag": "Kapitalertrag – nicht Anlage V",
-    "ruecklage": "Rücklage",
+    "ruecklage": "Rücklage", "tilgungsersatz": "Tilgungsersatz",
 }
 
 
@@ -338,6 +340,8 @@ def zuordnen(db: Session, u: BankUmsatz, anteile: list) -> list[BankZuordnung]:
             raise HTTPException(status_code=422, detail="Bitte den Ratenmonat als Monatsersten angeben.")
         if (a.ruecklage_id is not None or a.ruecklage_typ is not None) and a.ziel != "ruecklage":
             raise HTTPException(status_code=422, detail="Die Rücklage gehört zum Ziel „Rücklage“.")
+        if (a.tilgungsersatz_id is not None or a.tilgungsersatz_art is not None) and a.ziel != "tilgungsersatz":
+            raise HTTPException(status_code=422, detail="Der Vertrag gehört zum Ziel „Tilgungsersatz“.")
         if a.verrechnung is not None and a.ziel != "mietzahlung":
             raise HTTPException(status_code=422, detail="Die Verrechnung gehört zu einer Mietzahlung.")
         if a.betrag is None and i != len(anteile) - 1:
@@ -591,6 +595,20 @@ def zuordnen(db: Session, u: BankUmsatz, anteile: list) -> list[BankZuordnung]:
             db.add(b)
             db.flush()
             z.ruecklage_bewegung_id = b.id
+        elif a.ziel == "tilgungsersatz":
+            ersatz = db.get(Tilgungsersatz, a.tilgungsersatz_id) if a.tilgungsersatz_id is not None else None
+            if ersatz is None:
+                raise HTTPException(status_code=422, detail="Tilgungsersatz: bitte den Vertrag wählen.")
+            if u.waehrung != "EUR":
+                raise HTTPException(status_code=422, detail="Ein Tilgungsersatz braucht einen Umsatz in EUR.")
+            zahlungsart = a.tilgungsersatz_art or ("auszahlung" if eingang else "beitrag")
+            if (zahlungsart == "beitrag") == eingang:
+                raise HTTPException(status_code=422, detail="Tilgungsersatz: Ein Ausgang ist ein Beitrag, ein Eingang eine Auszahlung oder ein erstatteter Beitrag.")
+            tz = TilgungsersatzZahlung(tilgungsersatz_id=ersatz.id, datum=u.buchungstag, art=zahlungsart, betrag=anteil,
+                                       notiz=f"Bankumsatz: {text}"[:500] if text else "Bankumsatz")
+            db.add(tz)
+            db.flush()
+            z.tilgungsersatz_zahlung_id = tz.id
         elif a.ziel == "kapitalertrag":
             pass  # reine Einordnung ohne Buchung; nicht Anlage V
         db.add(z)
@@ -670,6 +688,12 @@ def _storno(db: Session, z: BankZuordnung, grund: str, intern: bool) -> None:
             protokollieren(db, b, "storniert", f"Bankzuordnung storniert: {grund}")
             db.delete(b)
         z.ruecklage_bewegung_id = None
+    if z.tilgungsersatz_zahlung_id is not None:
+        tz = db.get(TilgungsersatzZahlung, z.tilgungsersatz_zahlung_id)
+        if tz is not None:
+            protokollieren(db, tz, "storniert", f"Bankzuordnung storniert: {grund}")
+            db.delete(tz)
+        z.tilgungsersatz_zahlung_id = None
     serienausgabe = None
     if z.ausgabe_id is not None:
         ausgabe = db.get(Ausgabe, z.ausgabe_id, with_for_update=True, populate_existing=True)
@@ -732,7 +756,8 @@ def _storno(db: Session, z: BankZuordnung, grund: str, intern: bool) -> None:
 
 def loeschen_verhindern(db: Session, *, zahlung_id: Optional[int] = None, ausgabe_id: Optional[int] = None,
                         kautionsbewegung_id: Optional[int] = None, erwerb_id: Optional[int] = None,
-                        erwerb_nebenkosten_id: Optional[int] = None, ruecklage_bewegung_id: Optional[int] = None) -> None:
+                        erwerb_nebenkosten_id: Optional[int] = None, ruecklage_bewegung_id: Optional[int] = None,
+                        tilgungsersatz_zahlung_id: Optional[int] = None) -> None:
     """Aus einem Bankumsatz entstandene Buchungen nur über das Storno der Bankzuordnung entfernen."""
     q = db.query(BankZuordnung).filter(BankZuordnung.status == "bestaetigt")
     if zahlung_id is not None:
@@ -747,6 +772,8 @@ def loeschen_verhindern(db: Session, *, zahlung_id: Optional[int] = None, ausgab
         q = q.filter(BankZuordnung.erwerb_nebenkosten_id == erwerb_nebenkosten_id)
     elif ruecklage_bewegung_id is not None:
         q = q.filter(BankZuordnung.ruecklage_bewegung_id == ruecklage_bewegung_id)
+    elif tilgungsersatz_zahlung_id is not None:
+        q = q.filter(BankZuordnung.tilgungsersatz_zahlung_id == tilgungsersatz_zahlung_id)
     else:
         return
     if q.first() is not None:

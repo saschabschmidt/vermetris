@@ -11,7 +11,8 @@ erscheint er bei der Einheit, sonst gemeinsam. Ausgaben zu einem Darlehen (etwa
 folgen ihrem Topf (Einheit oder objektweit). Frei verfügbar ist der Cashflow
 abzüglich der geplanten Zuführungen und Einlagen zuzüglich der Entnahmen: Eine aus
 der Rücklage bezahlte Rechnung steht schon bei den Ausgaben und darf das Ergebnis
-nicht noch einmal mindern.
+nicht noch einmal mindern. Beiträge zum Tilgungsersatz eines Darlehens zählen mit den
+tatsächlichen Zahlungen als Abfluss, seine Auszahlung als Zufluss; beide folgen dem Darlehen.
 
 Dieselben Beträge stehen zusätzlich als „posten“ im Ergebnis, je mit den Einheiten,
 die sie betreffen. Daraus rechnet kennzahlen.py die Werte je Einheit und je Erwerb.
@@ -28,7 +29,8 @@ from sqlalchemy.orm import Session, selectinload
 from app.geld import auf_cent
 from app.models import (Ausgabe, Darlehen, Einheit, Forderung, Immobilie, Massnahme, Mietvertrag, Ruecklage,
                         Zahlung, ZahlungZuordnung)
-from app.services import darlehensplan
+from app.models_tilgungsersatz import Tilgungsersatz
+from app.services import darlehensplan, tilgungsersatz
 from app.services import kategorien as K
 from app.services.finanzierung import am_objekt, darlehen_einheiten, objekt_anteile, objekt_betrag, objekt_kapitaldienst
 from app.services.mietkonto import NULL, monatserster, naechster_monat, rest_vor_rueckzahlung, soll_berechnen, TITELFORDERUNGEN
@@ -36,6 +38,7 @@ from app.services.ruecklagen import bestand, bewegungen_im_zeitraum, flaeche_fun
 
 GRUPPEN = [K.GRUPPE_GRUNDSTEUER, K.GRUPPE_BETRIEB, K.GRUPPE_VERSICHERUNG, K.GRUPPE_ERHALTUNG, K.GRUPPE_VERWALTUNG,
            K.GRUPPE_FINANZIERUNG, K.GRUPPE_SONSTIGES, K.GRUPPE_UNTERVERMIETUNG, K.GRUPPE_NICHT]
+DARLEHEN_LADEN = (selectinload(Darlehen.einheiten), selectinload(Darlehen.tilgungsersatz).selectinload(Tilgungsersatz.zahlungen))
 OFFENE_STATUS = {"gemeldet", "beauftragt", "in_arbeit"}
 
 
@@ -51,6 +54,8 @@ class Posten:
     zinsen_offen: Decimal = NULL  # davon noch nicht als Ausgabe übernommen
     tilgung: Decimal = NULL
     sondertilgung: Decimal = NULL
+    ersatz_beitraege: Decimal = NULL  # Beiträge zum Tilgungsersatz, abzüglich Erstattungen
+    ersatz_auszahlungen: Decimal = NULL
 
 
 def _f(d: Decimal) -> float:
@@ -62,6 +67,7 @@ def _leer() -> dict:
         "einnahmen": {"miete": NULL, "umlagen": NULL, "nicht_zugeordnet": NULL, "titel": NULL, "summe": NULL, "soll_miete": NULL, "soll_umlagen": NULL},
         "ausgaben": {"gruppen": defaultdict(lambda: NULL), "summe": NULL, "umlagefaehig": NULL, "offen": NULL, "offen_anzahl": 0},
         "kapitaldienst": {"zinsen": NULL, "tilgung": NULL, "summe": NULL},
+        "tilgungsersatz": {"beitraege": NULL, "auszahlungen": NULL},
         "ruecklagen": {"toepfe": [], "zufuehrung": NULL, "entnahmen": NULL, "einlagen": NULL, "bestand": NULL},
         "massnahmen": {"offen": 0, "volumen": NULL},
         "cashflow": {"vor_kapitaldienst": NULL, "nach_kapitaldienst": NULL, "nach_ruecklagen": NULL},
@@ -72,7 +78,7 @@ def _summieren(teile: list[dict]) -> dict:
     """Summiert die gleichen Posten aller Buckets (Einheiten + gemeinsam) zum Objekt."""
     gesamt = _leer()
     for t in teile:
-        for bereich in ("einnahmen", "kapitaldienst", "ruecklagen", "cashflow"):
+        for bereich in ("einnahmen", "kapitaldienst", "tilgungsersatz", "ruecklagen", "cashflow"):
             for feld, wert in t[bereich].items():
                 if isinstance(wert, list):
                     gesamt[bereich][feld].extend(wert)
@@ -89,17 +95,18 @@ def _summieren(teile: list[dict]) -> dict:
 
 def _abschluss(b: dict) -> dict:
     """Bucket (Decimal) in die API-Form (float); Cashflow aus denselben Posten des Buckets."""
-    e, a, kd, rl, m = b["einnahmen"], b["ausgaben"], b["kapitaldienst"], b["ruecklagen"], b["massnahmen"]
+    e, a, kd, te, rl, m = b["einnahmen"], b["ausgaben"], b["kapitaldienst"], b["tilgungsersatz"], b["ruecklagen"], b["massnahmen"]
     summe = e["miete"] + e["umlagen"] + e["nicht_zugeordnet"] + e["titel"]
     kd_summe = kd["zinsen"] + kd["tilgung"]
     vor = summe - a["summe"]
-    nach = vor - kd_summe
+    nach = vor - kd_summe - te["beitraege"] + te["auszahlungen"]
     return {
         "einnahmen": {"miete": _f(e["miete"]), "umlagen": _f(e["umlagen"]), "nicht_zugeordnet": _f(e["nicht_zugeordnet"]), "titel": _f(e["titel"]), "summe": _f(summe),
                       "soll_miete": _f(e["soll_miete"]), "soll_umlagen": _f(e["soll_umlagen"])},
         "ausgaben": {"gruppen": [{"gruppe": g, "betrag": _f(a["gruppen"][g])} for g in GRUPPEN if a["gruppen"].get(g)],
                      "summe": _f(a["summe"]), "umlagefaehig": _f(a["umlagefaehig"]), "offen": _f(a["offen"]), "offen_anzahl": a["offen_anzahl"]},
         "kapitaldienst": {"zinsen": _f(kd["zinsen"]), "tilgung": _f(kd["tilgung"]), "summe": _f(kd_summe)},
+        "tilgungsersatz": {"beitraege": _f(te["beitraege"]), "auszahlungen": _f(te["auszahlungen"])},
         "ruecklagen": {"toepfe": rl["toepfe"], "zufuehrung": _f(rl["zufuehrung"]),
                        "entnahmen": _f(rl["entnahmen"]), "einlagen": _f(rl["einlagen"]), "bestand": _f(rl["bestand"])},
         "massnahmen": {"offen": m["offen"], "volumen": _f(m["volumen"])},
@@ -134,7 +141,7 @@ def objekt_uebersicht(db: Session, immobilie: Immobilie, jahr: int, stichtag: da
         ausgaben = db.query(Ausgabe).options(selectinload(Ausgabe.positionen)).filter(Ausgabe.immobilie_id == immobilie.id).all()
         massnahmen = db.query(Massnahme).options(selectinload(Massnahme.angebote)).filter(Massnahme.immobilie_id == immobilie.id).all()
         ruecklagen = db.query(Ruecklage).options(selectinload(Ruecklage.bewegungen), selectinload(Ruecklage.stufen)).filter(Ruecklage.immobilie_id == immobilie.id).order_by(Ruecklage.id).all()
-        darlehen = db.query(Darlehen).options(selectinload(Darlehen.einheiten)).filter(am_objekt([immobilie.id])).all()
+        darlehen = db.query(Darlehen).options(*DARLEHEN_LADEN).filter(am_objekt([immobilie.id])).all()
     buckets: dict[int | None, dict] = {e.id: _leer() for e in einheiten_liste}
     buckets[None] = _leer()  # gemeinsame Beträge erscheinen einmal beim Objekt
     hinweise: list[str] = []
@@ -239,8 +246,12 @@ def objekt_uebersicht(db: Session, immobilie: Immobilie, jahr: int, stichtag: da
         b = buckets[eindeutig(finanziert[d.id])]
         b["kapitaldienst"]["zinsen"] += kd.zinsen_offen
         b["kapitaldienst"]["tilgung"] += kd.tilgung + kd.sondertilgung
+        beitraege, auszahlungen = (objekt_betrag(d, betrag, immobilie.id) for betrag in tilgungsersatz.im_zeitraum(d, von, bis))
+        b["tilgungsersatz"]["beitraege"] += beitraege
+        b["tilgungsersatz"]["auszahlungen"] += auszahlungen
         posten.append(Posten(finanziert[d.id], ursprung=objekt_betrag(d, auf_cent(d.ursprungsbetrag or 0), immobilie.id), zinsen=kd.zinsen,
-                             zinsen_offen=kd.zinsen_offen, tilgung=kd.tilgung, sondertilgung=kd.sondertilgung))
+                             zinsen_offen=kd.zinsen_offen, tilgung=kd.tilgung, sondertilgung=kd.sondertilgung,
+                             ersatz_beitraege=beitraege, ersatz_auszahlungen=auszahlungen))
     if zinsen_offen_gesamt:
         hinweise.append("Zinsen laut Darlehensplan sind noch nicht als Ausgabe übernommen; sie stehen beim Kapitaldienst. "
                         "Für Steuer und Werbungskosten bitte auf der Seite Finanzierung übernehmen.")
@@ -289,6 +300,7 @@ SUMMIERBAR = {
     "einnahmen": ["miete", "umlagen", "nicht_zugeordnet", "titel", "summe", "soll_miete", "soll_umlagen"],
     "ausgaben": ["summe", "umlagefaehig", "offen", "offen_anzahl"],
     "kapitaldienst": ["zinsen", "tilgung", "summe"],
+    "tilgungsersatz": ["beitraege", "auszahlungen"],
     "ruecklagen": ["zufuehrung", "entnahmen", "einlagen", "bestand"],
     "massnahmen": ["offen", "volumen"],
     "cashflow": ["vor_kapitaldienst", "nach_kapitaldienst", "nach_ruecklagen"],
@@ -310,7 +322,7 @@ def vorladen_fuer(db: Session, ids: list[int]) -> dict:
         ausgaben = db.query(Ausgabe).options(selectinload(Ausgabe.positionen)).filter(Ausgabe.immobilie_id.in_(ids)).all()
         massnahmen = db.query(Massnahme).options(selectinload(Massnahme.angebote)).filter(Massnahme.immobilie_id.in_(ids)).all()
         ruecklagen = db.query(Ruecklage).options(selectinload(Ruecklage.bewegungen), selectinload(Ruecklage.stufen)).filter(Ruecklage.immobilie_id.in_(ids)).all()
-        for d in db.query(Darlehen).options(selectinload(Darlehen.einheiten)).filter(am_objekt(ids)):
+        for d in db.query(Darlehen).options(*DARLEHEN_LADEN).filter(am_objekt(ids)):
             for immobilie_id in objekt_anteile(d):
                 vorladen["darlehen"].setdefault(immobilie_id, []).append(d)
         for gruppe, liste in (("ausgaben", ausgaben), ("massnahmen", massnahmen), ("ruecklagen", ruecklagen)):

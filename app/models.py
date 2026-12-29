@@ -12,6 +12,7 @@ if TYPE_CHECKING:
     from app.models_betriebskosten import BetriebskostenAbloesung, BetriebskostenAusgleich
     from app.models_extensions import Auszahlung, Bewertung, Buchung, DarlehenRatenaenderung, DarlehensBelastung, EinheitBankangaben, Mietkondition, Sondertilgung, Zinsperiode
     from app.models_mahnwesen import Mahnzahlung
+    from app.models_tilgungsersatz import Tilgungsersatz
 
 
 class Base(DeclarativeBase):
@@ -510,6 +511,8 @@ class Darlehen(Base):
     auszahlungen: Mapped[list["Auszahlung"]] = relationship("Auszahlung", back_populates="darlehen", cascade="all, delete-orphan", passive_deletes=True)
     ratenaenderungen: Mapped[list["DarlehenRatenaenderung"]] = relationship("DarlehenRatenaenderung", back_populates="darlehen", cascade="all, delete-orphan",
                                     passive_deletes=True)
+    tilgungsersatz: Mapped[list["Tilgungsersatz"]] = relationship("Tilgungsersatz", back_populates="darlehen", cascade="all, delete-orphan",
+                                  passive_deletes=True, order_by="Tilgungsersatz.id")
 
     @property
     def einheit_ids(self) -> list[int]:

@@ -42,7 +42,9 @@ from app.services.ruecklagen import OHNE_FLAECHE
 from app.services.steuer import kaufpreisanteile_vollstaendig, objekt_anteil
 
 NULL = Decimal("0.00")
-VERTEILT = ("einnahmen", "ausgaben", "bewirtschaftung", "ursprung", "zinsen", "zinsen_offen", "tilgung", "sondertilgung")
+ERSATZ_HINWEIS = "Beiträge zum Tilgungsersatz mindern den Cashflow. Der DSCR rechnet nur mit Zins und Tilgung."
+VERTEILT = ("einnahmen", "ausgaben", "bewirtschaftung", "ursprung", "zinsen", "zinsen_offen", "tilgung", "sondertilgung",
+            "ersatz_beitraege", "ersatz_auszahlungen")
 
 
 def anschaffungskosten_erwerb(e) -> tuple[Optional[Decimal], bool]:
@@ -172,9 +174,11 @@ def auswahl_kennzahlen(einheiten: list[Einheit], uebersichten: dict[int, dict], 
     if eigenkapital is not None and eigenkapital <= 0:
         hinweise.append("Das Eigenkapital ist null oder negativ (Vollfinanzierung); eine Eigenkapitalrendite lässt sich nicht sinnvoll angeben.")
     ek = eigenkapital if eigenkapital is not None and eigenkapital > 0 else None
+    if w["ersatz_beitraege"]:
+        hinweise.append(ERSATZ_HINWEIS)
     kapitaldienst = w["zinsen"] + w["tilgung"]
     bewirtschaftung = None if unbekannt else w["bewirtschaftung"]
-    cashflow = None if unbekannt else w["einnahmen"] - w["ausgaben"] - w["zinsen_offen"] - w["tilgung"] - w["sondertilgung"]
+    cashflow = None if unbekannt else w["einnahmen"] - w["ausgaben"] - w["zinsen_offen"] - w["tilgung"] - w["sondertilgung"] - w["ersatz_beitraege"] + w["ersatz_auszahlungen"]
 
     def zahl(x: Optional[Decimal]) -> Optional[float]:
         return float(x) if x is not None else None
@@ -188,13 +192,14 @@ def auswahl_kennzahlen(einheiten: list[Einheit], uebersichten: dict[int, dict], 
         "bewirtschaftungskosten": zahl(bewirtschaftung),
         "kapitaldienst": float(kapitaldienst),
         "tilgung": float(w["tilgung"]),
+        "tilgungsersatz": float(w["ersatz_beitraege"]),
         "cashflow": zahl(cashflow),
         "bruttorendite": _q(soll, ak),
         "nettorendite": _q(soll - bewirtschaftung, ak) if bewirtschaftung is not None else None,
         "kaufpreisfaktor": float(ak / soll) if voll and not unterjaehrig and ak and soll > 0 else None,
         "dscr": _q(w["einnahmen"] - bewirtschaftung, kapitaldienst) if bewirtschaftung is not None else None,
         "ek_rendite": _q(cashflow, ek) if cashflow is not None else None,
-        "ek_rendite_mit_tilgung": _q(cashflow + w["tilgung"], ek) if cashflow is not None else None,
+        "ek_rendite_mit_tilgung": _q(cashflow + w["tilgung"] + w["ersatz_beitraege"], ek) if cashflow is not None else None,
         "vollstaendiges_jahr": voll,
         "hinweise": list(dict.fromkeys(hinweise)),
     }
@@ -252,6 +257,9 @@ def objekt_kennzahlen(db: Session, immobilie: Immobilie, jahr: int, stichtag: da
     kapitaldienst = kd.zinsen + kd.tilgung
     einnahmen = Decimal(str(ue["einnahmen"]["summe"]))
     cashflow = Decimal(str(ue["cashflow"]["nach_kapitaldienst"]))
+    beitraege = Decimal(str(ue["tilgungsersatz"]["beitraege"]))
+    if beitraege:
+        hinweise.append(ERSATZ_HINWEIS)
     voll = bis == date(jahr, 12, 31)
     if not voll:
         hinweise.append("Laufendes Jahr: Die Werte reichen bis heute und sind nicht aufs Jahr hochgerechnet.")
@@ -270,20 +278,21 @@ def objekt_kennzahlen(db: Session, immobilie: Immobilie, jahr: int, stichtag: da
         "bewirtschaftungskosten": float(bewirtschaftung),
         "kapitaldienst": float(kapitaldienst),
         "tilgung": float(kd.tilgung),
+        "tilgungsersatz": float(beitraege),
         "cashflow": float(cashflow),
         "bruttorendite": _q(soll, grundlage),
         "nettorendite": _q(soll - bewirtschaftung, grundlage),
         "kaufpreisfaktor": float(grundlage / soll) if (voll and grundlage and soll > 0) else None,
         "dscr": _q(einnahmen - bewirtschaftung, kapitaldienst),
         "ek_rendite": _q(cashflow, ek),
-        "ek_rendite_mit_tilgung": _q(cashflow + kd.tilgung, ek),
+        "ek_rendite_mit_tilgung": _q(cashflow + kd.tilgung + beitraege, ek),
         "vollstaendiges_jahr": voll,
         "nur_angemietet": nur_angemietet,
         "hinweise": hinweise + [x for x in ue["hinweise"] if "ohne Zuordnung" in x],
     }
 
 
-SUMMEN = ("grundlage", "anschaffungskosten", "eigenkapital", "soll_kaltmiete", "einnahmen", "bewirtschaftungskosten", "kapitaldienst", "tilgung", "cashflow")
+SUMMEN = ("grundlage", "anschaffungskosten", "eigenkapital", "soll_kaltmiete", "einnahmen", "bewirtschaftungskosten", "kapitaldienst", "tilgung", "tilgungsersatz", "cashflow")
 
 
 def portfolio(db: Session, jahr: int, stichtag: date, basis: str = "anschaffung", mit_einheiten: bool = False) -> dict:
@@ -309,7 +318,7 @@ def portfolio(db: Session, jahr: int, stichtag: date, basis: str = "anschaffung"
         kaufpreisfaktor=float(g / D(s["soll_kaltmiete"])) if (voll and g and s["soll_kaltmiete"] > 0) else None,
         dscr=_q(D(s["einnahmen"]) - D(s["bewirtschaftungskosten"]), D(s["kapitaldienst"])),
         ek_rendite=_q(D(s["cashflow"]), ek),
-        ek_rendite_mit_tilgung=_q(D(s["cashflow"]) + D(s["tilgung"]), ek),
+        ek_rendite_mit_tilgung=_q(D(s["cashflow"]) + D(s["tilgung"]) + D(s["tilgungsersatz"]), ek),
     )
     hinweise = [] if all(o["grundlage"] is not None for o in eigentum) else ["Bei mindestens einem Objekt fehlt die Basis; die Portfolio-Renditen sind nicht berechnet."]
     if len(eigentum) < len(objekte):

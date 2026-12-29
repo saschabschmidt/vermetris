@@ -473,12 +473,14 @@ class Berechnung:
 
         zins: dict[int, Decimal] = defaultdict(Decimal)
         tilgung: dict[int, Decimal] = defaultdict(Decimal)
+        ersatz: dict[int, Decimal] = defaultdict(Decimal)
         restschuld: dict[int, Decimal] = defaultdict(Decimal)
         for grundlage, anteil, name in self.darlehen:
             verlauf = darlehen_verlauf.fortschreiben(grundlage, Decimal(str(a.anschlusszins)), Decimal(str(a.tilgung)), self.ende)
             for j in self.jahre:
                 zins[j] += verlauf.zins.get(j, NULL) * anteil
                 tilgung[j] += verlauf.tilgung.get(j, NULL) * anteil
+                ersatz[j] += verlauf.ersatz.get(j, NULL) * anteil
                 restschuld[j] += verlauf.restschuld.get(j, NULL) * anteil
             zusatz = "" if anteil == 1 else " (ganzes Darlehen)"
             ereignisse += [dict(monat=m, art="darlehen", titel=name, text=text + zusatz) for m, text in verlauf.ereignisse]
@@ -492,12 +494,12 @@ class Berechnung:
         zeilen, summe, schwaechstes = [], NULL, (NULL, 0)
         for n, j in enumerate(self.jahre, start=1):
             m_netto = auf_cent(miete[j] * (1 - Decimal(str(a.mietausfall)) / 100))
-            k_jahr, z_jahr, t_jahr = auf_cent(kosten[j]), auf_cent(zins[j]), auf_cent(tilgung[j])
-            ueberschuss = m_netto - k_jahr - massnahmen[j] - z_jahr - t_jahr
+            k_jahr, z_jahr, t_jahr, e_jahr = auf_cent(kosten[j]), auf_cent(zins[j]), auf_cent(tilgung[j]), auf_cent(ersatz[j])
+            ueberschuss = m_netto - k_jahr - massnahmen[j] - z_jahr - t_jahr - e_jahr
             summe += ueberschuss
             if n == 1 or ueberschuss < schwaechstes[0]:
                 schwaechstes = ueberschuss, j
-            zeilen.append(dict(jahr=j, miete=m_netto, kosten=k_jahr, massnahmen=massnahmen[j], zins=z_jahr, tilgung=t_jahr,
+            zeilen.append(dict(jahr=j, miete=m_netto, kosten=k_jahr, massnahmen=massnahmen[j], zins=z_jahr, tilgung=t_jahr, tilgungsersatz=e_jahr,
                                ueberschuss=ueberschuss, restschuld=auf_cent(restschuld[j]),
                                wert=auf_cent(self.wert * (1 + Decimal(str(a.wertentwicklung)) / 100) ** n) if self.wert is not None else None))
         return dict(schluessel=schluessel, jahre=zeilen, summe=summe, schwaechstes_jahr=schwaechstes[1],

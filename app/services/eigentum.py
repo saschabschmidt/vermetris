@@ -282,6 +282,8 @@ def auswertung(db: Session, jahr: int, stichtag: date) -> dict:
                 hinweise.append(f"Für „{o.name}“ sind im Jahr {jahr} nur {_prozent(abgedeckt)} % zugeordnet.")
         ue = uebersicht.objekt_uebersicht(db, o, jahr, stichtag)
         verteilt = _nach_einheiten(ue, je_einheit, anteile)
+        if any(ue["tilgungsersatz"].values()):
+            hinweise.append(f"„{o.name}“: Im Cashflow stecken auch Beiträge oder Auszahlungen eines Tilgungsersatzes; sie zählen nicht zum Kapitaldienst.")
         if mea_fehlt:
             offen = any(ue["gemeinsam"][bereich][feld] for bereich, feld in WERTE)
             hinweise.append(

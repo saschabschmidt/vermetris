@@ -2002,6 +2002,11 @@ class UeKapitaldienst(BaseModel):
     summe: float
 
 
+class UeTilgungsersatz(BaseModel):
+    beitraege: float  # gezahlte Beiträge abzüglich Erstattungen
+    auszahlungen: float
+
+
 class UeTopf(BaseModel):
     id: int
     name: str
@@ -2033,6 +2038,7 @@ class UeSumme(BaseModel):
     einnahmen: UeEinnahmen
     ausgaben: UeAusgaben
     kapitaldienst: UeKapitaldienst
+    tilgungsersatz: UeTilgungsersatz
     ruecklagen: UeRuecklagen
     massnahmen: UeMassnahmen
     cashflow: UeCashflow
@@ -2322,6 +2328,7 @@ class KennzahlWerte(BaseModel):
     bewirtschaftungskosten: Optional[float] = None  # leer, wenn sich gemeinsame Kosten nicht aufteilen lassen
     kapitaldienst: float
     tilgung: float
+    tilgungsersatz: Optional[float] = None  # gezahlte Beiträge abzüglich Erstattungen
     cashflow: Optional[float] = None
     bruttorendite: Optional[float] = None
     nettorendite: Optional[float] = None
@@ -2504,7 +2511,7 @@ class BankUmsatzRead(BaseModel):
 # --- Bankumsatzimport: Zuordnung ---
 BankZiel = Literal["mietzahlung", "kaution", "mieter_sonstiges", "kaution_rueckzahlung", "ausgabe", "darlehensrate",
                    "umbuchung", "privat", "sonstiges", "ruecklastschrift", "nk_nachzahlung", "nk_erstattung", "nk_ruecklastschrift",
-                   "erwerb", "darlehen_auszahlung", "bankentgelt", "kapitalertrag", "mietrueckzahlung", "ruecklage"]
+                   "erwerb", "darlehen_auszahlung", "bankentgelt", "kapitalertrag", "mietrueckzahlung", "ruecklage", "tilgungsersatz"]
 
 
 class BankAusgabeNeu(BaseModel):
@@ -2554,6 +2561,9 @@ class BankAnteilIn(BaseModel):
     # Ziel "ruecklage": ohne Typ gilt ein Ausgang als Zuführung (Einlage) und ein Eingang als Entnahme
     ruecklage_id: Optional[int] = None
     ruecklage_typ: Optional[Literal["einlage", "entnahme"]] = None
+    # Ziel "tilgungsersatz": ohne Art gilt ein Ausgang als Beitrag und ein Eingang als Auszahlung
+    tilgungsersatz_id: Optional[int] = None
+    tilgungsersatz_art: Optional[Literal["beitrag", "erstattung", "auszahlung"]] = None
     notiz: Optional[str] = None
     model_config = ConfigDict(extra="forbid")
 
@@ -2592,6 +2602,8 @@ class BankZuordnungRead(BaseModel):
     bankentgelt_art: Optional[str] = None
     ruecklage_id: Optional[int] = None  # nur solange die Zuordnung bestätigt ist
     ruecklage_typ: Optional[str] = None
+    tilgungsersatz_id: Optional[int] = None  # nur solange die Zuordnung bestätigt ist
+    tilgungsersatz_art: Optional[str] = None
     notiz: Optional[str] = None
     status: str
     erstellt_am: datetime
@@ -2637,6 +2649,8 @@ class BankVorschlag(BaseModel):
     einheit_ids: Optional[list[int]] = None
     ruecklage_id: Optional[int] = None
     ruecklage_typ: Optional[Literal["einlage", "entnahme"]] = None
+    tilgungsersatz_id: Optional[int] = None
+    tilgungsersatz_art: Optional[Literal["beitrag", "erstattung", "auszahlung"]] = None
     doppelt_moeglich: bool = False  # vorhandene Ausgabe, neben der eine neue wohl doppelt zählt
     hinweis: Optional[str] = None  # z. B. mögliche Doppelerfassung; ein solcher Vorschlag ist nie sicher
 
@@ -3275,6 +3289,7 @@ class CashflowWerte(BaseModel):
     tilgung: Optional[float]
     kapitaldienst_unaufgeteilt: Optional[float]
     kapitaldienst_gesamt: Optional[float]
+    tilgungsersatz: Optional[float]  # Beiträge abzüglich Erstattungen und Auszahlungen
     netto: Optional[float]
     kumuliert: Optional[float]
     kumuliert_prognose: Optional[float]

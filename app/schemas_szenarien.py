@@ -63,6 +63,7 @@ class SzenarioJahr(BaseModel):
     massnahmen: float
     zins: float
     tilgung: float
+    tilgungsersatz: float = Field(description="Beiträge zu Verträgen, die ein Darlehen am Ende ablösen")
     ueberschuss: float
     restschuld: float
     wert: Optional[float]

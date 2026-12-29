@@ -357,6 +357,7 @@ class BankZuordnung(Base):
     # | ruecklastschrift (Abfluss, der eine frühere Gutschrift zurückbucht) | zurueckgebucht (Gegenstück an der Gutschrift)
     # | erwerb (Kauf/Erwerbsnebenkosten, beide Richtungen) | darlehen_auszahlung (Eingang) | bankentgelt (Ausgang) | kapitalertrag (Eingang)
     # | ruecklage (Zuführung oder Entnahme, beide Richtungen)
+    # | tilgungsersatz (Beitrag = Ausgang, Erstattung oder Auszahlung = Eingang)
     ziel: Mapped[str] = mapped_column(String, nullable=False)
     betrag: Mapped[Decimal] = mapped_column(Geld(), nullable=False)  # Anteil, bei gerundeten Teilausgaben auch null
     mietvertrag_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("mietvertraege.id", name="fk_bank_zuordnungen_vertrag"))
@@ -379,6 +380,9 @@ class BankZuordnung(Base):
     # Ziel "ruecklage": erzeugte Einlage oder Entnahme (beide Richtungen, je nach importiertem Konto)
     ruecklage_bewegung_id: Mapped[int | None] = mapped_column(
         Integer, ForeignKey("ruecklage_bewegungen.id", name="fk_bank_zuordnungen_ruecklagebewegung", ondelete="SET NULL"), index=True)
+    # Ziel "tilgungsersatz": erzeugte Zahlung am Vertrag
+    tilgungsersatz_zahlung_id: Mapped[int | None] = mapped_column(
+        Integer, ForeignKey("tilgungsersatz_zahlungen.id", name="fk_bank_zuordnungen_tilgungsersatz", ondelete="SET NULL"), index=True)
     # Rücklastschrift: Verweis zwischen Rücklastschrift und zurückgebuchter Gutschrift
     bezug_umsatz_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("bank_umsaetze.id", name="fk_bank_zuordnungen_bezug"))
     notiz: Mapped[str | None] = mapped_column(Text)
@@ -528,3 +532,4 @@ import app.models_anschaffungspruefung  # noqa: E402,F401
 import app.models_mahnwesen  # noqa: E402,F401
 import app.models_darlehensgruppe  # noqa: E402,F401
 import app.models_grundriss  # noqa: E402,F401
+import app.models_tilgungsersatz  # noqa: E402,F401

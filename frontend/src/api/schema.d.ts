@@ -2902,6 +2902,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/finanzierung/darlehen/{darlehen_id}/tilgungsersatz": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Anlegen */
+        post: operations["anlegen_finanzierung_darlehen__darlehen_id__tilgungsersatz_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/finanzierung/darlehen/{darlehen_id}/zinsbescheinigung": {
         parameters: {
             query?: never;
@@ -3437,6 +3454,132 @@ export interface paths {
         head?: never;
         /** Update Sondertilgung */
         patch: operations["update_sondertilgung_finanzierung_sondertilgungen__sondertilgung_id__patch"];
+        trace?: never;
+    };
+    "/finanzierung/tilgungsersatz": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Liste */
+        get: operations["liste_finanzierung_tilgungsersatz_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/finanzierung/tilgungsersatz/werte/{wert_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Wert Loeschen */
+        delete: operations["wert_loeschen_finanzierung_tilgungsersatz_werte__wert_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/finanzierung/tilgungsersatz/zahlungen/{zahlung_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Zahlung Loeschen */
+        delete: operations["zahlung_loeschen_finanzierung_tilgungsersatz_zahlungen__zahlung_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/finanzierung/tilgungsersatz/{vertrag_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Aendern */
+        put: operations["aendern_finanzierung_tilgungsersatz__vertrag_id__put"];
+        post?: never;
+        /**
+         * Loeschen
+         * @description Löscht den Vertrag mit Zahlungen und Werten; aus der Bank gebuchte Zahlungen müssen vorher storniert sein.
+         */
+        delete: operations["loeschen_finanzierung_tilgungsersatz__vertrag_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/finanzierung/tilgungsersatz/{vertrag_id}/beitraege-nachtragen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Beitraege Nachtragen
+         * @description Legt für vereinbarte Termine bis heute die Beiträge an, zu denen keine Zahlung erfasst ist.
+         */
+        post: operations["beitraege_nachtragen_finanzierung_tilgungsersatz__vertrag_id__beitraege_nachtragen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/finanzierung/tilgungsersatz/{vertrag_id}/werte": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Wert Setzen */
+        post: operations["wert_setzen_finanzierung_tilgungsersatz__vertrag_id__werte_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/finanzierung/tilgungsersatz/{vertrag_id}/zahlungen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Zahlung Anlegen */
+        post: operations["zahlung_anlegen_finanzierung_tilgungsersatz__vertrag_id__zahlungen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/finanzierung/zinsperioden/{zinsperiode_id}": {
@@ -8700,6 +8843,10 @@ export interface components {
              * @default false
              */
             skonto_uebernehmen: boolean;
+            /** Tilgungsersatz Art */
+            tilgungsersatz_art?: ("beitrag" | "erstattung" | "auszahlung") | null;
+            /** Tilgungsersatz Id */
+            tilgungsersatz_id?: number | null;
             /** Verrechnung */
             verrechnung?: components["schemas"]["VerrechnungIn"][] | null;
             /** Vorhandene Zahlung Id */
@@ -8710,7 +8857,7 @@ export interface components {
              * Ziel
              * @enum {string}
              */
-            ziel: "mietzahlung" | "kaution" | "mieter_sonstiges" | "kaution_rueckzahlung" | "ausgabe" | "darlehensrate" | "umbuchung" | "privat" | "sonstiges" | "ruecklastschrift" | "nk_nachzahlung" | "nk_erstattung" | "nk_ruecklastschrift" | "erwerb" | "darlehen_auszahlung" | "bankentgelt" | "kapitalertrag" | "mietrueckzahlung" | "ruecklage";
+            ziel: "mietzahlung" | "kaution" | "mieter_sonstiges" | "kaution_rueckzahlung" | "ausgabe" | "darlehensrate" | "umbuchung" | "privat" | "sonstiges" | "ruecklastschrift" | "nk_nachzahlung" | "nk_erstattung" | "nk_ruecklastschrift" | "erwerb" | "darlehen_auszahlung" | "bankentgelt" | "kapitalertrag" | "mietrueckzahlung" | "ruecklage" | "tilgungsersatz";
         };
         /**
          * BankAusgabeNeu
@@ -9101,6 +9248,10 @@ export interface components {
              * @enum {string}
              */
             staerke: "hoch" | "mittel";
+            /** Tilgungsersatz Art */
+            tilgungsersatz_art?: ("beitrag" | "erstattung" | "auszahlung") | null;
+            /** Tilgungsersatz Id */
+            tilgungsersatz_id?: number | null;
             /** Ziel */
             ziel: string;
         };
@@ -9163,6 +9314,10 @@ export interface components {
             storniert_am?: string | null;
             /** Storno Grund */
             storno_grund?: string | null;
+            /** Tilgungsersatz Art */
+            tilgungsersatz_art?: string | null;
+            /** Tilgungsersatz Id */
+            tilgungsersatz_id?: number | null;
             /** Zahlung Id */
             zahlung_id?: number | null;
             /** Ziel */
@@ -9416,6 +9571,24 @@ export interface components {
              * @enum {string}
              */
             stufe: "fehler" | "warnung";
+        };
+        /** BeitraegeNachgetragen */
+        BeitraegeNachgetragen: {
+            /** Angelegt */
+            angelegt: number;
+            /** Summe */
+            summe: number;
+        };
+        /**
+         * BeitraegeNachtragen
+         * @description Vereinbarte Beiträge ohne erfasste Zahlung nachtragen.
+         */
+        BeitraegeNachtragen: {
+            /**
+             * Ab
+             * Format: date
+             */
+            ab: string;
         };
         /**
          * BelastungIn
@@ -10038,6 +10211,8 @@ export interface components {
             quelle: "ist" | "ist_mit_planwerten" | "prognose";
             /** Tilgung */
             tilgung: number | null;
+            /** Tilgungsersatz */
+            tilgungsersatz: number | null;
             /**
              * Von
              * Format: date
@@ -10077,6 +10252,8 @@ export interface components {
             quelle: "ist" | "ist_mit_planwerten" | "prognose";
             /** Tilgung */
             tilgung: number | null;
+            /** Tilgungsersatz */
+            tilgungsersatz: number | null;
             /** Zins */
             zins: number | null;
         };
@@ -14280,6 +14457,8 @@ export interface components {
             soll_kaltmiete: number;
             /** Tilgung */
             tilgung: number;
+            /** Tilgungsersatz */
+            tilgungsersatz?: number | null;
             /** Vollstaendiges Jahr */
             vollstaendiges_jahr: boolean;
         };
@@ -14349,6 +14528,8 @@ export interface components {
             soll_kaltmiete: number;
             /** Tilgung */
             tilgung: number;
+            /** Tilgungsersatz */
+            tilgungsersatz?: number | null;
             /** Vollstaendiges Jahr */
             vollstaendiges_jahr: boolean;
         };
@@ -14397,6 +14578,8 @@ export interface components {
             soll_kaltmiete: number;
             /** Tilgung */
             tilgung: number;
+            /** Tilgungsersatz */
+            tilgungsersatz?: number | null;
             /** Vollstaendiges Jahr */
             vollstaendiges_jahr: boolean;
         };
@@ -14432,6 +14615,8 @@ export interface components {
             soll_kaltmiete: number;
             /** Tilgung */
             tilgung: number;
+            /** Tilgungsersatz */
+            tilgungsersatz?: number | null;
         };
         /** Kennzahlen */
         Kennzahlen: {
@@ -18323,6 +18508,11 @@ export interface components {
             restschuld: number;
             /** Tilgung */
             tilgung: number;
+            /**
+             * Tilgungsersatz
+             * @description Beiträge zu Verträgen, die ein Darlehen am Ende ablösen
+             */
+            tilgungsersatz: number;
             /** Ueberschuss */
             ueberschuss: number;
             /** Wert */
@@ -18410,6 +18600,182 @@ export interface components {
              * Format: date
              */
             termin: string;
+        };
+        /**
+         * TilgungsersatzIn
+         * @description Vertrag, aus dem das Darlehen am Ende abgelöst wird.
+         */
+        TilgungsersatzIn: {
+            /** Anbieter */
+            anbieter: string;
+            /**
+             * Art
+             * @default rentenversicherung
+             * @enum {string}
+             */
+            art: "rentenversicherung" | "lebensversicherung" | "sonstiges";
+            /** Auszahlung Am */
+            auszahlung_am?: string | null;
+            /** Beitrag */
+            beitrag: number | string;
+            /**
+             * Beitrag Ab
+             * Format: date
+             * @description Tag des ersten Beitrags
+             */
+            beitrag_ab: string;
+            /**
+             * Beitrag Bis
+             * @description Tag des letzten Beitrags; leer = bis zur Auszahlung
+             */
+            beitrag_bis?: string | null;
+            /**
+             * Eingezahlt Vorher
+             * @description Summe der Beiträge, die nicht einzeln erfasst sind
+             * @default 0.00
+             */
+            eingezahlt_vorher: number | string;
+            /** Erwartete Auszahlung */
+            erwartete_auszahlung?: number | string | null;
+            /** Notiz */
+            notiz?: string | null;
+            /**
+             * Turnus
+             * @default monatlich
+             * @enum {string}
+             */
+            turnus: "monatlich" | "vierteljaehrlich" | "halbjaehrlich" | "jaehrlich";
+            /** Vertragsnummer */
+            vertragsnummer?: string | null;
+        };
+        /** TilgungsersatzRead */
+        TilgungsersatzRead: {
+            /** Anbieter */
+            anbieter: string;
+            /**
+             * Art
+             * @enum {string}
+             */
+            art: "rentenversicherung" | "lebensversicherung" | "sonstiges";
+            /** Ausgezahlt */
+            ausgezahlt: number;
+            /** Auszahlung Am */
+            auszahlung_am?: string | null;
+            /** Beitrag */
+            beitrag: number;
+            /**
+             * Beitrag Ab
+             * Format: date
+             */
+            beitrag_ab: string;
+            /** Beitrag Bis */
+            beitrag_bis?: string | null;
+            /** Darlehen Id */
+            darlehen_id: number;
+            /**
+             * Eingezahlt
+             * @description Frühere und erfasste Beiträge abzüglich Erstattungen
+             */
+            eingezahlt: number;
+            /** Eingezahlt Vorher */
+            eingezahlt_vorher: number;
+            /** Erwartete Auszahlung */
+            erwartete_auszahlung?: number | null;
+            /** Id */
+            id: number;
+            /** Kreditgeber */
+            kreditgeber: string;
+            /** Notiz */
+            notiz?: string | null;
+            /**
+             * Turnus
+             * @enum {string}
+             */
+            turnus: "monatlich" | "vierteljaehrlich" | "halbjaehrlich" | "jaehrlich";
+            /** Vertragsnummer */
+            vertragsnummer?: string | null;
+            /**
+             * Wert
+             * @description Neuester Vertragswert bis heute; nach der Auszahlung 0
+             */
+            wert?: number | null;
+            /** Wert Am */
+            wert_am?: string | null;
+            /** Werte */
+            werte: components["schemas"]["TilgungsersatzWertRead"][];
+            /** Zahlungen */
+            zahlungen: components["schemas"]["TilgungsersatzZahlungRead"][];
+        };
+        /**
+         * TilgungsersatzWertIn
+         * @description Vertragswert laut Standmitteilung; ein vorhandener Wert desselben Tages wird ersetzt.
+         */
+        TilgungsersatzWertIn: {
+            /**
+             * Datum
+             * Format: date
+             */
+            datum: string;
+            /** Notiz */
+            notiz?: string | null;
+            /** Wert */
+            wert: number | string;
+        };
+        /** TilgungsersatzWertRead */
+        TilgungsersatzWertRead: {
+            /**
+             * Datum
+             * Format: date
+             */
+            datum: string;
+            /** Id */
+            id: number;
+            /** Notiz */
+            notiz?: string | null;
+            /** Wert */
+            wert: number;
+        };
+        /** TilgungsersatzZahlungIn */
+        TilgungsersatzZahlungIn: {
+            /**
+             * Art
+             * @default beitrag
+             * @enum {string}
+             */
+            art: "beitrag" | "erstattung" | "auszahlung";
+            /** Betrag */
+            betrag: number | string;
+            /**
+             * Datum
+             * Format: date
+             */
+            datum: string;
+            /** Notiz */
+            notiz?: string | null;
+        };
+        /** TilgungsersatzZahlungRead */
+        TilgungsersatzZahlungRead: {
+            /**
+             * Art
+             * @enum {string}
+             */
+            art: "beitrag" | "erstattung" | "auszahlung";
+            /**
+             * Bankumsatz Id
+             * @description Aus diesem Bankumsatz gebucht
+             */
+            bankumsatz_id?: number | null;
+            /** Betrag */
+            betrag: number;
+            /**
+             * Datum
+             * Format: date
+             */
+            datum: string;
+            /** Id */
+            id: number;
+            /** Notiz */
+            notiz?: string | null;
         };
         /** TiteltilgungRead */
         TiteltilgungRead: {
@@ -18587,6 +18953,7 @@ export interface components {
             kapitaldienst: components["schemas"]["UeKapitaldienst"];
             massnahmen: components["schemas"]["UeMassnahmen"];
             ruecklagen: components["schemas"]["UeRuecklagen"];
+            tilgungsersatz: components["schemas"]["UeTilgungsersatz"];
         };
         /** UeEinnahmen */
         UeEinnahmen: {
@@ -18651,6 +19018,7 @@ export interface components {
             /** Name */
             name: string;
             ruecklagen: components["schemas"]["UeRuecklagen"];
+            tilgungsersatz: components["schemas"]["UeTilgungsersatz"];
         };
         /** UeRuecklagen */
         UeRuecklagen: {
@@ -18673,6 +19041,14 @@ export interface components {
             kapitaldienst: components["schemas"]["UeKapitaldienst"];
             massnahmen: components["schemas"]["UeMassnahmen"];
             ruecklagen: components["schemas"]["UeRuecklagen"];
+            tilgungsersatz: components["schemas"]["UeTilgungsersatz"];
+        };
+        /** UeTilgungsersatz */
+        UeTilgungsersatz: {
+            /** Auszahlungen */
+            auszahlungen: number;
+            /** Beitraege */
+            beitraege: number;
         };
         /** UeTopf */
         UeTopf: {
@@ -27127,6 +27503,41 @@ export interface operations {
             };
         };
     };
+    anlegen_finanzierung_darlehen__darlehen_id__tilgungsersatz_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                darlehen_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TilgungsersatzIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TilgungsersatzRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     zinsbescheinigung_finanzierung_darlehen__darlehen_id__zinsbescheinigung_get: {
         parameters: {
             query: {
@@ -28231,6 +28642,264 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Sondertilgung"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    liste_finanzierung_tilgungsersatz_get: {
+        parameters: {
+            query?: {
+                darlehen_id?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TilgungsersatzRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    wert_loeschen_finanzierung_tilgungsersatz_werte__wert_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                wert_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    zahlung_loeschen_finanzierung_tilgungsersatz_zahlungen__zahlung_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                zahlung_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    aendern_finanzierung_tilgungsersatz__vertrag_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vertrag_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TilgungsersatzIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TilgungsersatzRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    loeschen_finanzierung_tilgungsersatz__vertrag_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vertrag_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    beitraege_nachtragen_finanzierung_tilgungsersatz__vertrag_id__beitraege_nachtragen_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vertrag_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BeitraegeNachtragen"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BeitraegeNachgetragen"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    wert_setzen_finanzierung_tilgungsersatz__vertrag_id__werte_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vertrag_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TilgungsersatzWertIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TilgungsersatzRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    zahlung_anlegen_finanzierung_tilgungsersatz__vertrag_id__zahlungen_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vertrag_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TilgungsersatzZahlungIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TilgungsersatzRead"];
                 };
             };
             /** @description Validation Error */

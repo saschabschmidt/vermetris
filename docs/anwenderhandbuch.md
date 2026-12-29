@@ -578,6 +578,26 @@ Rechnet Vermetris den Plan aus den Konditionen, erhöht die Belastung dessen Res
 
 Vermetris legt dazu eine Ausgabe als Finanzierungskosten an: Bereitstellungszinsen unter Schuldzinsen, Gebühren unter Geldbeschaffung. Diese Ausgabe ändern oder löschen Sie nur über die Belastung. Sie zählt nicht als Zahlung im Zahlungsfluss oder Cashflow. Keine Steuerberatung.
 
+### Tilgungsersatz: Darlehen aus einer Versicherung ablösen
+
+Bei manchen Darlehen zahlen Sie nur Zinsen. Statt zu tilgen, zahlen Sie Beiträge in eine Renten- oder Lebensversicherung, und deren Auszahlung löst das Darlehen am Ende ab. Legen Sie dafür je Vertrag einen Eintrag an, auch mehrere je Darlehen.
+
+1. Öffnen Sie **Finanzierung**, wählen Sie das Darlehen und im Abschnitt **Tilgungsersatz** die Schaltfläche **Vertrag erfassen**. Das Darlehen selbst hat die Tilgungsart „endfällig“.
+2. Tragen Sie Anbieter, Beitrag, Turnus und das Datum des ersten Beitrags ein. Mit der Vertragsnummer erkennt Vermetris die Beiträge im Bankabgleich.
+3. **Auszahlung am** und **Erwartete Auszahlung** sind freiwillig, aber Voraussetzung dafür, dass die Szenarien die Ablösung rechnen. Setzen Sie den Betrag vorsichtig und nach Steuern an; bei fondsgebundenen Verträgen ist er nicht garantiert.
+4. Liegt der Beginn weit zurück, tragen Sie die Summe der früheren Beiträge unter **Schon eingezahlt** ein. Sie zählt zur Summe **Eingezahlt**, aber nicht im Cashflow früherer Jahre.
+
+**Beiträge buchen:** Wählen Sie unter **Bankumsätze** das Ziel **Tilgungsersatz** und den Vertrag. Ein Ausgang ist ein Beitrag, ein Eingang eine Auszahlung oder ein erstatteter Beitrag. Die nächste Abbuchung schlägt Vermetris selbst vor. Ohne Bankabgleich tragen Sie Zahlungen am Vertrag unter **Zahlungen und Werte** ein; **Nachtragen** legt alle fehlenden Beiträge ab einem Datum an. Nutzen Sie es nur für Zeiträume, die Sie nicht noch aus der Bank zuordnen und die nicht schon in **Schon eingezahlt** stecken. Eine Zahlung aus der Bank entfernen Sie, indem Sie ihre Zuordnung stornieren.
+
+**Vertragswert:** Übernehmen Sie einmal im Jahr den Wert aus der Standmitteilung mit seinem Stichtag. Oben am Darlehen steht dann **Restschuld abzüglich Vertragswert**. Restschuld, Beleihung und LTV rechnen den Wert nicht an, denn die Schuld besteht bis zur Ablösung in voller Höhe.
+
+**Was die Beiträge bewirken:**
+
+- **Cashflow und Zahlungsfluss:** Gezahlte Beiträge mindern den Überschuss als eigene Zeile; die Auszahlung erhöht ihn. Die Tilgung des Darlehens erfassen Sie wie gewohnt.
+- **Kapitaldienstdeckung (DSCR):** Beiträge zählen nicht zum Kapitaldienst; ein Hinweis nennt das.
+- **Szenarien:** Beiträge laufen bis zum letzten Beitrag oder zur Auszahlung weiter. Die erwartete Auszahlung mindert die Restschuld am Ende der Zinsbindung oder Laufzeit und trägt geplante Sondertilgungen. Bleibt danach Geld übrig, rechnet die Prognose es nicht als Überschuss.
+- **Steuer:** Beiträge zu einer Renten- oder Lebensversicherung sind keine Werbungskosten der Vermietung und erscheinen nicht in der Anlage V. Erfassen Sie sie deshalb nicht als Ausgabe „Versicherung“. Die Darlehenszinsen bleiben davon unberührt. Ob und wie die Auszahlung zu versteuern ist, hängt vom Vertrag ab. Keine Steuerberatung.
+
 ### Raten ändern, Tilgung oder Raten aussetzen
 
 Zwischenzeitliche Änderungen der Darlehensrate pflegen Sie im Darlehensdetail (**Finanzierung** → Darlehen → Abschnitt **Ratenänderungen**). Es gibt drei Arten:
@@ -773,7 +793,7 @@ So rechnet Vermetris:
 - **Vertragsende:** Es gilt der schon erfasste Folgevertrag. Ohne ihn folgt der angenommene Leerstand und danach die hinterlegte Marktmiete, ersatzweise die letzte Miete. Unbefristete Verträge laufen weiter. Heute leer stehende Einheiten lassen sich von der Neuvermietung ausnehmen.
 - **Kosten:** Wiederkehrende Kosten einschließlich Hausgeld steigen mit der Inflation und dem angenommenen Aufschlag. Reicht die erfasste Instandhaltung samt Zuführung zur WEG-Rücklage nicht an den Richtwert je m² heran, ergänzt Vermetris den Unterschied; für Eigentumswohnungen ohne erfasste Verwaltung gilt ein Richtwert je Wohnung. Beide Richtwerte folgen der Immobilienwertermittlungsverordnung (Stand 2026) und lassen sich ändern.
 - **Geplante Maßnahmen:** offene Maßnahmen mit angenommenem Angebot, sonst mit Budget, abzüglich schon bezahlter Rechnungen, im gewählten Jahr.
-- **Darlehen:** laut Darlehensplan bis zum Ende der Zinsbindung, danach mit der Rate wie in den Zinsszenarien. Erfasste Anschlusskonditionen haben Vorrang. Endet die Laufzeit mit einer Restschuld, nimmt Vermetris ebenfalls eine Anschlussfinanzierung an. Ist die neue Rate niedriger als die bisherige, steigt der Überschuss, dafür dauert die Tilgung länger.
+- **Darlehen:** laut Darlehensplan bis zum Ende der Zinsbindung, danach mit der Rate wie in den Zinsszenarien. Erfasste Anschlusskonditionen haben Vorrang. Endet die Laufzeit mit einer Restschuld, nimmt Vermetris ebenfalls eine Anschlussfinanzierung an. Ein **Tilgungsersatz** mindert die Restschuld vorher um die erwartete Auszahlung; seine Beiträge mindern bis dahin den Überschuss. Ist die neue Rate niedriger als die bisherige, steigt der Überschuss, dafür dauert die Tilgung länger.
 - **Wert:** Ausgangswert nach der eingestellten Wertbasis (siehe Beleihung), danach die angenommene Wertentwicklung.
 
 Bei einer einzelnen Einheit zählen gemeinsame Hauskosten nach Wohnfläche und Darlehen für mehrere Einheiten nach Kaufpreisanteil. Die Szenarien sind eine Prognose auf Basis der Annahmen, keine Finanz- oder Steuerberatung.
