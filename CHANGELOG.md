@@ -7,10 +7,19 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Bankumsätze einer Rücklage zuordnen:** Überweisungen in eine Rücklage oder zurück lassen sich im Bankabgleich dem Topf zuordnen, auch auf mehrere Töpfe verteilt. Bei der nächsten Überweisung schlägt Vermetris dieselbe Zuordnung vor. Je Rücklage ist wählbar, ob der Bestand durch die geplante Zuführung wächst oder nur durch gebuchte Einlagen.
+- **Rücklagen auf der Startseite:** Ein Block zeigt alle Rücklagen mit Einheit, Objekt, Plan je Monat, Ziel und Bestand sowie die Summen, auch nach Zweck.
+- **Rücklagen: Zuführung ab einem Datum ändern:** „Zuführung ändern“ erfasst einen neuen Betrag oder eine andere Art ab einem Monat. Die Monate davor und ihr Bestand bleiben unverändert; bisher galt jede Änderung rückwirkend ab Beginn.
 - **Rest einer Zahlung einem beliebigen offenen Monat zuordnen:** Der Dialog „Zahlung zuordnen“ bietet unter „Anderer offener Monat“ alle offenen Monate des Vertrags an, nicht mehr nur den Vorschlag. So lässt sich etwa die Differenz aus einer Mieterhöhung dem Vormonat zuordnen, auch wenn ältere Monate offen sind. Reicht der Rest nicht, wird der Vorschlag gekürzt; selbst eingetragene Beträge bleiben.
+
+### Geändert
+
+- **Rücklagen:** Die Objektseite nennt bei jedem Topf die Einheit. Wählst du bei einer Entnahme die Rechnung, übernimmt Vermetris Betrag und Zahlungsdatum. Vor dem Löschen eines Topfes oder einer Bewegung kommt eine Rückfrage.
 
 ### Behoben
 
+- **Frei verfügbar nach Rücklagen:** Eine aus der Rücklage bezahlte Rechnung minderte den Betrag voll, obwohl die Zuführungen schon abgezogen waren. Entnahmen werden jetzt gegengerechnet, Einlagen abgezogen; beide stehen als eigene Zeilen in der Bewirtschaftung.
+- **Rücklagen:** Dieselbe Rechnung ließ sich mehrfach oder über ihren Betrag hinaus entnehmen. Lehnt Vermetris eine Bewegung ab, bleiben die Eingaben jetzt stehen.
 - Die Hinweise zum Mietmonat im Bankabgleich und im Dialog „Zahlung zuordnen“ nennen die tatsächliche Reihenfolge: genannter Monat, sonst laufender Monat.
 
 ## [0.7.0] – 2026-12-29

@@ -356,6 +356,7 @@ class BankZuordnung(Base):
     # mietzahlung | kaution | mieter_sonstiges | kaution_rueckzahlung | ausgabe | darlehensrate | umbuchung | privat | sonstiges
     # | ruecklastschrift (Abfluss, der eine frühere Gutschrift zurückbucht) | zurueckgebucht (Gegenstück an der Gutschrift)
     # | erwerb (Kauf/Erwerbsnebenkosten, beide Richtungen) | darlehen_auszahlung (Eingang) | bankentgelt (Ausgang) | kapitalertrag (Eingang)
+    # | ruecklage (Zuführung oder Entnahme, beide Richtungen)
     ziel: Mapped[str] = mapped_column(String, nullable=False)
     betrag: Mapped[Decimal] = mapped_column(Geld(), nullable=False)  # Anteil, bei gerundeten Teilausgaben auch null
     mietvertrag_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("mietvertraege.id", name="fk_bank_zuordnungen_vertrag"))
@@ -375,6 +376,9 @@ class BankZuordnung(Base):
     erwerb_nebenkosten_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("erwerb_nebenkosten.id", name="fk_bank_zuordnungen_nk"), index=True)
     erwerb_bezahlt_gesetzt: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)  # "bezahlt am" wurde durch die Zuordnung gesetzt
     bankentgelt_art: Mapped[str | None] = mapped_column(String)  # Ziel "bankentgelt": kontofuehrung | sollzinsen | sonstiges_entgelt
+    # Ziel "ruecklage": erzeugte Einlage oder Entnahme (beide Richtungen, je nach importiertem Konto)
+    ruecklage_bewegung_id: Mapped[int | None] = mapped_column(
+        Integer, ForeignKey("ruecklage_bewegungen.id", name="fk_bank_zuordnungen_ruecklagebewegung", ondelete="SET NULL"), index=True)
     # Rücklastschrift: Verweis zwischen Rücklastschrift und zurückgebuchter Gutschrift
     bezug_umsatz_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("bank_umsaetze.id", name="fk_bank_zuordnungen_bezug"))
     notiz: Mapped[str | None] = mapped_column(Text)
