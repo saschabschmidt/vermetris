@@ -186,7 +186,6 @@ app/services/steuer.py attr-defined 8
 app/services/steuer.py operator 14
 app/services/steuer.py type-var 6
 app/services/steuer.py union-attr 1
-app/services/steuer_aktenzeichen.py assignment 1
 app/services/steuer_aktenzeichen.py operator 2
 app/services/steuer_aktenzeichen.py return-value 1
 app/services/steuer_aktenzeichen.py var-annotated 1

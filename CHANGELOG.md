@@ -26,6 +26,8 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Geändert
 
+- **Steuer je Erwerb und je Einheit:** Die Aufstellung zur Anlage V gilt jetzt wahlweise für einen Erwerb, eine Einheit, ein Aktenzeichen oder ein Objekt, mit allen Exporten. Vorgabe ist der Erwerb. Ein Hinweis nennt abweichende Aktenzeichen.
+- **Steuer, Zinsen bei der finanzierten Einheit:** Zinsen und andere Kosten zu einem Darlehen oder Erwerb zählen bei dessen Einheiten statt nach Wohnfläche beim ganzen Haus. Aufstellungen je Aktenzeichen können sich dadurch ändern, wenn ein Haus mehrere Aktenzeichen und getrennte Darlehen hat; die Aufstellung für das ganze Objekt bleibt gleich. Stellplätze und Garagen ohne Fläche verhindern die Aufteilung nach Wohnfläche nicht mehr.
 - **Finanzierung nach Einheiten:** Die Beleihung zeigt zuerst die Einheiten und lässt sich nach Einheit, Beträgen und LTV sortieren. In der Darlehensliste steht unter dem Kreditgeber die finanzierte Einheit oder der Erwerb statt des Objekts.
 - **Erwerbe chronologisch:** Die Liste zeigt das Datum in einer eigenen Spalte, beginnt mit dem ältesten Erwerb und lässt sich nach Datum, Erwerb, Einheiten und Beträgen sortieren.
 - **Menü ohne „Objekte“:** Die Objektliste öffnet sich über die Seiten „Einheiten“ und „Erwerbe“ oder über die Befehlspalette. Adressen und Lesezeichen bleiben gültig; für Eigentümer ändert sich nichts.

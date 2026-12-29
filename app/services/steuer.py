@@ -1,4 +1,4 @@
-"""Steuerliche Aufstellung je Objekt und Jahr nach Anlage V.
+"""Steuerliche Aufstellung je Einheit, Erwerb, Aktenzeichen oder Objekt und Jahr nach Anlage V.
 
 - Einnahmen nach Zufluss (§ 11 Abs. 1 EStG): Zahlungsdatum im Jahr; getrennt
   nach Miete (Kaltmiete, Stellplätze) und Umlagen über die Zuordnungen.
@@ -8,6 +8,8 @@
 - AfA linear je Erwerb: (Kaufpreis + Nebenkosten) × Gebäudeanteil × Satz,
   im ersten Jahr zeitanteilig ab dem Monat des AfA-Beginns, höchstens bis zum
   Restwert. Erwerbe über mehrere Objekte anteilig nach Kaufpreisanteilen.
+- Zinsen und andere Kosten zu einem Darlehen oder Erwerb gehören zu dessen Einheiten,
+  gemeinsame Kosten des Hauses verteilen sich nach dem gewählten Schlüssel.
 
 Sonderfälle (10-Tage-Regel, noch nicht übernommene Zinsen aus dem Darlehensplan, fehlende Angaben)
 werden als Hinweis gemeldet, nicht still eingerechnet.
@@ -26,7 +28,8 @@ from app.models import Ausgabe, Darlehen, EigeneKategorie, Einheit, Erwerb, Immo
 from app.services import anlage_v, anmietung, betriebskosten, darlehensplan
 from app.services import kategorien as K
 from app.services.ausgabe_zahlungen import grundsteuerabfluesse
-from app.services.finanzierung import am_objekt, objekt_betrag
+from app.services.finanzierung import am_objekt, darlehen_einheiten, gewicht, objekt_betrag
+from app.services.ruecklagen import OHNE_FLAECHE
 from app.services.mietkonto import NULL, TITELFORDERUNGEN, TITELKOSTEN, TITELZINSEN, fmt_euro, rest_vor_rueckzahlung
 
 CENT = Decimal("0.01")
@@ -117,6 +120,9 @@ def gemeinsamer_anteil(gruppe: list[Einheit], alle: list[Einheit], schluessel: s
     if len(gruppe) == len(alle):
         return Decimal(1), None
     werte = {e.id: _schluesselwert(e, schluessel) for e in alle}
+    if schluessel == "flaeche" and any(werte.values()):
+        # Stellplätze und Garagen haben keine Wohnfläche und zählen mit 0, wie bei den Kennzahlen.
+        werte |= {e.id: Decimal(0) for e in alle if werte[e.id] is None and (e.typ or "").strip().lower() in OHNE_FLAECHE}
     if any(w is None for w in werte.values()) or sum(werte.values(), Decimal(0)) <= 0:
         fehlt = ", ".join(e.bezeichnung or e.typ or f"Einheit {e.id}" for e in alle if werte[e.id] is None)
         return None, (f"Kosten ohne Einheitsbezug lassen sich nicht aufteilen: {SCHLUESSEL_TEXT[schluessel]} fehlt für {fehlt}. "
@@ -128,18 +134,42 @@ def gemeinsamer_anteil(gruppe: list[Einheit], alle: list[Einheit], schluessel: s
                     "Bei Eigentumswohnungen teilt die Hausverwaltung das Hausgeld bereits je Einheit auf; es gehört an die Einheit.")
 
 
-def _erwerb_gruppenanteil(e, immobilie_id: int, einheiten: set[int]) -> tuple[Optional[Decimal], Optional[str]]:
+def hinweise_aktenzeichen(db: Session, gewaehlt: set[int]) -> list[str]:
+    """Hinweise, wenn die gewählten Einheiten und die Aktenzeichen laut Grundsteuermessbescheid nicht zusammenpassen."""
+    je_zeichen: dict[str, list[Einheit]] = defaultdict(list)
+    for e in db.query(Einheit).order_by(Einheit.id):
+        if az(e):
+            je_zeichen[az(e)].append(e)
+    drin = {z: [e for e in liste if e.id in gewaehlt] for z, liste in sorted(je_zeichen.items())}
+    drin = {z: liste for z, liste in drin.items() if liste}
+
+    def namen(liste: list[Einheit]) -> str:
+        return ", ".join(e.bezeichnung or e.typ or f"Einheit {e.id}" for e in liste)
+
+    hinweise = []
+    if len(drin) > 1:
+        hinweise.append("Die gewählten Einheiten haben verschiedene Aktenzeichen laut Grundsteuermessbescheid ("
+                        + "; ".join(f"{z}: {namen(liste)}" for z, liste in drin.items())
+                        + "). Für jedes Aktenzeichen ist in der Regel eine eigene Anlage V abzugeben.")
+    for z in drin:
+        weitere = [f"{namen([e])} („{e.immobilie.name}“)" for e in je_zeichen[z] if e.id not in gewaehlt]
+        if weitere:
+            hinweise.append(f"Zum Aktenzeichen {z} gehören auch {', '.join(weitere)}. Für die Anlage V bitte die Aufstellung je Aktenzeichen wählen.")
+    return hinweise
+
+
+def _erwerb_gruppenanteil(e, immobilie_id: int, einheiten: set[int], je_aktenzeichen: bool = True) -> tuple[Optional[Decimal], Optional[str]]:
     eigene = [x for x in e.einheiten if x.immobilie_id == immobilie_id]
     drin = [x for x in eigene if x.id in einheiten]
     if len(drin) == len(eigene):
         return Decimal(1), None
     if kaufpreisanteile_vollstaendig(eigene):
         return (sum((Decimal(x.kaufpreisanteil) for x in drin), Decimal(0)) / sum((Decimal(x.kaufpreisanteil) for x in eigene), Decimal(0)),
-                "AfA nach den Kaufpreisanteilen der Einheiten dieses Aktenzeichens.")
+                f"AfA nach den Kaufpreisanteilen der {'Einheiten dieses Aktenzeichens' if je_aktenzeichen else 'gewählten Einheiten'}.")
     if all(x.flaeche for x in eigene):
         return (sum((Decimal(str(x.flaeche)) for x in drin), Decimal(0)) / sum((Decimal(str(x.flaeche)) for x in eigene), Decimal(0)),
-                "AfA nach Wohnfläche auf die Aktenzeichen aufgeteilt, weil Kaufpreisanteile fehlen. Vorschlag – bitte prüfen.")
-    return None, "Der Erwerb umfasst Einheiten mehrerer Aktenzeichen; ohne Kaufpreisanteile oder Flächen ist die AfA nicht aufgeteilt."
+                f"AfA nach Wohnfläche auf die {'Aktenzeichen' if je_aktenzeichen else 'Einheiten'} aufgeteilt, weil Kaufpreisanteile fehlen. Vorschlag – bitte prüfen.")
+    return None, f"Der Erwerb umfasst {'Einheiten mehrerer Aktenzeichen' if je_aktenzeichen else 'weitere Einheiten'}; ohne Kaufpreisanteile oder Flächen ist die AfA nicht aufgeteilt."
 
 
 def erwerbsaufteilung_fehlt(erwerb: Erwerb) -> bool:
@@ -255,8 +285,10 @@ def _gruppenbeleg(db: Session, gruppe_id: Optional[int]) -> Optional[int]:
 
 
 def aufstellung(db: Session, immobilie: Immobilie, jahr: int, aktenzeichen: Optional[str] = None, schluessel: str = "flaeche",
-                *, objektuebergreifend: bool = False, posten: Optional[list] = None) -> dict:
+                *, einheit_ids: Optional[set[int]] = None, objektuebergreifend: bool = False, posten: Optional[list] = None) -> dict:
     """Anlage V je Objekt oder – mit `aktenzeichen` – je Aktenzeichen laut Grundsteuermessbescheid (leer = ohne Aktenzeichen).
+
+    Mit `einheit_ids` nur für diese Einheiten des Objekts (Aufstellung je Einheit oder Erwerb).
 
     Mit `posten` (Liste) sammelt die Funktion jeden Einzelposten so, wie er in die Summen eingeht
     (Beträge nach Aufteilung), für Übergabepaket und Belegverweis.
@@ -267,9 +299,35 @@ def aufstellung(db: Session, immobilie: Immobilie, jahr: int, aktenzeichen: Opti
     gruppe = alle_einheiten if aktenzeichen is None else [e for e in alle_einheiten if az(e) == aktenzeichen.strip()]
     if aktenzeichen is not None and not gruppe:
         raise ValueError("Zu diesem Aktenzeichen gibt es im Objekt keine Einheit.")
+    if einheit_ids is not None:
+        gruppe = [e for e in gruppe if e.id in einheit_ids]
+    auswahl = aktenzeichen is not None or einheit_ids is not None
     einheiten = {e.id for e in gruppe}
     einheit_namen = {e.id: e.bezeichnung or e.typ or f"Einheit {e.id}" for e in alle_einheiten}
     faktor, faktor_hinweis = gemeinsamer_anteil(gruppe, alle_einheiten, schluessel)
+    darlehen_am_objekt = db.query(Darlehen).filter(am_objekt([immobilie.id])).order_by(Darlehen.id).all()
+    finanziert = {d.id: {e.id for e in darlehen_einheiten(db, d, alle_einheiten)} for d in darlehen_am_objekt}
+    grundlagen: set[str] = set()
+
+    def anteil_an(betroffen: Optional[set[int]]) -> tuple[Optional[Decimal], bool]:
+        """Anteil der Gruppe an Kosten für bestimmte Einheiten (Darlehen, Erwerb); für das ganze Haus (True) der gewählte Schlüssel."""
+        betroffene = [e for e in alle_einheiten if betroffen is not None and e.id in betroffen]
+        if not betroffene or len(betroffene) == len(alle_einheiten):
+            return faktor, True
+        drin = [e for e in betroffene if e.id in einheiten]
+        if len(drin) in (0, len(betroffene)):
+            return Decimal(1 if drin else 0), False
+        gewichte = [gewicht(e, betroffene) for e in drin]
+        grundlagen.add(gewichte[0][1] or "Kaufpreisanteil")
+        return sum((g for g, _ in gewichte), Decimal(0)), False
+
+    def kostenanteil(a: Ausgabe) -> tuple[Optional[Decimal], bool]:
+        """Anteil der Gruppe an einer Ausgabe ohne Einheitsbezug."""
+        if a.darlehen_id is not None:
+            return anteil_an(finanziert.get(a.darlehen_id))
+        return anteil_an({e.id for e in alle_einheiten if e.erwerb_id == a.erwerb_id} if a.erwerb_id is not None else None)
+
+    gemeinsam_enthalten = False
     gemeinsam_ohne = NULL
     vertraege = [v for v in db.query(Mietvertrag).all() if einheiten.intersection(v.einheit_ids)]
     hinweise: list[str] = []
@@ -285,7 +343,10 @@ def aufstellung(db: Session, immobilie: Immobilie, jahr: int, aktenzeichen: Opti
     rueckzahlungen = NULL
     mehrdeutig = NULL
     for v in vertraege:
-        mehrere_objekte = objektuebergreifend and any(e.immobilie_id != v.einheit.immobilie_id for e in v.weitere_einheiten)
+        if einheit_ids is not None:
+            bezug_unklar = not set(v.einheit_ids) <= einheiten
+        else:
+            bezug_unklar = objektuebergreifend and any(e.immobilie_id != v.einheit.immobilie_id for e in v.weitere_einheiten)
         for p in einnahme_einzelposten(v, jahr):
             if p["einheit_id"] not in einheiten:
                 continue
@@ -296,7 +357,7 @@ def aufstellung(db: Session, immobilie: Immobilie, jahr: int, aktenzeichen: Opti
                 p = {**p, "betrag": p["betrag"] - uv}
                 if not p["betrag"]:
                     continue
-            if mehrere_objekte and p["mehrdeutig"]:
+            if bezug_unklar and p["mehrdeutig"]:
                 mehrdeutig += p["betrag"]
             if p["art"] == "sonstige":
                 sonstige += p["betrag"]
@@ -327,7 +388,7 @@ def aufstellung(db: Session, immobilie: Immobilie, jahr: int, aktenzeichen: Opti
     if sonstige:
         hinweise.append("Sonstige Zahlungen der Mieter (z. B. Nachzahlungen aus der Nebenkostenabrechnung) sind gesondert ausgewiesen; bitte zuordnen.")
     if mehrdeutig:
-        hinweise.append(f"Zahlungen über {fmt_euro(mehrdeutig)} aus objektübergreifenden Verträgen haben keinen eindeutigen "
+        hinweise.append(f"Zahlungen über {fmt_euro(mehrdeutig)} aus {'objektübergreifenden Verträgen' if einheit_ids is None else 'Verträgen über mehrere Einheiten'} haben keinen eindeutigen "
                         "Einheitsbezug. Die Beträge sind als Vorschlag bei der Haupteinheit enthalten. Bitte mit der Steuerberatung prüfen.")
     # „art“ bestimmt die Zeile im Vordruck der Anlage V (app/services/anlage_v.py)
     einnahmen = [
@@ -362,7 +423,10 @@ def aufstellung(db: Session, immobilie: Immobilie, jahr: int, aktenzeichen: Opti
             f = Decimal(1)
             uv_anteil, _ = phasen.anteil(a.einheit_id, a.datum, False)
         else:
-            f = faktor
+            f, ganzes_haus = kostenanteil(a)
+            if f == 0:
+                continue
+            gemeinsam_enthalten |= ganzes_haus and bool(im_jahr)
             uv_anteil = Decimal(1) if phasen.ganz_angemietet([e.id for e in alle_einheiten], a.datum) else Decimal(0)
         if uv_anteil:
             # Leistung in der Anmietungsphase: ganz in die Aufstellung Untervermietung (Anlage V-Sonstige)
@@ -442,10 +506,11 @@ def aufstellung(db: Session, immobilie: Immobilie, jahr: int, aktenzeichen: Opti
                 if a.einheit_id not in einheiten:
                     continue
                 f = Decimal(1)
-            elif faktor is None:
-                continue
             else:
-                f = faktor
+                anteil_f, _ = kostenanteil(a)
+                if anteil_f is None:
+                    continue
+                f = anteil_f
             geldbeschaffung += sum((_r(auf_cent(p.betrag) * f) for p in a.positionen if p.kategorie == "geldbeschaffung"), NULL)
         if geldbeschaffung:
             hinweise.append(f"Möglicherweise doppelt erfasst: Geldbeschaffungskosten als Ausgabe ({fmt_euro(geldbeschaffung)}) "
@@ -469,17 +534,21 @@ def aufstellung(db: Session, immobilie: Immobilie, jahr: int, aktenzeichen: Opti
         hinweise.append(f"Beträge von {fmt_euro(untervermietung)} aus der Zeit, in der Einheiten nur angemietet waren, sind nicht enthalten. "
                         "Sie stehen in der Aufstellung Untervermietung (Anlage V-Sonstige).")
 
-    kd = darlehensplan.kapitaldienst(db, immobilie.id, von, bis)
-    if kd.zinsen_offen:
-        hinweise.append(f"Laut Darlehensplan sind Zinsen von {fmt_euro(kd.zinsen_offen)} noch nicht als Ausgabe übernommen und daher nicht enthalten. "
+    def darlehensanteil(d: Darlehen, betrag: Decimal) -> Decimal:
+        anteil_d, _ = anteil_an(finanziert[d.id])
+        return _r(objekt_betrag(d, betrag, immobilie.id) * (Decimal(1) if anteil_d is None else anteil_d))
+
+    zinsen_offen = sum((darlehensanteil(d, darlehensplan.kapitaldienst_darlehen(db, d, von, bis).zinsen_offen) for d in darlehen_am_objekt), NULL)
+    if zinsen_offen:
+        hinweise.append(f"Laut Darlehensplan sind Zinsen von {fmt_euro(zinsen_offen)} noch nicht als Ausgabe übernommen und daher nicht enthalten. "
                         "Auf der Seite Finanzierung lassen sie sich je Darlehen übernehmen.")
-    if kd.zinsen_offen and schuldzinsen_ohne_darlehen:
+    if zinsen_offen and schuldzinsen_ohne_darlehen:
         hinweise.append("Es gibt Schuldzinsen als Ausgabe ohne Bezug zu einem Darlehen; bitte vor der Übernahme aus dem Plan prüfen, ob es dieselben Raten sind.")
     zugeschlagen = NULL
-    for d in db.query(Darlehen).filter(am_objekt([immobilie.id])):
+    for d in darlehen_am_objekt:
         plan_d = darlehensplan.berechnen(d, bis=bis)
         zuschlag = sum((z.zinsen for z in plan_d.zeilen if z.art == "aussetzung" and von <= z.datum <= bis), NULL)
-        zugeschlagen += objekt_betrag(d, zuschlag, immobilie.id)
+        zugeschlagen += darlehensanteil(d, zuschlag)
     if zugeschlagen > 0:  # Ratenaussetzung: Zuschlag ist erst bei Zahlung Werbungskosten
         hinweise.append(f"Zugeschlagene Zinsen ({fmt_euro(zugeschlagen)}) sind erst bei Zahlung als Werbungskosten abziehbar.")
     # WEG-Jahresabrechnung: Entnahmen aus der Erhaltungsrücklage nur als Hinweis.
@@ -510,7 +579,7 @@ def aufstellung(db: Session, immobilie: Immobilie, jahr: int, aktenzeichen: Opti
             zeile["hinweise"].append(AFA_FEHLT)
         else:
             anteil = objekt_anteil(e, immobilie.id)
-            g_anteil, g_hinweis = _erwerb_gruppenanteil(e, immobilie.id, einheiten)
+            g_anteil, g_hinweis = _erwerb_gruppenanteil(e, immobilie.id, einheiten, einheit_ids is None)
             if g_hinweis:
                 zeile["hinweise"].append(g_hinweis)
             if anteil is None:
@@ -532,7 +601,7 @@ def aufstellung(db: Session, immobilie: Immobilie, jahr: int, aktenzeichen: Opti
                                          "fortgeführt (vgl. § 11d EStDV). Vorschlag – bitte mit Steuerberatung prüfen.")
         afa_zeilen.append(zeile)
     if not erwerbe and gruppe:
-        hinweise.append("Für dieses Objekt ist kein Erwerb angelegt; für die AfA bitte den Erwerb mit Gebäudeanteil erfassen.")
+        hinweise.append(f"Für {'die gewählten Einheiten' if einheit_ids is not None else 'dieses Objekt'} ist kein Erwerb angelegt; für die AfA bitte den Erwerb mit Gebäudeanteil erfassen.")
 
     if pruefen_jahreswechsel:
         hinweise.append("Zahlungen um den Jahreswechsel: Regelmäßig wiederkehrende Einnahmen und Ausgaben, die innerhalb von 10 Tagen "
@@ -545,25 +614,29 @@ def aufstellung(db: Session, immobilie: Immobilie, jahr: int, aktenzeichen: Opti
     # (bisher Einheitswert-Aktenzeichen). Mit `aktenzeichen` gilt die Aufstellung nur für dessen Einheiten.
     gruppen_az: dict[str, list[str]] = defaultdict(list)
     ohne_az: list[str] = []
-    for e in alle_einheiten:
+    for e in gruppe if einheit_ids is not None else alle_einheiten:
         name = e.bezeichnung or e.typ or f"Einheit {e.id}"
         (gruppen_az[az(e)] if az(e) else ohne_az).append(name)
-    if aktenzeichen is None and len(gruppen_az) > 1:
+    if not auswahl and len(gruppen_az) > 1:
         hinweise.append("Die Einheiten dieses Objekts haben verschiedene Aktenzeichen laut Grundsteuermessbescheid ("
                         + "; ".join(f"{k}: {', '.join(n)}" for k, n in sorted(gruppen_az.items()))
                         + "). Für jedes Aktenzeichen ist in der Regel eine eigene Anlage V abzugeben: bitte oben das Aktenzeichen wählen. "
                         "Diese Aufstellung fasst das ganze Objekt zusammen.")
     if gruppen_az and ohne_az and aktenzeichen is None:
         hinweise.append("Für " + ", ".join(ohne_az) + " ist kein Aktenzeichen laut Grundsteuermessbescheid erfasst; bitte an der Einheit nachtragen.")
-    if aktenzeichen is not None and faktor_hinweis:
+    if faktor_hinweis and (aktenzeichen is not None or gemeinsam_enthalten):
         hinweise.append(faktor_hinweis)
+    if grundlagen:
+        hinweise.append(f"Zinsen und Kosten zu Darlehen oder Erwerben mit mehreren Einheiten sind anteilig nach {' und '.join(sorted(grundlagen))} "
+                        "enthalten. Vorschlag – bitte mit der Steuerberatung prüfen.")
     if gemeinsam_ohne:
         hinweise.append(f"Bezahlte Kosten ohne Einheitsbezug über {fmt_euro(gemeinsam_ohne)} sind nicht enthalten, weil der Aufteilungsschlüssel fehlt.")
 
     from app.models_q5 import SteuerErhaltungsverteilung
     from app.services.q5.erhaltung import ALTHINWEIS
 
-    if db.query(SteuerErhaltungsverteilung).filter_by(immobilie_id=immobilie.id, erstes_jahr=jahr, aktiv=True).first():
+    if any(x.einheit_id is None or x.einheit_id in einheiten or not auswahl
+           for x in db.query(SteuerErhaltungsverteilung).filter_by(immobilie_id=immobilie.id, erstes_jahr=jahr, aktiv=True)):
         hinweise.append(ALTHINWEIS)
     werbungskosten_gesamt = werbungskosten_summe + afa_summe
     # Allgemeine Angaben der Anlage V (Zeilen 4 bis 12) und Hinweise zur Zuordnung nach Einheitsart
@@ -588,9 +661,9 @@ def aufstellung(db: Session, immobilie: Immobilie, jahr: int, aktenzeichen: Opti
         "aktenzeichen": [{"aktenzeichen": k, "einheiten": n} for k, n in sorted(gruppen_az.items())]
                         + ([{"aktenzeichen": "", "einheiten": ohne_az}] if gruppen_az and ohne_az else []),
         "auswahl_aktenzeichen": aktenzeichen.strip() if aktenzeichen is not None else None,
-        "auswahl_einheiten": [e.bezeichnung or e.typ or f"Einheit {e.id}" for e in gruppe] if aktenzeichen is not None else [],
-        "schluessel": schluessel if aktenzeichen is not None and len(gruppe) < len(alle_einheiten) else None,
-        "anteil_gemeinsame_kosten": float(faktor) if aktenzeichen is not None and faktor is not None and len(gruppe) < len(alle_einheiten) else None,
+        "auswahl_einheiten": [e.bezeichnung or e.typ or f"Einheit {e.id}" for e in gruppe] if auswahl else [],
+        "schluessel": schluessel if auswahl and len(gruppe) < len(alle_einheiten) else None,
+        "anteil_gemeinsame_kosten": float(faktor) if auswahl and faktor is not None and len(gruppe) < len(alle_einheiten) else None,
         "einnahmen": einnahmen,
         "einnahmen_summe": einnahmen_summe,
         "werbungskosten": gruppen,

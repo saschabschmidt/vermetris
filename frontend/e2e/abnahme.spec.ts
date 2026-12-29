@@ -183,7 +183,7 @@ test("Abnahmeszenario Mietverwaltung", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Steuer", level: 1 })).toBeVisible();
   await page.getByLabel("Jahr", { exact: true }).selectOption(String(new Date().getFullYear()));
   await expect(page.getByRole("region", { name: "Aufstellung" })).toContainText("Mieteinnahmen");
-  await expect(page.getByRole("link", { name: "CSV" })).toHaveAttribute("href", /\/api\/steuer\/aufstellung\/csv\?immobilie_id=\d+&jahr=\d{4}/);
+  await expect(page.getByRole("link", { name: "CSV" })).toHaveAttribute("href", /\/api\/steuer\/aufstellung\/csv\?erwerb_id=\d+&schluessel=flaeche&jahr=\d{4}/);
 
   // 7c. Navigation einklappen: Links bleiben bedienbar, Einstellung bleibt nach dem Neuladen
   await page.getByRole("button", { name: "Navigation einklappen" }).click();

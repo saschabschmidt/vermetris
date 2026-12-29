@@ -1,10 +1,11 @@
-// Vorschlag zur Anlage V je Objekt oder Aktenzeichen und Jahr.
+// Vorschlag zur Anlage V je Erwerb, Einheit, Aktenzeichen oder Objekt und Jahr.
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { Auswahl, Betrag, FehlerAnzeige, Feld, Hinweis, Laden, Leer, Panel, SeitenKopf } from "../design";
-import { useEinheiten, useImmobilien } from "../api/stammdaten";
+import { einheitName, erwerbName, useEinheiten, useErwerbe, useImmobilien } from "../api/stammdaten";
 import { steuerAnlageVUrl, steuerExportUrl, steuerPaketUrl, useSteueraufstellung, useUntervermietung } from "../api/steuer";
-import { useAnteile, useEigentuemer } from "../api/eigentum";
+import { useEigentuemer } from "../api/eigentum";
+import type { SteuerAuswahl } from "../api/steuer";
 import { SeitenReiter } from "../components/SeitenReiter";
 
 type Vordruck = { zeile: string; kz?: string | null; kz_zeile?: string | null; text: string; pruefen?: boolean } | null | undefined;
@@ -38,97 +39,92 @@ function Zeile({ label, wert, stark, einzug, vordruck, mitVordruck }: {
   );
 }
 
+const ARTEN = [["erwerb", "Erwerb"], ["einheit", "Einheit"], ["aktenzeichen", "Aktenzeichen"], ["objekt", "Objekt"]] as const;
+type Art = (typeof ARTEN)[number][0];
+const vergleich = new Intl.Collator("de-DE", { numeric: true });
+
 export default function Steuer() {
   const immobilien = useImmobilien();
   const einheiten = useEinheiten();
-  const aktuell = new Date().getFullYear();
-  const [jahr, setJahr] = useState(aktuell - 1);
-  const [gewaehlt, setGewaehlt] = useState<number | undefined>(undefined);
-  const [steuerWahl, setSteuerWahl] = useState("");
-  const bestandsweit = steuerWahl.startsWith("bestand:");
-  const objektId = bestandsweit ? undefined : gewaehlt ?? immobilien.data?.[0]?.id;
-  const [eigentuemerId, setEigentuemerId] = useState<number | undefined>(undefined);
-  const anteile = useAnteile(objektId);
+  const erwerbe = useErwerbe();
   const eigentuemer = useEigentuemer();
-  const aktenzeichen = steuerWahl ? steuerWahl.slice(steuerWahl.indexOf(":") + 1) : undefined;
+  const aktuell = new Date().getFullYear();
+  // Auswahl und Jahr stehen in der Adresse: Zurück, Neuladen und Lesezeichen behalten sie.
+  const [suche, setSuche] = useSearchParams();
+  const jahr = Number(suche.get("jahr")) || aktuell - 1;
   const [schluessel, setSchluessel] = useState<"flaeche" | "kaufpreis">("flaeche");
-  const auswahl = aktenzeichen !== undefined ? { aktenzeichen, schluessel } : {};
-  const bestand = useSteueraufstellung(undefined, jahr, undefined, bestandsweit ? auswahl : {});
-  const q = useSteueraufstellung(objektId, jahr, eigentuemerId, auswahl);
+  const [eigentuemerId, setEigentuemerId] = useState<number | undefined>(undefined);
+
+  const objektNamen = new Map(immobilien.data?.map((i) => [i.id, i.name]));
+  const nachText = (a: { text: string }, b: { text: string }) => vergleich.compare(a.text, b.text);
+  const jeZeichen = new Map<string, string[]>();
+  for (const e of einheiten.data ?? []) {
+    const zeichen = e.grundsteuer_aktenzeichen?.trim();
+    if (zeichen) jeZeichen.set(zeichen, [...(jeZeichen.get(zeichen) ?? []), e.bezeichnung || e.typ || `Einheit ${e.id}`]);
+  }
+  const optionen: Record<Art, { wert: string; text: string }[]> = {
+    erwerb: (erwerbe.data ?? []).filter((e) => e.einheit_ids.length)
+      .sort((a, b) => a.datum.localeCompare(b.datum) || a.id - b.id).map((e) => ({ wert: String(e.id), text: e.bezeichnung ? erwerbName(e) : `Erwerb vom ${erwerbName(e)}` })),
+    einheit: (einheiten.data ?? []).map((e) => ({ wert: String(e.id), text: `${einheitName(e)} · ${objektNamen.get(e.immobilie_id) ?? ""}` })).sort(nachText),
+    aktenzeichen: [...jeZeichen].map(([zeichen, namen]) => ({ wert: zeichen, text: `${zeichen} (${namen.join(", ")})` })).sort(nachText),
+    objekt: (immobilien.data ?? []).map((i) => ({ wert: String(i.id), text: i.name })),
+  };
+  const geladen = immobilien.isSuccess && einheiten.isSuccess && erwerbe.isSuccess;
+  // Vorgabe ist der Erwerb: Abschreibung und Darlehen hängen daran, und Wohnung mit Stellplatz stehen zusammen.
+  const art: Art = ARTEN.find(([a]) => suche.has(a))?.[0] ?? ARTEN.find(([a]) => optionen[a].length)?.[0] ?? "objekt";
+  const wert = suche.get(art) ?? optionen[art][0]?.wert;
+  const waehlen = (neu: Art, neuerWert: string | undefined, neuesJahr = jahr) => {
+    setEigentuemerId(undefined);
+    setSuche({ ...(neuerWert === undefined ? {} : { [neu]: neuerWert }), jahr: String(neuesJahr) }, { replace: true });
+  };
+
+  const bezug: SteuerAuswahl = !geladen || wert === undefined ? {}
+    : art === "aktenzeichen" ? { aktenzeichen: wert }
+    : art === "erwerb" ? { erwerb_id: Number(wert) } : art === "einheit" ? { einheit_id: Number(wert) } : { immobilie_id: Number(wert) };
+  const auswahl: SteuerAuswahl = art === "objekt" ? bezug : { ...bezug, schluessel };
+  const alle = useSteueraufstellung(auswahl, jahr);
+  const q = useSteueraufstellung(auswahl, jahr, eigentuemerId);
   const uv = useUntervermietung(jahr);
   const a = q.data;
   const mitVordruck = a?.formularjahr !== null && a?.formularjahr !== undefined;
-  const beteiligte = bestandsweit
-    ? (bestand.data && "eigentuemer_ids" in bestand.data ? bestand.data.eigentuemer_ids : [])
-    : [...new Set((anteile.data ?? []).filter((b) => b.gueltig_ab <= `${jahr}-12-31` && (!b.gueltig_bis || b.gueltig_bis >= `${jahr}-01-01`)).map((b) => b.eigentuemer_id))];
-  const objektNamen = new Map(immobilien.data?.map((i) => [i.id, i.name]));
-  const objektAktenzeichen = new Map<string, string[]>();
-  const bestandsAktenzeichen = new Map<string, Set<number>>();
-  for (const e of einheiten.data ?? []) {
-    const zeichen = e.grundsteuer_aktenzeichen?.trim() ?? "";
-    if (zeichen) {
-      const ids = bestandsAktenzeichen.get(zeichen) ?? new Set<number>();
-      ids.add(e.immobilie_id);
-      bestandsAktenzeichen.set(zeichen, ids);
-    }
-    if (e.immobilie_id === objektId) {
-      const namen = objektAktenzeichen.get(zeichen) ?? [];
-      namen.push(e.bezeichnung || e.typ || `Einheit ${e.id}`);
-      objektAktenzeichen.set(zeichen, namen);
-    }
-  }
-  const nachAktenzeichen = ([links]: [string, unknown], [rechts]: [string, unknown]) => links.localeCompare(rechts, "de");
+  const beteiligte = alle.data?.eigentuemer_ids ?? [];
+  const bezugsseite = art === "erwerb" ? { pfad: `/erwerbe/${wert}`, text: "Seite des Erwerbs" }
+    : art === "einheit" ? { pfad: `/einheiten/${wert}`, text: "Seite der Einheit" }
+    : art === "objekt" ? { pfad: `/objekte/${wert}`, text: "Objektseite, Erwerbe" } : null;
   const link = "inline-flex h-10 items-center rounded-lg border border-line px-4 text-sm text-ink no-underline hover:bg-raised";
 
   return (
     <>
       <SeitenKopf
         titel="Steuer"
-        unter="Vorschlag zur Anlage V je Objekt oder Aktenzeichen. Bitte mit der Steuerberatung prüfen."
+        unter="Vorschlag zur Anlage V je Erwerb, Einheit, Aktenzeichen oder Objekt. Bitte mit der Steuerberatung prüfen."
         aktionen={a && !q.isPlaceholderData && !q.isError ? (
           <span className="flex gap-2">
-            <a href={steuerExportUrl(objektId, jahr, "csv", eigentuemerId, auswahl)} className={link}>CSV</a>
-            <a href={steuerExportUrl(objektId, jahr, "pdf", eigentuemerId, auswahl)} target="_blank" rel="noreferrer" className={link}>PDF</a>
-            {mitVordruck && <a href={steuerAnlageVUrl(objektId, jahr, eigentuemerId, auswahl)} target="_blank" rel="noreferrer" className={link} title="Werte in der Reihenfolge des amtlichen Vordrucks mit Zeile und Kennzahl">Werte für die Anlage V</a>}
-            {!eigentuemerId && <a href={steuerPaketUrl(objektId, jahr, auswahl)} className={link} title="Aufstellung, Einzelposten mit Belegnummern, AfA-Verzeichnis, Belege, Bescheinigungen und zugeordnete Bankumsätze als ZIP">Übergabepaket</a>}
+            <a href={steuerExportUrl(auswahl, jahr, "csv", eigentuemerId)} className={link}>CSV</a>
+            <a href={steuerExportUrl(auswahl, jahr, "pdf", eigentuemerId)} target="_blank" rel="noreferrer" className={link}>PDF</a>
+            {mitVordruck && <a href={steuerAnlageVUrl(auswahl, jahr, eigentuemerId)} target="_blank" rel="noreferrer" className={link} title="Werte in der Reihenfolge des amtlichen Vordrucks mit Zeile und Kennzahl">Werte für die Anlage V</a>}
+            {!eigentuemerId && <a href={steuerPaketUrl(auswahl, jahr)} className={link} title="Aufstellung, Einzelposten mit Belegnummern, AfA-Verzeichnis, Belege, Bescheinigungen und zugeordnete Bankumsätze als ZIP">Übergabepaket</a>}
           </span>
         ) : null}
       />
       <SeitenReiter label="Steuer" reiter={[{ pfad: "/steuer", titel: "Steuer" }, { pfad: "/steuer/beteiligte", titel: "Steuer je Beteiligtem" }]} />
-      <div className="flex flex-wrap items-end gap-3">
-        <Feld label="Objekt">
-          <Auswahl value={objektId ?? ""} onChange={(e) => { setGewaehlt(Number(e.target.value)); setEigentuemerId(undefined); setSteuerWahl(""); }}>
-            {bestandsweit ? <option value="">Alle Objekte zum Aktenzeichen</option> : null}
-            {immobilien.data?.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}
+      {geladen ? <div className="flex flex-wrap items-end gap-3">
+        <Feld label="Aufstellung je">
+          <Auswahl value={art} onChange={(e) => { const neu = e.target.value as Art; waehlen(neu, optionen[neu][0]?.wert); }}>
+            {ARTEN.filter(([a]) => a === art || optionen[a].length).map(([a, titel]) => <option key={a} value={a}>{titel}</option>)}
+          </Auswahl>
+        </Feld>
+        <Feld label={ARTEN.find(([a]) => a === art)![1]} hinweis={art === "aktenzeichen" ? "laut Grundsteuermessbescheid" : undefined}>
+          <Auswahl value={wert ?? ""} onChange={(e) => waehlen(art, e.target.value)}>
+            {optionen[art].map((o) => <option key={o.wert} value={o.wert}>{o.text}</option>)}
           </Auswahl>
         </Feld>
         <Feld label="Jahr">
-          <Auswahl value={jahr} onChange={(e) => { setJahr(Number(e.target.value)); setEigentuemerId(undefined); }}>
+          <Auswahl value={jahr} onChange={(e) => waehlen(art, wert, Number(e.target.value))}>
             {[0, 1, 2, 3, 4, 5].map((d) => <option key={d} value={aktuell - d}>{aktuell - d}</option>)}
           </Auswahl>
         </Feld>
-        {bestandsAktenzeichen.size > 0 ? (
-          <Feld label="Aktenzeichen" hinweis="laut Grundsteuermessbescheid">
-            <Auswahl value={steuerWahl} onChange={(e) => { setSteuerWahl(e.target.value); setEigentuemerId(undefined); }}>
-              <option value="">ganzes Objekt</option>
-              <optgroup label="Gesamter Bestand">
-                {[...bestandsAktenzeichen].sort(nachAktenzeichen).map(([zeichen, ids]) => (
-                  <option key={zeichen} value={`bestand:${zeichen}`}>
-                    {zeichen} ({[...ids].map((id) => objektNamen.get(id)).filter(Boolean).join(", ")})
-                  </option>
-                ))}
-              </optgroup>
-              {objektAktenzeichen.size > 1 ? (
-                <optgroup label="Im gewählten Objekt">
-                  {[...objektAktenzeichen].sort(nachAktenzeichen).map(([zeichen, namen]) => (
-                    <option key={zeichen} value={`objekt:${zeichen}`}>{zeichen || "ohne Aktenzeichen"} ({namen.join(", ")})</option>
-                  ))}
-                </optgroup>
-              ) : null}
-            </Auswahl>
-          </Feld>
-        ) : null}
-        {aktenzeichen !== undefined ? (
+        {a?.schluessel || schluessel === "kaufpreis" ? (
           <Feld label="Gemeinsame Kosten aufteilen nach" hinweis="Vorschlag">
             <Auswahl value={schluessel} onChange={(e) => setSchluessel(e.target.value as "flaeche" | "kaufpreis")}>
               <option value="flaeche">Wohnfläche (m²)</option>
@@ -139,12 +135,12 @@ export default function Steuer() {
         {beteiligte.length || eigentuemerId !== undefined ? (
           <Feld label="Eigentümer">
             <Auswahl value={eigentuemerId ?? ""} onChange={(e) => setEigentuemerId(e.target.value ? Number(e.target.value) : undefined)}>
-              <option value="">{bestandsweit ? "alle Eigentümer" : "ganzes Objekt"}</option>
+              <option value="">alle Eigentümer</option>
               {beteiligte.map((id) => <option key={id} value={id}>{eigentuemer.data?.find((x) => x.id === id)?.name ?? id}</option>)}
             </Auswahl>
           </Feld>
         ) : null}
-      </div>
+      </div> : null}
       {eigentuemerId !== undefined ? (
         <Hinweis art="warnung" titel="Eigentümeranteil: keine steuerliche Einzelzuordnung">
           Die angezeigten und exportierten Jahresbeträge werden nur mit dem zeitgewichteten
@@ -155,6 +151,8 @@ export default function Steuer() {
       ) : null}
       {immobilien.data?.length === 0 ? (
         <Panel><Leer titel="Noch keine Objekte">Lege zuerst ein Objekt an.</Leer></Panel>
+      ) : immobilien.isError || einheiten.isError || erwerbe.isError ? (
+        <Panel><FehlerAnzeige fehler={immobilien.error ?? einheiten.error ?? erwerbe.error} erneut={() => { void immobilien.refetch(); void einheiten.refetch(); void erwerbe.refetch(); }} /></Panel>
       ) : q.isPending || q.isPlaceholderData ? <Panel><Laden /></Panel> : q.isError ? <Panel><FehlerAnzeige fehler={q.error} erneut={() => q.refetch()} /></Panel> : a ? (
         <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
           <Panel titel={`Anlage V ${a.jahr} · ${a.name}`}>
@@ -201,7 +199,7 @@ export default function Steuer() {
             {a.afa.flatMap((z) => z.hinweise.map((h) => <Hinweis key={`${z.erwerb_id}-${h}`} art={h.includes("IX R 26/19") ? "info" : "warnung"} titel={z.bezeichnung}>{h}</Hinweis>))}
             <Hinweis titel="Grundlage">
               Einnahmen nach Zahlungseingang, Werbungskosten nach Zahlungsausgang, AfA linear aus den Angaben am Erwerb.
-              {"objekte" in a ? null : <> <Link to={`/objekte/${a.immobilie_id}`} className="text-accent-text underline">Objektseite, Erwerbe</Link>.</>}
+              {bezugsseite ? <> <Link to={bezugsseite.pfad} className="text-accent-text underline">{bezugsseite.text}</Link>.</> : null}
               {" "}Keine Steuerberatung.
             </Hinweis>
           </div>
