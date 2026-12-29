@@ -73,6 +73,17 @@ export const navigation: NavGruppe[] = [
         ),
       },
       {
+        pfad: "/erwerbe",
+        titel: "Erwerbe",
+        stichworte: "erwerb kauf kaufvertrag notar nebenkosten übergang erbschaft schenkung",
+        icon: icon(
+          <>
+            <circle cx="6" cy="6.5" r="3" {...strich} />
+            <path d="M8.2 8.7l6.3 6.3M12.5 13l1.8-1.8M10.5 11l1.8-1.8" {...strich} />
+          </>,
+        ),
+      },
+      {
         pfad: "/vertraege",
         titel: "Verträge",
         stichworte: "mietvertrag mieter kondition einheit",

@@ -19,6 +19,8 @@ import Instandhaltung from "./pages/Instandhaltung";
 import Steuer from "./pages/Steuer";
 import SteuerBeteiligte from "./pages/SteuerBeteiligte";
 import ObjektDetail from "./pages/ObjektDetail";
+import Erwerbe from "./pages/Erwerbe";
+import ErwerbDetail from "./pages/ErwerbDetail";
 import ErwerbNeu from "./pages/ErwerbNeu";
 import Anschaffungspruefung from "./pages/Anschaffungspruefung";
 import Einheiten from "./pages/Einheiten";
@@ -68,7 +70,9 @@ function AppRouten() {
           <Route path="/vertraege/:id" element={<VertragDetail />} />
           <Route path="/vertraege/:id/kontoauszug" element={<Kontoauszug />} />
           <Route path="/mahnwesen/vorgaenge/:id" element={<Mahnvorgang />} />
+          <Route path="/erwerbe" element={<Erwerbe />} />
           <Route path="/erwerbe/neu" element={<ErwerbNeu />} />
+          <Route path="/erwerbe/:id" element={<ErwerbDetail />} />
           <Route path="/erwerbe/:id/assistent" element={<ErwerbNeu />} />
           <Route path="/erwerbe/:id/anschaffungspruefung" element={<Anschaffungspruefung />} />
           <Route path="/instandhaltung" element={<Instandhaltung />} />

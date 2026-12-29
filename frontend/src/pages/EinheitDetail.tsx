@@ -5,8 +5,8 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "react-router-dom";
 import { api, ApiFehler, auspacken } from "../api/client";
 import { useEinheitenKpis } from "../api/portfolio";
-import { aktiverVertragFuer, einheitName, parteienTextVertrag, useEinheit, useEinheitAendern, useErwerbe, useMieter, useVertraege } from "../api/stammdaten";
-import type { Einheit } from "../api/stammdaten";
+import { aktiverVertragFuer, einheitName, erwerbName, parteienTextVertrag, useEinheit, useEinheitAendern, useErwerbe, useMieter, useVertraege } from "../api/stammdaten";
+import type { Einheit, Erwerb } from "../api/stammdaten";
 import { useZugriff } from "../auth/kontext";
 import { BewertungBereich } from "../components/Bewertungen";
 import { BewirtschaftungEinheit } from "../components/Bewirtschaftung";
@@ -71,7 +71,7 @@ export default function EinheitDetail() {
         {istAdmin ? (
           <>
             <Block id="offen" titel="Offene Eingaben"><OffeneEingabenBereich einheitId={e.id} bearbeiten={() => setBearbeiten(true)} /></Block>
-            <Block id="stammdaten" titel="Stammdaten"><Stammdaten einheit={e} bearbeiten={() => setBearbeiten(true)}
+            <Block id="stammdaten" titel="Stammdaten"><Stammdaten einheit={e} erwerb={erwerbe.data?.find((x) => x.id === e.erwerb_id)} bearbeiten={() => setBearbeiten(true)}
               anmieten={!e.erwerb_id && anmietungen.isSuccess && !anmietungen.data.length ? () => setAnmieten(true) : undefined} /></Block>
             {anmietungen.data?.length ? (
               <Block id="anmietung" titel="Angemietet (Untervermietung)"><AnmietungBereich einheit={e} anmietungen={anmietungen.data} /></Block>
@@ -119,7 +119,7 @@ export default function EinheitDetail() {
   );
 }
 
-function Stammdaten({ einheit: e, bearbeiten, anmieten }: { einheit: Einheit; bearbeiten?: () => void; anmieten?: () => void }) {
+function Stammdaten({ einheit: e, erwerb, bearbeiten, anmieten }: { einheit: Einheit; erwerb?: Erwerb; bearbeiten?: () => void; anmieten?: () => void }) {
   return <Panel titel="Stammdaten" aktionen={bearbeiten && <>
     {/* Untervermietung angemieteter Einheiten: nur bei Einheiten ohne Erwerb, leise */}
     {anmieten ? <Button groesse="klein" variante="leise" onClick={anmieten}>Angemietet erfassen</Button> : null}
@@ -131,6 +131,7 @@ function Stammdaten({ einheit: e, bearbeiten, anmieten }: { einheit: Einheit; be
       <div><dt>Fläche</dt><dd>{e.flaeche == null ? "–" : `${e.flaeche.toLocaleString("de-DE")} m²`}</dd></div>
       <div><dt>Zimmer</dt><dd>{zimmerText(e.zimmeranzahl) || "–"}</dd></div>
       <div><dt>Miteigentumsanteil</dt><dd>{meaText(e.mea_zaehler, e.mea_nenner) || "–"}</dd></div>
+      {erwerb ? <div><dt>Erwerb</dt><dd><Link to={`/erwerbe/${erwerb.id}`} className={link}>{erwerbName(erwerb)}</Link></dd></div> : null}
       {e.besonderheit ? <div><dt>Besonderheit</dt><dd>{e.besonderheit}</dd></div> : null}
     </dl>
   </Panel>;
