@@ -5,12 +5,21 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ## [Unveröffentlicht]
 
+### Neu
+
+- **Bankumsätze einer Rücklage zuordnen:** Überweisungen in eine Rücklage oder zurück lassen sich im Bankabgleich dem Topf zuordnen, auch auf mehrere Töpfe verteilt. Bei der nächsten Überweisung schlägt Vermetris dieselbe Zuordnung vor. Je Rücklage ist wählbar, ob der Bestand durch die geplante Zuführung wächst oder nur durch gebuchte Einlagen.
+- **Rücklagen auf der Startseite:** Ein Block zeigt alle Rücklagen mit Einheit, Objekt, Plan je Monat, Ziel und Bestand sowie die Summen, auch nach Zweck.
+- **Rücklagen: Zuführung ab einem Datum ändern:** „Zuführung ändern“ erfasst einen neuen Betrag oder eine andere Art ab einem Monat. Die Monate davor und ihr Bestand bleiben unverändert; bisher galt jede Änderung rückwirkend ab Beginn.
+
 ### Geändert
 
+- **Rücklagen:** Die Objektseite nennt bei jedem Topf die Einheit. Wählst du bei einer Entnahme die Rechnung, übernimmt Vermetris Betrag und Zahlungsdatum. Vor dem Löschen eines Topfes oder einer Bewegung kommt eine Rückfrage.
 - **Zinsbescheinigung für private Darlehen neu gestaltet:** Briefkopf, Anschriftfeld für Fensterumschläge und die gezahlten Zinsen als hervorgehobener Betrag. Ein Jahr mit monatlichen Raten passt auf eine Seite; die Summen stehen in der Zahlungsliste, und jede Angabe steht nur einmal. Als Objekt steht die Adresse, nicht mehr der intern vergebene Name. Bereits abgelegte Bescheinigungen bleiben unverändert.
 
 ### Behoben
 
+- **Frei verfügbar nach Rücklagen:** Eine aus der Rücklage bezahlte Rechnung minderte den Betrag voll, obwohl die Zuführungen schon abgezogen waren. Entnahmen werden jetzt gegengerechnet, Einlagen abgezogen; beide stehen als eigene Zeilen in der Bewirtschaftung.
+- **Rücklagen:** Dieselbe Rechnung ließ sich mehrfach oder über ihren Betrag hinaus entnehmen. Lehnt Vermetris eine Bewegung ab, bleiben die Eingaben jetzt stehen.
 - Zinsbescheinigung: Die Restschuld zum 01.01. war um die Tilgung einer am 01.01. fälligen Rate zu niedrig. Es gilt jetzt der Stand vor dieser Rate.
 - Zinsbescheinigung: Ohne Tilgungsplan stand die erfasste Restschuld im PDF zugleich zum 01.01. und zum 31.12. Sie erscheint jetzt einmal als „zuletzt erfasst“.
 - Zinsbescheinigung: Hinter dem Zinssatz stand „p, a,“ statt „p. a.“.
