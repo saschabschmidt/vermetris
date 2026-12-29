@@ -33,6 +33,9 @@ test("Import oeffnet die Sammelpruefung: sicherer Vorschlag markiert, ein Klick 
 
   await dialog.getByRole("button", { name: "Markierte \u00fcbernehmen (1)" }).click();
   await expect(dialog.getByRole("list", { name: "Ergebnis der \u00dcbernahme" })).toContainText("gebucht");
+  // bleibt auch stehen, wenn danach alle Daten neu geladen sind und der Umsatz aus der Liste fällt
+  await expect(zeile).toHaveCount(0);
+  await expect(dialog.getByRole("list", { name: "Ergebnis der \u00dcbernahme" })).toContainText("gebucht");
   await dialog.getByRole("button", { name: "Schlie\u00dfen", exact: true }).click();
   await page.getByLabel("Status").selectOption("alle"); // zugeordneter Umsatz bleibt sichtbar
   await expect(page.getByRole("row").filter({ hasText: "Mieter Sammel B" })).not.toContainText("nicht zugeordnet");

@@ -162,7 +162,7 @@ app/services/mahnwesen.py union-attr 2
 app/services/mietaufstellung.py operator 2
 app/services/mietentwicklung.py assignment 5
 app/services/mietentwicklung.py attr-defined 2
-app/services/mietentwicklung.py operator 4
+app/services/mietentwicklung.py operator 3
 app/services/mietentwicklung.py var-annotated 1
 app/services/mietkonto.py arg-type 3
 app/services/mietkonto.py assignment 2
