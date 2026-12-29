@@ -1,5 +1,9 @@
 """Ein Darlehen finanziert einen Kauf mit Einheiten in mehreren Objekten."""
+from datetime import date, datetime
+
 import pytest
+
+from app.models_extensions import DarlehensZahlung
 
 
 def _neu(client, pfad, status=201, **daten):
@@ -155,3 +159,25 @@ def test_erweiterung_bei_erfasstem_eigentum(client, kauf, alleineigentum):
         assert client.patch(pfad, json={"einheit_ids": [kauf["we"]]}).json()["immobilie_ids"] == [kauf["haus"]]
         # Die Konditionen des wieder objektweiten Darlehens bleiben bestätigungspflichtig
         assert client.patch(pfad, json={"rate": 500}).status_code == 409
+
+
+def test_planraten_und_sondertilgung_nur_mit_anteil(client, db_session, kauf):
+    """Nicht erfasste Raten und Sondertilgungen aus dem Plan zählen je Objekt mit dem Anteil, im Portfolio voll."""
+    d = _darlehen(client, kauf)
+    db_session.add(DarlehensZahlung(darlehen_id=d["id"], datum=date(2025, 6, 1), betrag=400, quelle="manuell", erstellt_am=datetime(2025, 6, 1)))
+    db_session.commit()
+    _neu(client, f"/finanzierung/darlehen/{d['id']}/sondertilgungen", darlehen_id=d["id"], datum="2025-06-15", betrag=1000)
+
+    def monate(**umfang):
+        r = client.get("/analytics/cashflow", params={"von": "2025-05-01", "planersatz": True, **umfang}).json()
+        return {p["periode"]: p for p in r["punkte"]}
+    alle = monate()
+    haus, platz = (monate(ebene="objekt", immobilie_id=kauf[x]) for x in ("haus", "platz"))
+    for monat, summe in (("2025-05", 400), ("2025-06", 1400)):
+        assert [x[monat]["kapitaldienst_gesamt"] for x in (alle, haus, platz)] == [summe, summe * 0.9, summe * 0.1]
+        assert alle[monat]["planersatz"]
+
+    def dscr(**filter_):
+        jahre = client.get("/analytics/finanzierung", params=filter_).json()["dscr"]
+        return next(j for j in jahre if j["jahr"] == 2025)["kapitaldienst_mit_plan"]
+    assert [dscr(), dscr(immobilie_id=kauf["haus"]), dscr(immobilie_id=kauf["platz"])] == [4800, 4320, 480]

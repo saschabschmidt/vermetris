@@ -56,7 +56,6 @@ export default function MietentwicklungPanel({ immobilieId }: { immobilieId: num
       </div>
       {fehler ? <Hinweis art="fehler">{fehler}</Hinweis> : q.isPending ? <Laden /> : q.isError ? <FehlerAnzeige fehler={q.error} erneut={() => q.refetch()} /> :
         <MietentwicklungAnsichten daten={q.data} />}
-      <p className="m-0 text-[13px] text-muted">Nettokaltmiete laut erfassten Konditionen; keine Aussage zur Marktmiete oder Mietspiegel-Konformität.</p>
     </div>
   </Panel>;
 }
@@ -150,12 +149,16 @@ function MietentwicklungAnsichten({ daten }: { daten: Mietentwicklung }) {
           </ResponsiveContainer>
         </div>
       </figure>}
-    {daten.hinweise.map(h => <Hinweis key={h} art="info">{h}</Hinweis>)}
+    {daten.hinweise.filter(h => h.includes("fehlt")).map(h => <p key={h} className="m-0 text-[12.5px] text-muted">{h}</p>)}
+    <details className="text-[12.5px] text-muted"><summary className="cursor-pointer">So wird gerechnet</summary>
+      <ul className="mb-0 mt-1 flex flex-col gap-1 pl-5">{[...daten.hinweise.filter(h => !h.includes("fehlt")),
+        "Nettokaltmiete laut erfassten Konditionen; keine Aussage zur Marktmiete oder Mietspiegel-Konformität."].map(h => <li key={h}>{h}</li>)}</ul>
+    </details>
   </>;
 }
 
 /** Letzter Monat, für den Miete und Inflation bekannt sind, als Satz. */
-function InflationsVergleich({ portfolio }: { portfolio: Mietentwicklung["portfolio"] }) {
+export function InflationsVergleich({ portfolio }: { portfolio: Mietentwicklung["portfolio"] }) {
   const p = portfolio.filter(x => x.eur_je_qm != null && x.eur_je_qm_inflation != null).at(-1);
   if (p?.eur_je_qm == null || !p.eur_je_qm_inflation) return null;
   const abstand = (p.eur_je_qm / p.eur_je_qm_inflation - 1) * 100;
