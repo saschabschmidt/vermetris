@@ -12,6 +12,7 @@ import { DokumenteBereich } from "../components/Dokumente";
 import { HaltefristText, OffenePunkte } from "../components/ErwerbAngaben";
 import { ErwerbDialog } from "../components/ErwerbDialog";
 import { RenditeErwerb } from "../components/Rendite";
+import { FinanzierungImVerlauf } from "../components/charts/Finanzierungsuebersicht";
 import { ERWERB_ARTEN, NK_STEUER, UNENTGELTLICH, nkText } from "../lib/erwerb";
 
 const link = "text-ink underline decoration-line underline-offset-2 hover:decoration-ink";
@@ -48,6 +49,7 @@ export default function ErwerbDetail() {
         <Block id="einheiten" titel="Einheiten"><EinheitenDesErwerbs e={e} einheiten={meine} objektName={objektName} /></Block>
         <Block id="nebenkosten" titel="Nebenkosten"><Nebenkosten e={e} /></Block>
         <Block id="darlehen" titel="Darlehen"><DarlehenDesErwerbs e={e} /></Block>
+        <Block id="finanzierungsverlauf" titel="Finanzierung im Verlauf"><FinanzierungImVerlauf key={e.id} umfang={{ ebene: "erwerb", id: e.id }} /></Block>
         <Block id="rendite" titel="Rendite"><RenditeErwerb key={e.id} erwerbId={e.id} /></Block>
         <Block id="dokumente" titel="Kaufvertrag und Unterlagen"><DokumenteBereich key={e.id} typ="erwerb" id={e.id} titel="Kaufvertrag und Unterlagen" vorschlagKategorie="kaufvertrag" /></Block>
       </BlockListe>

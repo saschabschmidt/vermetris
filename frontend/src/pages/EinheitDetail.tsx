@@ -1,4 +1,5 @@
 import Ueberschuss from "../components/charts/Ueberschuss";
+import { FinanzierungImVerlauf } from "../components/charts/Finanzierungsuebersicht";
 import MieteInflation from "../components/charts/MieteInflation";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -90,6 +91,7 @@ export default function EinheitDetail() {
                 <Finanzierung periode={finanz} einheitId={e.id} />
               </Panel>
             </Block>
+            <Block id="finanzierungsverlauf" titel="Finanzierung im Verlauf"><FinanzierungImVerlauf key={e.id} umfang={{ ebene: "einheit", id: e.id }} /></Block>
             <Block id="bewertung" titel="Bewertung"><BewertungBereich key={e.id} immobilieId={e.immobilie_id} einheitId={e.id} /></Block>
             <Block id="mietwert" titel="Marktwert nach Miete"><MietwertEinheitBereich key={e.id} einheitId={e.id} /></Block>
             <Block id="eigentum" titel="Eigentum"><EigentumBereich key={e.id} immobilieId={e.immobilie_id} einheitId={e.id} /></Block>

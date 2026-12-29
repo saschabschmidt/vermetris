@@ -602,11 +602,12 @@ Der **Ratenmonat** steuert nur den Soll/Ist-Vergleich (Abschnitt **Gezahlte Rate
 | Seite | Grafiken |
 |---|---|
 | Übersicht | Einnahmen, Ausgaben und Überschuss des gesamten Bestands |
-| Objekt, Einheit | Einnahmen, Ausgaben und Überschuss sowie Miete und Inflation, jeweils nur für das Objekt oder die Einheit |
+| Objekt, Einheit | Einnahmen, Ausgaben und Überschuss, Miete und Inflation, Finanzierung im Verlauf, jeweils nur für das Objekt oder die Einheit |
+| Erwerb | Finanzierung im Verlauf für alle Einheiten des Erwerbs, auch aus mehreren Objekten |
 | Mieten | Miete je Monat (Soll und Eingang), offene Forderungen nach Alter, Mietentwicklung |
 | Finanzierung | Restschuldverlauf, Zinsbindungen, Kapitaldienstdeckung (DSCR) |
 
-Auf Übersicht, Objekt, Einheit und Finanzierung sind die Grafiken Blöcke: Sie lassen sich über **Anordnen** verschieben und einklappen. Sind keine Forderungen offen, entfällt deren Grafik. Eine Prognose für die nächsten Jahre zeigt die Seite **Szenarien**.
+Auf Übersicht, Objekt, Einheit, Erwerb und Finanzierung sind die Grafiken Blöcke: Sie lassen sich über **Anordnen** verschieben und einklappen. Sind keine Forderungen offen, entfällt deren Grafik. Eine Prognose für die nächsten Jahre zeigt die Seite **Szenarien**.
 
 **Einnahmen, Ausgaben und Überschuss** zeigt die letzten 12 Monate, ein einzelnes Jahr oder die letzten fünf Jahre im Vergleich. Über der Nulllinie stehen die Einnahmen, darunter die Ausgaben nach Gruppen sowie Zins und Tilgung. Die Linie ist der Überschuss, also was nach allen Zahlungen übrig bleibt.
 
@@ -617,6 +618,12 @@ Auf Übersicht, Objekt, Einheit und Finanzierung sind die Grafiken Blöcke: Sie 
 - Finanziert ein Darlehen Einheiten in mehreren Objekten, zählt beim Objekt nur dessen Anteil, auf der Übersicht das ganze Darlehen.
 
 **Kapitaldienstdeckung (DSCR)** auf der Seite Finanzierung zeigt nur Jahre, für die sich ein Wert ergibt. Aus dem Plan ergänzte Raten sind mit * gekennzeichnet.
+
+**Finanzierung im Verlauf** zeigt beim Objekt, bei der Einheit und beim Erwerb dieselben drei Ansichten wie die Seite Finanzierung: Restschuldverlauf, Zinsbindungen und Kapitaldienstdeckung.
+
+- Finanziert ein Darlehen mehrere Einheiten, zählt nur der Teil der Auswahl, nach Kaufpreisanteil (ersatzweise nach Fläche oder zu gleichen Teilen). Der Anteil steht unter der Grafik.
+- Kosten mit Einheitsbezug zählen voll, Kosten eines Erwerbs bei dessen Einheiten. Gemeinsame Kosten des Hauses zählen nach Wohnfläche und erst ab dem Erwerb. Fehlt eine Wohnfläche, bleibt die Kapitaldienstdeckung leer.
+- Die Kapitaldienstdeckung im Block **Rendite** kann abweichen: Sie rechnet mit allen Einnahmen, zieht nur nicht umlagefähige Kosten ab und nimmt die Raten immer aus dem Darlehensplan.
 
 ### Mietentwicklung
 

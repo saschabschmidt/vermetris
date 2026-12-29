@@ -64,6 +64,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/analytics/finanzierung-verlauf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Finanzierung Verlauf
+         * @description Restschuld, Zinsbindungen und Kapitaldienstdeckung für genau ein Objekt, eine Einheit oder einen Erwerb.
+         */
+        get: operations["finanzierung_verlauf_analytics_finanzierung_verlauf_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/analytics/forderungen-alter": {
         parameters: {
             query?: never;
@@ -12348,6 +12368,10 @@ export interface components {
         FinanzierungsDarlehen: {
             /** Abgeloest Am */
             abgeloest_am?: string | null;
+            /** Anteil */
+            anteil: number;
+            /** Anteil Text */
+            anteil_text?: string | null;
             /** Beginn */
             beginn: string | null;
             /** Beginn Fachlich */
@@ -12462,6 +12486,21 @@ export interface components {
             datum: string;
             /** Restschuld */
             restschuld: number | null;
+        };
+        /**
+         * FinanzierungsVerlauf
+         * @description Restschuld, Zinsbindungen und Kapitaldienstdeckung eines Objekts, einer Einheit oder eines Erwerbs.
+         */
+        FinanzierungsVerlauf: {
+            /** Darlehen */
+            darlehen: components["schemas"]["FinanzierungsDarlehen"][];
+            /** Dscr */
+            dscr: components["schemas"]["FinanzierungsDscr"][];
+            /**
+             * Stichtag
+             * Format: date
+             */
+            stichtag: string;
         };
         /** Flaechenabgleich */
         Flaechenabgleich: {
@@ -20488,6 +20527,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FinanzierungsAnalyse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    finanzierung_verlauf_analytics_finanzierung_verlauf_get: {
+        parameters: {
+            query?: {
+                immobilie_id?: number | null;
+                einheit_id?: number | null;
+                erwerb_id?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanzierungsVerlauf"];
                 };
             };
             /** @description Validation Error */

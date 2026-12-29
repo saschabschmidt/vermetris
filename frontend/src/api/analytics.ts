@@ -87,3 +87,16 @@ export function useFinanzierungsAnalyse(immobilieId: number | null) {
     })),
   });
 }
+
+export type FinanzierungsVerlauf = Schemas["FinanzierungsVerlauf"];
+export type FinanzierungsUmfang = { ebene: "objekt" | "einheit" | "erwerb"; id: number };
+
+/** Restschuld, Zinsbindungen und Kapitaldienstdeckung; Darlehen und Kosten zählen nur mit dem Anteil der Auswahl. */
+export function useFinanzierungsVerlauf({ ebene, id }: FinanzierungsUmfang) {
+  return useQuery({
+    queryKey: ["analytics", "finanzierung-verlauf", ebene, id],
+    queryFn: () => auspacken(api.GET("/analytics/finanzierung-verlauf", {
+      params: { query: ebene === "objekt" ? { immobilie_id: id } : ebene === "einheit" ? { einheit_id: id } : { erwerb_id: id } },
+    })),
+  });
+}

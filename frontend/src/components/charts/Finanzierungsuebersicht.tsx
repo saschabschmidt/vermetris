@@ -3,12 +3,12 @@ import { useState } from "react";
 import type { ReactNode } from "react";
 import { Button, FehlerAnzeige, Laden, Panel, Tabelle, formatBetrag, formatDatum, formatEUR } from "../../design";
 import type { Spalte } from "../../design";
-import { useFinanzierungsAnalyse } from "../../api/analytics";
-import type { FinanzierungsAnalyse } from "../../api/analytics";
+import { useFinanzierungsAnalyse, useFinanzierungsVerlauf } from "../../api/analytics";
+import type { FinanzierungsUmfang, FinanzierungsVerlauf } from "../../api/analytics";
 
-type Darlehen = FinanzierungsAnalyse["darlehen"][number];
+type Darlehen = FinanzierungsVerlauf["darlehen"][number];
 type Punkt = Darlehen["punkte"][number];
-type Dscr = FinanzierungsAnalyse["dscr"][number];
+type Dscr = FinanzierungsVerlauf["dscr"][number];
 // „Kreditgeber · finanzierter Erwerb“ vom Server, statt der für Nutzer nichtssagenden Nummer.
 const name = (d: Darlehen) => d.bezeichnung || d.kreditgeber;
 // Fachlicher Beginn (beginn_fachlich = effektiver_beginn, bei Bankplänen inkl. frühester Valuta);
@@ -34,7 +34,7 @@ const art = (p: Punkt) => punktart[p.art];
 const sp = <T,>(kopf: string, zelle: (r: T) => ReactNode, rechts = false): Spalte<T> =>
   ({ kopf, zelle, rechts, breite: "minmax(130px, 1fr)" });
 
-function RestschuldGrafik({ daten }: { daten: FinanzierungsAnalyse }) {
+function RestschuldGrafik({ daten }: { daten: FinanzierungsVerlauf }) {
   const heute = monat(daten.stichtag);
   const monate = daten.darlehen.flatMap(d => d.punkte.map(p => monat(p.datum)));
   if (!monate.length) return <p className="text-muted">Keine Restschuldverläufe oder gepflegten Salden verfügbar.</p>;
@@ -132,7 +132,7 @@ function RestschuldGrafik({ daten }: { daten: FinanzierungsAnalyse }) {
   </figure>;
 }
 
-function ZinsbindungGrafik({ daten }: { daten: FinanzierungsAnalyse }) {
+function ZinsbindungGrafik({ daten }: { daten: FinanzierungsVerlauf }) {
   const werte = daten.darlehen.filter(d => d.beginn && d.end_zinsbindung && d.end_zinsbindung >= d.beginn
     && (!d.abgeloest_am || d.end_zinsbindung < d.abgeloest_am)).sort(nachBeginn);
   if (!werte.length) return <p className="text-muted">Keine vollständigen Zinsbindungszeiträume erfasst.</p>;
@@ -171,11 +171,12 @@ const SICHT_NAME: Record<Sicht, string> = { zahlungsfluss: "Zahlungsfluss", kalt
 const mitPlan = (r: Dscr, s: Sicht) => s === "zahlungsfluss" ? r.dscr_zahlungsfluss_mit_plan : r.dscr_kaltmiete_mit_plan;
 
 /** Nur Jahre mit Ergebnis; nicht erfasste Raten kommen gekennzeichnet aus dem Darlehensplan. */
-function Kapitaldienstdeckung({ daten, sicht }: { daten: FinanzierungsAnalyse; sicht: Sicht }) {
+function Kapitaldienstdeckung({ daten, sicht }: { daten: FinanzierungsVerlauf; sicht: Sicht }) {
   const jahre = daten.dscr.filter(r => mitPlan(r, sicht) != null);
   const fluss = sicht === "zahlungsfluss";
   const ausPlan = (r: Dscr) => r.kapitaldienst == null;
-  if (!jahre.length) return <p className="m-0 px-4 pb-4 text-sm text-muted">Noch kein Jahr mit erfassten Mieten und bekannten Darlehensraten.</p>;
+  const unteilbar = daten.dscr.flatMap(r => r.hinweise).find(h => h.startsWith("Gemeinsame Kosten"));
+  if (!jahre.length) return <p className="m-0 px-4 pb-4 text-sm text-muted">{unteilbar ?? "Noch kein Jahr mit erfassten Mieten und bekannten Darlehensraten."}</p>;
   const unzugeordnet = fluss ? [] : jahre.flatMap(r => r.hinweise.filter(h => h.startsWith("Nettokaltmiete:")).map(h => `${r.jahr}: ${h.replace("Nettokaltmiete: ", "")}`));
   const spalten: Spalte<Dscr>[] = [
     sp("Jahr", r => r.jahr + (r.vollstaendiges_jahr ? "" : " (bis " + formatDatum(r.bis) + ")")),
@@ -195,24 +196,59 @@ function Kapitaldienstdeckung({ daten, sicht }: { daten: FinanzierungsAnalyse; s
   </>;
 }
 
-/** Einzelne Grafiken für die Finanzierungsseite. */
-export function FinanzierungsGrafik({ art }: { art: "restschuld" | "zinsbindung" | "dscr" }) {
+type Art = "restschuld" | "zinsbindung" | "dscr";
+const TITEL: Record<Art, string> = { restschuld: "Restschuldverlauf", zinsbindung: "Zinsbindungen", dscr: "Kapitaldienstdeckung (DSCR)" };
+
+function Umschalter<T extends string>({ name, werte, wert, setzen }: { name: string; werte: Record<T, string>; wert: T; setzen: (w: T) => void }) {
+  return <div className="flex flex-wrap gap-1" role="group" aria-label={name}>{(Object.keys(werte) as T[]).map(w => <Button key={w} groesse="klein"
+    variante={wert === w ? "sekundaer" : "leise"} aria-pressed={wert === w} onClick={() => setzen(w)}>{werte[w]}</Button>)}</div>;
+}
+
+function Inhalt({ art, daten: d, tabelle, sicht }: { art: Art; daten: FinanzierungsVerlauf; tabelle: boolean; sicht: Sicht }) {
+  if (art === "dscr") return <Kapitaldienstdeckung daten={d} sicht={sicht} />;
+  return <div className="px-4 pb-4">{art === "restschuld"
+    ? tabelle ? <><Tabelle spalten={restSpalten} zeilen={d.darlehen.flatMap(d => d.punkte.map(p => ({ d, p })))} schluessel={r => r.d.darlehen_id + "-" + r.p.datum} mindestbreite={520} />
+      {d.darlehen.flatMap(r => r.hinweise.map(h => <p key={r.darlehen_id + h} className="mb-0 mt-2 text-xs text-muted">{name(r)}: {h}</p>))}</> : <RestschuldGrafik daten={d} />
+    : tabelle ? <Tabelle spalten={bindungsSpalten} zeilen={d.darlehen} schluessel={r => r.darlehen_id} mindestbreite={650} /> : <ZinsbindungGrafik daten={d} />}</div>;
+}
+
+const tabellenKnopf = (tabelle: boolean, setTabelle: (t: boolean) => void) =>
+  <Button groesse="klein" variante="leise" aria-pressed={tabelle} onClick={() => setTabelle(!tabelle)}>{tabelle ? "Diagramm" : "Tabelle"}</Button>;
+
+/** Einzelne Grafiken des ganzen Bestands für die Finanzierungsseite. */
+export function FinanzierungsGrafik({ art }: { art: Art }) {
   const q = useFinanzierungsAnalyse(null);
   const [tabelle, setTabelle] = useState(false);
   const [sicht, setSicht] = useState<Sicht>("zahlungsfluss");
-  const titel = { restschuld: "Restschuldverlauf", zinsbindung: "Zinsbindungen", dscr: "Kapitaldienstdeckung (DSCR)" }[art];
+  const titel = TITEL[art];
+  if (q.isPending) return <Panel titel={titel}><Laden /></Panel>;
+  if (q.isError) return <Panel titel={titel}><FehlerAnzeige fehler={q.error} erneut={() => q.refetch()} /></Panel>;
+  return <Panel titel={titel} aktionen={art === "dscr" ? <Umschalter name="DSCR-Sicht" werte={SICHT_NAME} wert={sicht} setzen={setSicht} /> : tabellenKnopf(tabelle, setTabelle)}>
+    <Inhalt art={art} daten={q.data} tabelle={tabelle} sicht={sicht} />
+  </Panel>;
+}
+
+/** Dieselben Grafiken für ein Objekt, eine Einheit oder einen Erwerb, umschaltbar in einem Block. */
+export function FinanzierungImVerlauf({ umfang }: { umfang: FinanzierungsUmfang }) {
+  const q = useFinanzierungsVerlauf(umfang);
+  const [art, setArt] = useState<Art>("restschuld");
+  const [tabelle, setTabelle] = useState(false);
+  const [sicht, setSicht] = useState<Sicht>("zahlungsfluss");
+  const titel = "Finanzierung im Verlauf";
   if (q.isPending) return <Panel titel={titel}><Laden /></Panel>;
   if (q.isError) return <Panel titel={titel}><FehlerAnzeige fehler={q.error} erneut={() => q.refetch()} /></Panel>;
   const d = q.data;
-  const aktionen = art === "dscr"
-    ? <div className="flex gap-1" role="group" aria-label="DSCR-Sicht">{(["zahlungsfluss", "kaltmiete"] as const).map(s => <Button key={s} groesse="klein"
-        variante={sicht === s ? "sekundaer" : "leise"} aria-pressed={sicht === s} onClick={() => setSicht(s)}>{SICHT_NAME[s]}</Button>)}</div>
-    : <Button groesse="klein" variante="leise" aria-pressed={tabelle} onClick={() => setTabelle(!tabelle)}>{tabelle ? "Diagramm" : "Tabelle"}</Button>;
-  return <Panel titel={titel} aktionen={aktionen}>
-    {art === "dscr" ? <Kapitaldienstdeckung daten={d} sicht={sicht} />
-      : <div className="px-4 pb-4">{art === "restschuld"
-        ? tabelle ? <><Tabelle spalten={restSpalten} zeilen={d.darlehen.flatMap(d => d.punkte.map(p => ({ d, p })))} schluessel={r => r.d.darlehen_id + "-" + r.p.datum} mindestbreite={520} />
-          {d.darlehen.flatMap(r => r.hinweise.map(h => <p key={r.darlehen_id + h} className="mb-0 mt-2 text-xs text-muted">{name(r)}: {h}</p>))}</> : <RestschuldGrafik daten={d} />
-        : tabelle ? <Tabelle spalten={bindungsSpalten} zeilen={d.darlehen} schluessel={r => r.darlehen_id} mindestbreite={650} /> : <ZinsbindungGrafik daten={d} />}</div>}
+  if (!d.darlehen.length) return <Panel titel={titel}><p className="m-0 px-4 pb-4 text-sm text-muted">Kein Darlehen erfasst.</p></Panel>;
+  const anteilig = d.darlehen.filter(x => x.anteil_text);
+  return <Panel titel={titel} aktionen={art === "dscr" ? undefined : tabellenKnopf(tabelle, setTabelle)}>
+    <div className="flex flex-wrap items-center justify-between gap-2 px-4 pb-3">
+      <Umschalter name="Finanzierungsgrafik" werte={TITEL} wert={art} setzen={setArt} />
+      {art === "dscr" ? <Umschalter name="DSCR-Sicht" werte={SICHT_NAME} wert={sicht} setzen={setSicht} /> : null}
+    </div>
+    <Inhalt art={art} daten={d} tabelle={tabelle} sicht={sicht} />
+    {anteilig.length || (art === "dscr" && umfang.ebene !== "objekt") ? <div className="flex flex-col gap-1 px-4 pb-4 text-[12.5px] text-muted">
+      {anteilig.map(x => <p key={x.darlehen_id} className="m-0">{name(x)}: Hier zählen {x.anteil_text}.</p>)}
+      {art === "dscr" && umfang.ebene !== "objekt" ? <p className="m-0">Gemeinsame Kosten des Hauses sind nach Wohnfläche enthalten.</p> : null}
+    </div> : null}
   </Panel>;
 }

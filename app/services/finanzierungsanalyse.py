@@ -3,6 +3,8 @@ from __future__ import annotations
 
 from bisect import bisect_right
 from collections import defaultdict
+from collections.abc import Callable
+from dataclasses import dataclass, field
 from datetime import date, timedelta
 from decimal import Decimal
 
@@ -10,12 +12,14 @@ from sqlalchemy.orm import Session, selectinload
 
 from app import zeitbasis
 from app.geld import auf_cent
-from app.models import Ausgabe, Darlehen, Einheit, Erwerb, Forderung, Immobilie, Mietvertrag, Zahlung, ZahlungZuordnung
+from app.models import Ausgabe, AusgabePosition, Darlehen, Einheit, Erwerb, Forderung, Immobilie, Mietvertrag, Zahlung, ZahlungZuordnung
 from app.models_extensions import DarlehensZahlung, Sondertilgung
 from app.services import analytics, darlehensplan as dp, finanzierung as fin, kategorien as K
 from app.services.mietkonto import TITELFORDERUNGEN, fmt_euro, mietzufluss
 
 NULL = Decimal("0.00")
+KALTMIETE = ("kaltmiete", "stellplatzmiete")
+KOSTEN_UNBEKANNT = "Gemeinsame Kosten des Hauses lassen sich nicht aufteilen, weil Wohnflächen fehlen."
 # Zwei umschaltbare Sichten, Sondertilgungen herausgerechnet.
 KAPITALDIENST_TEXT = ("Kapitaldienst: erfasste Darlehenszahlungen (Ist), ohne Zahlungen, die einer erfassten Sondertilgung "
                       "nach Datum und Betrag entsprechen; nur, wenn jede erwartete Rate des Jahres erfasst ist. Keine Planersatzwerte.")
@@ -112,7 +116,7 @@ def _planstand(ix: _PlanIndex, tag):
     return letzte.restschuld if letzte else dp.anfangssaldo(d)
 
 
-def _darlehen(d, heute):
+def darlehen_verlauf(d, heute):
     plan = dp.berechnen(d, prognose=True)
     ix = _PlanIndex(d, plan)
     hinweise = list(plan.hinweise)
@@ -281,45 +285,41 @@ def _kapitaldienst(ix: _PlanIndex, raten, sonder, von, bis):
     return ist, herausgerechnet, ist
 
 
-def _dscr(db, darlehen, indizes, heute, immobilie_id):
-    raten = defaultdict(list)
-    sonder = defaultdict(set)
-    ids = [d.id for d in darlehen]
-    if ids:
-        for r in db.query(DarlehensZahlung).filter(DarlehensZahlung.darlehen_id.in_(ids), DarlehensZahlung.datum <= heute):
-            raten[r.darlehen_id].append(r)
-        for s in db.query(Sondertilgung).filter(Sondertilgung.darlehen_id.in_(ids)):
-            sonder[s.darlehen_id].add((s.datum, auf_cent(s.betrag)))
-    # Berichtsjahre ab der ersten erfassten Bewegung bzw. dem ersten Darlehensbeginn; mindestens Vorjahr und laufendes Jahr.
-    jahre = [heute.year - 1]
-    jahre += [d.laufzeit_beginn.year for d in darlehen if d.laufzeit_beginn and d.laufzeit_beginn <= heute]
-    jahre += [r.datum.year for rs in raten.values() for r in rs]
-    beobachtet = set()
-    ausgaben_alle = defaultdict(lambda: NULL)  # Sicht Zahlungsfluss: alle bezahlten Ausgaben ohne Finanzierung
-    ausgaben_nu = defaultdict(lambda: NULL)    # Sicht Nettokaltmiete: nur nicht umlagefähige, ohne Finanzierung
-    for a, p in analytics.zahlungsfluss_ausgaben(db, immobilie_id).filter(Ausgabe.bezahlt_am <= heute):
-        j = a.bezahlt_am.year
-        jahre.append(j)
-        beobachtet.add(j)
+@dataclass
+class Ertrag:
+    """Einnahmen und bezahlte Ausgaben ohne Finanzierung je Kalenderjahr, Grundlage beider DSCR-Sichten."""
+    einnahmen: dict[int, Decimal] = field(default_factory=lambda: defaultdict(lambda: NULL))  # Miet- und sonstige Zahlungen der Mieter
+    miete_offen: dict[int, Decimal] = field(default_factory=lambda: defaultdict(lambda: NULL))  # Mietzahlungen ohne Forderung
+    kalt: dict[int, Decimal] = field(default_factory=lambda: defaultdict(lambda: NULL))  # Kalt- und Stellplatzmiete laut Zuordnung
+    ausgaben: dict[int, Decimal] = field(default_factory=lambda: defaultdict(lambda: NULL))  # Sicht Zahlungsfluss: alle
+    ausgaben_nu: dict[int, Decimal] = field(default_factory=lambda: defaultdict(lambda: NULL))  # Sicht Nettokaltmiete: nicht umlagefähige
+    jahre: set[int] = field(default_factory=set)  # Jahre mit erfasster Bewegung
+    kosten_unbekannt: set[int] = field(default_factory=set)  # Jahre mit Kosten, die sich nicht aufteilen lassen
+
+    def ausgabe(self, a: Ausgabe, p: AusgabePosition, anteil: Decimal = Decimal(1)) -> None:
+        jahr = a.bezahlt_am.year if a.bezahlt_am else a.datum.year
+        self.jahre.add(jahr)
         kategorie = K.grundkategorie(p.kategorie)
         if kategorie is not None and kategorie.steuergruppe == K.GRUPPE_FINANZIERUNG:
-            continue
-        ausgaben_alle[j] += p.betrag
+            return
+        self.ausgaben[jahr] += p.betrag * anteil
         if not p.umlagefaehig:
-            ausgaben_nu[j] += p.betrag
-    einnahmen = defaultdict(lambda: NULL)  # Zahlungsfluss: Miet- und sonstige Zahlungen der Mieter
-    miete = defaultdict(lambda: NULL)      # nur Art „miete“, für den Abgleich mit den Zuordnungen
+            self.ausgaben_nu[jahr] += p.betrag * anteil
+
+
+def ertrag_im_bestand(db: Session, heute: date, immobilie_id: int | None) -> Ertrag:
+    """Ertrag des ganzen Bestands oder eines Objekts."""
+    e = Ertrag()
+    for a, p in analytics.zahlungsfluss_ausgaben(db, immobilie_id).filter(Ausgabe.bezahlt_am <= heute):
+        e.ausgabe(a, p)
     zahlungen = analytics.zahlungsfluss_einnahmen(db, date(1, 1, 1), heute, immobilie_id).options(
         selectinload(Zahlung.zuordnungen).joinedload(ZahlungZuordnung.forderung))
     for z, _ in zahlungen:
-        einnahmen[z.datum.year] += z.betrag
+        e.jahre.add(z.datum.year)
+        e.einnahmen[z.datum.year] += z.betrag
         if z.art == "miete":
-            miete[z.datum.year] += mietzufluss(z)
-        jahre.append(z.datum.year)
-        beobachtet.add(z.datum.year)
+            e.miete_offen[z.datum.year] += mietzufluss(z)
     # Nettokaltmiete: Zahlungsanteile, die Kalt- oder Stellplatzmiet-Forderungen zugeordnet sind (nach Zahlungsdatum).
-    kalt = defaultdict(lambda: NULL)
-    zugeordnet = defaultdict(lambda: NULL)
     zq = (db.query(Zahlung.datum, Forderung.typ, ZahlungZuordnung.betrag)
           .join(ZahlungZuordnung, ZahlungZuordnung.zahlung_id == Zahlung.id)
           .join(Forderung, Forderung.id == ZahlungZuordnung.forderung_id)
@@ -329,15 +329,32 @@ def _dscr(db, darlehen, indizes, heute, immobilie_id):
     if immobilie_id is not None:
         zq = zq.filter(Einheit.immobilie_id == immobilie_id)
     for datum, typ, betrag in zq:
-        zugeordnet[datum.year] += betrag
-        if typ in ("kaltmiete", "stellplatzmiete"):
-            kalt[datum.year] += betrag
+        e.miete_offen[datum.year] -= betrag
+        if typ in KALTMIETE:
+            e.kalt[datum.year] += betrag
+    return e
+
+
+def dscr_je_jahr(db: Session, darlehen: list[Darlehen], indizes: dict[int, _PlanIndex], heute: date, ertrag: Ertrag,
+                 anteilig: Callable[[Darlehen, Decimal], Decimal]) -> list[dict]:
+    """Beide DSCR-Sichten je Kalenderjahr. `anteilig` gibt den Teil eines Darlehensbetrags zurück, der hier zählt."""
+    raten = defaultdict(list)
+    sonder = defaultdict(set)
+    ids = [d.id for d in darlehen]
+    if ids:
+        for r in db.query(DarlehensZahlung).filter(DarlehensZahlung.darlehen_id.in_(ids), DarlehensZahlung.datum <= heute):
+            raten[r.darlehen_id].append(r)
+        for s in db.query(Sondertilgung).filter(Sondertilgung.darlehen_id.in_(ids)):
+            sonder[s.darlehen_id].add((s.datum, auf_cent(s.betrag)))
+    # Berichtsjahre ab der ersten erfassten Bewegung bzw. dem ersten Darlehensbeginn; mindestens Vorjahr und laufendes Jahr.
+    jahre = [heute.year - 1, *ertrag.jahre]
+    jahre += [d.laufzeit_beginn.year for d in darlehen if d.laufzeit_beginn and d.laufzeit_beginn <= heute]
+    jahre += [r.datum.year for rs in raten.values() for r in rs]
     ergebnis = []
     for jahr in range(min(jahre), heute.year + 1):
         von, bis = date(jahr, 1, 1), min(date(jahr, 12, 31), heute)
         teile = [_kapitaldienst(indizes[d.id], raten[d.id], sonder[d.id], von, bis) for d in darlehen]
-        # Auf Objektebene zählt nur der Anteil des Objekts am Darlehen.
-        teile = [tuple(None if x is None else fin.objekt_betrag(d, x, immobilie_id) for x in t) for d, t in zip(darlehen, teile)]
+        teile = [tuple(None if x is None else anteilig(d, x) for x in t) for d, t in zip(darlehen, teile)]
         kd = _vollstaendige_summe([k for k, _, _ in teile]) if darlehen else NULL
         kd_plan = _vollstaendige_summe([p for _, _, p in teile]) if darlehen else NULL
         herausgerechnet = _summe([s for _, s, _ in teile])
@@ -346,26 +363,31 @@ def _dscr(db, darlehen, indizes, heute, immobilie_id):
             hinweise.append("Kapitaldienst unbekannt, unvollständig oder null; DSCR nicht berechenbar.")
         if herausgerechnet:
             hinweise.append(f"Sondertilgungen herausgerechnet: {fmt_euro(herausgerechnet)}.")
-        bekannt = jahr in beobachtet
+        bekannt = jahr in ertrag.jahre
         if not bekannt:
             hinweise.append("Keine erfassten Miet-/Bewirtschaftungsbewegungen; Ertrag unbekannt.")
-        offen = miete[jahr] - zugeordnet[jahr]
+        offen = ertrag.miete_offen[jahr]
         if bekannt and offen > 0:
             hinweise.append(f"Nettokaltmiete: {fmt_euro(offen)} Mietzahlungen ohne Zuordnung zu Forderungen sind nicht enthalten.")
+        kosten_bekannt = bekannt and jahr not in ertrag.kosten_unbekannt
+        if bekannt and not kosten_bekannt:
+            hinweise.append(KOSTEN_UNBEKANNT)
         if jahr == heute.year:
             hinweise.append("Laufendes Jahr bis zum Stichtag, nicht hochgerechnet.")
-        fluss = einnahmen[jahr] - ausgaben_alle[jahr] if bekannt else None
-        netto = kalt[jahr] - ausgaben_nu[jahr] if bekannt else None
+        einnahmen, kalt = ertrag.einnahmen[jahr], ertrag.kalt[jahr]
+        ausgaben, ausgaben_nu = auf_cent(ertrag.ausgaben[jahr]), auf_cent(ertrag.ausgaben_nu[jahr])
+        fluss = einnahmen - ausgaben if kosten_bekannt else None
+        netto = kalt - ausgaben_nu if kosten_bekannt else None
         ergebnis.append(dict(jahr=jahr, bis=bis, vollstaendiges_jahr=bis == date(jahr, 12, 31), kapitaldienst=kd,
                              kapitaldienst_mit_plan=kd_plan,
                              dscr_zahlungsfluss_mit_plan=_quote(fluss, kd_plan),
                              dscr_kaltmiete_mit_plan=_quote(netto, kd_plan),
                              sondertilgungen=herausgerechnet,
-                             einnahmen_zahlungsfluss=einnahmen[jahr] if bekannt else None,
-                             ausgaben_zahlungsfluss=ausgaben_alle[jahr] if bekannt else None,
+                             einnahmen_zahlungsfluss=einnahmen if bekannt else None,
+                             ausgaben_zahlungsfluss=ausgaben if kosten_bekannt else None,
                              dscr_zahlungsfluss=_quote(fluss, kd),
-                             einnahmen_kaltmiete=kalt[jahr] if bekannt else None,
-                             ausgaben_kaltmiete=ausgaben_nu[jahr] if bekannt else None,
+                             einnahmen_kaltmiete=kalt if bekannt else None,
+                             ausgaben_kaltmiete=ausgaben_nu if kosten_bekannt else None,
                              dscr_kaltmiete=_quote(netto, kd), hinweise=hinweise))
     return ergebnis
 
@@ -381,9 +403,10 @@ def berechnen(db: Session, immobilie_id: int | None = None, *, heute: date | Non
     daten, indizes = [], {}
     namen_je_darlehen = bezeichnungen(db, darlehen)
     for d in darlehen:
-        row, ix = _darlehen(d, heute)
+        row, ix = darlehen_verlauf(d, heute)
         row["bezeichnung"] = namen_je_darlehen[d.id]
         row["immobilie_ids"] = list(fin.objekt_anteile(d))
+        row["anteil"] = Decimal(1)  # hier steht immer das ganze Darlehen
         if aufteilung := fin.objekt_anteile_text(db, d):
             row["hinweise"].append(f"Finanziert Einheiten in mehreren Objekten: {aufteilung}. Hier steht das ganze Darlehen, je Objekt zählt der Anteil.")
         daten.append(row)
@@ -409,7 +432,9 @@ def berechnen(db: Session, immobilie_id: int | None = None, *, heute: date | Non
                     and d["restschuld"] != 0), None)
     return dict(definition_version="finanzierung-v1", stichtag=heute, immobilie_id=immobilie_id,
                 darlehen=daten, objekte=objekte, gesamt=gesamt, naechste_zinsbindung=naechste,
-                dscr=_dscr(db, darlehen, indizes, heute, immobilie_id),
+                dscr=dscr_je_jahr(db, darlehen, indizes, heute, ertrag_im_bestand(db, heute, immobilie_id),
+                                  # Auf Objektebene zählt nur der Anteil des Objekts am Darlehen.
+                                  lambda d, betrag: fin.objekt_betrag(d, betrag, immobilie_id)),
                 definition_zahlungsfluss=DSCR_ZAHLUNGSFLUSS, definition_kaltmiete=DSCR_KALTMIETE, dscr_status="abgestimmt",
                 hinweise=["Rechnerische Übersicht aus erfassten Daten – keine Finanzierungsberatung; Bankberechnungen können abweichen.",
                           "Bewertungsdatum bei mehreren Bewertungen: ältestes verwendetes Datum. LTV gemäß eingestellter Wertbasis (ltv_wert), inklusive Kaufpreisersatz.",
