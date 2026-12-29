@@ -8,6 +8,9 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 ### Neu
 
 - **Mietentwicklung des Portfolios mit Inflation:** Die Portfolio-Ansicht zeigt neben der Miete je m² eine zweite Linie: dieselben Einheiten, wenn jede Miete seit Vertragsbeginn mit dem Verbraucherpreisindex gestiegen wäre. Ein Satz nennt den Abstand im letzten Monat mit bekanntem Index. Fehlt der Index für einen Vertragsbeginn, nennt ein Hinweis den Monat.
+- **Einnahmen, Ausgaben und Überschuss in einer Grafik:** Übersicht, Objekt und Einheit zeigen Einnahmen, Ausgaben nach Gruppen, Zins und Tilgung und den Überschuss für die letzten 12 Monate, ein Jahr oder fünf Jahre im Vergleich. Nicht erfasste Raten und Sondertilgungen kommen gekennzeichnet aus dem Darlehensplan. Fehlt auch der Plan, nennt eine Warnung das Darlehen, statt den ganzen Monat leer zu lassen.
+- **Grafiken an den passenden Seiten:** Miete und Inflation stehen beim Objekt und bei der Einheit; Miete je Monat, offene Forderungen und Mietentwicklung bei den Mieten; Restschuldverlauf, Zinsbindungen und Kapitaldienstdeckung bei der Finanzierung. Auf Seiten mit Blöcken lassen sie sich verschieben und einklappen. Die Seite Analysen bleibt bestehen.
+- **Kapitaldienstdeckung auch bei fehlenden Raten:** Auf der Seite Finanzierung ergänzt der Darlehensplan nicht erfasste Raten, gekennzeichnet mit *. Jahre ohne Ergebnis entfallen.
 
 ## [0.7.0] – 2026-12-29
 

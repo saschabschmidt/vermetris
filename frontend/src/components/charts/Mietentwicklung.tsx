@@ -56,7 +56,6 @@ export default function MietentwicklungPanel({ immobilieId }: { immobilieId: num
       </div>
       {fehler ? <Hinweis art="fehler">{fehler}</Hinweis> : q.isPending ? <Laden /> : q.isError ? <FehlerAnzeige fehler={q.error} erneut={() => q.refetch()} /> :
         <MietentwicklungAnsichten daten={q.data} />}
-      <p className="m-0 text-[13px] text-muted">Nettokaltmiete laut erfassten Konditionen; keine Aussage zur Marktmiete oder Mietspiegel-Konformität.</p>
     </div>
   </Panel>;
 }
@@ -150,7 +149,11 @@ function MietentwicklungAnsichten({ daten }: { daten: Mietentwicklung }) {
           </ResponsiveContainer>
         </div>
       </figure>}
-    {daten.hinweise.map(h => <Hinweis key={h} art="info">{h}</Hinweis>)}
+    {daten.hinweise.filter(h => h.includes("fehlt")).map(h => <p key={h} className="m-0 text-[12.5px] text-muted">{h}</p>)}
+    <details className="text-[12.5px] text-muted"><summary className="cursor-pointer">So wird gerechnet</summary>
+      <ul className="mb-0 mt-1 flex flex-col gap-1 pl-5">{[...daten.hinweise.filter(h => !h.includes("fehlt")),
+        "Nettokaltmiete laut erfassten Konditionen; keine Aussage zur Marktmiete oder Mietspiegel-Konformität."].map(h => <li key={h}>{h}</li>)}</ul>
+    </details>
   </>;
 }
 

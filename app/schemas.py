@@ -3343,6 +3343,10 @@ class FinanzierungsDscr(BaseModel):
     einnahmen_kaltmiete: Optional[float]
     ausgaben_kaltmiete: Optional[float]
     dscr_kaltmiete: Optional[float]
+    # Nicht erfasste Raten aus dem Darlehensplan ergänzt; None, wenn auch der Plan sie nicht kennt.
+    kapitaldienst_mit_plan: Optional[float]
+    dscr_zahlungsfluss_mit_plan: Optional[float]
+    dscr_kaltmiete_mit_plan: Optional[float]
     hinweise: list[str]
 
 

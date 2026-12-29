@@ -265,7 +265,7 @@ export default function Mietuebersicht() {
             ) : null}
           </div>
           <MieteJeMonat monate={12} immobilieId={null} />
-          <OffeneForderungen immobilieId={null} />
+          <OffeneForderungen immobilieId={null} nurWennOffen />
           <MietentwicklungPanel immobilieId={null} />
         </>
       )}

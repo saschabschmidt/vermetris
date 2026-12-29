@@ -78,7 +78,7 @@ function MieteTabelle({ daten }: { daten: MieteMonate }) {
   return <Tabelle spalten={spalten} zeilen={daten.punkte} schluessel={(p) => p.monat} leer="Keine Daten." mindestbreite={645} />;
 }
 
-export function OffeneForderungen({ immobilieId }: { immobilieId: number | null }) {
+export function OffeneForderungen({ immobilieId, nurWennOffen = false }: { immobilieId: number | null; nurWennOffen?: boolean }) {
   const q = useForderungsAlter(immobilieId);
   const vertraege = useVertraege();
   const mieter = useMieter();
@@ -88,6 +88,7 @@ export function OffeneForderungen({ immobilieId }: { immobilieId: number | null 
     const vertrag = vertraege.data?.find((x) => x.id === v.mietvertrag_id);
     return vertrag ? parteienTextVertrag(vertrag, stichtag, mieter.data) : v.mieter;
   };
+  if (nurWennOffen && !q.isError && !q.data?.summe) return null;
   return (
     <Panel titel="Offene Forderungen nach Alter">
       <div className="flex flex-col gap-3 px-4 pb-4 text-sm">

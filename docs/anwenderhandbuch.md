@@ -542,6 +542,26 @@ Wird eine Rate über den Bankabgleich als **Darlehensrate** zugeordnet (oder von
 
 Der **Ratenmonat** steuert nur den Soll/Ist-Vergleich (Abschnitt **Gezahlte Raten**), die Übernahme der Zins-/Tilgungsaufteilung aus dem Plan und die Ratenabdeckung im DSCR der Finanzierungsübersicht: Dort deckt die Rate den gewählten Monat, auch wenn sie später abgebucht wurde. Eine aus dem Plan übernommene Aufteilung wird beim Wechsel des Ratenmonats neu aus dem Plan des neuen Monats übernommen; eine manuell eingetragene Aufteilung bleibt unverändert (mit Hinweis). Bankabgleich, Zahlungsfluss/Cashflow, Analysen, Steuer, Zinsbescheinigung und datumsbezogene Zugriffsrechte bleiben am tatsächlichen **Zahlungsdatum**.
 
+### Grafiken auf den einzelnen Seiten
+
+| Seite | Grafiken |
+|---|---|
+| Übersicht | Einnahmen, Ausgaben und Überschuss des gesamten Bestands |
+| Objekt, Einheit | Einnahmen, Ausgaben und Überschuss sowie Miete und Inflation, jeweils nur für das Objekt oder die Einheit |
+| Mieten | Miete je Monat (Soll und Eingang), offene Forderungen nach Alter, Mietentwicklung |
+| Finanzierung | Restschuldverlauf, Zinsbindungen, Kapitaldienstdeckung (DSCR) |
+
+Auf Übersicht, Objekt, Einheit und Finanzierung sind die Grafiken Blöcke: Sie lassen sich über **Anordnen** verschieben und einklappen. Sind keine Forderungen offen, entfällt deren Grafik. Die Seite **Analysen** mit Filter nach Objekt, frei wählbarem Zeitraum und Prognose bleibt daneben bestehen.
+
+**Einnahmen, Ausgaben und Überschuss** zeigt die letzten 12 Monate, ein einzelnes Jahr oder die letzten fünf Jahre im Vergleich. Über der Nulllinie stehen die Einnahmen, darunter die Ausgaben nach Gruppen sowie Zins und Tilgung. Die Linie ist der Überschuss, also was nach allen Zahlungen übrig bleibt.
+
+- Ist eine Darlehensrate oder Sondertilgung nicht als Zahlung erfasst, setzt Vermetris den Wert aus dem Darlehensplan ein und schraffiert den Balken. Das ist eine Annahme, keine bestätigte Zahlung. Sobald die Zahlung erfasst ist, gilt nur noch sie.
+- Gibt es weder Rate noch Plan, nennt eine Warnung das Darlehen und führt dorthin. Die übrigen Zahlen bleiben sichtbar, der Überschuss ist dann zu hoch.
+- Die Grafik beginnt mit der ersten erfassten Zahlung im gewählten Zeitraum.
+- Bei einer Einheit fehlen Kosten, Darlehen und Verträge, die für mehrere Einheiten gelten. Sie stehen beim Objekt.
+
+**Kapitaldienstdeckung (DSCR)** auf der Seite Finanzierung zeigt nur Jahre, für die sich ein Wert ergibt. Aus dem Plan ergänzte Raten sind mit * gekennzeichnet. Die Finanzierungsübersicht unter Analysen rechnet weiterhin nur mit erfassten Raten.
+
 ### Einnahmen und Ausgaben (Analysen)
 
 Das Diagramm zeigt den Zahlungsfluss je Monat oder Jahr. Über der Nulllinie stehen die Einnahmen, darunter die Ausgaben in fünf Gruppen: laufende Kosten (Grundsteuer, Betriebskosten, Versicherungen), Hausgeld und Verwaltung (einschließlich WEG-Rücklage), Instandhaltung, Finanzierung (Schuldzinsen, Geldbeschaffung) und Sonstiges. Die Linie zeigt den Saldo. Die einzelnen Kategorien stehen in der Tabelle.

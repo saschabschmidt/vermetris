@@ -200,6 +200,26 @@ def _planersatz_zeilen(d: Darlehen, plan: dp.Plan, heute: date) -> dict:
     return ergebnis
 
 
+def _fehlende_sondertilgungen(plan: dp.Plan, zahlungen: list, monat: date, heute: date) -> list:
+    """Sondertilgungen eines Monats mit erfasster Rate, zu denen keine Zahlung erfasst ist.
+
+    Als erfasst gilt eine Zahlung über denselben Betrag oder eine Monatssumme, die Rate und
+    Sondertilgung zusammen abdeckt (gemeinsame Abbuchung; 5 % Spielraum, weil Raten vom Plan abweichen).
+    """
+    zeilen = [z for z in plan.zeilen if _monat(z.datum) == monat and z.datum <= heute and z.zahlung > 0]
+    sonder = [z for z in zeilen if z.art == "sondertilgung"]
+    if not sonder or sum((z.betrag for z in zahlungen), NULL) >= Decimal("0.95") * sum((z.zahlung for z in zeilen), NULL):
+        return []
+    betraege = [auf_cent(z.betrag) for z in zahlungen]
+    fehlend = []
+    for z in sonder:
+        if auf_cent(z.zahlung) in betraege:
+            betraege.remove(auf_cent(z.zahlung))
+        else:
+            fehlend.append(z)
+    return fehlend
+
+
 def _plan(d, ende, anschlusszins):
     """Nur belastbare berechnete Pläne; Bankplan mit fehlenden Aufteilungen nicht zu Null machen."""
     if dp.fehlende_angaben(d):
@@ -332,6 +352,13 @@ def berechnen(db: Session, von: date, ebene: str = "portfolio", immobilie_id: Op
                              (not d.laufzeitende or m <= d.laufzeitende)}
         elif not plan_ist.zeilen and plan_ist.hinweise:
             erwartet |= {m for m in monate if (not d.laufzeit_beginn or _monatsende(m) >= d.laufzeit_beginn)}
+        if planersatz:
+            for m in ist_monate:
+                w = topf(m, eid)
+                for z in _fehlende_sondertilgungen(plan_ist, [r for r in raten[d.id] if _monat(r.datum) == m], m, heute) if w else ():
+                    w.zins += z.zinsen
+                    w.tilgung += z.tilgung
+                    w.planersatz = True
         zeilen = _planersatz_zeilen(d, plan_ist, heute) if planersatz and plan_ist.quelle != "keiner" else {}
         for m in erwartet.intersection(monate) - ist_monate:
             if d.abgeloest_am is not None and m >= d.abgeloest_am:

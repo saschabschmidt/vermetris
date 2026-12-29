@@ -12236,8 +12236,12 @@ export interface components {
             bis: string;
             /** Dscr Kaltmiete */
             dscr_kaltmiete: number | null;
+            /** Dscr Kaltmiete Mit Plan */
+            dscr_kaltmiete_mit_plan: number | null;
             /** Dscr Zahlungsfluss */
             dscr_zahlungsfluss: number | null;
+            /** Dscr Zahlungsfluss Mit Plan */
+            dscr_zahlungsfluss_mit_plan: number | null;
             /** Einnahmen Kaltmiete */
             einnahmen_kaltmiete: number | null;
             /** Einnahmen Zahlungsfluss */
@@ -12248,6 +12252,8 @@ export interface components {
             jahr: number;
             /** Kapitaldienst */
             kapitaldienst: number | null;
+            /** Kapitaldienst Mit Plan */
+            kapitaldienst_mit_plan: number | null;
             /** Sondertilgungen */
             sondertilgungen: number;
             /** Vollstaendiges Jahr */

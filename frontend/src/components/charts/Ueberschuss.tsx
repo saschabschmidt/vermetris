@@ -23,7 +23,7 @@ const GRUPPEN = [
 
 type Zeile = {
   periode: string; name: string; einnahmen: number; zins: number; tilgung: number; rate: number;
-  ueberschuss: number; ausPlan: boolean; fehlt: boolean; erfasst: boolean; gruppen: Record<string, number>;
+  ueberschuss: number; ausPlan: boolean; fehlt: boolean; zinsUnklar: boolean; erfasst: boolean; gruppen: Record<string, number>;
 };
 
 const cent = (n: number) => Math.round(n * 100) / 100;
@@ -36,6 +36,7 @@ function werte(p: CashflowWerte): Omit<Zeile, "periode" | "name"> {
   // Ohne Aufteilung ist nur die Summe aus Zins und Tilgung bekannt.
   const rate = (p.kapitaldienst_gesamt ?? 0) - zins - tilgung;
   return { einnahmen, zins, tilgung, rate, gruppen, ausPlan: p.planersatz,
+    zinsUnklar: p.ausgaben == null && (p.einnahmen != null || p.kapitaldienst_gesamt != null),
     erfasst: einnahmen !== 0 || ausgaben !== 0 || (rate + zins + tilgung !== 0 && !p.planersatz),
     fehlt: p.netto == null && (p.einnahmen != null || p.kapitaldienst_gesamt != null || ausgaben > 0),
     ueberschuss: cent(einnahmen - ausgaben - zins - tilgung - rate) };
@@ -50,7 +51,7 @@ function zeilenBilden(daten: Cashflow, jahre: boolean): Zeile[] {
   return [...je].map(([jahr, ms]) => ({
     periode: jahr, name: jahr, einnahmen: summe(ms, (m) => m.einnahmen), zins: summe(ms, (m) => m.zins),
     tilgung: summe(ms, (m) => m.tilgung), rate: summe(ms, (m) => m.rate), ueberschuss: summe(ms, (m) => m.ueberschuss),
-    ausPlan: ms.some((m) => m.ausPlan), fehlt: ms.some((m) => m.fehlt), erfasst: ms.some((m) => m.erfasst),
+    ausPlan: ms.some((m) => m.ausPlan), fehlt: ms.some((m) => m.fehlt), zinsUnklar: ms.some((m) => m.zinsUnklar), erfasst: ms.some((m) => m.erfasst),
     gruppen: Object.fromEntries(GRUPPEN.map((g) => [g.schluessel, summe(ms, (m) => m.gruppen[g.schluessel] ?? 0)])),
   }));
 }
@@ -92,6 +93,7 @@ function Inhalt({ daten, zeitraum, tabelle, umfang }: { daten: Cashflow; zeitrau
   if (zeilen.length === 0) return <p className="m-0 text-sm text-muted">Im Zeitraum sind keine Zahlungen erfasst.</p>;
   const kapitaldienst = summe(zeilen, (z) => z.zins + z.tilgung + z.rate);
   const ausgaben = summe(zeilen, (z) => Object.values(z.gruppen).reduce((s, b) => s + b, 0));
+  const unklar = zeilen.filter((z) => z.zinsUnklar);
   return <>
     <dl className="m-0 grid grid-cols-[repeat(auto-fit,minmax(130px,1fr))] gap-3 text-sm [&_dd]:m-0 [&_dd]:font-mono [&_dt]:text-[12.5px] [&_dt]:text-muted">
       <div><dt>Einnahmen</dt><dd>{formatEUR(summe(zeilen, (z) => z.einnahmen))}</dd></div>
@@ -103,6 +105,9 @@ function Inhalt({ daten, zeitraum, tabelle, umfang }: { daten: Cashflow; zeitrau
     {daten.darlehen_ohne_rate.map((d) => <Hinweis key={d.darlehen_id} art="warnung">
       {d.bezeichnung}: {d.monate.length} {d.monate.length === 1 ? "Rate ist" : "Raten sind"} weder erfasst noch aus einem Plan bekannt und fehlen im Überschuss. <Link to={`/finanzierung?darlehen=${d.darlehen_id}`}>Darlehen ergänzen</Link>
     </Hinweis>)}
+    {unklar.length > 0 && <Hinweis art="warnung">
+      {unklar.map((z) => z.name).join(", ")}: Eine Ausgabe „Schuldzinsen“ lässt sich keiner Rate zuordnen und zählt hier nicht mit, damit Zinsen nicht doppelt erscheinen. <Link to="/finanzierung">Raten prüfen</Link>
+    </Hinweis>}
     <p className="m-0 text-[12.5px] text-muted">
       {zeilen.some((z) => z.ausPlan) && "Schraffiert: Raten ganz oder teilweise laut Darlehensplan, weil die Zahlung nicht erfasst ist. "}
       Erfasste Zahlungen nach Zahlungsdatum, ohne Kautionen und Steuern.
