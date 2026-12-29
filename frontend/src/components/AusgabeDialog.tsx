@@ -3,9 +3,11 @@ import { useEffect, useState } from "react";
 import { Auswahl, Betrag, BetragEingabe, Button, Datum, Dialog, Eingabe, Feld, Hinweis, formatEUR } from "../design";
 import { useAusgabeBankvorschlaege, useAusgabeSpeichern, useKategorien } from "../api/ausgaben";
 import type { Ausgabe, AusgabeNeu } from "../api/ausgaben";
-import { einheitName, useEinheiten, useImmobilien } from "../api/stammdaten";
+import { useEinheiten, useImmobilien } from "../api/stammdaten";
 import { useDokumente } from "../api/dokumente";
 import BelegAuswahl from "./BelegAuswahl";
+import { KostenbezugWahl } from "./KostenbezugWahl";
+import { bezugAus, bezugEinheit, bezugVorgabe } from "../lib/kostenbezug";
 import { betragAlsText, heute, parseBetrag, parseProzent } from "../lib/zahlen";
 
 type Pos = { kategorie: string; eigene: string; betrag: string; umlagefaehig: boolean; text: string };
@@ -25,7 +27,7 @@ export function AusgabeDialog({ ausgabe, vorlage, schliessen }: { ausgabe?: Ausg
     rechnungsnummer: quelle?.rechnungsnummer ?? "",
     beschreibung: quelle?.beschreibung ?? "",
     immobilie_id: quelle?.immobilie_id ? String(quelle.immobilie_id) : "",
-    einheit_id: quelle?.einheit_id ? String(quelle.einheit_id) : "",
+    bezug: ausgabe || vorlage?.einheit_id !== undefined ? bezugAus(quelle?.einheit_id) : "",
     leistung_von: quelle?.leistung_von ?? "",
     leistung_bis: quelle?.leistung_bis ?? "",
     dokument_id: quelle?.dokument_id ? String(quelle.dokument_id) : "",
@@ -48,6 +50,8 @@ export function AusgabeDialog({ ausgabe, vorlage, schliessen }: { ausgabe?: Ausg
     })),
   );
   const dokumente = useDokumente("immobilie", Number(kopf.immobilie_id) || 0);
+  const objektEinheiten = einheiten.data?.filter((e) => String(e.immobilie_id) === kopf.immobilie_id);
+  const bezug = kopf.bezug || bezugVorgabe(objektEinheiten);
   const grund = kategorien.data?.grund ?? [];
   const gruppen = [...new Set(grund.map((k) => k.steuergruppe))];
   const summe = positionen.reduce((s, p) => s + (parseBetrag(p.betrag) ?? 0), 0);
@@ -102,6 +106,7 @@ export function AusgabeDialog({ ausgabe, vorlage, schliessen }: { ausgabe?: Ausg
   const setzePos = (i: number, aenderung: Partial<Pos>) => setPositionen((ps) => ps.map((p, j) => (j === i ? { ...p, ...aenderung } : p)));
   const fehler =
     !kopf.immobilie_id ? "Bitte ein Objekt wählen." :
+    !bezug ? "Bitte die Einheit oder das ganze Objekt wählen." :
     positionen.some((p) => !parseBetrag(p.betrag)) ? "Jede Position braucht einen Betrag." :
     skontoBetrag > 0 && positionen.some((p) => (parseBetrag(p.betrag) ?? 0) <= 0) ? "Skonto ist nur bei ausschließlich positiven Positionen möglich." :
     skontoProzent !== null && (skontoProzent <= 0 || skontoProzent >= 100) ? "Skonto in Prozent muss größer als 0 und kleiner als 100 sein." :
@@ -119,7 +124,7 @@ export function AusgabeDialog({ ausgabe, vorlage, schliessen }: { ausgabe?: Ausg
       rechnungsnummer: kopf.rechnungsnummer.trim() || null,
       beschreibung: kopf.beschreibung.trim() || null,
       immobilie_id: Number(kopf.immobilie_id),
-      einheit_id: kopf.einheit_id ? Number(kopf.einheit_id) : null,
+      einheit_id: bezugEinheit(bezug),
       erwerb_id: quelle?.erwerb_id ?? null,
       leistung_von: kopf.leistung_von || null,
       leistung_bis: kopf.leistung_bis || null,
@@ -148,17 +153,12 @@ export function AusgabeDialog({ ausgabe, vorlage, schliessen }: { ausgabe?: Ausg
       <form aria-label="Ausgabe" className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); void absenden(); }}>
         <div className="grid grid-cols-2 gap-3">
           <Feld label="Objekt">
-            <Auswahl value={kopf.immobilie_id} onChange={(e) => { setze("immobilie_id", e.target.value); setze("einheit_id", ""); setze("dokument_id", ""); }}>
+            <Auswahl value={kopf.immobilie_id} onChange={(e) => { setze("immobilie_id", e.target.value); setze("bezug", ""); setze("dokument_id", ""); }}>
               <option value="">Bitte wählen</option>
               {immobilien.data?.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}
             </Auswahl>
           </Feld>
-          <Feld label="Einheit" hinweis="optional">
-            <Auswahl value={kopf.einheit_id} onChange={(e) => setze("einheit_id", e.target.value)}>
-              <option value="">ganzes Objekt</option>
-              {einheiten.data?.filter((e) => String(e.immobilie_id) === kopf.immobilie_id).map((e) => <option key={e.id} value={e.id}>{einheitName(e)}</option>)}
-            </Auswahl>
-          </Feld>
+          <KostenbezugWahl einheiten={objektEinheiten ?? []} wert={bezug} setzen={(wert) => setze("bezug", wert)} gesperrt={!kopf.immobilie_id} />
           <Feld label="Lieferant"><Eingabe value={kopf.lieferant} onChange={(e) => setze("lieferant", e.target.value)} placeholder="z. B. Stadtwerke" /></Feld>
           <Feld label="Rechnungsnummer" hinweis="optional"><Eingabe value={kopf.rechnungsnummer} onChange={(e) => setze("rechnungsnummer", e.target.value)} /></Feld>
           <Feld label="Rechnungsdatum"><Eingabe type="date" value={kopf.datum} onChange={(e) => setze("datum", e.target.value)} /></Feld>

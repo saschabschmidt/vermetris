@@ -5,11 +5,13 @@ import { neueAnlageId, serienkontoWert, TURNUS, useSerienkonten, useVorlageLoesc
 import type { SerienArt, Vorlage } from "../api/bewirtschaftung";
 import { useVorlagengruppen } from "../api/ausgabengruppen";
 import { useKategorien } from "../api/ausgaben";
-import { einheitName, useEinheiten, useImmobilien } from "../api/stammdaten";
+import { useEinheiten, useImmobilien } from "../api/stammdaten";
 import { betragAlsText, heute, parseBetrag } from "../lib/zahlen";
 import { AusgabengruppeDialog } from "./AusgabengruppeDialog";
 import { SerienDialog } from "./SerienDialog";
 import { Serienkonto } from "./Serienkonto";
+import { KostenbezugWahl } from "./KostenbezugWahl";
+import { bezugAus, bezugEinheit, bezugVorgabe } from "../lib/kostenbezug";
 
 export function WiederkehrendeKosten() {
   const vorlagen = useVorlagen();
@@ -97,20 +99,21 @@ function VorlageDialog({ vorlage, schliessen, nachAnlage }: {
   const [w, setW] = useState({
     bezeichnung: vorlage?.bezeichnung ?? "",
     immobilie_id: vorlage ? String(vorlage.immobilie_id) : "",
-    einheit_id: vorlage?.einheit_id ? String(vorlage.einheit_id) : "",
+    bezug: vorlage ? bezugAus(vorlage.einheit_id) : "",
     lieferant: vorlage?.lieferant ?? "",
     turnus: vorlage?.turnus ?? "monatlich",
     erster_termin: vorlage?.erster_termin ?? heute(),
     letzter_termin: vorlage?.letzter_termin ?? "",
   });
   const [pos, setPos] = useState((vorlage?.positionen ?? [{ kategorie: "grundsteuer", betrag: 0, umlagefaehig: true }]).map((p) => ({ kategorie: p.kategorie, betrag: p.betrag ? betragAlsText(p.betrag) : "", umlagefaehig: p.umlagefaehig ?? false })));
-  const einheitId = Number(w.einheit_id);
   const immobilieId = Number(w.immobilie_id);
   const objektEinheiten = einheiten.data?.filter((e) => e.immobilie_id === immobilieId) ?? [];
+  const bezug = w.bezug || bezugVorgabe(einheiten.data && objektEinheiten);
+  const einheitId = bezugEinheit(bezug);
   const konten = useSerienkonten(einheitId ? [einheitId] : [], objektEinheiten.map((e) => e.id));
   const bankkontoId = serienkontoWert(konten.konten, kontowahl);
   const grund = kategorien.data?.grund ?? [];
-  const ok = w.bezeichnung.trim() && w.immobilie_id && pos.every((p) => parseBetrag(p.betrag));
+  const ok = w.bezeichnung.trim() && w.immobilie_id && bezug && pos.every((p) => parseBetrag(p.betrag));
   return (
     <Dialog offen breit titel={vorlage ? "Vorlage bearbeiten" : "Vorlage anlegen"} beiSchliessen={schliessen}>
       <form
@@ -122,7 +125,7 @@ function VorlageDialog({ vorlage, schliessen, nachAnlage }: {
           await speichern.mutateAsync({
             id: vorlage?.id, anlageId,
             body: {
-              bezeichnung: w.bezeichnung.trim(), immobilie_id: immobilieId, einheit_id: einheitId || null, bankkonto_id: bankkontoId, lieferant: w.lieferant.trim() || null,
+              bezeichnung: w.bezeichnung.trim(), immobilie_id: immobilieId, einheit_id: einheitId, bankkonto_id: bankkontoId, lieferant: w.lieferant.trim() || null,
               turnus: w.turnus as VorlageTurnus, erster_termin: w.erster_termin, letzter_termin: w.letzter_termin || null,
               positionen: pos.map((p) => ({ kategorie: p.kategorie, betrag: parseBetrag(p.betrag) ?? 0, umlagefaehig: p.umlagefaehig })),
             },
@@ -132,18 +135,12 @@ function VorlageDialog({ vorlage, schliessen, nachAnlage }: {
         <div className="grid grid-cols-2 gap-3">
           <Feld label="Bezeichnung"><Eingabe value={w.bezeichnung} onChange={(e) => setW({ ...w, bezeichnung: e.target.value })} placeholder="z. B. Grundsteuer" /></Feld>
           <Feld label="Objekt">
-            <Auswahl value={w.immobilie_id} onChange={(e) => { setW({ ...w, immobilie_id: e.target.value, einheit_id: "" }); setKontowahl(undefined); }}>
+            <Auswahl value={w.immobilie_id} onChange={(e) => { setW({ ...w, immobilie_id: e.target.value, bezug: "" }); setKontowahl(undefined); }}>
               <option value="">Bitte wählen</option>
               {immobilien.data?.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}
             </Auswahl>
           </Feld>
-          <Feld label="Einheit">
-            <Auswahl value={w.einheit_id} onChange={(e) => { setW({ ...w, einheit_id: e.target.value }); setKontowahl(undefined); }}>
-              <option value="">Gesamtes Objekt</option>
-              {objektEinheiten.map((e) =>
-                <option key={e.id} value={e.id}>{einheitName(e)}</option>)}
-            </Auswahl>
-          </Feld>
+          <KostenbezugWahl einheiten={objektEinheiten} wert={bezug} gesperrt={!w.immobilie_id} setzen={(wert) => { setW({ ...w, bezug: wert }); setKontowahl(undefined); }} />
           <Serienkonto {...konten} wert={bankkontoId} aendern={setKontowahl} />
           <Feld label="Lieferant" hinweis="optional"><Eingabe value={w.lieferant} onChange={(e) => setW({ ...w, lieferant: e.target.value })} /></Feld>
           <Feld label="Turnus">

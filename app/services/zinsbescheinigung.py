@@ -22,7 +22,7 @@ from app.geld import auf_cent
 from app.models import Darlehen
 from app.models_extensions import DarlehensZahlung, EigentumsAnteil, Eigentuemer
 from app.services import darlehensplan, eigentum
-from app.services.finanzierung import darlehen_einheiten
+from app.services.finanzierung import darlehen_einheiten, finanzierte_objekte
 from app.services.mietkonto import fmt_euro
 
 NULL = Decimal("0.00")
@@ -116,14 +116,15 @@ def auswertung(db: Session, d: Darlehen, jahr: int, darlehensnehmer: Optional[st
     nehmer = darlehensnehmer_ermitteln(db, d, jahr)
     ueberschrieben = bool(darlehensnehmer and darlehensnehmer.strip())
     name = (darlehensnehmer or "").strip() or nehmer["name"]
-    immo = d.immobilie
+    objekte = finanzierte_objekte(d)
     return {
         "darlehen_id": d.id,
         "jahr": jahr,
         "darlehensgeber": {"name": d.kreditgeber, "anschrift": d.glaeubiger_anschrift},
         "darlehensnehmer": {"name": name, "anschrift": nehmer["anschrift"], "stichtag": nehmer["stichtag"],
                             "ueberschrieben": ueberschrieben},
-        "objekt": {"id": immo.id, "name": immo.name, "adresse": immo.adresse},
+        "objekt": {"id": d.immobilie_id, "name": " + ".join(o.name for o in objekte),
+                   "adresse": "; ".join(dict.fromkeys(o.adresse for o in objekte if o.adresse))},
         "vertragsdatum": d.vertragsdatum,
         "darlehensbetrag": float(auf_cent(d.ursprungsbetrag)),
         "zinssatz": d.zinssatz,

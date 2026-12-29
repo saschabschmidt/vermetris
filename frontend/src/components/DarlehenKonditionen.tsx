@@ -2,10 +2,11 @@
 import { Auswahl, BetragEingabe, Eingabe, Feld } from "../design";
 import { ARTEN, RATENTAGE, ZINSBELASTUNGEN, ZINSMETHODEN, useKreditgeber } from "../api/finanzierung";
 import { einheitName, erwerbName, useEinheiten, useErwerbe, useImmobilien } from "../api/stammdaten";
-import { einheitIds } from "../lib/darlehen";
+import { einheitIds, kaufEinheitenVorgabe } from "../lib/darlehen";
 import type { Werte } from "../lib/darlehen";
 
 type Optionen = { id: number; name: string }[];
+export type EinheitenGruppe = { objekt: string; einheiten: [number, string][] };
 type FelderProps = { w: Werte; setW: (w: Werte) => void; objektWaehlbar: boolean; ohneErwerb?: boolean; ohneEinheitswahl?: boolean };
 
 export function Konditionen(props: FelderProps) {
@@ -13,16 +14,32 @@ export function Konditionen(props: FelderProps) {
   const immobilien = useImmobilien();
   const erwerbe = useErwerbe();
   const einheiten = useEinheiten();
-  const objektId = Number(props.w.immobilie_id);
-  return <KonditionenFelder {...props} stammdaten={{
+  const { w, setW } = props;
+  const objektId = Number(w.immobilie_id);
+  const kauf = (einheiten.data ?? []).filter((e) => w.erwerb_id && e.erwerb_id === Number(w.erwerb_id));
+  const objekte = (immobilien.data ?? []).filter((i) => i.id === objektId || kauf.some((e) => e.immobilie_id === i.id))
+    .sort((a, b) => Number(b.id === objektId) - Number(a.id === objektId));
+  // Neues Darlehen zu einem Kauf über mehrere Objekte: alle Einheiten des Kaufs vorbelegen.
+  // Ohne Erwerb kann ein Darlehen nur Einheiten seines Objekts finanzieren.
+  const erwerbWaehlen = (erwerbId: string) => {
+    const vomKauf = (einheiten.data ?? []).filter((e) => e.erwerb_id === Number(erwerbId));
+    const eigene = einheitIds(w).filter((id) => einheiten.data?.some((e) => e.id === id && e.immobilie_id === objektId));
+    const ids = props.objektWaehlbar && erwerbId ? kaufEinheitenVorgabe(vomKauf) : eigene;
+    setW({ ...w, erwerb_id: erwerbId, einheit_ids: ids.join(",") });
+  };
+  return <KonditionenFelder {...props} erwerbWaehlen={erwerbWaehlen} stammdaten={{
     kreditgeber: kreditgeber.data ?? [], objekte: immobilien.data ?? [],
     erwerbe: (erwerbe.data ?? []).filter((e) => e.immobilie_ids.includes(objektId)).map((e) => ({ id: e.id, name: erwerbName(e) })),
-    einheiten: (einheiten.data ?? []).filter((e) => e.immobilie_id === objektId).map((e) => [e.id, einheitName(e)]),
+    einheiten: objekte.map((o) => ({
+      objekt: o.name,
+      einheiten: (o.id === objektId ? einheiten.data ?? [] : kauf).filter((e) => e.immobilie_id === o.id).map((e) => [e.id, einheitName(e)]),
+    })),
   }} />;
 }
 
-export function KonditionenFelder({ w, setW, objektWaehlbar, ohneErwerb = false, ohneEinheitswahl = false, stammdaten }: FelderProps & {
-  stammdaten: { kreditgeber: string[]; objekte: Optionen; erwerbe: Optionen; einheiten: [number, string][] };
+export function KonditionenFelder({ w, setW, objektWaehlbar, ohneErwerb = false, ohneEinheitswahl = false, erwerbWaehlen, stammdaten }: FelderProps & {
+  erwerbWaehlen?: (erwerbId: string) => void;
+  stammdaten: { kreditgeber: string[]; objekte: Optionen; erwerbe: Optionen; einheiten: EinheitenGruppe[] };
 }) {
   const s = (k: keyof Werte) => (e: { target: { value: string } }) => setW({ ...w, [k]: e.target.value });
   return (
@@ -56,7 +73,7 @@ export function KonditionenFelder({ w, setW, objektWaehlbar, ohneErwerb = false,
       <Feld label="Darlehensbetrag (€)"><BetragEingabe value={w.ursprungsbetrag} onChange={s("ursprungsbetrag")} /></Feld>
       {ohneErwerb ? null : (
         <Feld label="Erwerb" hinweis="optional">
-          <Auswahl value={w.erwerb_id} onChange={s("erwerb_id")}>
+          <Auswahl value={w.erwerb_id} onChange={(e) => (erwerbWaehlen ? erwerbWaehlen(e.target.value) : s("erwerb_id")(e))}>
             <option value="">keiner</option>
             {stammdaten.erwerbe.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
           </Auswahl>
@@ -64,7 +81,7 @@ export function KonditionenFelder({ w, setW, objektWaehlbar, ohneErwerb = false,
       )}
       {ohneErwerb || ohneEinheitswahl || !w.immobilie_id ? null : (
         <EinheitenWahl
-          einheiten={stammdaten.einheiten}
+          gruppen={stammdaten.einheiten}
           gewaehlt={einheitIds(w)}
           setze={(ids) => setW({ ...w, einheit_ids: ids.join(",") })}
         />
@@ -109,17 +126,33 @@ export function KonditionenFelder({ w, setW, objektWaehlbar, ohneErwerb = false,
 }
 
 // Finanzierte Einheiten: ohne Auswahl die Einheiten des Erwerbs, sonst alle des Objekts.
-function EinheitenWahl({ einheiten, gewaehlt, setze }: { einheiten: [number, string][]; gewaehlt: number[]; setze: (ids: number[]) => void }) {
-  if (einheiten.length < 2) return null;
+// Umfasst der Kauf mehrere Objekte, stehen dessen Einheiten je Objekt zur Wahl.
+export function EinheitenWahl({ gruppen, gewaehlt, setze }: { gruppen: EinheitenGruppe[]; gewaehlt: number[]; setze: (ids: number[]) => void }) {
+  if (gruppen.reduce((n, g) => n + g.einheiten.length, 0) < 2) return null;
+  const mehrere = gruppen.length > 1;
   const umschalten = (id: number) => setze(gewaehlt.includes(id) ? gewaehlt.filter((x) => x !== id) : [...gewaehlt, id].sort((a, b) => a - b));
   return (
-    <fieldset className="col-span-full m-0 flex flex-wrap gap-x-4 gap-y-1 border-0 p-0">
-      <legend className="mb-1 text-[12.5px] text-muted">Finanzierte Einheiten – ohne Auswahl die Einheiten des Erwerbs, sonst alle des Objekts</legend>
-      {einheiten.map(([id, name]) => (
-        <label key={id} className="flex items-center gap-1.5 text-[13.5px]">
-          <input type="checkbox" checked={gewaehlt.includes(id)} onChange={() => umschalten(id)} /> {name}
-        </label>
+    <fieldset className="col-span-full m-0 flex flex-col gap-1.5 border-0 p-0">
+      <legend className="mb-1 text-[12.5px] text-muted">
+        {mehrere
+          ? "Finanzierte Einheiten – ohne Auswahl die Einheiten des Erwerbs beim Objekt des Darlehens"
+          : "Finanzierte Einheiten – ohne Auswahl die Einheiten des Erwerbs, sonst alle des Objekts"}
+      </legend>
+      {gruppen.map((g) => (
+        <div key={g.objekt} role={mehrere ? "group" : undefined} aria-label={mehrere ? g.objekt : undefined} className="flex flex-wrap gap-x-4 gap-y-1">
+          {mehrere ? <span className="w-full text-[13px] font-semibold sm:w-44">{g.objekt}</span> : null}
+          {g.einheiten.map(([id, name]) => (
+            <label key={id} className="flex items-center gap-1.5 text-[13.5px]">
+              <input type="checkbox" checked={gewaehlt.includes(id)} onChange={() => umschalten(id)} /> {name}
+            </label>
+          ))}
+        </div>
       ))}
+      {mehrere ? (
+        <p className="m-0 text-[12.5px] text-muted">
+          Finanziert das Darlehen Einheiten aus mehreren Objekten, teilt Vermetris Restschuld, Rate und Zinsen nach den Kaufpreisanteilen auf.
+        </p>
+      ) : null}
     </fieldset>
   );
 }

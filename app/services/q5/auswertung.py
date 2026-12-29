@@ -19,7 +19,7 @@ from app.models_q5 import (
     SteuerVerteilregel,
     SteuerZurechnungskreis,
 )
-from app.services import ausgabe_zahlungen, steuer
+from app.services import ausgabe_zahlungen, finanzierung, steuer
 
 from . import afa as _afa_mod
 from . import daten as _daten_mod
@@ -216,7 +216,14 @@ def auswertung(db: Session, kreis: SteuerZurechnungskreis, jahr: int) -> dict:
     objquoten = {oid: _zurechnung_mod.objektquoten(db, db.get(Immobilie, oid), jahr, alle_links) for oid in objekte}
     # Darlehenszahlungen sind ausschließlich Belege, keine zweite Einnahme-/Ausgabenquelle.
     zins_belege = db.query(DarlehensZahlung).join(Darlehen, Darlehen.id == DarlehensZahlung.darlehen_id).filter(
-        Darlehen.immobilie_id.in_(objekte)).order_by(DarlehensZahlung.id).all()
+        finanzierung.am_objekt(objekte)).order_by(DarlehensZahlung.id).all()
+    # Darlehen über mehrere Objekte: Die Zinsen stehen je Objekt in einer eigenen Ausgabe, der Nachweis gilt für alle zusammen.
+    geteilte_zinsen: dict[tuple, int] = defaultdict(int)
+    geteilt = [d.id for d in db.query(Darlehen).filter(finanzierung.am_objekt(objekte)) if len(finanzierung.objekt_anteile(d)) > 1]
+    if geteilt:
+        for a in db.query(Ausgabe).filter(Ausgabe.darlehen_id.in_(geteilt), Ausgabe.bezahlt_am.isnot(None)):
+            geteilte_zinsen[a.darlehen_id, a.leistung_von, a.leistung_bis, a.bezahlt_am] += sum(
+                _regeln_mod.cent(x.betrag) for x in a.positionen if x.kategorie == "schuldzinsen")
     zinsen_erfasst = defaultdict(int)
     grundsteuer = ausgabe_zahlungen.grundsteuerabfluesse(db, objekte)
     for a in db.query(Ausgabe).filter(Ausgabe.immobilie_id.in_(objekte)).order_by(Ausgabe.id):
@@ -239,7 +246,8 @@ def auswertung(db: Session, kreis: SteuerZurechnungskreis, jahr: int) -> dict:
                     passende = [z for z in zins_belege if z.darlehen_id == a.darlehen_id and a.leistung_von and a.leistung_bis
                                 and a.leistung_von <= z.datum <= a.leistung_bis and z.datum.year == a.bezahlt_am.year]
                     nachgewiesen = bool(passende) and all(z.zinsen is not None and z.aufteilung == "manuell" for z in passende)
-                    if not nachgewiesen or sum(_regeln_mod.cent(z.zinsen) for z in passende if z.zinsen is not None) != c:
+                    if not nachgewiesen or sum(_regeln_mod.cent(z.zinsen) for z in passende if z.zinsen is not None) != geteilte_zinsen.get(
+                            (a.darlehen_id, a.leistung_von, a.leistung_bis, a.bezahlt_am), c):
                         offen = True
                         fehler.append("Schuldzinsen aus dem Plan ohne passenden tatsächlichen Zinsnachweis; bitte prüfen.")
             if jk and jk.zieljahr != jahr:
@@ -277,6 +285,8 @@ def auswertung(db: Session, kreis: SteuerZurechnungskreis, jahr: int) -> dict:
             fehler.append("Darlehenszahlung mit ungeklärter tatsächlicher Zinsaufteilung; bitte prüfen.")
         else:
             zinsen_ist[z.darlehen_id] += _regeln_mod.cent(z.zinsen)
+    for did in geteilt:
+        zinsen_erfasst[did] = sum(betrag for (d_id, _, _, bezahlt), betrag in geteilte_zinsen.items() if d_id == did and bezahlt.year == jahr)
     if any(wert != zinsen_erfasst[did] for did, wert in zinsen_ist.items()):
         fehler.append("Tatsächliche Zinsen und zugehörige bezahlte Ausgaben stimmen nicht überein; keine Doppelzählung.")
     if kreiswechsel_ids and any(p.get("einheit_id") in kreiswechsel_ids or p.get("einheit_id") is None for p in posten):

@@ -14,8 +14,8 @@ import { NebenkostenEditor } from "../components/Nebenkosten";
 import { ERWERB_ARTEN, UNENTGELTLICH, anschaffungsnebenkosten, neuerSchluessel, nkText, positionAusApi, positionenFuerApi, zuordnungBereinigen } from "../lib/erwerb";
 import type { PositionEntwurf } from "../lib/erwerb";
 import { betragAlsText, parseBetrag } from "../lib/zahlen";
-import { Konditionen } from "../components/DarlehenKonditionen";
-import { body as darlehenBody, startWerte } from "../lib/darlehen";
+import { EinheitenWahl, Konditionen } from "../components/DarlehenKonditionen";
+import { body as darlehenBody, einheitIds, kaufEinheitenVorgabe, startWerte } from "../lib/darlehen";
 import type { Werte } from "../lib/darlehen";
 import { useZugriff } from "../auth/kontext";
 import { ZIMMER_FEHLER, zimmerParsen, zimmerText } from "../lib/einheit";
@@ -237,6 +237,23 @@ function ErwerbAssistentFormular({ stand }: { stand?: AssistentStand }) {
 
   const darlehenAendern = (schluessel: string, werte: Partial<DarlehenEntwurf>) =>
     setNeueDarlehen(neueDarlehen.map((d) => (d.schluessel === schluessel ? { ...d, ...werte } : d)));
+  // Alle gespeicherten Einheiten des Kaufs; umfasst er mehrere Objekte, darf ein Darlehen alle finanzieren.
+  const kaufEinheiten = objekte.flatMap((o) => o.einheiten.flatMap((e) => (o.id && e.id
+    ? [{ id: e.id, immobilie_id: o.id, kaufpreisanteil: parseBetrag(e.anteil) }] : [])));
+  const neuesDarlehen = (): DarlehenEntwurf => ({
+    schluessel: anfrageId(), objekt: 0,
+    werte: { ...startWerte(), laufzeit_beginn: v.datum, einheit_ids: kaufEinheitenVorgabe(kaufEinheiten).join(",") },
+  });
+  // Führendes Objekt ist das erste mit einer gewählten Einheit. Sind genau die Einheiten des Kaufs bei
+  // einem Objekt gewählt, genügt der Standard ohne ausdrückliche Zuordnung.
+  const darlehenZuordnung = (d: DarlehenEntwurf): { immobilie_id: number; einheit_ids: number[] } => {
+    const gewaehlt = kaufEinheiten.filter((e) => einheitIds(d.werte).includes(e.id));
+    const [erste] = gewaehlt;
+    if (!erste) return { immobilie_id: objekte[d.objekt].id!, einheit_ids: [] };
+    const einObjekt = gewaehlt.every((e) => e.immobilie_id === erste.immobilie_id);
+    const vollstaendig = gewaehlt.length === kaufEinheiten.filter((e) => e.immobilie_id === erste.immobilie_id).length;
+    return { immobilie_id: erste.immobilie_id, einheit_ids: einObjekt && vollstaendig ? [] : gewaehlt.map((e) => e.id) };
+  };
   const darlehenUmschalten = (id: number) => {
     const gewaehlt = darlehen.includes(id);
     setDarlehen(gewaehlt ? darlehen.filter((x) => x !== id) : [...darlehen, id]);
@@ -381,6 +398,11 @@ function ErwerbAssistentFormular({ stand }: { stand?: AssistentStand }) {
         if (!objekte[d.objekt]?.id) return "Bitte das Objekt des Darlehens zuerst im Schritt Objekte und Einheiten speichern.";
         if (!d.werte.kreditgeber.trim()) return `Neues Darlehen ${i + 1}: Kreditgeber fehlt.`;
         if (!(parseBetrag(d.werte.ursprungsbetrag) ?? 0)) return `Neues Darlehen ${i + 1}: Darlehensbetrag fehlt.`;
+        const gewaehlt = kaufEinheiten.filter((e) => einheitIds(d.werte).includes(e.id));
+        if (objekte.length > 1 && !gewaehlt.length) return `Neues Darlehen ${i + 1}: Bitte mindestens eine finanzierte Einheit wählen.`;
+        if (new Set(gewaehlt.map((e) => e.immobilie_id)).size > 1 && gewaehlt.some((e) => !e.kaufpreisanteil)) {
+          return `Neues Darlehen ${i + 1}: Für Einheiten aus mehreren Objekten bitte zuerst im Schritt Objekte und Einheiten die Kaufpreisanteile eintragen. Danach teilt Vermetris das Darlehen auf.`;
+        }
       }
     }
     return null;
@@ -473,7 +495,7 @@ function ErwerbAssistentFormular({ stand }: { stand?: AssistentStand }) {
         await finanzierungSpeichern.mutateAsync({ id, body: {
           darlehen_ids: darlehen,
           darlehen_neu: neueDarlehen.map((d) => ({
-            ...darlehenBody(d.werte), immobilie_id: objekte[d.objekt].id!, erwerb_id: id, anfrage_id: d.schluessel,
+            ...darlehenBody(d.werte), ...darlehenZuordnung(d), erwerb_id: id, anfrage_id: d.schluessel,
           })),
           zuordnungen: positionen.flatMap((p) => p.id && (
             p.darlehen_neu_index !== null || p.darlehen_id !== (stand.erwerb.nebenkosten_positionen?.find((alt) => alt.id === p.id)?.darlehen_id ?? null)
@@ -530,7 +552,7 @@ function ErwerbAssistentFormular({ stand }: { stand?: AssistentStand }) {
 
   const kopf = (
     <SeitenKopf
-      zurueck={<Link to="/objekte" className="text-[13px] text-muted no-underline hover:text-ink">← Objekte</Link>}
+      zurueck={<Link to={erwerbId ? `/erwerbe/${erwerbId}` : "/erwerbe"} className="text-[13px] text-muted no-underline hover:text-ink">{erwerbId ? "← Zum Erwerb" : "← Erwerbe"}</Link>}
       titel="Erwerb erfassen"
       unter={stand ? stand.erwerb.bezeichnung || "Gespeicherten Erwerb vervollständigen"
         : "Vertrag, Objekte und Einheiten zuerst anlegen. Weitere Angaben kannst du später ergänzen."}
@@ -783,21 +805,19 @@ function ErwerbAssistentFormular({ stand }: { stand?: AssistentStand }) {
                 <div key={d.schluessel} role="group" aria-label={`Neues Darlehen ${i + 1}`} className="flex flex-col gap-3 rounded-lg border border-line-soft p-3">
                   <div className="flex flex-wrap items-end justify-between gap-2">
                     <span className="text-sm font-semibold">Neues Darlehen {i + 1}</span>
-                    {objekte.length > 1 ? (
-                      <Feld label="Für Objekt">
-                        <Auswahl value={d.objekt} onChange={(e) => darlehenAendern(d.schluessel, { objekt: Number(e.target.value) })}>
-                          {objekte.map((o, oi) => <option key={o.schluessel} value={oi}>{objektName(o)}</option>)}
-                        </Auswahl>
-                      </Feld>
-                    ) : null}
                     <Button groesse="klein" variante="leise" onClick={() => neuesDarlehenEntfernen(d.schluessel)}>Entfernen</Button>
                   </div>
                   <Konditionen w={d.werte} setW={(w) => darlehenAendern(d.schluessel, { werte: w })} objektWaehlbar={false} ohneErwerb />
+                  {objekte.length > 1 ? (
+                    <EinheitenWahl gewaehlt={einheitIds(d.werte)}
+                      gruppen={objekte.map((o) => ({ objekt: objektName(o), einheiten: o.einheiten.flatMap((e): [number, string][] => (e.id ? [[e.id, einheitText(e)]] : [])) }))}
+                      setze={(ids) => darlehenAendern(d.schluessel, { werte: { ...d.werte, einheit_ids: ids.join(",") } })} />
+                  ) : null}
                   <Zuordnungsliste titel="Finanzierungskosten diesem Darlehen zuordnen" positionen={positionen}
                     ziel={{ darlehenId: null, neuIndex: i }} zuordnen={zuordnen} nachNebenkosten={() => setSchritt(3)} />
                 </div>
               ))}
-              <Button className="self-start" onClick={() => setNeueDarlehen([...neueDarlehen, { schluessel: anfrageId(), objekt: 0, werte: { ...startWerte(), laufzeit_beginn: v.datum } }])}>
+              <Button className="self-start" onClick={() => setNeueDarlehen([...neueDarlehen, neuesDarlehen()])}>
                 Neues Darlehen anlegen
               </Button>
               {umgehaengt ? <Hinweis art="info">{umgehaengt}</Hinweis> : null}
