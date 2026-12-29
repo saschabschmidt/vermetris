@@ -76,13 +76,11 @@ def _darlehen(db: Session, d: Darlehen, heute: date, zinssaetze: list[Decimal], 
     if aktuell is not None and (bindung is None or bindung < heute):
         bindung = aktuell.ende
         hinweise.append(f"Zinsbindungsende aus der laufenden Zinsperiode ({aktuell.beginn:%d.%m.%Y} bis {aktuell.ende:%d.%m.%Y}).")
-    zeile = dict(darlehen_id=d.id, immobilie_id=d.immobilie_id, bezeichnung=bezeichnung, end_zinsbindung=bindung,
+    zeile = dict(darlehen_id=d.id, immobilie_id=d.immobilie_id, immobilie_ids=list(finanzierung.objekt_anteile(d)), bezeichnung=bezeichnung, end_zinsbindung=bindung,
                  zinssatz=zins, rate_heute=rate, restschuld_zinsbindungsende=None, im_szenario=False,
-                 szenarien=[], hinweise=hinweise, _rate_kapitaldienst=rate_kapitaldienst)
-    andere = {e.immobilie_id for e in finanzierung.darlehen_einheiten(db, d)} - {d.immobilie_id}
-    if andere:
-        hinweise.append("Das Darlehen finanziert auch Einheiten anderer Objekte; Rate und Kapitaldienst sind hier "
-                        "vollständig diesem Objekt zugerechnet.")
+                 szenarien=[], hinweise=hinweise, _rate_kapitaldienst=rate_kapitaldienst, _darlehen=d)
+    if aufteilung := finanzierung.objekt_anteile_text(db, d):
+        hinweise.append(f"Finanziert Einheiten in mehreren Objekten: {aufteilung}. Im Kapitaldienst je Objekt zählt der Anteil.")
     if rate is None:
         hinweise.append("Die aktuelle Rate ist unbekannt.")
     if bindung is None:
@@ -143,9 +141,13 @@ def _quote(ertrag: Decimal | None, kapitaldienst: Decimal | None) -> Decimal | N
 
 def _kapitaldienst(db: Session, name: str, immobilie_id: int | None, zeilen: list[dict], zinssaetze: list[Decimal],
                    jahr: int, heute: date) -> dict:
+    def anteil(z: dict, betrag: Decimal) -> Decimal:
+        return finanzierung.objekt_betrag(z["_darlehen"], betrag, immobilie_id)
+
     fluss, kalt, hinweise = _ertrag(db, immobilie_id, jahr, heute)
-    raten = [z["_rate_kapitaldienst"] for z in zeilen]
-    heute_jahr = sum(raten, NULL) * 12 if all(r is not None for r in raten) else None
+    raten = [None if z["_rate_kapitaldienst"] is None else anteil(z, z["_rate_kapitaldienst"]) for z in zeilen]
+    bekannt = [r for r in raten if r is not None]
+    heute_jahr = sum(bekannt, NULL) * 12 if len(bekannt) == len(raten) else None
     if heute_jahr is None:
         hinweise.append("Mindestens eine aktuelle Rate ist unbekannt; der Kapitaldienst fehlt.")
     szenarien = []
@@ -153,7 +155,7 @@ def _kapitaldienst(db: Session, name: str, immobilie_id: int | None, zeilen: lis
         if heute_jahr is None:
             kd = None
         else:
-            kd = sum(((z["szenarien"][i]["rate"] if z["im_szenario"] else z["_rate_kapitaldienst"]) for z in zeilen), NULL) * 12
+            kd = sum((anteil(z, z["szenarien"][i]["rate"] if z["im_szenario"] else z["_rate_kapitaldienst"]) for z in zeilen), NULL) * 12
         szenarien.append(dict(zinssatz=zins, kapitaldienst=kd, dscr_zahlungsfluss=_quote(fluss, kd), dscr_kaltmiete=_quote(kalt, kd)))
     return dict(immobilie_id=immobilie_id, name=name, kapitaldienst_heute=heute_jahr, ertrag_zahlungsfluss=fluss,
                 ertrag_kaltmiete=kalt, dscr_zahlungsfluss_heute=_quote(fluss, heute_jahr),
@@ -168,15 +170,16 @@ def berechnen(db: Session, *, immobilie_id: int | None = None, zinssaetze: list[
     ergebnis = Ergebnis(stichtag=heute, zinssaetze=zinssaetze, tilgung=tilgung, basisjahr=heute.year - 1)
     q = db.query(Darlehen)
     if immobilie_id is not None:
-        q = q.filter(Darlehen.immobilie_id == immobilie_id)
+        q = q.filter(finanzierung.am_objekt([immobilie_id]))
     darlehen = [d for d in q.order_by(Darlehen.id) if _laufend(d, heute)]
     namen = finanzierungsanalyse._bezeichnungen(db, darlehen)
     ergebnis.darlehen = [_darlehen(db, d, heute, zinssaetze, tilgung, namen[d.id]) for d in darlehen]
     ergebnis.darlehen.sort(key=lambda z: (z["end_zinsbindung"] is None, z["end_zinsbindung"] or date.max, z["darlehen_id"]))
-    objekt_ids = sorted({z["immobilie_id"] for z in ergebnis.darlehen})
+    objekt_ids = sorted({i for z in ergebnis.darlehen for i in z["immobilie_ids"]} if immobilie_id is None
+                        else {immobilie_id} if ergebnis.darlehen else set())
     immobilien = {i.id: i for i in db.query(Immobilie).filter(Immobilie.id.in_(objekt_ids))} if objekt_ids else {}
     for oid in objekt_ids:
-        zeilen = [z for z in ergebnis.darlehen if z["immobilie_id"] == oid]
+        zeilen = [z for z in ergebnis.darlehen if oid in z["immobilie_ids"]]
         ergebnis.objekte.append(_kapitaldienst(db, immobilien[oid].name, oid, zeilen, zinssaetze, ergebnis.basisjahr, heute))
     ergebnis.objekte.sort(key=lambda o: o["name"])
     if immobilie_id is None and ergebnis.darlehen:

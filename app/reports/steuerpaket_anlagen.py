@@ -75,6 +75,7 @@ def bezugsjahr_passt(beschreibung: Optional[str], datum: Optional[date], jahr: i
 
 
 def bescheinigungen(db: Session, jahr: int, umfang: Umfang, darlehen_ids: set[int]) -> list[Bescheinigung]:
+    from app.services.finanzierung import am_objekt
     from app.models import Darlehen, Einheit, Grundsteuerbescheid, KostenVorlage
     from app.models_extensions import Dokument
 
@@ -110,7 +111,7 @@ def bescheinigungen(db: Session, jahr: int, umfang: Umfang, darlehen_ids: set[in
     # Zinsbescheinigungen: Darlehen mit Zinsen im Paket, ohne Einheitenauswahl alle Darlehen der Objekte
     darlehen = set(darlehen_ids)
     if umfang.einheit_ids is None:
-        darlehen |= {d.id for d in db.query(Darlehen.id).filter(Darlehen.immobilie_id.in_(sorted(umfang.immobilie_ids)))}
+        darlehen |= {d.id for d in db.query(Darlehen.id).filter(am_objekt(sorted(umfang.immobilie_ids)))}
     nummer = {d_id: i + 1 for i, d_id in enumerate(sorted(darlehen))}
     hochgeladene("darlehen", darlehen, {"zinsbescheinigung": "Zinsbescheinigung"},
                  lambda d: f"Darlehen {nummer.get(d.objekt_id, '')}".strip())

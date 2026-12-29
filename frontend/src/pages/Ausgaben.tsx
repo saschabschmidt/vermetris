@@ -3,10 +3,11 @@ import { useSearchParams } from "react-router-dom";
 import { useState } from "react";
 import { Auswahl, Betrag, Button, Datum, Dialog, Eingabe, FehlerAnzeige, Feld, Hinweis, Laden, Leer, Panel, SeitenKopf, StatusAnzeige, Tabelle, formatEUR } from "../design";
 import type { Spalte } from "../design";
-import { useAusgabe, useAusgabeLoeschen, useAusgaben, useKategorieAnlegen, useKategorien } from "../api/ausgaben";
+import { useAusgabe, useAusgabeLoeschen, useAusgaben, useAusgabenEinheitZuordnen, useKategorieAnlegen, useKategorien } from "../api/ausgaben";
 import { useAusgabengruppen } from "../api/ausgabengruppen";
 import type { Ausgabe } from "../api/ausgaben";
 import { einheitName, useEinheiten, useImmobilien } from "../api/stammdaten";
+import type { Einheit } from "../api/stammdaten";
 import { AusgabengruppeDialog } from "../components/AusgabengruppeDialog";
 import { AusgabeDialog } from "../components/AusgabeDialog";
 import { GrundsteuerbescheidDialog, Grundsteuerbescheide } from "../components/Grundsteuerbescheid";
@@ -24,6 +25,8 @@ export default function Ausgaben() {
   }, { replace: true });
   const [objekt, setObjekt] = useState("");
   const [nurOffen, setNurOffen] = useState(false);
+  const [ohneEinheit, setOhneEinheit] = useState(false);
+  const [auswahl, setAuswahl] = useState<Set<number>>(new Set());
   const ausgaben = useAusgaben({ ...(objekt ? { immobilie_id: Number(objekt) } : {}), ...(nurOffen ? { offen: true } : {}) });
   const immobilien = useImmobilien();
   const einheiten = useEinheiten();
@@ -37,8 +40,26 @@ export default function Ausgaben() {
   const [katOffen, setKatOffen] = useState(false);
   const [bescheid, setBescheid] = useState<number | null>(null);
 
+  const zeilen = (ausgaben.data ?? []).filter((a) => !ohneEinheit || a.einheit_id == null);
+  // Zuordnen geht nur innerhalb eines Objekts; Belege für mehrere Einheiten und Bescheide haben eigene Dialoge.
+  const zuordnen = ohneEinheit && objekt !== "";
+  const waehlbar = zuordnen ? zeilen.filter((a) => !a.gruppe_id && !a.grundsteuerbescheid_id).map((a) => a.id) : [];
+  const gewaehlt = waehlbar.filter((id) => auswahl.has(id));
+  const umschalten = (id: number) => setAuswahl((alt) => {
+    const neu = new Set(alt);
+    if (!neu.delete(id)) neu.add(id);
+    return neu;
+  });
+
   const katName = (k: string) => kategorien.data?.grund.find((g) => g.schluessel === k)?.name ?? k;
   const spalten: Spalte<Ausgabe>[] = [
+    ...(zuordnen ? [{
+      kopf: "",
+      breite: "32px",
+      zelle: (a: Ausgabe) => waehlbar.includes(a.id)
+        ? <input type="checkbox" aria-label={`${a.lieferant || "Ausgabe ohne Lieferant"} vom ${a.datum.split("-").reverse().join(".")} auswählen`} checked={auswahl.has(a.id)} onChange={() => umschalten(a.id)} />
+        : null,
+    }] : []),
     { kopf: "Datum", breite: "minmax(100px, 0.9fr)", zelle: (a) => <Datum iso={a.datum} /> },
     {
       kopf: "Lieferant · Kategorie",
@@ -102,11 +123,12 @@ export default function Ausgaben() {
       <Panel
         aktionen={
           <div className="flex flex-wrap items-center gap-3">
-            <Auswahl aria-label="Objekt filtern" value={objekt} onChange={(e) => setObjekt(e.target.value)}>
+            <Auswahl aria-label="Objekt filtern" value={objekt} onChange={(e) => { setObjekt(e.target.value); setAuswahl(new Set()); }}>
               <option value="">Alle Objekte</option>
               {immobilien.data?.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}
             </Auswahl>
             <label className="flex items-center gap-2 text-[13px] text-muted"><input type="checkbox" checked={nurOffen} onChange={(e) => setNurOffen(e.target.checked)} /> nur offene</label>
+            <label className="flex items-center gap-2 text-[13px] text-muted"><input type="checkbox" checked={ohneEinheit} onChange={(e) => { setOhneEinheit(e.target.checked); setAuswahl(new Set()); }} /> nur ohne Einheit</label>
           </div>
         }
       >
@@ -119,7 +141,21 @@ export default function Ausgaben() {
             Erfasse Rechnungen, Grundsteuer, Versicherungen oder Hausgeld. Hausgeld lässt sich in umlagefähig, nicht umlagefähig und WEG-Rücklage aufteilen.
           </Leer>
         ) : (
-          <Tabelle spalten={spalten} zeilen={ausgaben.data} schluessel={(a) => a.id} mindestbreite={760} />
+          <>
+            {ohneEinheit ? (
+              <EinheitZuordnen
+                key={objekt}
+                einheiten={einheiten.data?.filter((e) => e.immobilie_id === Number(objekt)) ?? []}
+                objektGewaehlt={objekt !== ""}
+                waehlbar={waehlbar}
+                gewaehlt={gewaehlt}
+                setzen={(ids) => setAuswahl(new Set(ids))}
+              />
+            ) : null}
+            {zeilen.length
+              ? <Tabelle spalten={spalten} zeilen={zeilen} schluessel={(a) => a.id} mindestbreite={760} />
+              : <p className="m-0 px-4 pb-4 text-sm text-muted">Alle Ausgaben sind einer Einheit zugeordnet.</p>}
+          </>
         )}
       </Panel>
 
@@ -149,6 +185,49 @@ export default function Ausgaben() {
         Die Ausgabe von {zuLoeschen?.lieferant || "ohne Lieferant"} wird gelöscht. Ein verknüpfter Beleg bleibt in den Dokumenten erhalten.
       </Dialog>
     </>
+  );
+}
+
+/** Früher für das ganze Objekt erfasste Ausgaben gesammelt der Einheit zuordnen, zu der sie gehören. */
+function EinheitZuordnen({ einheiten, objektGewaehlt, waehlbar, gewaehlt, setzen }: {
+  einheiten: Einheit[]; objektGewaehlt: boolean; waehlbar: number[]; gewaehlt: number[]; setzen: (ids: number[]) => void;
+}) {
+  const zuordnen = useAusgabenEinheitZuordnen();
+  const [einheit, setEinheit] = useState("");
+  const ziel = einheit || (einheiten.length === 1 ? String(einheiten[0].id) : "");
+  const alle = waehlbar.length > 0 && gewaehlt.length === waehlbar.length;
+  const e = zuordnen.data;
+  return (
+    <div className="flex flex-col gap-2 px-4 pb-3">
+      <p className="m-0 text-[13px] text-muted">
+        {objektGewaehlt
+          ? "Ausgaben, die nur eine Einheit betreffen, hier auswählen und zuordnen. Betrag, Zahlung und Beleg bleiben unverändert. Gemeinsame Kosten des Hauses bleiben ohne Einheit."
+          : "Wähle oben ein Objekt, um Ausgaben gesammelt einer Einheit zuzuordnen."}
+      </p>
+      {objektGewaehlt && waehlbar.length ? (
+        <div className="flex flex-wrap items-center gap-3">
+          <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" checked={alle} onChange={() => setzen(alle ? [] : waehlbar)} /> alle auswählen</label>
+          <Auswahl aria-label="Zur Einheit" value={ziel} onChange={(x) => setEinheit(x.target.value)}>
+            <option value="">Einheit wählen</option>
+            {einheiten.map((x) => <option key={x.id} value={x.id}>{einheitName(x)}</option>)}
+          </Auswahl>
+          <Button
+            variante="primaer"
+            disabled={!ziel || !gewaehlt.length || zuordnen.isPending}
+            onClick={() => zuordnen.mutate({ ausgabe_ids: gewaehlt, einheit_id: Number(ziel) }, { onSuccess: () => setzen([]) })}
+          >
+            {gewaehlt.length === 1 ? "1 Ausgabe zuordnen" : `${gewaehlt.length} Ausgaben zuordnen`}
+          </Button>
+        </div>
+      ) : null}
+      {zuordnen.isError ? <Hinweis art="fehler">{zuordnen.error.message}</Hinweis> : null}
+      {e ? (
+        <Hinweis art={e.uebersprungen ? "warnung" : "erfolg"}>
+          {e.geaendert === 1 ? "1 Ausgabe zugeordnet." : `${e.geaendert} Ausgaben zugeordnet.`}
+          {e.uebersprungen ? ` ${e.uebersprungen} übersprungen, weil sie zu einer Belastung am Darlehenskonto oder einem gemeinsamen Beleg gehören. Bitte dort ändern.` : ""}
+        </Hinweis>
+      ) : null}
+    </div>
   );
 }
 

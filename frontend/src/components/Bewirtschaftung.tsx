@@ -81,6 +81,31 @@ export function BewirtschaftungObjekt({ immobilieId }: { immobilieId: number }) 
   );
 }
 
+/** Einnahmen und Kosten einer Einheit; gemeinsame Beträge des Hauses bleiben beim Objekt und werden nur genannt. */
+export function BewirtschaftungEinheit({ immobilieId, einheitId }: { immobilieId: number; einheitId: number }) {
+  const [jahr, setJahr] = useState(new Date().getFullYear());
+  const q = useBewirtschaftung(jahr, immobilieId);
+  const o = q.data?.objekte[0];
+  const e = o?.einheiten.find((x) => x.einheit_id === einheitId);
+  const g = o && o.einheiten.length > 1 ? o.gemeinsam : undefined;
+  const gemeinsam = g ? ([["Einnahmen", g.einnahmen.summe], ["Ausgaben", g.ausgaben.summe], ["Kapitaldienst", g.kapitaldienst.summe]] as const).filter(([, wert]) => wert) : [];
+  return (
+    <Panel titel="Einnahmen und Kosten" aktionen={<JahrWahl jahr={jahr} setJahr={setJahr} />}>
+      {q.isPending ? <Laden /> : q.isError ? <FehlerAnzeige fehler={q.error} erneut={() => q.refetch()} /> : e ? (
+        <>
+          <Aufstellung d={e} />
+          {gemeinsam.length ? (
+            <p className="m-0 px-4 pb-4 pt-1 text-[13px] text-muted">
+              Nicht enthalten, weil für mehrere Einheiten gebucht: {gemeinsam.map(([name, wert], i) => <span key={name}>{i ? ", " : ""}{name} <Betrag wert={wert} waehrung /></span>)}.{" "}
+              <Link to={`/objekte/${immobilieId}`} className="text-accent-text underline">Zum Objekt</Link>
+            </p>
+          ) : null}
+        </>
+      ) : null}
+    </Panel>
+  );
+}
+
 export function BewirtschaftungPortfolio() {
   const [jahr, setJahr] = useState(new Date().getFullYear());
   const [details, setDetails] = useState(false);

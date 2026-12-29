@@ -600,6 +600,9 @@ class DarlehenRead(Darlehen):
     plan_quelle: str = "keiner"  # plan | bank | keiner
     auszahlungen_direkt_bearbeitbar: bool = False
     einheit_ids_wirksam: list[int] = []  # tatsächlich finanzierte Einheiten (ausdrücklich oder Standard)
+    immobilie_ids: list[int] = []  # finanzierte Objekte, das führende zuerst
+    objekt_aufteilung: str = ""  # „Haus A 90 %, Haus B 10 %“, nur bei mehreren Objekten
+    ungeteilte_zinsen: list[int] = []  # Jahre, deren übernommene Zinsen noch vollständig beim führenden Objekt stehen
     ausgezahlt_laut_bank: float = 0.0  # Summe der Darlehensauszahlungen laut Bank (Ziel "darlehen_auszahlung")
     auszahlungen_laut_bank: list["BankNebenkostenZahlung"] = []
     hinweise: list[str] = []
@@ -671,6 +674,7 @@ class BelastungRead(BaseModel):
     art: BelastungArt
     notiz: Optional[str] = None
     ausgabe_id: Optional[int] = None
+    objekt: Optional[str] = None  # nur bei Darlehen über mehrere Objekte: Objekt dieses Anteils
 
 
 class Sondertilgung(SondertilgungBase):
@@ -2229,6 +2233,22 @@ class ZinsenUebernehmen(BaseModel):
         model_config = ConfigDict(extra="forbid")
 
 
+class AusgabenEinheitZuordnen(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    ausgabe_ids: list[int] = Field(min_length=1, max_length=2000)
+    einheit_id: int
+
+
+class AusgabenEinheitErgebnis(BaseModel):
+    geaendert: int
+    uebersprungen: int  # gehören zu einem Beleg für mehrere Einheiten, einem Grundsteuerbescheid oder einer Darlehensbelastung
+
+
+class ZinsenAufteilen(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    ab_jahr: int = Field(ge=1900, le=2200)  # frühere, etwa schon erklärte Jahre bleiben unverändert
+
+
 class ZinsenErgebnis(BaseModel):
     angelegt: int
     summe: float
@@ -2298,10 +2318,10 @@ class KennzahlWerte(BaseModel):
     eigenkapital: Optional[float] = None
     soll_kaltmiete: float
     einnahmen: float
-    bewirtschaftungskosten: float
+    bewirtschaftungskosten: Optional[float] = None  # leer, wenn sich gemeinsame Kosten nicht aufteilen lassen
     kapitaldienst: float
     tilgung: float
-    cashflow: float
+    cashflow: Optional[float] = None
     bruttorendite: Optional[float] = None
     nettorendite: Optional[float] = None
     kaufpreisfaktor: Optional[float] = None
@@ -2319,11 +2339,31 @@ class KennzahlObjekt(KennzahlWerte):
     hinweise: list[str]
 
 
+class KennzahlEinheit(KennzahlWerte):
+    einheit_id: int
+    immobilie_id: int
+    erwerb_id: Optional[int] = None
+    vollstaendiges_jahr: bool
+    nur_angemietet: bool = False
+    hinweise: list[str]
+
+
+class KennzahlErwerb(KennzahlWerte):
+    erwerb_id: int
+    name: str
+    datum: date
+    einheit_ids: list[int]
+    vollstaendiges_jahr: bool
+    hinweise: list[str]
+
+
 class Kennzahlen(BaseModel):
     jahr: int
     basis: str
     stichtag: date
     objekte: list[KennzahlObjekt]
+    einheiten: list[KennzahlEinheit] = []
+    erwerbe: list[KennzahlErwerb] = []  # bis zum Stichtag, nach Datum
     summe: KennzahlWerte
     hinweise: list[str]
 
@@ -3293,6 +3333,7 @@ class MietentwicklungEinheit(BaseModel):
 class MietentwicklungPortfolioPunkt(BaseModel):
     monat: date
     eur_je_qm: Optional[float] = None
+    eur_je_qm_inflation: Optional[float] = None  # Ausgangsmieten seit Vertragsbeginn mit dem VPI fortgeschrieben
     anzahl_einheiten: int
 
 
@@ -3316,6 +3357,7 @@ class FinanzierungsDarlehen(BaseModel):
     darlehen_id: int
     immobilie_id: int
     kreditgeber: str
+    immobilie_ids: list[int]  # alle finanzierten Objekte, das führende zuerst
     bezeichnung: str  # „Kreditgeber · finanzierter Erwerb“ für Grafiken und Tabellen
     beginn: Optional[date]
     beginn_fachlich: Optional[date] = None  # effektiver_beginn: Laufzeitbeginn, sonst frueheste Valuta

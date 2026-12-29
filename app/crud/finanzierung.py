@@ -8,8 +8,9 @@ from app.crud._common import commit_or_rollback
 
 from app.db import sqlite_schreibsperre
 from app.geld import auf_cent
-from app.models import Ausgabe, AusgabePosition, Darlehen
+from app.models import Ausgabe, AusgabePosition, Darlehen, Einheit
 from app.services.audit import protokollieren
+from app.services.finanzierung import am_objekt, objekt_anteile, objekt_betraege
 from app.models_extensions import Auszahlung, DarlehenRatenaenderung, DarlehensBelastung, Sondertilgung, Zinsperiode
 from app.schemas import (
     DarlehenCreate,
@@ -43,7 +44,7 @@ def list_darlehen(db: Session, immobilie_id: int | None = None) -> list[Darlehen
 
     q = db.query(Darlehen)
     if immobilie_id is not None:
-        q = q.filter(Darlehen.immobilie_id == immobilie_id)
+        q = q.filter(am_objekt([immobilie_id]))
     objs = q.order_by(Darlehen.id.asc()).all()
     return sorted(objs, key=lambda d: (effektiver_beginn(d) is None, effektiver_beginn(d) or date.max, d.id))
 
@@ -51,17 +52,46 @@ def get_darlehen(db: Session, darlehen_id: int) -> Darlehen | None:
     return db.get(Darlehen, darlehen_id)
 
 def einheiten_setzen(db: Session, obj: Darlehen, ids: list[int] | None) -> None:
-    """Finanzierte Einheiten setzen; sie müssen zum Objekt des Darlehens gehören."""
-    from fastapi import HTTPException
+    """Finanzierte Einheiten setzen.
 
-    from app.models import Einheit
+    Sie gehören zum Objekt des Darlehens. Umfasst der finanzierte Kauf mehrere Objekte, darf das Darlehen auch
+    dessen Einheiten in den anderen Objekten finanzieren; aufgeteilt wird dann nach Kaufpreisanteilen.
+    """
+    from fastapi import HTTPException
 
     if ids is None:
         return
     einheiten = db.query(Einheit).filter(Einheit.id.in_(ids)).order_by(Einheit.id).all() if ids else []
-    if len(einheiten) != len(set(ids)) or any(e.immobilie_id != obj.immobilie_id for e in einheiten):
+    objekte = {e.immobilie_id for e in einheiten}
+    if len(einheiten) != len(set(ids)) or (len(objekte) == 1 and obj.immobilie_id not in objekte):
         raise HTTPException(status_code=422, detail="Die finanzierten Einheiten müssen zum Objekt des Darlehens gehören.")
+    if einheiten and obj.immobilie_id not in objekte:
+        raise HTTPException(status_code=422, detail="Bitte auch eine Einheit aus dem Objekt wählen, bei dem das Darlehen angelegt ist.")
+    if len(objekte) > 1:
+        _mehrere_objekte_pruefen(db, obj, einheiten)
     obj.einheiten = einheiten
+
+
+def _mehrere_objekte_pruefen(db: Session, obj: Darlehen, einheiten: list[Einheit]) -> None:
+    from fastapi import HTTPException
+
+    from app.services.darlehensgruppen import gruppe_von
+    from app.services.finanzierung import kaufpreis_einheit
+
+    erwerbe = {e.erwerb_id for e in einheiten}
+    if len(erwerbe) != 1 or None in erwerbe:
+        raise HTTPException(status_code=422, detail=(
+            "Einheiten aus mehreren Objekten müssen zum selben Erwerb gehören. Für ein Darlehen über mehrere Käufe bitte eine Darlehensgruppe anlegen."))
+    [erwerb_id] = erwerbe
+    if obj.erwerb_id not in (None, erwerb_id):
+        raise HTTPException(status_code=422, detail="Die finanzierten Einheiten gehören nicht zum gewählten Erwerb.")
+    if any(not kaufpreis_einheit(e) for e in einheiten):
+        raise HTTPException(status_code=422, detail=(
+            "Bitte zuerst am Erwerb für jede finanzierte Einheit einen Kaufpreisanteil eintragen. Danach werden Restschuld und Zinsen auf die Objekte verteilt."))
+    if obj.id is not None and (gruppe := gruppe_von(db, obj.id)) is not None:
+        raise HTTPException(status_code=409, detail=(
+            f"Das Darlehen gehört zur Darlehensgruppe „{gruppe.bezeichnung}“. Dort hat jedes Objekt ein eigenes Teildarlehen."))
+    obj.erwerb_id = erwerb_id
 
 
 def darlehen_anlegen(db: Session, payload: DarlehenCreate) -> Darlehen:
@@ -89,7 +119,7 @@ def update_darlehen(db: Session, darlehen_id: int, payload: DarlehenUpdate) -> D
     ids = data.pop("einheit_ids", None)
     for k, v in data.items():
         setattr(obj, k, v)
-    if "immobilie_id" in data and ids is None and any(e.immobilie_id != obj.immobilie_id for e in obj.einheiten):
+    if "immobilie_id" in data and ids is None and obj.einheiten and obj.immobilie_id not in {e.immobilie_id for e in obj.einheiten}:
         obj.einheiten = []  # Objekt gewechselt: Zuordnung zurück auf den Standard
     einheiten_setzen(db, obj, ids)
     try:
@@ -207,7 +237,7 @@ BELASTUNG_KATEGORIE = {"bereitstellungszinsen": "schuldzinsen", "gebuehr": "geld
 BELASTUNG_TEXT = {"bereitstellungszinsen": "Bereitstellungszinsen", "gebuehr": "Gebühr", "sonstiges": "Sonstige Belastung"}
 
 
-def _belastung_ausgabe(darlehen: Darlehen, b: DarlehensBelastung, ausgabe: Ausgabe | None) -> Ausgabe:
+def _belastung_ausgabe(darlehen: Darlehen, b: DarlehensBelastung, ausgabe: Ausgabe | None, immobilie_id: int) -> Ausgabe:
     """Finanzierungskosten-Ausgabe zur Belastung, ohne Leistungszeitraum.
 
     Ohne Leistungszeitraum deckt sie keine Planzinsen der Zinsübernahme ab; als Belastung ist sie
@@ -215,10 +245,10 @@ def _belastung_ausgabe(darlehen: Darlehen, b: DarlehensBelastung, ausgabe: Ausga
     """
     text = f"Belastung am Darlehenskonto: {BELASTUNG_TEXT[b.art]}" + (f" – {b.notiz}" if b.notiz else "")
     if ausgabe is None:
-        ausgabe = Ausgabe(immobilie_id=darlehen.immobilie_id)
+        ausgabe = Ausgabe(immobilie_id=immobilie_id)
     ausgabe.datum = ausgabe.bezahlt_am = b.datum
     ausgabe.lieferant = darlehen.kreditgeber
-    ausgabe.immobilie_id = darlehen.immobilie_id
+    ausgabe.immobilie_id = immobilie_id
     ausgabe.erwerb_id = darlehen.erwerb_id
     ausgabe.darlehen_id = darlehen.id
     ausgabe.leistung_von = ausgabe.leistung_bis = None
@@ -237,21 +267,25 @@ def list_belastungen(db: Session, darlehen_id: int) -> list[DarlehensBelastung]:
 
 
 def create_belastung(db: Session, darlehen: Darlehen, payload: BelastungIn) -> DarlehensBelastung:
+    """Bei einem Darlehen über mehrere Objekte entsteht je Objekt eine Belastung mit eigener Ausgabe; Ergebnis ist die erste."""
     sqlite_schreibsperre(db)
-    b = DarlehensBelastung(darlehen_id=darlehen.id, **payload.model_dump())
-    db.add(b)
+    daten = payload.model_dump()
+    neu = [(i, DarlehensBelastung(darlehen_id=darlehen.id, **{**daten, "betrag": betrag}))
+           for i, betrag in objekt_betraege(darlehen, daten["betrag"]).items() if betrag > 0]
+    db.add_all(b for _, b in neu)
     try:
         validiere_sondertilgungen(db, darlehen)
-        ausgabe = _belastung_ausgabe(darlehen, b, None)
-        db.add(ausgabe)
-        db.flush()
-        b.ausgabe_id = ausgabe.id
+        for immobilie_id, b in neu:
+            ausgabe = _belastung_ausgabe(darlehen, b, None, immobilie_id)
+            db.add(ausgabe)
+            db.flush()
+            b.ausgabe_id = ausgabe.id
     except Exception:
         db.rollback()
         raise
     db.commit()
-    db.refresh(b)
-    return b
+    db.refresh(neu[0][1])
+    return neu[0][1]
 
 
 def update_belastung(db: Session, belastung_id: int, payload: BelastungIn) -> DarlehensBelastung | None:
@@ -266,7 +300,9 @@ def update_belastung(db: Session, belastung_id: int, payload: BelastungIn) -> Da
         ausgabe = db.get(Ausgabe, b.ausgabe_id) if b.ausgabe_id is not None else None
         if ausgabe is not None:
             protokollieren(db, ausgabe, "korrigiert", "Belastung am Darlehenskonto geändert", payload.model_dump(mode="json"))
-        ausgabe = _belastung_ausgabe(b.darlehen, b, ausgabe)
+        objekte = objekt_anteile(b.darlehen)
+        immobilie_id = ausgabe.immobilie_id if ausgabe is not None and ausgabe.immobilie_id in objekte else b.darlehen.immobilie_id
+        ausgabe = _belastung_ausgabe(b.darlehen, b, ausgabe, immobilie_id)
         db.add(ausgabe)
         db.flush()
         b.ausgabe_id = ausgabe.id

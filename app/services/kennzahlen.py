@@ -1,4 +1,4 @@
-"""Rendite-Kennzahlen je Objekt und Portfolio.
+"""Rendite-Kennzahlen je Einheit, Erwerb, Objekt und Portfolio.
 
 Bezug auf die Anschaffungskosten einschließlich
 Nebenkosten; Eigenkapital = Anschaffungskosten minus Darlehen. Die Basis
@@ -17,6 +17,12 @@ also nicht hochgerechnet):
 - Kapitaldienstdeckung (DSCR) = (Ist-Einnahmen − Bewirtschaftungskosten) / Kapitaldienst.
 - Eigenkapitalrendite = Cashflow nach Kapitaldienst / Eigenkapital;
   zusätzlich einschließlich Tilgung (Vermögenszuwachs durch Tilgung).
+
+Je Einheit und je Erwerb (auswahl_kennzahlen): Beträge mit Einheitsbezug zählen voll.
+Ein Darlehen für mehrere Einheiten und Ausgaben zu einem Erwerb teilen sich nach
+Kaufpreisanteil auf (wie die Beleihung je Einheit), gemeinsame Kosten des Hauses nach
+Wohnfläche. Fehlt dafür eine Wohnfläche, bleiben die davon abhängigen Werte leer.
+Alle Einheiten eines Objekts zusammen ergeben genau die Werte des Objekts.
 """
 from __future__ import annotations
 
@@ -30,10 +36,13 @@ from app.geld import auf_cent
 from app.models import Darlehen, Einheit, Immobilie
 from app.services import anmietung, darlehensplan, uebersicht
 from app.services import kategorien as K
-from app.services.finanzierung import beleihung
-from app.services.steuer import objekt_anteil
+from app.services.banktabellen import erwerb_namen
+from app.services.finanzierung import am_objekt, beleihung, gewicht, objekt_betrag
+from app.services.ruecklagen import OHNE_FLAECHE
+from app.services.steuer import kaufpreisanteile_vollstaendig, objekt_anteil
 
 NULL = Decimal("0.00")
+VERTEILT = ("einnahmen", "ausgaben", "bewirtschaftung", "ursprung", "zinsen", "zinsen_offen", "tilgung", "sondertilgung")
 
 
 def anschaffungskosten_erwerb(e) -> tuple[Optional[Decimal], bool]:
@@ -73,18 +82,159 @@ def _q(zaehler: Decimal, nenner: Optional[Decimal]) -> Optional[float]:
     return float(zaehler / nenner) if nenner and nenner > 0 else None
 
 
-def objekt_kennzahlen(db: Session, immobilie: Immobilie, jahr: int, stichtag: date, basis: str = "anschaffung",
-                      vorladen: dict | None = None) -> dict:
+def _anteil(posten: uebersicht.Posten, gewaehlt: set[int], einheiten: list[Einheit]) -> tuple[Optional[Decimal], Optional[str]]:
+    """Anteil der gewählten Einheiten an einem Posten und die Grundlage (None = voll oder gar nicht)."""
+    ids = set(posten.einheiten) if posten.einheiten is not None else {e.id for e in einheiten}
+    if not ids & gewaehlt:
+        return Decimal(0), None
+    if ids <= gewaehlt:
+        return Decimal(1), None
+    gruppe = [e for e in einheiten if e.id in ids]
+    if posten.einheiten is not None:
+        anteile = [gewicht(e, gruppe) for e in gruppe if e.id in gewaehlt]
+        return sum((a for a, _ in anteile), Decimal(0)), anteile[0][1]
+    mit_flaeche = [e for e in gruppe if (e.typ or "").strip().lower() not in OHNE_FLAECHE]
+    if not mit_flaeche:  # nur Stellplätze und Garagen
+        return Decimal(len(ids & gewaehlt)) / len(ids), "gleichen Teilen"
+    if any(not e.flaeche for e in mit_flaeche):
+        return None, None
+    gesamt = sum((Decimal(str(e.flaeche)) for e in mit_flaeche), Decimal(0))
+    return sum((Decimal(str(e.flaeche)) for e in mit_flaeche if e.id in gewaehlt), Decimal(0)) / gesamt, "Wohnfläche"
+
+
+def _anschaffungskosten_auswahl(einheiten: list[Einheit], bis: date) -> tuple[Optional[Decimal], list[str]]:
+    """Anschaffungskosten der gewählten Einheiten: ganzer Erwerb voll, Teil eines Erwerbs nach Kaufpreisanteilen."""
+    if any(e.erwerb is None or e.erwerb.datum > bis for e in einheiten):
+        return None, ["Keine Anschaffungskosten bekannt; bitte einen Erwerb erfassen." if any(e.erwerb is None for e in einheiten)
+                      else "Der Erwerb liegt nach dem gewählten Zeitraum."]
+    ids = {e.id for e in einheiten}
+    summe, hinweise = NULL, []
+    for erwerb in {e.erwerb.id: e.erwerb for e in einheiten if e.erwerb is not None}.values():
+        betrag, vorgaenger = anschaffungskosten_erwerb(erwerb)
+        eigene = [x for x in erwerb.einheiten if x.id in ids]
+        if len(eigene) == len(erwerb.einheiten):
+            anteil = Decimal(1)
+        elif kaufpreisanteile_vollstaendig(erwerb.einheiten):
+            anteil = sum((x.kaufpreisanteil or NULL for x in eigene), NULL) / sum((x.kaufpreisanteil or NULL for x in erwerb.einheiten), NULL)
+        else:
+            return None, ["Der Erwerb umfasst mehrere Einheiten, die Kaufpreisanteile fehlen; die Anschaffungskosten lassen sich nicht aufteilen."]
+        summe += (betrag or 0) * anteil
+        if vorgaenger:
+            hinweise.append("Unentgeltlicher Erwerb: Es gelten die Anschaffungskosten des Vorgängers (AfA-Basis)"
+                            + ("." if betrag is not None else "; sie sind nicht erfasst und zählen mit 0 €."))
+        elif erwerb.nebenkosten is None:
+            hinweise.append("Die Nebenkosten des Erwerbs fehlen; sie zählen mit 0 €.")
+    return auf_cent(summe), hinweise
+
+
+def auswahl_kennzahlen(einheiten: list[Einheit], uebersichten: dict[int, dict], bestand: dict[int, list[Einheit]],
+                       jahr: int, stichtag: date) -> dict:
+    """Kennzahlen einer Auswahl von Einheiten, auch aus mehreren Objekten.
+
+    `uebersichten`: objekt_uebersicht je Objekt; `bestand`: alle Einheiten je Objekt.
+    """
     bis = min(date(jahr, 12, 31), stichtag)
-    ue = uebersicht.objekt_uebersicht(db, immobilie, jahr, stichtag, vorladen=vorladen)
+    voll = bis == date(jahr, 12, 31)
+    gewaehlt = {e.id for e in einheiten}
+    ak, hinweise = _anschaffungskosten_auswahl(einheiten, bis)
+    werte = dict.fromkeys(VERTEILT, Decimal(0))
+    soll = NULL
+    unbekannt = False
+    grundlagen: set[tuple[bool, str]] = set()
+    for objekt_id in dict.fromkeys(e.immobilie_id for e in einheiten):
+        ue = uebersichten[objekt_id]
+        soll += sum((Decimal(str(z["einnahmen"]["soll_miete"])) for z in ue["einheiten"] if z["einheit_id"] in gewaehlt), NULL)
+        for posten in ue["posten"]:
+            if not any(getattr(posten, f) for f in VERTEILT):
+                continue
+            anteil, grundlage = _anteil(posten, gewaehlt, bestand[objekt_id])
+            if anteil is None:
+                unbekannt = True
+                continue
+            if grundlage is not None:
+                grundlagen.add((posten.einheiten is None, grundlage))
+            for f in VERTEILT:
+                werte[f] += getattr(posten, f) * anteil
+    w = {f: auf_cent(x) for f, x in werte.items()}
+    for haus, grundlage in sorted(grundlagen):
+        hinweise.append(f"Gemeinsame Kosten des Hauses sind anteilig nach {grundlage} enthalten." if haus
+                        else f"Darlehen und Kosten für mehrere Einheiten sind anteilig nach {grundlage} enthalten (Vorschlag).")
+    if unbekannt:
+        hinweise.append("Gemeinsame Kosten des Hauses lassen sich nicht aufteilen, weil Wohnflächen fehlen. Kosten, Cashflow und die davon abhängigen Kennzahlen bleiben leer.")
+    if not voll:
+        hinweise.append("Laufendes Jahr: Die Werte reichen bis heute und sind nicht aufs Jahr hochgerechnet.")
+    unterjaehrig = any(e.erwerb is not None and date(jahr, 1, 1) < e.erwerb.datum <= bis for e in einheiten)
+    if unterjaehrig:
+        hinweise.append(f"Erwerb im Laufe des Jahres {jahr}: Die Renditen beziehen sich nur auf einen Teil des Jahres.")
+    eigenkapital = ak - w["ursprung"] if ak is not None else None
+    if eigenkapital is not None and eigenkapital <= 0:
+        hinweise.append("Das Eigenkapital ist null oder negativ (Vollfinanzierung); eine Eigenkapitalrendite lässt sich nicht sinnvoll angeben.")
+    ek = eigenkapital if eigenkapital is not None and eigenkapital > 0 else None
+    kapitaldienst = w["zinsen"] + w["tilgung"]
+    bewirtschaftung = None if unbekannt else w["bewirtschaftung"]
+    cashflow = None if unbekannt else w["einnahmen"] - w["ausgaben"] - w["zinsen_offen"] - w["tilgung"] - w["sondertilgung"]
+
+    def zahl(x: Optional[Decimal]) -> Optional[float]:
+        return float(x) if x is not None else None
+
+    return {
+        "grundlage": zahl(ak),
+        "anschaffungskosten": zahl(ak),
+        "eigenkapital": zahl(eigenkapital),
+        "soll_kaltmiete": float(soll),
+        "einnahmen": float(w["einnahmen"]),
+        "bewirtschaftungskosten": zahl(bewirtschaftung),
+        "kapitaldienst": float(kapitaldienst),
+        "tilgung": float(w["tilgung"]),
+        "cashflow": zahl(cashflow),
+        "bruttorendite": _q(soll, ak),
+        "nettorendite": _q(soll - bewirtschaftung, ak) if bewirtschaftung is not None else None,
+        "kaufpreisfaktor": float(ak / soll) if voll and not unterjaehrig and ak and soll > 0 else None,
+        "dscr": _q(w["einnahmen"] - bewirtschaftung, kapitaldienst) if bewirtschaftung is not None else None,
+        "ek_rendite": _q(cashflow, ek) if cashflow is not None else None,
+        "ek_rendite_mit_tilgung": _q(cashflow + w["tilgung"], ek) if cashflow is not None else None,
+        "vollstaendiges_jahr": voll,
+        "hinweise": list(dict.fromkeys(hinweise)),
+    }
+
+
+def je_einheit_und_erwerb(db: Session, uebersichten: dict[int, dict], einheiten: list[Einheit], jahr: int, stichtag: date) -> tuple[list[dict], list[dict]]:
+    """Kennzahlen aller Einheiten und aller Erwerbe bis zum Stichtag; Erwerbe nach Datum."""
+    bis = min(date(jahr, 12, 31), stichtag)
+    bestand: dict[int, list[Einheit]] = {}
+    for e in einheiten:
+        bestand.setdefault(e.immobilie_id, []).append(e)
+    angemietet = anmietung.Phasen(db, [e.id for e in einheiten])
+    je_einheit = []
+    for e in einheiten:
+        nur_angemietet = angemietet.zeitraum_am(e.id, bis) is not None
+        k = auswahl_kennzahlen([e], uebersichten, bestand, jahr, stichtag)
+        if nur_angemietet:
+            k["hinweise"] = ["Angemietet zur Untervermietung: keine Eigentumskennzahlen."]
+        je_einheit.append({"einheit_id": e.id, "immobilie_id": e.immobilie_id, "erwerb_id": e.erwerb_id, "nur_angemietet": nur_angemietet, **k})
+    erwerbe = {e.erwerb.id: e.erwerb for e in einheiten if e.erwerb is not None and e.erwerb.datum <= bis}
+    namen = erwerb_namen(list(erwerbe.values()))
+    je_erwerb = []
+    for erwerb in sorted(erwerbe.values(), key=lambda x: (x.datum, x.id)):
+        eigene = [e for e in einheiten if e.erwerb_id == erwerb.id]
+        je_erwerb.append({"erwerb_id": erwerb.id, "name": namen[erwerb.id], "datum": erwerb.datum, "einheit_ids": [e.id for e in eigene],
+                          **auswahl_kennzahlen(eigene, uebersichten, bestand, jahr, stichtag)})
+    return je_einheit, je_erwerb
+
+
+def objekt_kennzahlen(db: Session, immobilie: Immobilie, jahr: int, stichtag: date, basis: str = "anschaffung",
+                      vorladen: dict | None = None, ue: dict | None = None) -> dict:
+    bis = min(date(jahr, 12, 31), stichtag)
+    if ue is None:
+        ue = uebersicht.objekt_uebersicht(db, immobilie, jahr, stichtag, vorladen=vorladen)
     hinweise: list[str] = []
     nur_angemietet = anmietung.nur_angemietet(db, immobilie.id, bis)
     ak, h = anschaffungskosten(db, immobilie, bis)
     hinweise += ["Nur angemietet zur Untervermietung: keine Eigentumskennzahlen; nicht in den Portfolio-Renditen."] if nur_angemietet else h
     bel = beleihung(db, immobilie.id, bis)
     hinweise.extend(bel.hinweise)
-    darlehen = list(db.query(Darlehen).filter(Darlehen.immobilie_id == immobilie.id))
-    ursprung = sum((auf_cent(d.ursprungsbetrag or 0) for d in darlehen), NULL)
+    ursprung = sum((objekt_betrag(d, auf_cent(d.ursprungsbetrag or 0), immobilie.id)
+                    for d in db.query(Darlehen).filter(am_objekt([immobilie.id]))), NULL)
     if basis == "wert":
         grundlage = bel.wert_basis if bel.quelle else None
         eigenkapital = (grundlage - bel.restschuld_anzeige) if grundlage is not None and bel.restschuld_anzeige is not None else None
@@ -134,11 +284,13 @@ def objekt_kennzahlen(db: Session, immobilie: Immobilie, jahr: int, stichtag: da
 SUMMEN = ("grundlage", "anschaffungskosten", "eigenkapital", "soll_kaltmiete", "einnahmen", "bewirtschaftungskosten", "kapitaldienst", "tilgung", "cashflow")
 
 
-def portfolio(db: Session, jahr: int, stichtag: date, basis: str = "anschaffung") -> dict:
+def portfolio(db: Session, jahr: int, stichtag: date, basis: str = "anschaffung", mit_einheiten: bool = False) -> dict:
+    """`mit_einheiten`: zusätzlich je Einheit und je Erwerb, immer bezogen auf die Anschaffungskosten."""
     immobilien = db.query(Immobilie).order_by(Immobilie.name).all()
     # Verträge und Ist-Daten einmal für alle Objekte laden, nicht je Objekt den ganzen Bestand.
     vorladen = uebersicht.vorladen_fuer(db, [i.id for i in immobilien])
-    objekte = [objekt_kennzahlen(db, i, jahr, stichtag, basis, vorladen=vorladen) for i in immobilien]
+    uebersichten = {i.id: uebersicht.objekt_uebersicht(db, i, jahr, stichtag, vorladen=vorladen) for i in immobilien}
+    objekte = [objekt_kennzahlen(db, i, jahr, stichtag, basis, ue=uebersichten[i.id]) for i in immobilien]
     # Rein angemietete Objekte (Untervermietung) haben keine Eigentumsbasis und bleiben aus den Summen.
     eigentum = [o for o in objekte if not o["nur_angemietet"]]
     s: dict = {}
@@ -160,4 +312,7 @@ def portfolio(db: Session, jahr: int, stichtag: date, basis: str = "anschaffung"
     hinweise = [] if all(o["grundlage"] is not None for o in eigentum) else ["Bei mindestens einem Objekt fehlt die Basis; die Portfolio-Renditen sind nicht berechnet."]
     if len(eigentum) < len(objekte):
         hinweise.append("Nur angemietete Objekte (Untervermietung) sind in den Portfolio-Summen und -Renditen nicht enthalten.")
-    return {"jahr": jahr, "basis": basis, "stichtag": min(date(jahr, 12, 31), stichtag), "objekte": objekte, "summe": s, "hinweise": hinweise}
+    ergebnis = {"jahr": jahr, "basis": basis, "stichtag": min(date(jahr, 12, 31), stichtag), "objekte": objekte, "summe": s, "hinweise": hinweise}
+    if mit_einheiten:
+        ergebnis["einheiten"], ergebnis["erwerbe"] = je_einheit_und_erwerb(db, uebersichten, vorladen["einheiten"], jahr, stichtag)
+    return ergebnis

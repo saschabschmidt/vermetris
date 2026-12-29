@@ -2,7 +2,6 @@
 # Erzeugt mit: python scripts/mypy_baseline.py --aktualisieren
 # Nur verkleinern; neue Befunde gehören behoben, nicht in diese Liste.
 app/api/ausgaben.py arg-type 2
-app/api/ausgaben.py attr-defined 1
 app/api/ausgaben.py call-arg 2
 app/api/ausgaben.py operator 1
 app/api/ausgaben.py union-attr 1
@@ -23,7 +22,6 @@ app/api/einstellungen.py assignment 1
 app/api/erwerbe.py assignment 2
 app/api/erwerbe.py attr-defined 1
 app/api/erwerbe.py union-attr 3
-app/api/finanzierung.py arg-type 5
 app/api/finanzierung.py call-arg 3
 app/api/finanzierung.py union-attr 4
 app/api/mahnwesen.py arg-type 4
@@ -164,7 +162,7 @@ app/services/mahnwesen.py union-attr 2
 app/services/mietaufstellung.py operator 2
 app/services/mietentwicklung.py assignment 5
 app/services/mietentwicklung.py attr-defined 2
-app/services/mietentwicklung.py operator 4
+app/services/mietentwicklung.py operator 3
 app/services/mietentwicklung.py var-annotated 1
 app/services/mietkonto.py arg-type 3
 app/services/mietkonto.py assignment 2

@@ -24,6 +24,7 @@ from app.models import Ausgabe, AusgabePosition, Darlehen, Einheit, Forderung, F
 from app.models_betriebskosten import BetriebskostenAbloesung, BetriebskostenAbrechnung, BetriebskostenAusgleich
 from app.services import mietrueckzahlungen
 from app.services.betriebskosten import KASSENARTEN, NACHFORDERUNG
+from app.services.finanzierung import am_objekt, objekt_betrag
 from app.services.kategorien import AUSGABENGRUPPEN, GRUNDKATEGORIEN, ausgabengruppe
 from app.services.mietkonto import TITELFORDERUNGEN, fmt_euro, mietzufluss
 
@@ -221,21 +222,21 @@ def einnahmen_ausgaben(db: Session, von: date, bis: date, immobilie_id: Optional
     # Ist-Raten (DarlehensZahlung.tilgung) und Sondertilgungen, jeweils nach Zahlungsdatum.
     from app.models_extensions import DarlehensZahlung, Sondertilgung
 
-    darlehen_q = db.query(Darlehen.id)
+    darlehen_q = db.query(Darlehen)
     if immobilie_id is not None:
-        darlehen_q = darlehen_q.filter(Darlehen.immobilie_id == immobilie_id)
-    darlehen_ids = [d for (d,) in darlehen_q]
+        darlehen_q = darlehen_q.filter(am_objekt([immobilie_id]))
+    darlehen = {d.id: d for d in darlehen_q}
     ohne_aufteilung = NULL
-    if darlehen_ids:
-        for datum, betrag, tilgung in db.query(DarlehensZahlung.datum, DarlehensZahlung.betrag, DarlehensZahlung.tilgung).filter(
-                DarlehensZahlung.darlehen_id.in_(darlehen_ids), DarlehensZahlung.datum.between(von, ende)):
+    if darlehen:
+        for d_id, datum, betrag, tilgung in db.query(DarlehensZahlung.darlehen_id, DarlehensZahlung.datum, DarlehensZahlung.betrag, DarlehensZahlung.tilgung).filter(
+                DarlehensZahlung.darlehen_id.in_(darlehen), DarlehensZahlung.datum.between(von, ende)):
             if tilgung is None:
-                ohne_aufteilung += Decimal(betrag)
+                ohne_aufteilung += objekt_betrag(darlehen[d_id], Decimal(betrag), immobilie_id)
             else:
-                punkte[periode(datum)]["tilgung"] += Decimal(tilgung)
-        for datum, betrag in db.query(Sondertilgung.datum, Sondertilgung.betrag).filter(
-                Sondertilgung.darlehen_id.in_(darlehen_ids), Sondertilgung.datum.between(von, ende)):
-            punkte[periode(datum)]["tilgung"] += Decimal(betrag)
+                punkte[periode(datum)]["tilgung"] += objekt_betrag(darlehen[d_id], Decimal(tilgung), immobilie_id)
+        for d_id, datum, betrag in db.query(Sondertilgung.darlehen_id, Sondertilgung.datum, Sondertilgung.betrag).filter(
+                Sondertilgung.darlehen_id.in_(darlehen), Sondertilgung.datum.between(von, ende)):
+            punkte[periode(datum)]["tilgung"] += objekt_betrag(darlehen[d_id], Decimal(betrag), immobilie_id)
 
     hinweise = [
         "Zahlungsfluss, kein steuerliches Ergebnis: erfasste Zahlungen nach Zahlungsdatum, nicht zwingend bankabgeglichen.",
