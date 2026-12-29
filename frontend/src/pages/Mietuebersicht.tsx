@@ -1,6 +1,7 @@
 // Mietübersicht des Monats (Plan-Schritt 2.3): Soll, Eingang, Offen und Status
 // je Vertrag; Zahlungen buchen und korrigieren.
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -224,7 +225,7 @@ export default function Mietuebersicht() {
             <Kennzahl label="Hinweise" wert={String(mitHinweis)} hinweis={mitHinweis ? "bitte prüfen" : "keine"} />
           </div>
 
-          <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
+          <>
             <Panel
               titel="Mieteingang"
               aktionen={
@@ -258,12 +259,8 @@ export default function Mietuebersicht() {
 
             {ausgewaehlt ? (
               <VertragDetail key={`${ausgewaehlt.mietvertrag_id}-${jahr}-${monat}`} zeile={ausgewaehlt} jahr={jahr} monat={monat} mieterText={mieterText(ausgewaehlt)} schliessen={() => setAusgewaehltId(null)} />
-            ) : zeilen.length > 0 ? (
-              <Panel titel="Details">
-                <p className="m-0 px-4 pb-4 text-sm text-muted">Wähle einen Mieter, um Zahlungen zu sehen und zu buchen.</p>
-              </Panel>
             ) : null}
-          </div>
+          </>
           <MieteJeMonat monate={12} immobilieId={null} />
           <OffeneForderungen immobilieId={null} nurWennOffen />
           <MietentwicklungPanel immobilieId={null} />
@@ -282,6 +279,30 @@ const zahlungsSchema = z.object({
   kautionsanteil: z.string(),
 });
 type ZahlungsFormular = z.infer<typeof zahlungsSchema>;
+
+/** Fläche am rechten Rand über der Seite; die Tabelle daneben bleibt bedienbar. Esc schließt. */
+function Seitenflaeche({ name, schliessen, children }: { name: string; schliessen: () => void; children: ReactNode }) {
+  const ref = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const vorher = document.activeElement;
+    ref.current?.focus({ preventScroll: true });
+    return () => {
+      // Nur wenn der Fokus mit der Fläche verschwunden ist, nicht beim Wechsel zu einem anderen Mieter.
+      if (document.activeElement === document.body && vorher instanceof HTMLElement && vorher.isConnected) vorher.focus({ preventScroll: true });
+    };
+  }, []);
+  return (
+    <aside
+      ref={ref}
+      tabIndex={-1}
+      aria-label={`Details zu ${name}`}
+      onKeyDown={(e) => { if (e.key === "Escape" && !document.querySelector("dialog[open]")) schliessen(); }}
+      className="fixed inset-y-0 right-0 z-30 w-full overflow-y-auto border-l border-line bg-surface shadow-2xl focus:outline-none sm:w-[420px]"
+    >
+      {children}
+    </aside>
+  );
+}
 
 function VertragDetail({ zeile, jahr, monat, mieterText, schliessen }: { zeile: UebersichtZeile; jahr: number; monat: number; mieterText: string; schliessen: () => void }) {
   const buchen = useZahlungBuchen();
@@ -355,10 +376,11 @@ function VertragDetail({ zeile, jahr, monat, mieterText, schliessen }: { zeile: 
   const zahlung = zeile.zahlungen.find((z) => z.id === zuLoeschen);
 
   return (
+    <Seitenflaeche name={mieterText} schliessen={schliessen}>
     <Panel
       titel={mieterText}
       aktionen={<Button groesse="klein" variante="leise" onClick={schliessen} aria-label="Details schließen">Schließen</Button>}
-      className="xl:sticky xl:top-6"
+      className="min-h-full rounded-none! border-0"
     >
       <div className="flex flex-col gap-4 px-4 pb-4">
         <div className="flex flex-col gap-0.5 text-[13px] text-muted">
@@ -541,5 +563,6 @@ function VertragDetail({ zeile, jahr, monat, mieterText, schliessen }: { zeile: 
         {loeschen.isError ? <div className="mt-3"><Hinweis art="fehler">{loeschen.error.message}</Hinweis></div> : null}
       </Dialog>
     </Panel>
+    </Seitenflaeche>
   );
 }

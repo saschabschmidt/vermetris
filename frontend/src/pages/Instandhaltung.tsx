@@ -10,7 +10,7 @@ import { useEinheiten, useImmobilien } from "../api/stammdaten";
 import { AusgabeDialog } from "../components/AusgabeDialog";
 import { DokumenteBereich } from "../components/Dokumente";
 import { MassnahmeRaeume } from "../components/MassnahmeRaeume";
-import { SeitenReiter } from "../components/SeitenReiter";
+import { KostenReiter } from "../components/KostenReiter";
 import { betragAlsText, heute, parseBetrag } from "../lib/zahlen";
 import { KostenbezugWahl } from "../components/KostenbezugWahl";
 import { bezugEinheit, bezugVorgabe } from "../lib/kostenbezug";
@@ -48,7 +48,7 @@ export default function Instandhaltung() {
   return (
     <>
       <SeitenKopf titel="Instandhaltung" unter="Reparaturen und Sanierungen mit Angeboten, Rechnungen und Dokumenten" aktionen={<Button variante="primaer" onClick={() => setNeu(true)}>Maßnahme anlegen</Button>} />
-      <SeitenReiter label="Kosten" reiter={[{ pfad: "/ausgaben", titel: "Ausgaben" }, { pfad: "/instandhaltung", titel: "Instandhaltung" }]} />
+      <KostenReiter />
       <Panel aktionen={<label className="flex items-center gap-2 text-[13px] text-muted"><input type="checkbox" checked={nurOffen} onChange={(e) => setNurOffen(e.target.checked)} /> nur offene</label>}>
         {massnahmen.isPending ? <Laden /> : massnahmen.isError ? <FehlerAnzeige fehler={massnahmen.error} erneut={() => massnahmen.refetch()} /> : massnahmen.data.length === 0 ? (
           <Leer titel={nurOffen ? "Keine offenen Maßnahmen" : "Noch keine Maßnahmen"} aktion={<Button variante="primaer" onClick={() => setNeu(true)}>Maßnahme anlegen</Button>}>

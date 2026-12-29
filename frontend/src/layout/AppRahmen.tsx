@@ -11,6 +11,7 @@ import { OffeneBestaetigungen } from "../components/OffeneBestaetigungen";
 import { Befehlspalette } from "./Befehlspalette";
 import type { Befehl } from "./Befehlspalette";
 import { Verlustschutz } from "./Verlustschutz";
+import { useScrollposition } from "../lib/verlauf";
 import { navigation, fussNavigation, objekteSeite, reiterSeiten } from "./navigation";
 import type { NavEintrag, NavGruppe } from "./navigation";
 
@@ -89,6 +90,7 @@ export function AppRahmen() {
   const { thema, dichte, leiste, themaWechseln, dichteWechseln, leisteWechseln, attribute } = useDarstellung();
   const [paletteOffen, setPaletteOffen] = useState(false);
   const ort = useLocation();
+  useScrollposition();
   const mac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
   const schmal = leiste === "schmal";
   const { istAdmin } = useZugriff();

@@ -12,6 +12,7 @@ import { useEinheiten, useImmobilien } from "../api/stammdaten";
 import { BankSammelpruefung } from "../components/BankSammelpruefung";
 import { BankZuordnungDialog } from "../components/BankZuordnung";
 import { WeitereEinheitenAuswahl } from "../components/WeitereEinheiten";
+import { zumListenanfang } from "../lib/verlauf";
 
 const ARTEN: [string, string][] = [["objekt", "Objektkonto"], ["gemischt", "gemischt (auch privat)"]];
 
@@ -51,7 +52,7 @@ export default function Bank() {
         Importierte Umsätze werden erst gebucht, wenn du sie zuordnest und bestätigst (Miete, Kaution, Ausgabe, Darlehensrate …). Korrekturen gehen nur per Storno mit Grund.
       </Hinweis>
       {konten.isPending ? <Panel><Laden /></Panel> : konten.isError ? <Panel><FehlerAnzeige fehler={konten.error} erneut={() => konten.refetch()} /></Panel> : (
-        <div className="grid items-start gap-6 xl:grid-cols-[360px_minmax(0,1fr)]">
+        <div className="flex flex-col gap-6">
           <Konten konten={konten.data ?? []} gewaehlt={gewaehlt} waehlen={setKontoId} />
           <BlockListe>
             {konto ? (
@@ -63,7 +64,7 @@ export default function Bank() {
                   schliessen={() => setSammel({ offen: false, laufId: null })} oeffneEinzeln={(id) => setOffenId(id)} />
               </>
             ) : (
-              <Panel><Leer titel="Noch kein Bankkonto">Lege links mit „Neues Konto“ ein Konto an. Danach kannst du dessen Kontoauszüge importieren.</Leer></Panel>
+              <Panel><Leer titel="Noch kein Bankkonto">Lege oben mit „Neues Konto“ ein Konto an. Danach kannst du dessen Kontoauszüge importieren.</Leer></Panel>
             )}
           </BlockListe>
         </div>
@@ -81,7 +82,7 @@ function Konten({ konten, gewaehlt, waehlen }: { konten: Bankkonto[]; gewaehlt: 
     <Panel titel="Konten" aktionen={<Button groesse="klein" variante="leise" onClick={() => setNeu(true)}>Neues Konto</Button>}>
       <div className="flex flex-col gap-3 px-4 pb-4">
         {konten.length ? (
-          <ul className="m-0 flex list-none flex-col gap-1 p-0" aria-label="Bankkonten">
+          <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(min(100%,300px),1fr))] gap-2 p-0" aria-label="Bankkonten">
             {konten.map((k) => (
               <li key={k.id} className={`rounded-lg border ${k.id === gewaehlt ? "border-accent bg-raised" : "border-line"} ${k.aktiv ? "" : "opacity-60"}`}>
                 <button type="button" onClick={() => waehlen(k.id)} aria-pressed={k.id === gewaehlt}
@@ -577,9 +578,9 @@ function Umsaetze({ konto, offenId, setOffenId, sammelPruefen }: {
       )}
       {(seite > 1 || weitereSeite) && (
         <nav aria-label="Bankumsätze umblättern" className="flex items-center justify-between border-t border-line p-3">
-          <Button variante="leise" groesse="klein" disabled={seite <= 1} onClick={() => seiteSetzen(seite - 1)}>Zurück</Button>
+          <Button variante="leise" groesse="klein" disabled={seite <= 1} onClick={(e) => { seiteSetzen(seite - 1); zumListenanfang(e.currentTarget); }}>Zurück</Button>
           <span className="text-sm text-muted">Umsätze {(seite - 1) * SEITENGROESSE + 1}–{(seite - 1) * SEITENGROESSE + liste.length}</span>
-          <Button variante="leise" groesse="klein" disabled={!weitereSeite} onClick={() => seiteSetzen(seite + 1)}>Weiter</Button>
+          <Button variante="leise" groesse="klein" disabled={!weitereSeite} onClick={(e) => { seiteSetzen(seite + 1); zumListenanfang(e.currentTarget); }}>Weiter</Button>
         </nav>
       )}
       <BankZuordnungDialog umsatzId={offenId} schliessen={() => setOffenId(null)} weiter={weiter} />

@@ -59,7 +59,7 @@ test("E2 · Vorlagengruppe einmal erfassen und Abbuchung gemeinsam stornieren", 
   const name = "TEST-E2-Rate";
   const titel = `${name} Grundsteuer`;
   await bestand(request, name);
-  await page.goto("/ausgaben");
+  await page.goto("/ausgaben/wiederkehrend");
   await page.getByRole("button", { name: "Vorlagengruppe anlegen", exact: true }).click();
   const vorlage = page.getByRole("dialog", { name: "Vorlagengruppe anlegen", exact: true });
   await aufteilung(vorlage, name, "100", titel);
@@ -70,6 +70,7 @@ test("E2 · Vorlagengruppe einmal erfassen und Abbuchung gemeinsam stornieren", 
   await termine.getByRole("button", { name: "Ausgewählte Termine erfassen (1)", exact: true }).click();
   await expect(termine.getByText("Offen", { exact: true })).toHaveCount(1);
   await termine.getByRole("button", { name: "Schließen", exact: true }).last().click();
+  await page.getByRole("navigation", { name: "Kosten" }).getByRole("link", { name: "Ausgaben", exact: true }).click();
   await expect(page.getByRole("row").filter({ hasText: `${name}-W1` })).toContainText("85,00");
   await expect(page.getByRole("row").filter({ hasText: `${name}-P1` })).toContainText("15,00");
 

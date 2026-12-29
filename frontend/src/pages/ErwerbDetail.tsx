@@ -1,4 +1,5 @@
 // Ein Erwerb mit Eckdaten, Einheiten (auch aus mehreren Objekten), Nebenkosten, Darlehen, Rendite und Unterlagen.
+import { ZurueckLink } from "../components/ZurueckLink";
 import { useState } from "react";
 import type { ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
@@ -38,7 +39,7 @@ export default function ErwerbDetail() {
   return (
     <BlockSeite seite="erwerb">
       <SeitenKopf titel={erwerbName(e)} unter={e.immobilie_ids.map(objektName).join(" · ") || "Noch keiner Einheit zugeordnet"}
-        zurueck={<Link to="/erwerbe" className="text-[13px] text-muted no-underline hover:text-ink">← Erwerbe</Link>}
+        zurueck={<ZurueckLink zu="/erwerbe" titel="Erwerbe" />}
         aktionen={<>
           <Link to={`/erwerbe/${e.id}/assistent`} className={`text-sm ${link}`}>Im Assistenten fortsetzen</Link>
           <Button variante="primaer" onClick={() => setBearbeiten(true)}>Bearbeiten</Button>

@@ -1,4 +1,5 @@
 // Mietvertrag mit Konditionen und Zahlungen (Plan-Schritt 2.4).
+import { ZurueckLink } from "../components/ZurueckLink";
 import { useState } from "react";
 import type { ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
@@ -127,7 +128,7 @@ export default function VertragDetail() {
   return (
     <BlockSeite seite="vertrag">
       <SeitenKopf
-        zurueck={<Link to="/vertraege" className="text-[13px] text-muted no-underline hover:text-ink">← Verträge</Link>}
+        zurueck={<ZurueckLink zu="/vertraege" titel="Verträge" />}
         titel={name}
         unter={
           <>

@@ -33,7 +33,7 @@ test("Hausgeldserie anlegen, fällige Monate erfassen und importierte Zahlungen 
   await page.getByRole("button", { name: "2 Umsätze importieren", exact: true }).click();
   await sammelpruefungSchliessen(page);
 
-  await page.goto("/ausgaben");
+  await page.goto("/ausgaben/wiederkehrend");
   await page.getByRole("button", { name: "Vorlage anlegen", exact: true }).click();
   const vorlage = page.getByRole("dialog", { name: "Vorlage anlegen", exact: true });
   await vorlage.getByLabel("Bezeichnung", { exact: true }).fill("TEST-Hausgeld");
@@ -75,7 +75,7 @@ test("Löschen einer Vorlage fragt nach", async ({ page, request }) => {
   } });
   expect(vorlage.status()).toBe(201);
 
-  await page.goto("/ausgaben");
+  await page.goto("/ausgaben/wiederkehrend");
   const eintrag = page.getByRole("list", { name: "Vorlagen" }).getByRole("listitem").filter({ hasText: "TEST-Rückfrage-Versicherung" });
   await eintrag.getByRole("button", { name: "löschen" }).click();
   const frage = page.getByRole("dialog", { name: "Wiederkehrende Kosten löschen" });

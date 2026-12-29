@@ -23,9 +23,15 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 - **Ein Darlehen je Kauf über mehrere Objekte:** Ein Darlehen kann jetzt alle Einheiten eines Kaufs finanzieren, auch wenn sie in verschiedenen Objekten liegen, etwa eine Wohnung und ein Stellplatz auf einem eigenen Grundstück. Vermetris teilt Restschuld, Rate, Zinsen und Belastungen nach den Kaufpreisanteilen auf die Objekte auf; Übersicht, Steuer, Cashflow, Grafiken und Berichte rechnen je Objekt mit dem Anteil. Vorhandene Darlehen bleiben unverändert, bis die weiteren Einheiten gewählt werden. Schon übernommene Zinsen lassen sich danach ab einem gewählten Jahr aufteilen.
 - **Eigene Seite für Erwerbe:** Der Menüpunkt „Erwerbe“ listet alle Käufe, Erbschaften und Schenkungen über die Objekte hinweg, mit Einheiten, Kaufpreis, Nebenkosten und offenen Punkten. Die Seite eines Erwerbs zeigt Eckdaten und Haltefrist, alle Einheiten samt Objekt und Kaufpreisanteil, Nebenkosten, Darlehen, Rendite und Unterlagen. Die Stammdaten einer Einheit und die Rendite je Erwerb verweisen darauf.
 - **Ausgaben gesammelt einer Einheit zuordnen:** Unter „Ausgaben“ zeigt der Filter „nur ohne Einheit“ alles, was für das ganze Objekt erfasst ist. Nach Wahl eines Objekts lassen sich mehrere Ausgaben auf einmal der Einheit zuordnen, zu der sie gehören. Beträge, Zahlungen und Belege bleiben unverändert.
+- **Suche nach Mietern, Erwerben und Darlehen:** Die Befehlspalette (Strg K bzw. ⌘K) findet Mietverträge über den Namen der Mieter, Erwerbe über Bezeichnung oder Datum und Darlehen über den Kreditgeber. Treffer im Bestand stehen vor Seiten, die nur über ein Stichwort passen.
+- **Ausgaben durchsuchen:** Ein Suchfeld findet Ausgaben nach Lieferant, Beschreibung, Rechnungsnummer, Kategorie oder Betrag.
 
 ### Geändert
 
+- **Ausgaben auf mehrere Seiten verteilt:** Die Liste zeigt 50 Ausgaben je Seite. Wiederkehrende Kosten und Grundsteuerbescheide haben eigene Reiter neben „Ausgaben“ und stehen nicht mehr unter der Liste.
+- **Mieten mit mehr Platz:** Die Tabelle nutzt die ganze Breite. Zahlungen und Buchung eines Mieters öffnen sich am rechten Rand, auf dem Tablet und dem Handy also gleich im sichtbaren Bereich.
+- **Bankumsätze in voller Breite:** Die Konten stehen über den Umsätzen statt daneben.
+- **Mietkonto kürzer:** Die Liste der Zahlungen beginnt mit den letzten sechs und allen, von denen noch ein Rest frei ist; „Alle … Zahlungen anzeigen“ öffnet den Rest.
 - **Finanzierung nach Einheiten:** Die Beleihung zeigt zuerst die Einheiten und lässt sich nach Einheit, Beträgen und LTV sortieren. In der Darlehensliste steht unter dem Kreditgeber die finanzierte Einheit oder der Erwerb statt des Objekts.
 - **Erwerbe chronologisch:** Die Liste zeigt das Datum in einer eigenen Spalte, beginnt mit dem ältesten Erwerb und lässt sich nach Datum, Erwerb, Einheiten und Beträgen sortieren.
 - **Menü ohne „Objekte“:** Die Objektliste öffnet sich über die Seiten „Einheiten“ und „Erwerbe“ oder über die Befehlspalette. Adressen und Lesezeichen bleiben gültig; für Eigentümer ändert sich nichts.
@@ -41,6 +47,9 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Behoben
 
+- **Neue Seiten beginnen oben:** Nach einem Klick auf einen Link blieb die Scrollposition der vorigen Seite stehen. „Zurück“ führt jetzt an die Stelle, die man verlassen hat.
+- **Zurück-Link nennt die richtige Seite:** Auf den Seiten von Einheit, Vertrag, Objekt und Erwerb führte er immer zur Liste, auch wenn man von einer anderen Seite kam.
+- **„Verwerfen und verlassen“:** In seltenen Fällen blieb der Dialog danach offen, wenn die Seite dieselbe blieb und gerade Daten eintrafen.
 - Die Hinweise zum Mietmonat im Bankabgleich und im Dialog „Zahlung zuordnen“ nennen die tatsächliche Reihenfolge: genannter Monat, sonst laufender Monat.
 - **Frei verfügbar nach Rücklagen:** Eine aus der Rücklage bezahlte Rechnung minderte den Betrag voll, obwohl die Zuführungen schon abgezogen waren. Entnahmen werden jetzt gegengerechnet, Einlagen abgezogen; beide stehen als eigene Zeilen in der Bewirtschaftung.
 - **Rücklagen:** Dieselbe Rechnung ließ sich mehrfach oder über ihren Betrag hinaus entnehmen. Lehnt Vermetris eine Bewegung ab, bleiben die Eingaben jetzt stehen.

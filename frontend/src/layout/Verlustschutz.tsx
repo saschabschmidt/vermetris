@@ -30,7 +30,12 @@ export function Verlustschutz() {
   useEffect(() => {
     if (!verwerfen.current) return;
     verwerfen.current = false;
-    geschuetzteDialoge().forEach((d) => d.close());
+    geschuetzteDialoge().forEach((d) => {
+      d.close();
+      // Das close-Ereignis des Browsers kommt verzögert. Rendert die Seite bis dahin neu, etwa weil
+      // Daten eintreffen, öffnet der Dialog sich wieder. Deshalb sofort melden.
+      d.dispatchEvent(new Event("close"));
+    });
   }, [ort]);
 
   if (blocker.state !== "blocked") return null;
