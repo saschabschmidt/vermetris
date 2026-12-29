@@ -70,6 +70,50 @@ test("Rücklage an der Admin-Einheit anlegen: vorbelegte Einheit, Bestand je m²
   await bearbeiten.getByRole("button", { name: "Abbrechen" }).click();
 });
 
+test("Entnahme mit Rechnung: Betrag übernommen, Eingaben bleiben bei Fehlern, Rückfrage vor dem Löschen", async ({ page, request }) => {
+  const o = await (await request.post("/api/immobilien/", { data: { name: "TEST-Entnahmehaus", adresse: "Weg 12" } })).json();
+  const we = await (await request.post("/api/einheiten/", { data: { immobilie_id: o.id, typ: "Wohnung", bezeichnung: "TEST-WE 1", flaeche: 50 } })).json();
+  const jahr = new Date().getFullYear();
+  await request.post("/api/ausgaben", { data: { datum: `${jahr}-01-02`, bezahlt_am: `${jahr}-01-03`, immobilie_id: o.id, einheit_id: we.id, lieferant: "TEST-Heizungsbau",
+    positionen: [{ kategorie: "instandhaltung", betrag: 400 }] } });
+  await request.post("/api/ruecklagen", { data: { immobilie_id: o.id, einheit_id: we.id, name: "TEST-Reparaturen", anfangsbestand: 1000, beginn: `${jahr}-01-01` } });
+  await request.post("/api/ruecklagen", { data: { immobilie_id: o.id, name: "TEST-Dach", beginn: `${jahr}-01-01` } });
+
+  await page.goto(`/objekte/${o.id}`);
+  const liste = page.getByRole("list", { name: "Rücklagen" });
+  await expect(liste.getByRole("button", { name: /TEST-Reparaturen/ })).toContainText("TEST-WE 1 (Wohnung)");
+  await expect(liste.getByRole("button", { name: /TEST-Dach/ })).toContainText("ganzes Objekt");
+
+  await liste.getByRole("button", { name: /TEST-Reparaturen/ }).click();
+  await liste.getByLabel("Rechnung").selectOption({ label: `02.01.${jahr} · TEST-Heizungsbau · 400,00 €` });
+  await expect(liste.getByLabel("Betrag (€)")).toHaveValue("400,00");
+  await expect(liste.getByLabel("Datum")).toHaveValue(`${jahr}-01-03`);
+
+  // Zu hoher Betrag wird abgelehnt, die Eingaben bleiben stehen
+  await liste.getByLabel("Betrag (€)").fill("500,00");
+  await liste.getByLabel("Notiz").fill("TEST-Notiz");
+  await liste.getByRole("button", { name: "Buchen" }).click();
+  await expect(liste.getByText("Die Entnahme übersteigt die Rechnung")).toBeVisible();
+  await expect(liste.getByLabel("Betrag (€)")).toHaveValue("500,00");
+  await expect(liste.getByLabel("Notiz")).toHaveValue("TEST-Notiz");
+
+  await liste.getByLabel("Betrag (€)").fill("400,00");
+  await liste.getByRole("button", { name: "Buchen" }).click();
+  const bewegungen = page.getByRole("list", { name: "Bewegungen TEST-Reparaturen" });
+  await expect(bewegungen).toContainText("mit Rechnung");
+  // Vollständig entnommene Rechnungen stehen nicht mehr zur Wahl
+  await expect(liste.getByLabel("Rechnung").locator("option")).toHaveText(["ohne"]);
+  await expect(page.getByText("Entnahmen aus Rücklagen")).toBeVisible();
+
+  await bewegungen.getByRole("button", { name: "Bewegung löschen" }).click();
+  const frage = page.getByRole("dialog", { name: "Bewegung löschen?" });
+  await frage.getByRole("button", { name: "Abbrechen" }).click();
+  await expect(bewegungen).toContainText("mit Rechnung");
+  await bewegungen.getByRole("button", { name: "Bewegung löschen" }).click();
+  await frage.getByRole("button", { name: "Löschen" }).click();
+  await expect(bewegungen).toBeHidden();
+});
+
 test("Startseite Bewirtschaftung: Einheiten als Hauptzeilen mit Link, gemeinsame Werte je Objekt", async ({ page, request }) => {
   const o = await (await request.post("/api/immobilien/", { data: { name: "StartHaus", adresse: "Weg 11" } })).json();
   const we1 = await (await request.post("/api/einheiten/", { data: { immobilie_id: o.id, typ: "Wohnung", bezeichnung: "WE 1", flaeche: 50 } })).json();

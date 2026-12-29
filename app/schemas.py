@@ -1986,6 +1986,8 @@ class UeTopf(BaseModel):
 class UeRuecklagen(BaseModel):
     toepfe: list[UeTopf]
     zufuehrung: float
+    entnahmen: float
+    einlagen: float
     bestand: float
 
 

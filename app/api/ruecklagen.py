@@ -13,7 +13,7 @@ from app.geld import auf_cent
 from app.models import Ausgabe, Einheit, Immobilie, Ruecklage, RuecklageBewegung
 from app.schemas import Bewirtschaftung, RuecklageBewegungIn, RuecklageBewegungRead, RuecklageIn, RuecklageRead
 from app.services import uebersicht
-from app.services.mietkonto import monatserster
+from app.services.mietkonto import NULL, fmt_euro, monatserster
 from app.services.ruecklagen import bestand, flaeche_funktion, flaeche_hinweise, hinweise, kaltmiete_funktion, zufuehrung, zufuehrung_im_monat
 
 from app.zugriff import eigentuemer_lesen, nur_admin
@@ -153,6 +153,12 @@ def _bewegung_pruefen(db: Session, r: Ruecklage, payload: RuecklageBewegungIn) -
             raise HTTPException(status_code=422, detail="Die Rechnung gehört nicht zum Objekt dieser Rücklage.")
         if r.einheit_id is not None and a.einheit_id != r.einheit_id:
             raise HTTPException(status_code=422, detail="Die Rechnung gehört nicht zur Einheit dieser Rücklage.")
+        # Über alle Töpfe hinweg höchstens der Zahlbetrag, sonst wäre dieselbe Rechnung doppelt entnommen.
+        summe = sum((auf_cent(p.betrag) for p in a.positionen), NULL)
+        entnommen = sum((auf_cent(b.betrag) for b in db.query(RuecklageBewegung).filter(RuecklageBewegung.ausgabe_id == a.id)), NULL)
+        if entnommen + auf_cent(payload.betrag) > summe:
+            raise HTTPException(status_code=422, detail=(
+                f"Die Entnahme übersteigt die Rechnung: Von {fmt_euro(summe)} sind noch {fmt_euro(max(summe - entnommen, NULL))} offen."))
 
 
 @router.post("/ruecklagen/{ruecklage_id}/bewegungen", dependencies=[nur_admin], response_model=RuecklageBewegungRead, status_code=201)

@@ -55,6 +55,43 @@ def test_entnahme_mit_fremder_rechnung(client):
     assert client.post(f"/ruecklagen/{rid}/bewegungen", json={"datum": "2025-05-20", "typ": "einlage", "betrag": -5}).status_code == 422
 
 
+def test_rechnung_hoechstens_einmal_entnehmen(client):
+    """Über alle Töpfe des Objekts zusammen ist höchstens der Rechnungsbetrag entnehmbar."""
+    o, _ = _stamm(client)
+    toepfe = [client.post("/ruecklagen", json={"immobilie_id": o, "name": n, "beginn": "2025-01-01"}).json()["id"] for n in ("R1", "R2")]
+    a = client.post("/ausgaben", json={"datum": "2025-05-10", "immobilie_id": o, "positionen": [{"kategorie": "instandhaltung", "betrag": 1000}]}).json()["id"]
+
+    def entnehmen(topf, betrag):
+        return client.post(f"/ruecklagen/{topf}/bewegungen", json={"datum": "2025-05-20", "typ": "entnahme", "betrag": betrag, "ausgabe_id": a})
+
+    assert entnehmen(toepfe[0], 1000.01).status_code == 422
+    erste = entnehmen(toepfe[0], 700)
+    assert erste.status_code == 201
+    abgelehnt = entnehmen(toepfe[1], 400)
+    assert abgelehnt.status_code == 422 and "300,00" in abgelehnt.json()["detail"]
+    assert entnehmen(toepfe[1], 300).status_code == 201
+    # Nach dem Löschen einer Entnahme ist der Betrag wieder verfügbar
+    assert client.delete(f"/ruecklagen/bewegungen/{erste.json()['id']}").status_code == 204
+    assert entnehmen(toepfe[1], 700).status_code == 201
+
+
+def test_entnahme_mindert_frei_verfuegbar_nicht_doppelt(client):
+    o, _ = _stamm(client)
+    rid = client.post("/ruecklagen", json={"immobilie_id": o, "name": "R", "zufuehrung_wert": 100, "beginn": "2025-01-01"}).json()["id"]
+    a = client.post("/ausgaben", json={"datum": "2025-05-10", "bezahlt_am": "2025-05-20", "immobilie_id": o,
+                                      "positionen": [{"kategorie": "instandhaltung", "betrag": 1000}]}).json()["id"]
+    for b in ({"datum": "2025-05-20", "typ": "entnahme", "betrag": 1000, "ausgabe_id": a},
+              {"datum": "2025-06-01", "typ": "einlage", "betrag": 200},
+              {"datum": "2025-06-02", "typ": "korrektur", "betrag": -30},
+              {"datum": "2024-12-31", "typ": "entnahme", "betrag": 5}):  # Vorjahr zählt nicht
+        assert client.post(f"/ruecklagen/{rid}/bewegungen", json=b).status_code == 201
+    d = client.get("/bewirtschaftung/uebersicht", params={"jahr": 2025}).json()
+    for x in (d["objekte"][0], d["objekte"][0]["gemeinsam"], d["summe"]):
+        assert (x["ruecklagen"]["zufuehrung"], x["ruecklagen"]["entnahmen"], x["ruecklagen"]["einlagen"]) == (1200, 1000, 200)
+        assert x["cashflow"]["nach_kapitaldienst"] == -1000
+        assert x["cashflow"]["nach_ruecklagen"] == -1000 - 1200 - 200 + 1000
+
+
 def test_uebersicht_objekt_und_portfolio(client):
     o, v = _stamm(client)
     konto = client.get(f"/miete/vertraege/{v}/mietkonto").json()
