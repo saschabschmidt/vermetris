@@ -145,6 +145,16 @@ def bewegung_wirkung(b: RuecklageBewegung) -> Decimal:
     return -betrag if b.typ == "entnahme" else betrag
 
 
+def bewegungen_im_zeitraum(r: Ruecklage, von: date, bis: date) -> tuple[Decimal, Decimal]:
+    """Summe der Entnahmen und der Einlagen von..bis (je einschließlich). Korrekturen
+    berichtigen nur den Bestand und zählen deshalb nicht als Geldfluss."""
+    summen = {"entnahme": NULL, "einlage": NULL}
+    for b in r.bewegungen:
+        if b.typ in summen and von <= b.datum <= bis:
+            summen[b.typ] += auf_cent(b.betrag)
+    return summen["entnahme"], summen["einlage"]
+
+
 def bestand(r: Ruecklage, stichtag: date, kaltmiete: Callable[[date], Decimal],
             flaeche: Callable[[date], Decimal] | None = None) -> Decimal:
     bewegt = sum((bewegung_wirkung(b) for b in r.bewegungen if b.datum <= stichtag), NULL)

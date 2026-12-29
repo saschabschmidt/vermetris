@@ -18076,6 +18076,10 @@ export interface components {
         UeRuecklagen: {
             /** Bestand */
             bestand: number;
+            /** Einlagen */
+            einlagen: number;
+            /** Entnahmen */
+            entnahmen: number;
             /** Toepfe */
             toepfe: components["schemas"]["UeTopf"][];
             /** Zufuehrung */
