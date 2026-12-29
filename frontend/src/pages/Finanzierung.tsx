@@ -10,7 +10,7 @@ import type { Spalte } from "../design";
 import {
   useBankplanHochladen, useBankplanLoeschen, useBelastungAnlegen, useBelastungLoeschen, useBelastungen, useDarlehen, useDarlehenAendern, useDarlehenAnlegen, useDarlehenLoeschen, usePlan,
   useRatenaenderungAnlegen, useRatenaenderungLoeschen, useRatenaenderungVorschau, useRatenaenderungen,
-  useSondertilgungAnlegen, useSondertilgungLoeschen, useSondertilgungen, useZinsen, useZinsenUebernehmen, useZinsperiodeAnlegen, useZinsperiodeLoeschen, useZinsperioden,
+  useSondertilgungAnlegen, useSondertilgungLoeschen, useSondertilgungen, useZinsen, useZinsenAufteilen, useZinsenUebernehmen, useZinsperiodeAnlegen, useZinsperiodeLoeschen, useZinsperioden,
 } from "../api/finanzierung";
 import type { Darlehen, Darlehensplan } from "../api/finanzierung";
 import { useEinheitenKpis, usePortfolioKpis } from "../api/portfolio";
@@ -54,6 +54,7 @@ export default function Finanzierung() {
   const [auswahl, setAuswahl] = useState<number | null>(angesprungen);
   const [neu, setNeu] = useState(false);
   const gewaehlt = darlehen.data?.find((d) => d.id === auswahl);
+  const objektNamen = (d: Darlehen) => d.immobilie_ids.map(objektName).join(" + ");
   const objektName = (id: number) => immobilien.data?.find((i) => i.id === id)?.name ?? `Objekt ${id}`;
   const p = kpis.data?.portfolio;
 
@@ -106,7 +107,7 @@ export default function Finanzierung() {
       zelle: (d) => (
         <button type="button" onClick={() => setAuswahl(d.id)} className="flex flex-col items-start bg-transparent p-0 text-left text-ink">
           <span className="font-semibold">{d.kreditgeber}</span>
-          <span className="text-[12.5px] text-muted">{objektName(d.immobilie_id)}</span>
+          <span className="text-[12.5px] text-muted">{objektNamen(d)}</span>
           {d.abgeloest_am && <span className="text-[12.5px] text-muted">Abgelöst am <Datum iso={d.abgeloest_am} /></span>}
         </button>
       ),
@@ -180,7 +181,7 @@ export default function Finanzierung() {
       <Block id="darlehensgruppen" titel="Darlehensgruppen">
         <DarlehensgruppenBereich />
       </Block>
-      {gewaehlt ? <DarlehenDetail key={gewaehlt.id} d={gewaehlt} anspringen={gewaehlt.id === angesprungen} objektName={objektName(gewaehlt.immobilie_id)} schliessen={() => setAuswahl(null)} /> : null}
+      {gewaehlt ? <DarlehenDetail key={gewaehlt.id} d={gewaehlt} anspringen={gewaehlt.id === angesprungen} objektName={objektNamen(gewaehlt)} schliessen={() => setAuswahl(null)} /> : null}
       {neu ? <NeuesDarlehen vorbelegt={filter} schliessen={(id) => { setNeu(false); if (id) setAuswahl(id); }} /> : null}
       </BlockListe>
     </BlockSeite>
@@ -230,6 +231,9 @@ function DarlehenDetail({ d, objektName, anspringen, schliessen }: { d: Darlehen
             <span className="text-[12.5px] text-muted">Bis heute ausgezahlt</span><Betrag wert={pl.ausgezahlt_bis_heute} waehrung />
           </div>}
         </div>
+        {d.objekt_aufteilung ? (
+          <p className="m-0 text-[13px] text-muted">Aufteilung nach Kaufpreisanteilen: {d.objekt_aufteilung}. Die Beträge hier gelten für das ganze Darlehen, Übersicht, Steuer und Berichte je Objekt rechnen mit dem Anteil.</p>
+        ) : null}
         {pl?.hinweise.map((h) => <Hinweis key={h} art="warnung">{h}</Hinweis>)}
         {d.hinweise?.map((h) => <Hinweis key={h} art="warnung">{h}</Hinweis>)}
         {!loeschen.isError ? <DarlehensgruppeVerweis darlehenId={d.id} schliessen={schliessen} /> : null}
@@ -250,6 +254,7 @@ function DarlehenDetail({ d, objektName, anspringen, schliessen }: { d: Darlehen
         <DarlehenAuszahlungen darlehen={d} />
         <Bankplan d={d} plan={pl} />
         <ZinsenUebernehmen id={d.id} />
+        {d.ungeteilte_zinsen.length ? <ZinsenAufteilen key={d.ungeteilte_zinsen.join()} d={d} /> : null}
         <IstZahlungen id={d.id} />
         {d.kreditgeber_art === "privat" ? <ZinsbescheinigungBlock id={d.id} /> : null}
         {pl ? <PlanTabelle plan={pl} /> : null}
@@ -404,7 +409,7 @@ function Belastungen({ id }: { id: number }) {
       </p>
       {liste.data?.map((b) => (
         <div key={b.id} className="flex items-center justify-between gap-2 border-t border-line-soft py-1 text-sm">
-          <span><Datum iso={b.datum} /> · {BELASTUNG_ARTEN[b.art]}{b.notiz ? <span className="text-muted"> · {b.notiz}</span> : null}</span>
+          <span><Datum iso={b.datum} /> · {BELASTUNG_ARTEN[b.art]}{b.objekt ? <span className="text-muted"> · {b.objekt}</span> : null}{b.notiz ? <span className="text-muted"> · {b.notiz}</span> : null}</span>
           <span className="flex items-center gap-2"><Betrag wert={b.betrag} /><Button groesse="klein" variante="leise" aria-label="Belastung löschen" onClick={() => loeschen.mutate(b.id)}>×</Button></span>
         </div>
       ))}
@@ -487,6 +492,29 @@ function ZinsenUebernehmen({ id }: { id: number }) {
       </div>
       {uebernehmen.data ? <Hinweis art="erfolg">{uebernehmen.data.angelegt} Ausgabe(n) über {betragAlsText(uebernehmen.data.summe)} € angelegt.</Hinweis> : null}
       {uebernehmen.isError ? <Hinweis art="fehler">{uebernehmen.error.message}</Hinweis> : null}
+    </section>
+  );
+}
+
+/** Erst nach der Übernahme auf mehrere Objekte erweitert: gebuchte Zinsen stehen noch ganz beim ersten Objekt. */
+function ZinsenAufteilen({ d }: { d: Darlehen }) {
+  const jahre = d.ungeteilte_zinsen;
+  const [ab, setAb] = useState(jahre[jahre.length - 1]);
+  const aufteilen = useZinsenAufteilen();
+  return (
+    <section aria-label="Zinsen aufteilen" className="flex flex-col gap-2">
+      <h3 className="m-0 text-[13px] font-semibold">Übernommene Zinsen auf die Objekte aufteilen</h3>
+      <p className="m-0 text-[13px] text-muted">
+        Zinsen aus {jahre.join(", ")} sind noch ganz bei einem Objekt gebucht. Vermetris kann sie nach den Kaufpreisanteilen ({d.objekt_aufteilung}) verteilen; die Summe bleibt gleich.
+        Wähle nur Jahre, für die noch keine Steuererklärung abgegeben ist.
+      </p>
+      <div className="flex flex-wrap items-center gap-3 text-sm">
+        <Auswahl aria-label="Aufteilen ab Jahr" value={ab} onChange={(e) => setAb(Number(e.target.value))} className="h-9 w-28">
+          {jahre.map((j) => <option key={j} value={j}>ab {j}</option>)}
+        </Auswahl>
+        <Button groesse="klein" disabled={aufteilen.isPending} onClick={() => aufteilen.mutate({ id: d.id, abJahr: ab })}>Zinsen aufteilen</Button>
+      </div>
+      {aufteilen.isError ? <Hinweis art="fehler">{aufteilen.error.message}</Hinweis> : null}
     </section>
   );
 }

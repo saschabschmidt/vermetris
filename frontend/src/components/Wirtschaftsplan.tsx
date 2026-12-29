@@ -296,7 +296,7 @@ export function WirtschaftsplanDialog({ einheitId, immobilieId, plan, plaene, ab
         {fehler ? <Hinweis art="fehler">{fehler}</Hinweis> : null}
         {speichern.isError ? <Hinweis art="fehler" titel="Nicht gespeichert">{speichern.error.message}</Hinweis> : null}
         <div className="flex justify-end">
-          <Button type="submit" variante="primaer" disabled={speichern.isPending}>Speichern</Button>
+          <Button type="submit" variante="primaer" disabled={speichern.isPending || !kategorien.data}>Speichern</Button>
         </div>
       </form>
     </Dialog>

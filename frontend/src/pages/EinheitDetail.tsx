@@ -8,11 +8,16 @@ import { useEinheitenKpis } from "../api/portfolio";
 import { aktiverVertragFuer, einheitName, parteienTextVertrag, useEinheit, useEinheitAendern, useErwerbe, useMieter, useVertraege } from "../api/stammdaten";
 import type { Einheit } from "../api/stammdaten";
 import { useZugriff } from "../auth/kontext";
+import { BewertungBereich } from "../components/Bewertungen";
+import { BewirtschaftungEinheit } from "../components/Bewirtschaftung";
 import { BilderBereich } from "../components/Bilder";
+import { DokumenteBereich } from "../components/Dokumente";
+import { EigentumBereich } from "../components/Eigentum";
 import { EinheitBearbeiten } from "../components/EinheitBearbeiten";
 import { GrundrissBereich } from "../components/Grundriss";
 import { OffeneEingabenBereich } from "../components/OffeneEingaben";
 import { MietwertEinheitBereich } from "../components/Mietwert";
+import { RenditeEinheit } from "../components/Rendite";
 import { RuecklagenBereich } from "../components/Ruecklagen";
 import { WegAbrechnungenBereich } from "../components/WegAbrechnungen";
 import { AnmietungBereich, AnmietungDialog } from "../components/Anmietung";
@@ -76,16 +81,21 @@ export default function EinheitDetail() {
                 <VertragsListe einheit={e} vertraege={vertraege} mieter={mieter} />
               </Panel>
             </Block>
+            <Block id="bewirtschaftung" titel="Einnahmen und Kosten"><BewirtschaftungEinheit key={e.id} immobilieId={e.immobilie_id} einheitId={e.id} /></Block>
+            <Block id="ueberschuss" titel="Einnahmen, Ausgaben und Überschuss"><Ueberschuss umfang={{ ebene: "einheit", id: e.id }} /></Block>
+            <Block id="mietentwicklung" titel="Miete und Inflation"><MieteInflation umfang={{ ebene: "einheit", id: e.id }} /></Block>
+            <Block id="rendite" titel="Rendite"><RenditeEinheit key={e.id} einheitId={e.id} /></Block>
             <Block id="finanzierung" titel="Finanzierung">
               <Panel titel="Finanzierung" aktionen={<Link to="/finanzierung" className={link}>Zur Finanzierung</Link>}>
                 <Finanzierung periode={finanz} einheitId={e.id} />
               </Panel>
             </Block>
-            <Block id="ueberschuss" titel="Einnahmen, Ausgaben und Überschuss"><Ueberschuss umfang={{ ebene: "einheit", id: e.id }} /></Block>
-            <Block id="mietentwicklung" titel="Miete und Inflation"><MieteInflation umfang={{ ebene: "einheit", id: e.id }} /></Block>
+            <Block id="bewertung" titel="Bewertung"><BewertungBereich key={e.id} immobilieId={e.immobilie_id} einheitId={e.id} /></Block>
             <Block id="mietwert" titel="Marktwert nach Miete"><MietwertEinheitBereich key={e.id} einheitId={e.id} /></Block>
+            <Block id="eigentum" titel="Eigentum"><EigentumBereich key={e.id} immobilieId={e.immobilie_id} einheitId={e.id} /></Block>
             <Block id="weg" titel="WEG"><WegAbrechnungenBereich einheitId={e.id} immobilieId={objektId} /></Block>
             <Block id="ruecklagen" titel="Rücklagen">{objektId !== undefined ? <RuecklagenBereich immobilieId={objektId} einheitId={e.id} /> : null}</Block>
+            <Block id="dokumente" titel="Dokumente zur Einheit"><DokumenteBereich key={e.id} typ="einheit" id={e.id} titel="Dokumente zur Einheit" /></Block>
             <Block id="grundriss" titel="Digitaler Grundriss"><GrundrissBereich einheit={e} /></Block>
             <Block id="bilder" titel="Bilder und Grundrisse">
               <Panel titel="Bilder und Grundrisse">

@@ -14,6 +14,7 @@ from app.geld import auf_cent
 from app.models import Ausgabe, Darlehen, Einheit, Immobilie, KostenVorlage, Mietvertrag, mietvertrag_einheiten
 from app.models_extensions import DarlehensZahlung
 from app.services import analytics, ausgabe_zahlungen, darlehensplan as dp, finanzierungsanalyse, mietkonto
+from app.services.finanzierung import am_objekt, objekt_anteile, objekt_betrag
 from app.services.kategorien import ausgabengruppe
 from app.services.kostentermine import termine
 
@@ -108,17 +109,19 @@ def _zinskopie(a: Ausgabe) -> bool:
     return (a.beschreibung or "").startswith("Schuldzinsen laut Darlehensplan")
 
 
-def _zins_abgrenzung(a, p, darlehen, raten, ersatzmonate=None, *, zahlungstag=None):
+def _zins_abgrenzung(a, p, darlehen, raten, ersatzmonate=None, *, zahlungstag=None, zinssumme=None):
     """Entscheidung: enthalten, sicher neutralisiert oder unklar (keine Nettozahl).
 
     Auch periodenübergreifende Planübernahmen werden mit allen Raten abgeglichen,
-    nicht nur mit den Raten des gerade ausgewählten Berichtszeitraums.
+    nicht nur mit den Raten des gerade ausgewählten Berichtszeitraums. `zinssumme`: bei einem
+    Darlehen über mehrere Objekte die Schuldzinsen aller Teilausgaben, sonst der Betrag der Position.
     """
     if p.kategorie != "schuldzinsen":
         return "enthalten"
     if a.darlehen_id is None:
-        return "unklar" if any(d.immobilie_id == a.immobilie_id for d in darlehen.values()) else "enthalten"
+        return "unklar" if any(a.immobilie_id in objekt_anteile(d) for d in darlehen.values()) else "enthalten"
     zahlungstag = zahlungstag or a.bezahlt_am
+    betrag = p.betrag if zinssumme is None else zinssumme
     zs = raten.get(a.darlehen_id, [])
     if a.leistung_von and a.leistung_bis:
         von, bis = a.leistung_von, a.leistung_bis
@@ -150,7 +153,7 @@ def _zins_abgrenzung(a, p, darlehen, raten, ersatzmonate=None, *, zahlungstag=No
             if (planzeilen and all(bekannt for _, bekannt in planzeilen)
                     and treffer and all(z.zinsen is not None for z in treffer)
                     and sum((z.zinsen for z in treffer), NULL)
-                    + sum((z.zinsen for z, _ in planzeilen), NULL) == p.betrag):
+                    + sum((z.zinsen for z, _ in planzeilen), NULL) == betrag):
                 return "neutralisiert_planersatz"
         return "unklar"
     if _zinskopie(a):
@@ -171,14 +174,32 @@ def _zins_abgrenzung(a, p, darlehen, raten, ersatzmonate=None, *, zahlungstag=No
             # Zuordnung – beides unklar.
             if any(z.zinsen is None for z in treffer):
                 return "unklar"
-            return "neutralisiert" if sum((z.zinsen for z in treffer), NULL) == p.betrag else "unklar"
+            return "neutralisiert" if sum((z.zinsen for z in treffer), NULL) == betrag else "unklar"
         return "unklar"
     # Ohne Leistungszeitraum nur ein exakter Zahlungstag, nicht der gesamte Monat.
     manuelle_treffer = treffer if a.leistung_von and a.leistung_bis else [z for z in treffer if z.datum == zahlungstag]
-    if manuelle_treffer and all(z.zinsen is not None for z in manuelle_treffer) and sum((z.zinsen for z in manuelle_treffer), NULL) == p.betrag:
+    if manuelle_treffer and all(z.zinsen is not None for z in manuelle_treffer) and sum((z.zinsen for z in manuelle_treffer), NULL) == betrag:
         return "neutralisiert"
     # Ohne eindeutige Zuordnung kann es sich um eine Kopie oder zusätzliche Zinsen handeln.
     return "unklar" if zs else "enthalten"
+
+
+def _zinssummen(db: Session, darlehen: dict[int, Darlehen]) -> dict[tuple, Decimal]:
+    """Schuldzinsen der Teilausgaben je Zeitraum für Darlehen über mehrere Objekte.
+
+    Jedes Objekt hat dort seine eigene Ausgabe; mit den Raten des ganzen Darlehens
+    lässt sich nur die Summe vergleichen.
+    """
+    geteilt = [d.id for d in darlehen.values() if len(objekt_anteile(d)) > 1]
+    summen: dict[tuple, Decimal] = defaultdict(lambda: NULL)
+    if geteilt:
+        for a in db.query(Ausgabe).filter(Ausgabe.darlehen_id.in_(geteilt), Ausgabe.bezahlt_am.isnot(None)):
+            summen[_zinsschluessel(a)] += sum((p.betrag for p in a.positionen if p.kategorie == "schuldzinsen"), NULL)
+    return summen
+
+
+def _zinsschluessel(a: Ausgabe) -> tuple:
+    return (a.darlehen_id, a.leistung_von, a.leistung_bis, a.bezahlt_am)
 
 
 def _planersatz_zeilen(d: Darlehen, plan: dp.Plan, heute: date) -> dict:
@@ -294,8 +315,9 @@ def berechnen(db: Session, von: date, ebene: str = "portfolio", immobilie_id: Op
 
     dq = db.query(Darlehen)
     if objekt is not None:
-        dq = dq.filter(Darlehen.immobilie_id == objekt)
+        dq = dq.filter(am_objekt([objekt]))
     darlehen = {d.id: d for d in dq}
+    zinssummen = _zinssummen(db, darlehen)
     raten = defaultdict(list)
     if darlehen:
         for z in db.query(DarlehensZahlung).filter(DarlehensZahlung.darlehen_id.in_(darlehen), DarlehensZahlung.datum <= heute):
@@ -313,6 +335,11 @@ def berechnen(db: Session, von: date, ebene: str = "portfolio", immobilie_id: Op
     ohne_rate: dict[int, list[date]] = {}
     for d in darlehen.values():
         eid = darlehen_einheit(d)
+
+        def anteil(betrag, d=d):
+            """Auf Objekt- und Einheitsebene nur der Anteil des Objekts."""
+            return objekt_betrag(d, betrag, objekt)
+
         ist_monate = set()
         for z in raten[d.id]:
             if not von <= z.datum <= heute:
@@ -324,11 +351,11 @@ def berechnen(db: Session, von: date, ebene: str = "portfolio", immobilie_id: Op
             ist_monate.add(m)
             w.beobachtet = True
             if z.zinsen is None or z.tilgung is None or z.zinsen + z.tilgung != z.betrag:
-                w.kapitaldienst_unaufgeteilt += z.betrag
+                w.kapitaldienst_unaufgeteilt += anteil(z.betrag)
                 w.aufteilung_fehlt = True
             else:
-                w.zins += z.zinsen
-                w.tilgung += z.tilgung
+                w.zins += anteil(z.zinsen)
+                w.tilgung += anteil(z.zinsen + z.tilgung) - anteil(z.zinsen)
         # Erwartete, aber nicht erfasste Raten sind keine bestätigten Nullen.
         plan_ist = dp.berechnen(d, bis=heute)
         erwartet = {_monat(z.datum) for z in plan_ist.zeilen if z.zahlung > 0 and z.datum <= heute}
@@ -356,8 +383,8 @@ def berechnen(db: Session, von: date, ebene: str = "portfolio", immobilie_id: Op
             for m in ist_monate:
                 w = topf(m, eid)
                 for z in _fehlende_sondertilgungen(plan_ist, [r for r in raten[d.id] if _monat(r.datum) == m], m, heute) if w else ():
-                    w.zins += z.zinsen
-                    w.tilgung += z.tilgung
+                    w.zins += anteil(z.zinsen)
+                    w.tilgung += anteil(z.zinsen + z.tilgung) - anteil(z.zinsen)
                     w.planersatz = True
         zeilen = _planersatz_zeilen(d, plan_ist, heute) if planersatz and plan_ist.quelle != "keiner" else {}
         for m in erwartet.intersection(monate) - ist_monate:
@@ -369,10 +396,10 @@ def berechnen(db: Session, von: date, ebene: str = "portfolio", immobilie_id: Op
             if zeilen.get(m):
                 for z, bekannt in zeilen[m]:
                     if bekannt:
-                        w.zins += z.zinsen
-                        w.tilgung += z.tilgung
+                        w.zins += anteil(z.zinsen)
+                        w.tilgung += anteil(z.zinsen + z.tilgung) - anteil(z.zinsen)
                     else:
-                        w.kapitaldienst_unaufgeteilt += z.zahlung
+                        w.kapitaldienst_unaufgeteilt += anteil(z.zahlung)
                         w.aufteilung_fehlt = True
                 w.planersatz = True
                 ersatzmonate[d.id][m] = zeilen[m]
@@ -401,8 +428,8 @@ def berechnen(db: Session, von: date, ebene: str = "portfolio", immobilie_id: Op
             if start <= z.datum <= ende:
                 w = topf(_monat(z.datum), eid)
                 if w is not None:
-                    w.zins += z.zinsen
-                    w.tilgung += z.tilgung
+                    w.zins += anteil(z.zinsen)
+                    w.tilgung += anteil(z.zinsen + z.tilgung) - anteil(z.zinsen)
         # A truncated plan with remaining debt must not imply debt-free years.
         # Auszahlungszeilen dürfen den nächsten erwarteten Ratentermin nicht verschieben
         letzte = max((z.datum for z in plan.zeilen if z.art in ("rate", "bank", "aussetzung")), default=None)
@@ -436,7 +463,7 @@ def berechnen(db: Session, von: date, ebene: str = "portfolio", immobilie_id: Op
         w = topf(_monat(tag), a.einheit_id)
         if w is None:
             continue
-        abgrenzung = _zins_abgrenzung(a, p, darlehen, raten, ersatzmonate, zahlungstag=tag)
+        abgrenzung = _zins_abgrenzung(a, p, darlehen, raten, ersatzmonate, zahlungstag=tag, zinssumme=zinssummen.get(_zinsschluessel(a)))
         if abgrenzung == "neutralisiert_planersatz":
             hinweise.add(f"Schuldzinsen aus Ausgabe {a.id} durch Planersatz abgedeckt.")
             continue
@@ -483,7 +510,7 @@ def berechnen(db: Session, von: date, ebene: str = "portfolio", immobilie_id: Op
                     continue
                 if termin <= heute:
                     w.faellige_serienausgaben += betrag
-                elif p.kategorie == "schuldzinsen" and any(d.immobilie_id == v.immobilie_id for d in darlehen.values()):
+                elif p.kategorie == "schuldzinsen" and any(v.immobilie_id in objekt_anteile(d) for d in darlehen.values()):
                     w.ausgaben_fehlen = True
                     hinweise.add(f"Kostenvorlage {v.id}: Schuldzinsen nicht zusätzlich zum Plan gezählt; Zuordnung unklar.")
                 elif bestand is not None:

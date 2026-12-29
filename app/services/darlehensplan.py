@@ -743,10 +743,12 @@ def kapitaldienst_darlehen(db, d: Darlehen, von: date, bis: date) -> Kapitaldien
 
 
 def kapitaldienst(db, immobilie_id: int, von: date, bis: date) -> Kapitaldienst:
-    """Zinsen und Tilgung aller Darlehen eines Objekts mit Termin im Zeitraum."""
+    """Zinsen und Tilgung aller Darlehen eines Objekts mit Termin im Zeitraum (bei mehreren Objekten der Anteil)."""
+    from app.services.finanzierung import am_objekt, objekt_kapitaldienst  # lokaler Import: finanzierung nutzt den Plan
+
     gesamt = Kapitaldienst()
-    for d in db.query(Darlehen).filter(Darlehen.immobilie_id == immobilie_id):
-        k = kapitaldienst_darlehen(db, d, von, bis)
+    for d in db.query(Darlehen).filter(am_objekt([immobilie_id])):
+        k = objekt_kapitaldienst(d, kapitaldienst_darlehen(db, d, von, bis), immobilie_id)
         gesamt.zinsen += k.zinsen
         gesamt.zinsen_offen += k.zinsen_offen
         gesamt.tilgung += k.tilgung

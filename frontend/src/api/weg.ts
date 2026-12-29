@@ -27,7 +27,8 @@ export function useWegAbrechnungSpeichern() {
     mutationFn: ({ id, body }: { id?: number; body: WegAbrechnungIn }) => id
       ? auspacken(api.PUT("/weg-abrechnungen/{abrechnung_id}", { params: { path: { abrechnung_id: id } }, body }))
       : auspacken(api.POST("/weg-abrechnungen", { body })),
-    onSuccess: () => void qc.invalidateQueries({ queryKey: k.alle }),
+    // Auf die neue Liste warten: Ein gleich danach geöffneter Wirtschaftsplan übernimmt daraus die Positionen.
+    onSuccess: () => qc.invalidateQueries({ queryKey: k.alle }),
   });
 }
 
@@ -35,7 +36,7 @@ export function useWegAbrechnungLoeschen() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: number) => auspacken(api.DELETE("/weg-abrechnungen/{abrechnung_id}", { params: { path: { abrechnung_id: id } } })),
-    onSuccess: () => void qc.invalidateQueries({ queryKey: k.alle }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: k.alle }),
   });
 }
 
@@ -49,9 +50,10 @@ export function useWirtschaftsplaene(einheitIds: number[]) {
   });
 }
 
-/** Ein Plan ändert die Hausgeld-Serie, deshalb auch Vorlagen und Termine neu laden. */
+/** Ein Plan ändert die Hausgeld-Serie, deshalb auch Vorlagen und Termine neu laden; gewartet wird nur auf die Pläne. */
 function nachPlan(qc: ReturnType<typeof useQueryClient>) {
-  for (const queryKey of [k.plaene, ["vorlagen"], ["kostenserien"], ["termine"], ["bewirtschaftung"]]) void qc.invalidateQueries({ queryKey });
+  for (const queryKey of [["vorlagen"], ["kostenserien"], ["termine"], ["bewirtschaftung"]]) void qc.invalidateQueries({ queryKey });
+  return qc.invalidateQueries({ queryKey: k.plaene });
 }
 
 export function useWirtschaftsplanSpeichern() {
@@ -78,8 +80,8 @@ export function useHausgeldSerieWiederherstellen() {
   return useMutation({
     mutationFn: (id: number) => auspacken(api.POST("/wirtschaftsplaene/{plan_id}/serie-wiederherstellen", { params: { path: { plan_id: id } } })),
     onSuccess: () => {
-      nachPlan(qc);
       void qc.invalidateQueries({ queryKey: ["ausgaben"] });
+      return nachPlan(qc);
     },
   });
 }

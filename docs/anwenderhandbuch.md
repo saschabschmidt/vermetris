@@ -56,6 +56,15 @@ Eine Einheit lässt sich nutzen, bevor alle Unterlagen erfasst sind. Der Block *
 
 Die Liste unter **Einheiten** und die Übersicht nennen je Einheit die Anzahl. Die Hinweise ersetzen keine Prüfung der Unterlagen: Vermetris erkennt fehlende Angaben, nicht falsche. Nur angemietete Einheiten brauchen weder WEG-Abrechnung noch Kanzleipaket.
 
+### Einnahmen, Rendite, Bewertung und Eigentum einer Einheit
+
+Die Seite einer Einheit zeigt auch **Einnahmen und Kosten**, **Rendite**, **Bewertung**, **Eigentum** und **Dokumente zur Einheit**. Bewertungen und Eigentumsanteile lassen sich dort wie auf der Objektseite erfassen; beide Seiten zeigen dieselben Daten.
+
+- **Einnahmen und Kosten** enthält nur, was der Einheit eindeutig zugeordnet ist, auch die Zinsen eines Darlehens, das nur diese Einheit finanziert. Beträge für mehrere Einheiten nennt eine Zeile darunter; sie stehen auf der Objektseite.
+- **Rendite** rechnet gemeinsame Beträge anteilig mit: Darlehen für mehrere Einheiten nach Kaufpreisanteil (ersatzweise nach Fläche oder zu gleichen Teilen), gemeinsame Kosten des Hauses nach Wohnfläche. Hinweise nennen die verwendete Aufteilung. Fehlt eine Wohnfläche, bleiben Kosten, Cashflow und die davon abhängigen Kennzahlen leer. Umfasst der Erwerb mehrere Einheiten und fehlen die Kaufpreisanteile, bleiben die Renditen der einzelnen Einheit leer; die Zeile **Ganzer Erwerb** zeigt dann die Werte des Kaufs.
+
+Auf der **Übersicht** lässt sich die Rendite nach **Erwerb**, **Einheit** und **Objekt** aufteilen. Die Sicht je Erwerb passt, wenn ein Haus in mehreren Käufen erworben wurde oder ein Kauf mehrere Objekte betrifft, etwa eine Wohnung und einen Stellplatz auf eigenem Flurstück.
+
 ### Haltefrist nach § 23 EStG am Erwerb
 
 Im Block **Erwerbe** auf der Objektseite zeigt Vermetris zu jedem Erwerb einen Hinweis zur zehnjährigen Haltefrist für private Veräußerungsgeschäfte (§ 23 Abs. 1 Satz 1 Nr. 1 EStG), etwa „Haltefrist § 23 EStG: bis 15.03.2026 – läuft noch 14 Monate“. Der vollständige Hinweistext steht als Tooltip auf der Zeile. Maßgeblich ist das Datum des notariellen Vertrags (Beurkundung), nicht der Übergang von Nutzen und Lasten; fehlt das Beurkundungsdatum, rechnet Vermetris vorläufig ab Erwerbsdatum und kennzeichnet das. Bei Erbschaft oder Schenkung wird die Anschaffung des Rechtsvorgängers zugerechnet (§ 23 Abs. 1 Satz 3 EStG); fehlt deren Anschaffungsdatum, gibt es keine Frist, sondern einen entsprechenden Hinweis. Bei Neubau zählt die Anschaffung des Grundstücks. Die Frist endet nach §§ 187, 188 BGB mit Ablauf des Tages, der dem Anschaffungstag zehn Jahre später entspricht (bei Anschaffung am 29.02. am letzten Februartag). Diese Angaben sind Hinweise; ob ein privates Veräußerungsgeschäft steuerpflichtig ist, entscheidet nicht Vermetris, sondern die Steuerberatung.
@@ -253,7 +262,7 @@ Sind in der Jahresabrechnung die Hausgeld-Vorschüsse eingetragen, zeigt Vermetr
 
 #### Eigentumswechsel: wer rechnet ab?
 
-Beim Übernehmen ins Mietkonto bestimmt Vermetris den zuständigen Vermieter aus dem Panel **Eigentum je Einheit** auf der Objektseite und zeigt ihn an. Zuständig ist, wer am letzten Tag des Abrechnungszeitraums Eigentümer ist, bei früherem Mietende am letzten Tag des Mietvertrags. Miteigentümer rechnen gemeinsam ab.
+Beim Übernehmen ins Mietkonto bestimmt Vermetris den zuständigen Vermieter aus dem Panel **Eigentum je Einheit** auf der Objektseite (auf der Einheitenseite: **Eigentum**) und zeigt ihn an. Zuständig ist, wer am letzten Tag des Abrechnungszeitraums Eigentümer ist, bei früherem Mietende am letzten Tag des Mietvertrags. Miteigentümer rechnen gemeinsam ab.
 
 - **Wechsel während des Zeitraums:** Der neue Eigentümer rechnet für den ganzen Zeitraum ab, auch über Vorauszahlungen, die der Mieter noch an den früheren Eigentümer gezahlt hat. Du musst nichts eingeben.
 - **Wechsel nach dem Ende des Zeitraums oder nach dem Mietende:** Die Abrechnung bleibt grundsätzlich Sache des früheren Eigentümers (BGH, VIII ZR 168/03 und VIII ZR 219/06). Vermetris fragt deshalb nach, wer abrechnet.
@@ -498,9 +507,24 @@ Bei einem Altdarlehen ohne ausdrücklich gespeicherte Einheitszuordnung wähle a
 
 Bei einem vor Eigentumsbeginn datierten Finanzierungsbeleg kann der Admin **Originalbeleg nur für diesen Vorschlag freigeben** wählen. Prüfen Sie den vollständigen Originalbeleg und die angezeigte Personengruppe, bevor Sie die Freigabe begründen und den Vorschlag erfassen. Die bestätigenden Personen öffnen den Originalbeleg direkt im offenen Vorschlag. Für einen bestehenden offenen Auszahlungsvorschlag können Sie **Mit Originalbeleg erneut vorlegen** wählen. Die neue Version übernimmt Einheiten und Auszahlungen. Alle Beteiligten bestätigen sie erneut. Mit Wirksamkeit, Widerruf oder Veraltung endet der Zugriff über den Vorschlag.
 
-### Ein Darlehen für mehrere Objekte
+### Ein Darlehen für einen Kauf über mehrere Objekte
 
-Finanziert ein Bankdarlehen mehrere Objekte, führen Sie es unter **Finanzierung → Darlehensgruppen** als **Darlehensgruppe**. Je Objekt bleibt ein eigenes **Teildarlehen** mit eigenem Tilgungsplan, Steuerbezug und Dokumenten. Die Gruppe hält je Teildarlehen den Betrag der **Mittelverwendung**; Vermetris rechnet daraus die Prozente und verteilt Beträge centgenau. Gingen beispielsweise 30.000 € in Haus A und 70.000 € in Haus B, beträgt die Aufteilung 30 % zu 70 %. Steuerlich werden Zinsen dem Objekt zugerechnet, für das das Geld verwendet wurde.
+Umfasst ein Erwerb Einheiten aus mehreren Objekten, zum Beispiel eine Wohnung und einen Stellplatz auf einem eigenen Grundstück, genügt ein einziges Darlehen.
+
+1. Tragen Sie am Erwerb für jede Einheit einen **Kaufpreisanteil** ein.
+2. Wählen Sie beim Darlehen unter **Finanzierung** oder im Schritt **Steuer und Darlehen** des Erwerbsassistenten die **finanzierten Einheiten**. Sie stehen nach Objekten geordnet zur Auswahl. Bei einem neuen Darlehen sind alle Einheiten des Kaufs vorbelegt, sobald die Kaufpreisanteile vollständig sind.
+
+Restschuld, Rate, Zinsen und Belastungen teilt Vermetris nach den Kaufpreisanteilen auf die Objekte auf, ein Rundungsrest bleibt beim ersten Objekt. Das Darlehen selbst behält einen gemeinsamen Tilgungsplan; seine Seite nennt die Aufteilung. Beim Übernehmen der Zinsen entsteht je Objekt eine Ausgabe. Berichte zu einem Objekt zeigen den Anteil und nennen den Gesamtbetrag des Darlehens.
+
+**Vorhandene Darlehen:** Ein Darlehen, das bisher nur über den Erwerb verknüpft ist, zählt weiter vollständig für sein Objekt; ein Hinweis macht darauf aufmerksam. Wählen Sie die weiteren Einheiten, gilt die Aufteilung für Plan und Auswertungen sofort. Schon als Ausgabe übernommene Zinsen bleiben zunächst beim bisherigen Objekt. **Zinsen aufteilen** verteilt sie ab dem gewählten Jahr. Wählen Sie nur Jahre, für die noch keine Steuererklärung abgegeben ist. Ausgaben mit bestätigter Bankzuordnung bleiben unverändert.
+
+**Gemeinsames Eigentum:** Ist ein Darlehen ausdrücklich allen Einheiten eines Objekts zugeordnet und dort Eigentum erfasst, lässt es sich nur auf weitere Objekte erweitern, wenn alle beteiligten Einheiten derselben Person gehören.
+
+Für ein Darlehen über mehrere Käufe nutzen Sie eine Darlehensgruppe.
+
+### Ein Darlehen für mehrere Käufe
+
+Finanziert ein Bankdarlehen mehrere Käufe in verschiedenen Objekten, führen Sie es unter **Finanzierung → Darlehensgruppen** als **Darlehensgruppe**. Je Objekt bleibt ein eigenes **Teildarlehen** mit eigenem Tilgungsplan, Steuerbezug und Dokumenten. Die Gruppe hält je Teildarlehen den Betrag der **Mittelverwendung**; Vermetris rechnet daraus die Prozente und verteilt Beträge centgenau. Gingen beispielsweise 30.000 € in Haus A und 70.000 € in Haus B, beträgt die Aufteilung 30 % zu 70 %. Steuerlich werden Zinsen dem Objekt zugerechnet, für das das Geld verwendet wurde.
 
 **Bestand zusammenfassen:** **Aus Bestand zusammenfassen** öffnet die Auswahl vorhandener Darlehen. Wählen Sie mindestens zwei Teildarlehen, vergeben Sie eine Bezeichnung und tragen Sie optional die Mittelverwendung je Darlehen ein. Bleibt das Feld leer, gilt der Ursprungsbetrag des Teildarlehens. Unter **Vorschläge für den Bestandsumzug** schlägt Vermetris Darlehen derselben Bank mit gleichem Laufzeitbeginn und Zinssatz in verschiedenen Objekten vor; **Vorschlag übernehmen** übernimmt die Auswahl in den Dialog. Bei **Neues Gruppendarlehen** tragen Sie die Konditionen des Gesamtdarlehens und die Mittelverwendung je Objekt ein. Ursprungsbetrag, eine eingetragene Restschuld und die Rate werden nach diesen Verwendungen auf die neuen Teildarlehen aufgeteilt.
 
@@ -580,6 +604,7 @@ Auf Übersicht, Objekt, Einheit und Finanzierung sind die Grafiken Blöcke: Sie 
 - Gibt es weder Rate noch Plan, nennt eine Warnung das Darlehen und führt dorthin. Die übrigen Zahlen bleiben sichtbar, der Überschuss ist dann zu hoch.
 - Die Grafik beginnt mit der ersten erfassten Zahlung im gewählten Zeitraum.
 - Bei einer Einheit fehlen Kosten, Darlehen und Verträge, die für mehrere Einheiten gelten. Sie stehen beim Objekt.
+- Finanziert ein Darlehen Einheiten in mehreren Objekten, zählt beim Objekt nur dessen Anteil, auf der Übersicht das ganze Darlehen.
 
 **Kapitaldienstdeckung (DSCR)** auf der Seite Finanzierung zeigt nur Jahre, für die sich ein Wert ergibt. Aus dem Plan ergänzte Raten sind mit * gekennzeichnet. Die Finanzierungsübersicht unter Analysen rechnet weiterhin nur mit erfassten Raten.
 

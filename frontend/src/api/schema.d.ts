@@ -2968,6 +2968,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/finanzierung/darlehen/{darlehen_id}/zinsen/aufteilen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Zinsen Aufteilen
+         * @description Früher übernommene Zinsen eines Darlehens über mehrere Objekte auf die Objekte verteilen, ab dem gewählten Jahr.
+         */
+        post: operations["zinsen_aufteilen_finanzierung_darlehen__darlehen_id__zinsen_aufteilen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/finanzierung/darlehen/{darlehen_id}/zinsperioden": {
         parameters: {
             query?: never;
@@ -9345,6 +9365,8 @@ export interface components {
             id: number;
             /** Notiz */
             notiz?: string | null;
+            /** Objekt */
+            objekt?: string | null;
         };
         /** BenutzerAnlegenIn */
         BenutzerAnlegenIn: {
@@ -10120,6 +10142,11 @@ export interface components {
             id: number;
             /** Immobilie Id */
             immobilie_id: number;
+            /**
+             * Immobilie Ids
+             * @default []
+             */
+            immobilie_ids: number[];
             /** Kreditgeber */
             kreditgeber: string;
             /**
@@ -10132,6 +10159,11 @@ export interface components {
             laufzeit_beginn?: string | null;
             /** Laufzeitende */
             laufzeitende?: string | null;
+            /**
+             * Objekt Aufteilung
+             * @default
+             */
+            objekt_aufteilung: string;
             /**
              * Plan Quelle
              * @default keiner
@@ -10151,6 +10183,11 @@ export interface components {
             tilgungsfreie_monate?: number | null;
             /** Tilgungsmodalitaet */
             tilgungsmodalitaet?: string | null;
+            /**
+             * Ungeteilte Zinsen
+             * @default []
+             */
+            ungeteilte_zinsen: number[];
             /** Ursprungsbetrag */
             ursprungsbetrag: number;
             /** Vertragsdatum */
@@ -12251,6 +12288,8 @@ export interface components {
             hinweise: string[];
             /** Immobilie Id */
             immobilie_id: number;
+            /** Immobilie Ids */
+            immobilie_ids: number[];
             /** Kreditgeber */
             kreditgeber: string;
             /** Laufzeitende */
@@ -14050,6 +14089,54 @@ export interface components {
             /** Zinsen */
             zinsen: number;
         };
+        /** KennzahlEinheit */
+        KennzahlEinheit: {
+            /** Anschaffungskosten */
+            anschaffungskosten?: number | null;
+            /** Bewirtschaftungskosten */
+            bewirtschaftungskosten?: number | null;
+            /** Bruttorendite */
+            bruttorendite?: number | null;
+            /** Cashflow */
+            cashflow?: number | null;
+            /** Dscr */
+            dscr?: number | null;
+            /** Eigenkapital */
+            eigenkapital?: number | null;
+            /** Einheit Id */
+            einheit_id: number;
+            /** Einnahmen */
+            einnahmen: number;
+            /** Ek Rendite */
+            ek_rendite?: number | null;
+            /** Ek Rendite Mit Tilgung */
+            ek_rendite_mit_tilgung?: number | null;
+            /** Erwerb Id */
+            erwerb_id?: number | null;
+            /** Grundlage */
+            grundlage?: number | null;
+            /** Hinweise */
+            hinweise: string[];
+            /** Immobilie Id */
+            immobilie_id: number;
+            /** Kapitaldienst */
+            kapitaldienst: number;
+            /** Kaufpreisfaktor */
+            kaufpreisfaktor?: number | null;
+            /** Nettorendite */
+            nettorendite?: number | null;
+            /**
+             * Nur Angemietet
+             * @default false
+             */
+            nur_angemietet: boolean;
+            /** Soll Kaltmiete */
+            soll_kaltmiete: number;
+            /** Tilgung */
+            tilgung: number;
+            /** Vollstaendiges Jahr */
+            vollstaendiges_jahr: boolean;
+        };
         /**
          * KennzahlEinstellungenIn
          * @description Wertbasis für den LTV; Standard bleibt „bewertung“.
@@ -14071,6 +14158,54 @@ export interface components {
              */
             ltv_wertbasis: "bewertung" | "ertragswert";
         };
+        /** KennzahlErwerb */
+        KennzahlErwerb: {
+            /** Anschaffungskosten */
+            anschaffungskosten?: number | null;
+            /** Bewirtschaftungskosten */
+            bewirtschaftungskosten?: number | null;
+            /** Bruttorendite */
+            bruttorendite?: number | null;
+            /** Cashflow */
+            cashflow?: number | null;
+            /**
+             * Datum
+             * Format: date
+             */
+            datum: string;
+            /** Dscr */
+            dscr?: number | null;
+            /** Eigenkapital */
+            eigenkapital?: number | null;
+            /** Einheit Ids */
+            einheit_ids: number[];
+            /** Einnahmen */
+            einnahmen: number;
+            /** Ek Rendite */
+            ek_rendite?: number | null;
+            /** Ek Rendite Mit Tilgung */
+            ek_rendite_mit_tilgung?: number | null;
+            /** Erwerb Id */
+            erwerb_id: number;
+            /** Grundlage */
+            grundlage?: number | null;
+            /** Hinweise */
+            hinweise: string[];
+            /** Kapitaldienst */
+            kapitaldienst: number;
+            /** Kaufpreisfaktor */
+            kaufpreisfaktor?: number | null;
+            /** Name */
+            name: string;
+            /** Nettorendite */
+            nettorendite?: number | null;
+            /** Soll Kaltmiete */
+            soll_kaltmiete: number;
+            /** Tilgung */
+            tilgung: number;
+            /** Vollstaendiges Jahr */
+            vollstaendiges_jahr: boolean;
+        };
         /** KennzahlObjekt */
         KennzahlObjekt: {
             /** Anschaffungskosten */
@@ -14078,11 +14213,11 @@ export interface components {
             /** Basis */
             basis: string;
             /** Bewirtschaftungskosten */
-            bewirtschaftungskosten: number;
+            bewirtschaftungskosten?: number | null;
             /** Bruttorendite */
             bruttorendite?: number | null;
             /** Cashflow */
-            cashflow: number;
+            cashflow?: number | null;
             /** Dscr */
             dscr?: number | null;
             /** Eigenkapital */
@@ -14124,11 +14259,11 @@ export interface components {
             /** Anschaffungskosten */
             anschaffungskosten?: number | null;
             /** Bewirtschaftungskosten */
-            bewirtschaftungskosten: number;
+            bewirtschaftungskosten?: number | null;
             /** Bruttorendite */
             bruttorendite?: number | null;
             /** Cashflow */
-            cashflow: number;
+            cashflow?: number | null;
             /** Dscr */
             dscr?: number | null;
             /** Eigenkapital */
@@ -14156,6 +14291,16 @@ export interface components {
         Kennzahlen: {
             /** Basis */
             basis: string;
+            /**
+             * Einheiten
+             * @default []
+             */
+            einheiten: components["schemas"]["KennzahlEinheit"][];
+            /**
+             * Erwerbe
+             * @default []
+             */
+            erwerbe: components["schemas"]["KennzahlErwerb"][];
             /** Hinweise */
             hinweise: string[];
             /** Jahr */
@@ -19677,6 +19822,11 @@ export interface components {
             /** Zinsen */
             zinsen?: number | null;
         };
+        /** ZinsenAufteilen */
+        ZinsenAufteilen: {
+            /** Ab Jahr */
+            ab_jahr: number;
+        };
         /** ZinsenErgebnis */
         ZinsenErgebnis: {
             /** Angelegt */
@@ -19790,6 +19940,8 @@ export interface components {
             im_szenario: boolean;
             /** Immobilie Id */
             immobilie_id: number;
+            /** Immobilie Ids */
+            immobilie_ids: number[];
             /** Rate Heute */
             rate_heute?: string | null;
             /** Restschuld Zinsbindungsende */
@@ -26787,6 +26939,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ZinsAbweichung"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    zinsen_aufteilen_finanzierung_darlehen__darlehen_id__zinsen_aufteilen_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                darlehen_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ZinsenAufteilen"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZinsenErgebnis"];
                 };
             };
             /** @description Validation Error */

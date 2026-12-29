@@ -111,13 +111,14 @@ test("Einheitseite (Admin): Block in Fragment-Zweig verschieben bleibt nach Neul
   const schluessel = "seite.einheit.bloecke";
 
   let reihenfolge = await blockReihenfolge(page);
-  expect(reihenfolge).toEqual(["offen", "stammdaten", "vertraege", "finanzierung", "ueberschuss", "mietentwicklung", "mietwert", "weg", "ruecklagen", "grundriss", "bilder"]);
+  expect(reihenfolge).toEqual(["offen", "stammdaten", "vertraege", "bewirtschaftung", "ueberschuss", "mietentwicklung", "rendite", "finanzierung", "bewertung",
+    "mietwert", "eigentum", "weg", "ruecklagen", "dokumente", "grundriss", "bilder"]);
 
-  // finanzierung über vertraege verschieben (Blöcke stecken im istAdmin-Fragment)
-  await blockHochziehen(page, schluessel, "finanzierung");
+  // bewirtschaftung über vertraege verschieben (Blöcke stecken im istAdmin-Fragment)
+  await blockHochziehen(page, schluessel, "bewirtschaftung");
   await page.reload();
   await expect(page.getByRole("heading", { name: "WE Anordnen (Wohnung)", level: 1 })).toBeVisible();
-  await expect.poll(async () => (await blockReihenfolge(page)).indexOf("finanzierung")).toBe(2);
+  await expect.poll(async () => (await blockReihenfolge(page)).indexOf("bewirtschaftung")).toBe(2);
   reihenfolge = await blockReihenfolge(page);
   expect(reihenfolge.indexOf("vertraege")).toBe(3);
 });
