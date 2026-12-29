@@ -25,6 +25,7 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Geändert
 
+- **Zinsbescheinigung für private Darlehen neu gestaltet:** Briefkopf, Anschriftfeld für Fensterumschläge und die gezahlten Zinsen als hervorgehobener Betrag. Ein Jahr mit monatlichen Raten passt auf eine Seite; die Summen stehen in der Zahlungsliste, und jede Angabe steht nur einmal. Als Objekt steht die Adresse, nicht mehr der intern vergebene Name. Bereits abgelegte Bescheinigungen bleiben unverändert.
 - **Rücklagen:** Die Objektseite nennt bei jedem Topf die Einheit. Wählst du bei einer Entnahme die Rechnung, übernimmt Vermetris Betrag und Zahlungsdatum. Vor dem Löschen eines Topfes oder einer Bewegung kommt eine Rückfrage.
 - **Schuldzinsen bei der finanzierten Einheit:** Übernommene Schuldzinsen und andere Ausgaben zu einem Darlehen oder Erwerb erscheinen in der Bewirtschaftung bei der Einheit, wenn genau eine Einheit betroffen ist, statt unter „Gemeinsam“. Die Summen des Objekts bleiben gleich.
 - **„Ganzes Objekt“ als bewusste Wahl:** Ausgaben, wiederkehrende Kosten, Maßnahmen, Bewertungen und neue Ausgaben aus dem Bankabgleich gelten bei Häusern mit Eigentumswohnungen nicht mehr ungefragt für das ganze Objekt; die Einheit oder das ganze Objekt muss gewählt werden. Hat ein Objekt nur eine Einheit, ist sie vorbelegt, außer bei Bewertungen. Bei anderen Häusern bleibt „ganzes Objekt“ die Vorgabe.
@@ -35,6 +36,9 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 - Die Hinweise zum Mietmonat im Bankabgleich und im Dialog „Zahlung zuordnen“ nennen die tatsächliche Reihenfolge: genannter Monat, sonst laufender Monat.
 - **Frei verfügbar nach Rücklagen:** Eine aus der Rücklage bezahlte Rechnung minderte den Betrag voll, obwohl die Zuführungen schon abgezogen waren. Entnahmen werden jetzt gegengerechnet, Einlagen abgezogen; beide stehen als eigene Zeilen in der Bewirtschaftung.
 - **Rücklagen:** Dieselbe Rechnung ließ sich mehrfach oder über ihren Betrag hinaus entnehmen. Lehnt Vermetris eine Bewegung ab, bleiben die Eingaben jetzt stehen.
+- Zinsbescheinigung: Die Restschuld zum 01.01. war um die Tilgung einer am 01.01. fälligen Rate zu niedrig. Es gilt jetzt der Stand vor dieser Rate.
+- Zinsbescheinigung: Ohne Tilgungsplan stand die erfasste Restschuld im PDF zugleich zum 01.01. und zum 31.12. Sie erscheint jetzt einmal als „zuletzt erfasst“.
+- Zinsbescheinigung: Hinter dem Zinssatz stand „p, a,“ statt „p. a.“.
 - **Sammelprüfung im Bankabgleich:** Das Ergebnis der Übernahme („gebucht“, „veraltet“ oder Fehler) bleibt stehen, bis der Dialog geschlossen wird. Bisher verschwand es, sobald die Liste nach dem Buchen neu geladen war.
 - **Neue Einträge sofort sichtbar:** Wer speicherte, während eine Liste noch zum ersten Mal lud, sah den neuen Eintrag erst nach erneutem Öffnen der Seite. Auch die Grafiken rechnen jetzt nach jeder Änderung sofort neu.
 - **WEG-Jahresabrechnung und Wirtschaftsplan speichern:** „Speichern“ ist erst aktiv, wenn die Kostenarten geladen sind. Bisher blieb ein sehr schneller Klick ohne Wirkung. Der Dialog schließt außerdem erst, wenn die Liste neu geladen ist; bisher konnte ein gleich danach erfasster Wirtschaftsplan noch die alten Positionen übernehmen.

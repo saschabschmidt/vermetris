@@ -11,7 +11,7 @@ zum anzuwendenden Steuersatz.
 """
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 from typing import Optional
 
@@ -74,6 +74,18 @@ def darlehensnehmer_ermitteln(db: Session, d: Darlehen, jahr: int) -> dict:
     }
 
 
+def restschuld_jahresbeginn(d: Darlehen, jahr: int, plan: darlehensplan.Plan) -> Optional[Decimal]:
+    """Restschuld zum 01.01. vor den Buchungen dieses Tages.
+
+    Eine am 01.01. gezahlte Rate steht in der Zahlungsliste des Jahres und darf den Anfangsstand nicht schon mindern.
+    Beginnt das Darlehen erst am 01.01., gibt es keinen Vortag und es gilt der Stand dieses Tages.
+    """
+    neujahr = date(jahr, 1, 1)
+    vortag = neujahr - timedelta(days=1)
+    beginn = darlehensplan.effektiver_beginn(d)
+    return darlehensplan.stichtagssaldo(d, vortag if beginn is None or beginn <= vortag else neujahr, plan)
+
+
 def auswertung(db: Session, d: Darlehen, jahr: int, darlehensnehmer: Optional[str] = None) -> dict:
     """Alle Fakten der Zinsbescheinigung für ein Darlehen und Kalenderjahr (nur privat)."""
     _privat(d)
@@ -122,7 +134,7 @@ def auswertung(db: Session, d: Darlehen, jahr: int, darlehensnehmer: Optional[st
         "summe_zinsen": float(summe_zinsen),
         "summe_tilgung": float(summe_tilgung),
         "summe_zahlungen": float(summe_zahlungen),
-        "restschuld_01_01": {"wert": (float(r) if (r := darlehensplan.stichtagssaldo(d, von, plan)) is not None else None),
+        "restschuld_01_01": {"wert": (float(r) if (r := restschuld_jahresbeginn(d, jahr, plan)) is not None else None),
                              "quelle": quelle},
         "restschuld_31_12": {"wert": (float(r) if (r := darlehensplan.stichtagssaldo(d, bis, plan)) is not None else None),
                              "quelle": quelle},
