@@ -19,9 +19,14 @@ test("Hauptmenü mit Gruppen und Fußzeile", async ({ page }) => {
   // Instandhaltung und Steuer je Beteiligtem sind keine Menüeinträge mehr
   await expect(nav.getByRole("link", { name: "Instandhaltung", exact: true })).toHaveCount(0);
   await expect(nav.getByRole("link", { name: "Steuer je Beteiligtem", exact: true })).toHaveCount(0);
-  // Fußzeile: Befehlspalette, Änderungen, Einstellungen, Mein Konto – ohne Thema/Dichte/Design-System/Einklappen
+  // Über dem Menü: Suche und „Erfassen“
   const leiste = page.locator("aside");
-  await expect(leiste.getByRole("button", { name: "Befehlspalette öffnen" })).toBeVisible();
+  const oben = await nav.boundingBox();
+  for (const name of [/^Suchen/, "Erfassen"]) {
+    const knopf = await leiste.getByRole("button", { name }).boundingBox();
+    expect(knopf!.y + knopf!.height).toBeLessThanOrEqual(oben!.y);
+  }
+  // Fußzeile: Änderungen, Einstellungen, Mein Konto – ohne Thema/Dichte/Design-System/Einklappen
   await expect(leiste.getByRole("link", { name: /^Änderungen(\s|$)/ })).toBeVisible();
   await expect(leiste.getByRole("link", { name: "Einstellungen", exact: true })).toBeVisible();
   await expect(leiste.getByRole("link", { name: "Mein Konto", exact: true })).toBeVisible();
@@ -81,6 +86,28 @@ test("Griff auf der Trennlinie klappt die Leiste ein und aus", async ({ page }) 
   await expect(ausklappen).toHaveAttribute("aria-expanded", "false");
   await ausklappen.click();
   await expect(page.locator("aside[data-leiste='breit']")).toBeVisible();
+});
+
+test("Leiste ist auf Tablets schmal, bis jemand sie umschaltet", async ({ page }) => {
+  await page.setViewportSize({ width: 820, height: 1180 });
+  await page.goto("/");
+  await expect(page.locator("aside[data-leiste='schmal']")).toBeVisible();
+  // Ohne eigene Wahl folgt sie der Breite, etwa beim Drehen
+  await page.setViewportSize({ width: 1180, height: 820 });
+  await expect(page.locator("aside[data-leiste='breit']")).toBeVisible();
+  await page.setViewportSize({ width: 820, height: 1180 });
+  await page.getByRole("button", { name: "Navigation ausklappen" }).click();
+  await expect(page.locator("aside[data-leiste='breit']")).toBeVisible();
+  await page.reload();
+  await expect(page.locator("aside[data-leiste='breit']")).toBeVisible();
+});
+
+test("Alle Menüpunkte passen auf ein 13-Zoll-Notebook", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 700 });
+  await page.goto("/");
+  const nav = page.getByRole("navigation", { name: "Hauptnavigation" });
+  await expect(nav.getByRole("link", { name: "Szenarien", exact: true })).toBeInViewport({ ratio: 1 });
+  expect(await nav.evaluate((n) => n.scrollHeight - n.clientHeight)).toBeLessThanOrEqual(0);
 });
 
 test("Unterseiten markieren den Menüpunkt per Präfix (Objektdetail → Einheiten aktiv)", async ({ page, request }) => {

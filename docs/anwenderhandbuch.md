@@ -24,9 +24,18 @@ Standardmäßig beträgt die Leerlaufzeit 30 Minuten. Beim selbst gehosteten Bet
 
 ## Navigation und Darstellung
 
-Das Menü links ist in Gruppen gegliedert: **Übersicht** sowie die Gruppen **Bestand** (Einheiten, Erwerbe, Verträge), **Laufend** (Mieten, Ausgaben, Bankumsätze) und **Auswertung** (Finanzierung, Steuer, Szenarien). In der schmalen Leiste und auf dem Handy erscheinen die Gruppen als Trennstrich. Die Liste der **Objekte** öffnen Sie über die Schaltfläche **Objekte** auf den Seiten **Einheiten** und **Erwerbe** oder über die Befehlspalette; einzelne Objekte sind bei jeder Einheit verlinkt. Untergeordnete Seiten sitzen als **Reiter** auf ihrer Hauptseite: **Wiederkehrende Kosten**, **Grundsteuer** und **Instandhaltung** neben **Ausgaben** (`/ausgaben`), **Steuer je Beteiligtem** neben **Steuer** (`/steuer`) – die Adressen bleiben gleich, Lesezeichen gelten weiter. In der **Fußzeile** der Leiste liegen Befehlspalette (Strg K bzw. ⌘K), **Änderungen** (mit Zähler offener Bestätigungen), **Einstellungen** und **Mein Konto**.
+Das Menü links ist in Gruppen gegliedert: **Übersicht** sowie die Gruppen **Bestand** (Einheiten, Erwerbe, Verträge), **Laufend** (Mieten, Ausgaben, Bankumsätze) und **Auswertung** (Finanzierung, Steuer, Szenarien). In der schmalen Leiste und auf dem Handy erscheinen die Gruppen als Trennstrich. Die Liste der **Objekte** öffnen Sie über die Schaltfläche **Objekte** auf den Seiten **Einheiten** und **Erwerbe** oder über die Befehlspalette; einzelne Objekte sind bei jeder Einheit verlinkt. Untergeordnete Seiten sitzen als **Reiter** auf ihrer Hauptseite: **Wiederkehrende Kosten**, **Grundsteuer** und **Instandhaltung** neben **Ausgaben** (`/ausgaben`), **Steuer je Beteiligtem** neben **Steuer** (`/steuer`) – die Adressen bleiben gleich, Lesezeichen gelten weiter. Über dem Menü stehen **Suchen** (Strg K bzw. ⌘K) und **Erfassen**, in der **Fußzeile** der Leiste **Änderungen** (mit Zähler offener Bestätigungen), **Einstellungen** und **Mein Konto**.
 
-**Suchen:** Die Befehlspalette findet Mietverträge über den Namen der Mieter, dazu Einheiten, Objekte, Erwerbe, Darlehen nach Kreditgeber und Dokumente. Es genügen Teile der Wörter in beliebiger Reihenfolge. Eigentümer mit eigenem Zugang finden nur ihren freigegebenen Bestand und freigegebene Dokumente.
+**Erfassen:** Der Knopf öffnet die häufigen Eingaben von jeder Seite aus.
+
+- **Mietzahlung:** Mieter wählen; die Buchung öffnet sich unter **Mieten** im laufenden Monat. Mieter mit offenen Beträgen stehen oben.
+- **Ausgabe** und **Instandhaltung:** Das Formular öffnet sich über der aktuellen Seite.
+- **Dokument:** Mietvertrag, Einheit, Objekt oder Erwerb wählen und die Datei hochladen.
+- **Mietvertrag** und **Erwerb:** öffnen das Formular bzw. den Assistenten.
+
+Dieselben Eingaben findet die Befehlspalette, etwa mit „Ausgabe erfassen“. Eigentümer mit eigenem Zugang sehen den Knopf nicht.
+
+**Suchen:** Das Suchfeld über dem Menü öffnet die Befehlspalette. Sie findet Mietverträge über den Namen der Mieter, dazu Einheiten, Objekte, Erwerbe, Darlehen nach Kreditgeber und Dokumente. Es genügen Teile der Wörter in beliebiger Reihenfolge. Eigentümer mit eigenem Zugang finden nur ihren freigegebenen Bestand und freigegebene Dokumente.
 
 **Reiter auf langen Seiten:** Übersicht, Einheit, Objekt, Erwerb, Vertrag, Mieten und Finanzierung sind in Reiter aufgeteilt. Die Leiste steht unter der Überschrift und bleibt beim Scrollen sichtbar; auf dem Handy lässt sie sich seitlich wischen.
 
@@ -43,7 +52,7 @@ Reiter ohne Inhalt entfallen, etwa „Eigentümer“, solange keine Eigentümer 
 
 **Zurück zur vorigen Seite:** Der Link über der Überschrift einer Einheit, eines Vertrags, Objekts oder Erwerbs nennt die Seite, von der Sie kamen, und führt an dieselbe Stelle zurück, ebenso „Zurück“ im Browser. Haben Sie die Seite direkt geöffnet, führt er zur Liste.
 
-Über den schmalen Griff auf der Trennlinie zwischen Leiste und Inhalt (ab Tablet-Breite, bei Tastaturfokus sichtbar) klappt die Seitenleiste ein und aus. **Thema** (hell/dunkel), **Dichte** (Standard/kompakt) und **Seitenleiste** (breit/schmal) stellen Sie unter **Einstellungen → Darstellung** ein, dazu den Link **Design-System ansehen** (`/design`); dieselben Wechsel bietet die Befehlspalette. Die Einstellungen gelten für den jeweiligen Browser.
+Über den schmalen Griff auf der Trennlinie zwischen Leiste und Inhalt (ab Tablet-Breite, bei Tastaturfokus sichtbar) klappt die Seitenleiste ein und aus. Auf Tablets ist sie anfangs schmal, damit mehr Platz für den Inhalt bleibt; sobald Sie sie umschalten, gilt Ihre Wahl. **Thema** (hell/dunkel), **Dichte** (Standard/kompakt) und **Seitenleiste** (breit/schmal) stellen Sie unter **Einstellungen → Darstellung** ein, dazu den Link **Design-System ansehen** (`/design`); dieselben Wechsel bietet die Befehlspalette. Die Einstellungen gelten für den jeweiligen Browser.
 
 **Zurück bei ungespeicherten Eingaben:** Ist noch ein Dialog offen, etwa **Ausgabe erfassen**, oder haben Sie unter **Mietvertrag anlegen** oder **Neuer Vorschlag** schon etwas eingegeben, fragt Vermetris bei „Zurück“ und „Vorwärts“ nach, bevor Eingaben verloren gehen. Das gilt auch für die Wischgeste auf dem Trackpad. **Weiter bearbeiten** lässt alle Eingaben stehen. Der Erwerbsassistent fragt nicht nach, weil er Ihre Eingaben aufhebt, solange der Tab offen ist, und beim nächsten Öffnen **Fortsetzen** anbietet. Ein Klick auf einen Link oder das Menü verlässt die Seite ohne Rückfrage. Beim Neuladen oder Schließen des Tabs erscheint die Warnung des Browsers.
 

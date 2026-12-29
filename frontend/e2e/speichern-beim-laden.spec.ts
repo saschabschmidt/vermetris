@@ -40,3 +40,41 @@ test("Darlehen erscheint auch, wenn die Liste beim Speichern noch lädt; Restsch
   // Der Name steht im Diagramm als Titel (Hinweis beim Zeigen), deshalb nicht „sichtbar“.
   await expect(verlauf.getByText(/Testbank Ladezeit/).first()).toBeAttached();
 });
+
+test("Grafik in einem verlassenen Reiter zeigt nach dem Speichern den neuen Stand, auch wenn sie noch lud", async ({ page, request }) => {
+  const name = "TEST Ladereiter";
+  const objekt = await (await request.post("/api/immobilien/", { data: { name, adresse: "Testweg 3" } })).json();
+
+  // Die erste Antwort für die Grafik entsteht vor dem Speichern und kommt erst danach an.
+  let freigeben = () => {};
+  const gespeichert = new Promise<void>((fertig) => { freigeben = fertig; });
+  let angehalten = () => {};
+  const unterwegs = new Promise<void>((fertig) => { angehalten = fertig; });
+  let erste = true;
+  await page.route(/\/api\/analytics\/finanzierung(\?.*)?$/, async (route) => {
+    if (!erste) return route.continue();
+    erste = false;
+    const antwort = await route.fetch();
+    angehalten();
+    await gespeichert;
+    await route.fulfill({ response: antwort }).catch(() => undefined);
+  });
+  await page.goto("/finanzierung?reiter=verlauf");
+  await unterwegs;
+  await reiterOeffnen(page, "Darlehen");
+  await page.getByRole("button", { name: "Darlehen anlegen" }).first().click();
+  const formular = page.getByRole("form", { name: "Darlehen anlegen" });
+  await formular.getByLabel("Objekt", { exact: true }).selectOption(String(objekt.id));
+  await formular.getByLabel("Kreditgeber", { exact: true }).fill("Testbank Ladereiter");
+  await formular.getByLabel("Darlehensbetrag (€)").fill("50000");
+  await formular.getByLabel("Zinssatz (% p. a.)").fill("3");
+  await formular.getByLabel("Rate je Monat (€)").fill("400");
+  await formular.getByLabel("Auszahlung", { exact: true }).fill("2025-01-01");
+  await formular.getByRole("button", { name: "Anlegen" }).click();
+  await expect(page.getByRole("region", { name: "Tilgungsplan der Bank" })).toBeVisible();
+  freigeben();
+  await page.waitForTimeout(300);
+  await reiterOeffnen(page, "Verlauf");
+  const verlauf = page.locator("section").filter({ has: page.getByRole("heading", { name: "Restschuldverlauf", exact: true }) }).last();
+  await expect(verlauf.getByText(/Testbank Ladereiter/).first()).toBeAttached();
+});
