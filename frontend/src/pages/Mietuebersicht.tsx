@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import {
   Auswahl,
   Betrag,
@@ -105,6 +105,13 @@ export default function Mietuebersicht() {
   // Startseite verlinkt mit ?filter=offen|hinweise und ?vertrag=ID
   const [params] = useSearchParams();
   const [ausgewaehltId, setAusgewaehltId] = useState<number | null>(() => Number(params.get("vertrag")) || null);
+  // „Erfassen → Mietzahlung“ öffnet den Mieter auch, wenn die Seite schon offen ist
+  const wunsch = (useLocation().state as { erfassen?: number } | null)?.erfassen;
+  const [erledigt, setErledigt] = useState(wunsch);
+  if (wunsch && wunsch !== erledigt) {
+    setErledigt(wunsch);
+    setAusgewaehltId(Number(params.get("vertrag")) || null);
+  }
   const reiter = params.get("reiter") === "auswertung" ? "auswertung" : "eingang";
   const [filter, setFilter] = useState<Filter>(() => {
     const f = params.get("filter");

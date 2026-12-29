@@ -179,7 +179,7 @@ export const navigation: NavGruppe[] = [
   },
 ];
 
-/** Fußzeile der Seitenleiste: Befehlspalette über einen Knopf, der Rest als Links. */
+/** Fußzeile der Seitenleiste. */
 export const fussNavigation: NavEintrag[] = [
   {
     pfad: "/aenderungen",

@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
 
 export type Thema = "hell" | "dunkel";
@@ -7,7 +7,22 @@ export type Leiste = "breit" | "schmal";
 
 const THEMA_KEY = "vermetris.thema";
 const DICHTE_KEY = "vermetris.dichte";
-const LEISTE_KEY = "vermetris.leiste";
+const LEISTE_KEY = "vermetris.leiste.wahl";
+/** Bis 0.7 stand hier auch die Vorgabe „breit“, ohne dass jemand sie gewählt hatte; nur „schmal“ war sicher gewollt. */
+const LEISTE_KEY_ALT = "vermetris.leiste";
+
+// Auf Tablets nähme die breite Leiste den Tabellen den Platz; ein 13″-Notebook hat genug davon.
+const TABLET = "(min-width: 768px) and (max-width: 1099px)";
+const tabletAbonnieren = (melden: () => void) => {
+  const abfrage = window.matchMedia(TABLET);
+  abfrage.addEventListener("change", melden);
+  return () => abfrage.removeEventListener("change", melden);
+};
+const istTablet = () => window.matchMedia(TABLET).matches;
+
+function leisteLesen(): Leiste | null {
+  return lesen<Leiste | "">(LEISTE_KEY, ["breit", "schmal"], "") || (lesen<Leiste | "">(LEISTE_KEY_ALT, ["schmal"], "") || null);
+}
 
 function lesen<T extends string>(key: string, erlaubt: readonly T[], standard: T): T {
   try {
@@ -40,19 +55,21 @@ type Darstellung = {
 
 const DarstellungKontext = createContext<Darstellung | null>(null);
 
-/** Thema, Dichte und Seitenleiste für die ganze App, im Browser gemerkt. Neue Nutzer starten hell und breit. */
+/** Thema, Dichte und Seitenleiste für die ganze App, im Browser gemerkt. Neue Nutzer starten hell; die Leiste ist auf Tablets schmal, sonst breit, bis jemand sie umschaltet. */
 export function DarstellungProvider({ children }: { children: ReactNode }) {
   const [thema, setThema] = useState<Thema>(() => lesen(THEMA_KEY, ["hell", "dunkel"] as const, "hell"));
   const [dichte, setDichte] = useState<Dichte>(() => lesen(DICHTE_KEY, ["standard", "kompakt"] as const, "standard"));
 
   useEffect(() => speichern(THEMA_KEY, thema), [thema]);
-  const [leiste, setLeiste] = useState<Leiste>(() => lesen(LEISTE_KEY, ["breit", "schmal"] as const, "breit"));
+  const [leisteWahl, setLeisteWahl] = useState<Leiste | null>(leisteLesen);
+  const tablet = useSyncExternalStore(tabletAbonnieren, istTablet);
+  const leiste: Leiste = leisteWahl ?? (tablet ? "schmal" : "breit");
   useEffect(() => speichern(DICHTE_KEY, dichte), [dichte]);
-  useEffect(() => speichern(LEISTE_KEY, leiste), [leiste]);
+  useEffect(() => { if (leisteWahl) speichern(LEISTE_KEY, leisteWahl); }, [leisteWahl]);
 
   const themaWechseln = useCallback(() => setThema((t) => (t === "hell" ? "dunkel" : "hell")), []);
   const dichteWechseln = useCallback(() => setDichte((d) => (d === "standard" ? "kompakt" : "standard")), []);
-  const leisteWechseln = useCallback(() => setLeiste((l) => (l === "breit" ? "schmal" : "breit")), []);
+  const leisteWechseln = useCallback(() => setLeisteWahl(leiste === "breit" ? "schmal" : "breit"), [leiste]);
 
   const wert = useMemo<Darstellung>(
     () => ({ thema, dichte, leiste, themaWechseln, dichteWechseln, leisteWechseln, attribute: { "data-theme": thema, "data-density": dichte } }),
