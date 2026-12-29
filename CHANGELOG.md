@@ -7,10 +7,22 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Bankumsätze einer Rücklage zuordnen:** Überweisungen in eine Rücklage oder zurück lassen sich im Bankabgleich dem Topf zuordnen, auch auf mehrere Töpfe verteilt. Bei der nächsten Überweisung schlägt Vermetris dieselbe Zuordnung vor. Je Rücklage ist wählbar, ob der Bestand durch die geplante Zuführung wächst oder nur durch gebuchte Einlagen.
+- **Rücklagen auf der Startseite:** Ein Block zeigt alle Rücklagen mit Einheit, Objekt, Plan je Monat, Ziel und Bestand sowie die Summen, auch nach Zweck.
+- **Rücklagen: Zuführung ab einem Datum ändern:** „Zuführung ändern“ erfasst einen neuen Betrag oder eine andere Art ab einem Monat. Die Monate davor und ihr Bestand bleiben unverändert; bisher galt jede Änderung rückwirkend ab Beginn.
 - **Mietentwicklung des Portfolios mit Inflation:** Die Portfolio-Ansicht zeigt neben der Miete je m² eine zweite Linie: dieselben Einheiten, wenn jede Miete seit Vertragsbeginn mit dem Verbraucherpreisindex gestiegen wäre. Ein Satz nennt den Abstand im letzten Monat mit bekanntem Index. Fehlt der Index für einen Vertragsbeginn, nennt ein Hinweis den Monat.
 - **Einnahmen, Ausgaben und Überschuss in einer Grafik:** Übersicht, Objekt und Einheit zeigen Einnahmen, Ausgaben nach Gruppen, Zins und Tilgung und den Überschuss für die letzten 12 Monate, ein Jahr oder fünf Jahre im Vergleich. Nicht erfasste Raten und Sondertilgungen kommen gekennzeichnet aus dem Darlehensplan. Fehlt auch der Plan, nennt eine Warnung das Darlehen, statt den ganzen Monat leer zu lassen.
 - **Grafiken an den passenden Seiten:** Miete und Inflation stehen beim Objekt und bei der Einheit; Miete je Monat, offene Forderungen und Mietentwicklung bei den Mieten; Restschuldverlauf, Zinsbindungen und Kapitaldienstdeckung bei der Finanzierung. Auf Seiten mit Blöcken lassen sie sich verschieben und einklappen. Die Seite Analysen bleibt bestehen.
 - **Kapitaldienstdeckung auch bei fehlenden Raten:** Auf der Seite Finanzierung ergänzt der Darlehensplan nicht erfasste Raten, gekennzeichnet mit *. Jahre ohne Ergebnis entfallen.
+
+### Geändert
+
+- **Rücklagen:** Die Objektseite nennt bei jedem Topf die Einheit. Wählst du bei einer Entnahme die Rechnung, übernimmt Vermetris Betrag und Zahlungsdatum. Vor dem Löschen eines Topfes oder einer Bewegung kommt eine Rückfrage.
+
+### Behoben
+
+- **Frei verfügbar nach Rücklagen:** Eine aus der Rücklage bezahlte Rechnung minderte den Betrag voll, obwohl die Zuführungen schon abgezogen waren. Entnahmen werden jetzt gegengerechnet, Einlagen abgezogen; beide stehen als eigene Zeilen in der Bewirtschaftung.
+- **Rücklagen:** Dieselbe Rechnung ließ sich mehrfach oder über ihren Betrag hinaus entnehmen. Lehnt Vermetris eine Bewegung ab, bleiben die Eingaben jetzt stehen.
 
 ## [0.7.0] – 2026-12-29
 

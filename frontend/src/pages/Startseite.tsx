@@ -13,6 +13,8 @@ import { usePortfolioKpis } from "../api/portfolio";
 import { aktiverVertragFuer, erwerbName, parteienTextVertrag, useEinheiten, useErwerbe, useImmobilien, useMieter, useVertraege } from "../api/stammdaten";
 import { heute } from "../lib/zahlen";
 import { BewirtschaftungPortfolio } from "../components/Bewirtschaftung";
+import { RuecklagenUebersicht } from "../components/Ruecklagen";
+import { useRuecklagen } from "../api/ruecklagen";
 import { RenditePortfolio } from "../components/Rendite";
 import { EigentuemerAuswertungBereich } from "../components/EigentuemerAuswertung";
 import { EigentuemerAbrechnungBereich } from "../components/EigentuemerAbrechnung";
@@ -81,6 +83,7 @@ export default function Startseite() {
   const kennzahlEinstellungen = useKennzahlEinstellungen();
   const immobilien = useImmobilien();
   const erwerbe = useErwerbe();
+  const ruecklagen = useRuecklagen();
   const einheiten = useEinheiten();
   const vertraege = useVertraege();
 
@@ -266,6 +269,7 @@ export default function Startseite() {
       </Block>
 
       <Block id="bewirtschaftung" titel="Bewirtschaftung"><BewirtschaftungPortfolio /></Block>
+      {ruecklagen.data?.length ? <Block id="ruecklagen" titel="Rücklagen"><RuecklagenUebersicht ruecklagen={ruecklagen.data} /></Block> : null}
       <Block id="rendite" titel="Rendite"><RenditePortfolio /></Block>
       <EigentuemerAbrechnungBereich />
       <EigentuemerAuswertungBereich />
