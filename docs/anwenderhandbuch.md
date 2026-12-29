@@ -642,7 +642,16 @@ Auf der Seite **Mieten**, mit frei wählbarem Zeitraum:
 
 ## Steuer
 
-Unter **Steuer → Aktenzeichen** finden Sie im **Gesamten Bestand** die erfassten Aktenzeichen laut Grundsteuermessbescheid zusammen mit den beteiligten Objekten. Wählen Sie ein Aktenzeichen, um die Einheiten auch über Objektgrenzen hinweg in einer Aufstellung für das gewählte Jahr zusammenzufassen und als CSV oder PDF zu exportieren. Kosten ohne Einheitsbezug werden je Objekt nach dem gewählten Schlüssel anteilig berücksichtigt. Die gemeinsame Aufstellung ist ein Vorschlag. Bitte mit der Steuerberatung prüfen, besonders wenn mehrere Objekte enthalten sind.
+Unter **Steuer** wählen Sie zuerst, wofür die Aufstellung gelten soll, und dann das Jahr:
+
+- **Erwerb** (Vorgabe): alle Einheiten eines Kaufs, auch aus mehreren Objekten, etwa eine Wohnung mit Stellplatz.
+- **Einheit:** nur diese Wohnung oder dieser Stellplatz. So stehen auch Einheiten ohne Erwerb zur Wahl.
+- **Aktenzeichen:** alle Einheiten mit demselben Aktenzeichen laut Grundsteuermessbescheid, auch über Objektgrenzen hinweg.
+- **Objekt:** alle Einheiten des Hauses zusammen.
+
+Einnahmen und Kosten mit Einheitsbezug zählen voll bei ihrer Einheit. Zinsen und andere Kosten zu einem Darlehen oder Erwerb zählen bei dessen Einheiten; sind es mehrere, teilt Vermetris nach Kaufpreisanteil auf. Gemeinsame Kosten des Hauses und Zinsen eines Darlehens für das ganze Haus werden nach dem gewählten Schlüssel anteilig berücksichtigt, nach Wohnfläche oder Kaufpreisanteil. Stellplätze und Garagen ohne Fläche zählen bei der Wohnfläche mit 0. Fehlt ein nötiger Wert, bleiben diese Kosten außen vor und ein Hinweis nennt Betrag und Einheit. Die Abschreibung folgt dem Kaufpreisanteil am Erwerb.
+
+Eine Anlage V wird in der Regel je Aktenzeichen abgegeben. Umfasst Ihre Auswahl mehrere Aktenzeichen oder nur einen Teil der Einheiten eines Aktenzeichens, weist ein Hinweis darauf hin. Die Aufstellung ist ein Vorschlag und lässt sich als CSV oder PDF exportieren. Bitte mit der Steuerberatung prüfen, besonders wenn mehrere Objekte enthalten sind. Unter **Steuer je Beteiligtem** arbeiten die Zurechnungskreise ebenfalls mit einzelnen Einheiten.
 
 ### Anlage V nach Vordruckzeilen
 
@@ -654,7 +663,7 @@ Maßgeblich für umgelegte oder nicht umgelegte Kosten ist die Voreinstellung de
 
 ### Übergabepaket für die Steuerberatung
 
-Neben **CSV** und **PDF** lädt **Übergabepaket** alles für die Steuerberatung als ZIP-Datei herunter, für das gewählte Objekt oder Aktenzeichen und Jahr:
+Neben **CSV** und **PDF** lädt **Übergabepaket** alles für die Steuerberatung als ZIP-Datei herunter, für die gewählte Aufstellung und das Jahr:
 
 - `aufstellung.pdf` und `aufstellung.csv`: die Aufstellung wie auf der Seite;
 - `werte-anlage-v.pdf`: die Werte in der Reihenfolge des amtlichen Vordrucks mit Zeile und Kennzahl (ab Steuerjahr 2024); auch `einzelposten.csv` nennt dann je Posten Zeile und Kennzahl;

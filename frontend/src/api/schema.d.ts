@@ -18033,6 +18033,11 @@ export interface components {
              * @default []
              */
             auswahl_einheiten: string[];
+            /**
+             * Eigentuemer Ids
+             * @default []
+             */
+            eigentuemer_ids: number[];
             /** Einnahmen */
             einnahmen: components["schemas"]["StZeileVordruck"][];
             /** Einnahmen Summe */
@@ -18060,7 +18065,10 @@ export interface components {
             /** Werbungskosten Summe */
             werbungskosten_summe: number;
         };
-        /** SteueraufstellungAktenzeichen */
+        /**
+         * SteueraufstellungAktenzeichen
+         * @description Aufstellung für eine Einheit, einen Erwerb oder ein Aktenzeichen, auch über mehrere Objekte.
+         */
         SteueraufstellungAktenzeichen: {
             /** Adresse */
             adresse: string;
@@ -18082,7 +18090,10 @@ export interface components {
              * @default []
              */
             auswahl_einheiten: string[];
-            /** Eigentuemer Ids */
+            /**
+             * Eigentuemer Ids
+             * @default []
+             */
             eigentuemer_ids: number[];
             /** Einnahmen */
             einnahmen: components["schemas"]["StZeileVordruck"][];
@@ -34785,9 +34796,11 @@ export interface operations {
     anlage_v_pdf_steuer_anlage_v_pdf_get: {
         parameters: {
             query?: {
-                immobilie_id?: number | null;
                 jahr?: number | null;
                 eigentuemer_id?: number | null;
+                immobilie_id?: number | null;
+                einheit_id?: number | null;
+                erwerb_id?: number | null;
                 aktenzeichen?: string | null;
                 schluessel?: "flaeche" | "kaufpreis";
             };
@@ -34818,9 +34831,11 @@ export interface operations {
     lesen_steuer_aufstellung_get: {
         parameters: {
             query?: {
-                immobilie_id?: number | null;
                 jahr?: number | null;
                 eigentuemer_id?: number | null;
+                immobilie_id?: number | null;
+                einheit_id?: number | null;
+                erwerb_id?: number | null;
                 aktenzeichen?: string | null;
                 schluessel?: "flaeche" | "kaufpreis";
             };
@@ -34853,9 +34868,11 @@ export interface operations {
     als_csv_steuer_aufstellung_csv_get: {
         parameters: {
             query?: {
-                immobilie_id?: number | null;
                 jahr?: number | null;
                 eigentuemer_id?: number | null;
+                immobilie_id?: number | null;
+                einheit_id?: number | null;
+                erwerb_id?: number | null;
                 aktenzeichen?: string | null;
                 schluessel?: "flaeche" | "kaufpreis";
             };
@@ -34886,9 +34903,11 @@ export interface operations {
     als_pdf_steuer_aufstellung_pdf_get: {
         parameters: {
             query?: {
-                immobilie_id?: number | null;
                 jahr?: number | null;
                 eigentuemer_id?: number | null;
+                immobilie_id?: number | null;
+                einheit_id?: number | null;
+                erwerb_id?: number | null;
                 aktenzeichen?: string | null;
                 schluessel?: "flaeche" | "kaufpreis";
             };
@@ -34919,8 +34938,10 @@ export interface operations {
     uebergabepaket_steuer_paket_zip_get: {
         parameters: {
             query?: {
-                immobilie_id?: number | null;
                 jahr?: number | null;
+                immobilie_id?: number | null;
+                einheit_id?: number | null;
+                erwerb_id?: number | null;
                 aktenzeichen?: string | null;
                 schluessel?: "flaeche" | "kaufpreis";
             };
