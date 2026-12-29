@@ -8577,6 +8577,10 @@ export interface components {
              * @description Ratenmonat als Monatserster für eine Darlehensrate.
              */
             ratenmonat?: string | null;
+            /** Ruecklage Id */
+            ruecklage_id?: number | null;
+            /** Ruecklage Typ */
+            ruecklage_typ?: ("einlage" | "entnahme") | null;
             /**
              * Skonto Uebernehmen
              * @default false
@@ -8592,7 +8596,7 @@ export interface components {
              * Ziel
              * @enum {string}
              */
-            ziel: "mietzahlung" | "kaution" | "mieter_sonstiges" | "kaution_rueckzahlung" | "ausgabe" | "darlehensrate" | "umbuchung" | "privat" | "sonstiges" | "ruecklastschrift" | "nk_nachzahlung" | "nk_erstattung" | "nk_ruecklastschrift" | "erwerb" | "darlehen_auszahlung" | "bankentgelt" | "kapitalertrag" | "mietrueckzahlung";
+            ziel: "mietzahlung" | "kaution" | "mieter_sonstiges" | "kaution_rueckzahlung" | "ausgabe" | "darlehensrate" | "umbuchung" | "privat" | "sonstiges" | "ruecklastschrift" | "nk_nachzahlung" | "nk_erstattung" | "nk_ruecklastschrift" | "erwerb" | "darlehen_auszahlung" | "bankentgelt" | "kapitalertrag" | "mietrueckzahlung" | "ruecklage";
         };
         /**
          * BankAusgabeNeu
@@ -8969,6 +8973,10 @@ export interface components {
             mietmonat?: string | null;
             /** Mietvertrag Id */
             mietvertrag_id?: number | null;
+            /** Ruecklage Id */
+            ruecklage_id?: number | null;
+            /** Ruecklage Typ */
+            ruecklage_typ?: ("einlage" | "entnahme") | null;
             /**
              * Sicher
              * @default false
@@ -9031,6 +9039,10 @@ export interface components {
             mietvertrag_id?: number | null;
             /** Notiz */
             notiz?: string | null;
+            /** Ruecklage Id */
+            ruecklage_id?: number | null;
+            /** Ruecklage Typ */
+            ruecklage_typ?: string | null;
             /** Status */
             status: string;
             /** Storniert Am */
@@ -16860,6 +16872,8 @@ export interface components {
         RuecklageBewegungRead: {
             /** Ausgabe Id */
             ausgabe_id?: number | null;
+            /** Bankumsatz Id */
+            bankumsatz_id?: number | null;
             /** Betrag */
             betrag: number;
             /**
@@ -16912,6 +16926,11 @@ export interface components {
              */
             zufuehrung_art: "betrag" | "prozent" | "flaeche";
             /**
+             * Zufuehrung Gebucht
+             * @default false
+             */
+            zufuehrung_gebucht: boolean;
+            /**
              * Zufuehrung Wert
              * @default 0
              */
@@ -16942,8 +16961,12 @@ export interface components {
             bewegungen: components["schemas"]["RuecklageBewegungRead"][];
             /** Einheit Id */
             einheit_id?: number | null;
+            /** Einlagen Gesamt */
+            einlagen_gesamt: number;
             /** Ende */
             ende?: string | null;
+            /** Entnahmen Gesamt */
+            entnahmen_gesamt: number;
             /** Flaeche Aktuell */
             flaeche_aktuell?: number | null;
             /** Hinweise */
@@ -16971,6 +16994,8 @@ export interface components {
             zufuehrung_aktuell: number;
             /** Zufuehrung Art */
             zufuehrung_art: string;
+            /** Zufuehrung Gebucht */
+            zufuehrung_gebucht: boolean;
             /** Zufuehrung Gesamt */
             zufuehrung_gesamt: number;
             /** Zufuehrung Wert */

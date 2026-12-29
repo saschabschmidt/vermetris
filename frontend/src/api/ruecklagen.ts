@@ -1,6 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, auspacken } from "./client";
 import type { Schemas } from "./client";
+import { einheitName } from "./stammdaten";
+import type { Einheit, Immobilie } from "./stammdaten";
 
 export type Ruecklage = Schemas["RuecklageRead"];
 export type RuecklageIn = Schemas["RuecklageIn"];
@@ -11,6 +13,12 @@ export type UeSumme = Schemas["UeSumme"];
 export type UeEinheit = Schemas["UeEinheit"];
 
 export const ZWECKE: [string, string][] = [["instandhaltung", "Instandhaltung"], ["mietausfall", "Mietausfall"], ["steuern", "Steuern"], ["grundsteuer", "Grundsteuer"], ["sonstiges", "Sonstiges"]];
+
+/** „Instandhaltung · WE 1 (Wohnung) · Musterhaus“: gleichnamige Töpfe bleiben unterscheidbar. */
+export function ruecklageText(r: Ruecklage, einheiten: Einheit[] | undefined, objekte: Immobilie[] | undefined): string {
+  const einheit = r.einheit_id != null ? einheitName(einheiten?.find((e) => e.id === r.einheit_id)) : "ganzes Objekt";
+  return `${r.name} · ${einheit} · ${objekte?.find((o) => o.id === r.immobilie_id)?.name ?? "Objekt ?"}`;
+}
 
 function neu(qc: ReturnType<typeof useQueryClient>) {
   for (const k of ["ruecklagen", "bewirtschaftung"]) void qc.invalidateQueries({ queryKey: [k] });

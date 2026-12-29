@@ -1,5 +1,5 @@
 // Rücklagen: Zuführungsart „€ je m² und Jahr“ mit Live-Vorschau im Formular.
-import { expect, test } from "./fixtures";
+import { expect, sammelpruefungSchliessen, test } from "./fixtures";
 
 test("Instandhaltungsrücklage mit 12 €/m²/Jahr anlegen: Vorschau und Bestand stimmen", async ({ page, request }) => {
   const o = await (await request.post("/api/immobilien/", { data: { name: "Ruecklagenhaus", adresse: "Weg 5" } })).json();
@@ -171,4 +171,47 @@ test("Startseite Bewirtschaftung: Einheiten als Hauptzeilen mit Link, gemeinsame
   const gemeinsam = tabelle.getByRole("row").filter({ hasText: "StartHaus" }).filter({ hasText: "Gemeinsam" });
   await expect(gemeinsam).toBeVisible();
   await expect(gemeinsam).toContainText("60,00");
+});
+
+test("Überweisung im Bankabgleich einer Rücklage zuordnen und auf gebuchte Einlagen umstellen", async ({ page, request }) => {
+  const o = await (await request.post("/api/immobilien/", { data: { name: "TEST-Bankhaus", adresse: "Weg 14" } })).json();
+  const we = await (await request.post("/api/einheiten/", { data: { immobilie_id: o.id, typ: "Wohnung", bezeichnung: "TEST-WE 7" } })).json();
+  const jahr = new Date().getFullYear();
+  await request.post("/api/ruecklagen", { data: { immobilie_id: o.id, einheit_id: we.id, name: "TEST-Bankruecklage", zufuehrung_wert: 100,
+    beginn: `${jahr}-01-01`, ende: `${jahr}-01-31`, anfangsbestand: 40 } });
+  const konto = await (await request.post("/api/bankkonten", { data: { name: "TEST-Konto Rücklage" } })).json();
+
+  await page.goto(`/bank?konto=${konto.id}`);
+  const csv = ["Buchungstag;Betrag;Name;Verwendungszweck;Transaktions-ID", `01.01.${jahr};-100,00;TEST-Tagesgeld;Sparen;RL-1`].join("\n");
+  await page.getByLabel("Kontoauszüge auswählen").setInputFiles({ name: "ruecklage.csv", mimeType: "text/csv", buffer: Buffer.from(csv, "utf-8") });
+  await page.getByRole("button", { name: "1 Umsatz importieren" }).or(page.getByRole("button", { name: "1 Umsätze importieren" })).click();
+  await sammelpruefungSchliessen(page);
+  await page.getByRole("row").filter({ hasText: "TEST-Tagesgeld" }).getByRole("button", { name: /zuordnen/ }).click();
+  const dialog = page.getByRole("dialog", { name: "Bankumsatz zuordnen" });
+  await dialog.getByLabel("Ziel", { exact: true }).selectOption("ruecklage");
+  await expect(dialog.getByLabel("Art", { exact: true })).toHaveValue("einlage");
+  await dialog.getByLabel("Rücklage", { exact: true }).selectOption({ label: "TEST-Bankruecklage · TEST-WE 7 (Wohnung) · TEST-Bankhaus" });
+  await expect(dialog).toContainText("stecken schon 100,00 € geplante Zuführung");
+  await expect(dialog).toContainText("beträgt dann 40,00 €");
+  await dialog.getByRole("button", { name: "Nur gebuchte Einlagen zählen" }).click();
+  await expect(dialog.getByRole("button", { name: "Nur gebuchte Einlagen zählen" })).toBeHidden();
+  await dialog.getByRole("button", { name: "Zuordnung bestätigen" }).click();
+  await expect(dialog.getByRole("list", { name: "Zuordnungen" })).toContainText("Einlage · TEST-Bankruecklage · TEST-WE 7 (Wohnung)");
+  await dialog.getByRole("button", { name: "Schließen", exact: true }).click();
+
+  // Startseite: alle Rücklagen, der Name führt zur Einheit
+  await page.goto("/");
+  const block = page.locator('[data-block="ruecklagen"]');
+  const zeile = block.getByRole("row").filter({ hasText: "TEST-Bankruecklage" });
+  await expect(zeile).toContainText("TEST-Bankhaus");
+  await expect(zeile).toContainText("140,00"); // Anfangsbestand und Einlage, ohne Plan
+  await zeile.getByRole("link", { name: "TEST-Bankruecklage" }).click();
+  await expect(page).toHaveURL(new RegExp(`/einheiten/${we.id}$`));
+
+  // Aus der Bank gebuchte Bewegungen haben keinen Löschknopf
+  await page.getByRole("list", { name: "Rücklagen" }).getByRole("button", { name: /TEST-Bankruecklage/ }).click();
+  await expect(page.getByText("zählt nur gebuchte Einlagen")).toBeVisible();
+  const bewegungen = page.getByRole("list", { name: "Bewegungen TEST-Bankruecklage" });
+  await expect(bewegungen).toContainText("Bankumsatz: TEST-Tagesgeld");
+  await expect(bewegungen.getByRole("button", { name: "Bewegung löschen" })).toHaveCount(0);
 });

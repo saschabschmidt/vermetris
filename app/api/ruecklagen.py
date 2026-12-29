@@ -11,10 +11,12 @@ from app import zeitbasis
 from app.db import get_db
 from app.geld import auf_cent
 from app.models import Ausgabe, Einheit, Immobilie, Ruecklage, RuecklageBewegung, RuecklageStufe
+from app.models_extensions import BankZuordnung
 from app.schemas import Bewirtschaftung, RuecklageBewegungIn, RuecklageBewegungRead, RuecklageIn, RuecklageRead, RuecklageStufeIn
 from app.services import uebersicht
+from app.services.bankzuordnung import loeschen_verhindern
 from app.services.mietkonto import NULL, fmt_euro, monatserster
-from app.services.ruecklagen import bestand, flaeche_funktion, flaeche_hinweise, hinweise, kaltmiete_funktion, satz_im_monat, zufuehrung, zufuehrung_im_monat
+from app.services.ruecklagen import bestand, bewegungen_im_zeitraum, flaeche_funktion, flaeche_hinweise, hinweise, kaltmiete_funktion, satz_im_monat, zufuehrung, zufuehrung_im_monat
 
 from app.zugriff import eigentuemer_lesen, nur_admin
 from app.zugriff_bestand import aktuelle_objekte, aktuelle_eigene_einheiten_ids
@@ -31,11 +33,16 @@ def lesen(db: Session, r: Ruecklage, stichtag: date) -> dict:
     wert = bestand(r, stichtag, kaltmiete, flaeche)
     art, satz = satz_im_monat(r, monat)
     daten = {k: getattr(r, k) for k in RuecklageIn.model_fields}
+    entnahmen, einlagen = bewegungen_im_zeitraum(r, date.min, stichtag)
+    aus_bank: dict[int | None, int] = {b: u for b, u in db.query(BankZuordnung.ruecklage_bewegung_id, BankZuordnung.bankumsatz_id).filter(
+        BankZuordnung.ruecklage_bewegung_id.in_([b.id for b in r.bewegungen]), BankZuordnung.status == "bestaetigt")}
+    bewegungen = [RuecklageBewegungRead.model_validate(b).model_copy(update={"bankumsatz_id": aus_bank.get(b.id)}) for b in r.bewegungen]
     daten.update(
-        id=r.id, bewegungen=r.bewegungen, stufen=r.stufen, aktuell_art=art, aktuell_wert=float(satz), bestand=float(wert), stichtag=stichtag,
+        id=r.id, bewegungen=bewegungen, stufen=r.stufen, aktuell_art=art, aktuell_wert=float(satz), bestand=float(wert), stichtag=stichtag,
         hinweise=hinweise(r, wert) + (flaeche_hinweise(db, r.immobilie_id, monat, r.einheit_id) if art == "flaeche" else []),
         zufuehrung_aktuell=float(zufuehrung_im_monat(r, monat, kaltmiete, flaeche)),
         zufuehrung_gesamt=float(zufuehrung(r, r.beginn, stichtag, kaltmiete, flaeche)),
+        einlagen_gesamt=float(einlagen), entnahmen_gesamt=float(entnahmen),
         flaeche_aktuell=float(flaeche(monat)) if art == "flaeche" else None,
     )
     return daten
@@ -217,6 +224,7 @@ def bewegung_loeschen(bewegung_id: int, db: Session = Depends(get_db)):
     b = db.get(RuecklageBewegung, bewegung_id)
     if b is None:
         raise HTTPException(status_code=404, detail="Bewegung nicht gefunden")
+    loeschen_verhindern(db, ruecklage_bewegung_id=b.id)
     db.delete(b)
     db.commit()
 

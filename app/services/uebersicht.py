@@ -26,7 +26,7 @@ from app.services import darlehensplan
 from app.services import kategorien as K
 from app.services.finanzierung import darlehen_einheiten
 from app.services.mietkonto import NULL, monatserster, naechster_monat, rest_vor_rueckzahlung, soll_berechnen, TITELFORDERUNGEN
-from app.services.ruecklagen import bestand, bewegungen_im_zeitraum, flaeche_funktion, flaeche_hinweise, hinweise as ruecklage_hinweise, kaltmiete_funktion, satz_im_monat, zufuehrung
+from app.services.ruecklagen import bestand, bewegungen_im_zeitraum, flaeche_funktion, flaeche_hinweise, hinweise as ruecklage_hinweise, kaltmiete_funktion, satz_im_monat, zufuehrung_im_bestand
 
 GRUPPEN = [K.GRUPPE_GRUNDSTEUER, K.GRUPPE_BETRIEB, K.GRUPPE_VERSICHERUNG, K.GRUPPE_ERHALTUNG, K.GRUPPE_VERWALTUNG,
            K.GRUPPE_FINANZIERUNG, K.GRUPPE_SONSTIGES, K.GRUPPE_UNTERVERMIETUNG, K.GRUPPE_NICHT]
@@ -207,7 +207,7 @@ def objekt_uebersicht(db: Session, immobilie: Immobilie, jahr: int, stichtag: da
     for r in sorted(ruecklagen, key=lambda x: x.id):
         kaltmiete = kaltmiete_funktion(db, immobilie.id, r.einheit_id, vertraege=vertraege)
         flaeche = flaeche_funktion(db, immobilie.id, r.einheit_id, einheiten_liste=einheiten_liste)
-        zu = zufuehrung(r, von, bis, kaltmiete, flaeche)
+        zu = zufuehrung_im_bestand(r, von, bis, kaltmiete, flaeche)
         wert = bestand(r, bis, kaltmiete, flaeche)
         b = buckets[r.einheit_id if r.einheit_id in einheiten else None]
         entnahmen, einlagen = bewegungen_im_zeitraum(r, von, bis)

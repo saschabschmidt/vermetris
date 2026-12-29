@@ -2,7 +2,8 @@
 
 Bestand zum Stichtag = Anfangsbestand + geplante Zuführungen der Monate ab
 Beginn (je angefangenem Monat, einschließlich des Stichtagsmonats) + Einlagen
-− Entnahmen ± Korrekturen. Eine geänderte Zuführung gilt ab ihrem Monat. Bei „% der Miete“ ist die Basis die Soll-Kaltmiete
+− Entnahmen ± Korrekturen. Werden die Zuführungen gebucht (zufuehrung_gebucht),
+zählen statt der geplanten nur die gebuchten Einlagen. Eine geänderte Zuführung gilt ab ihrem Monat. Bei „% der Miete“ ist die Basis die Soll-Kaltmiete
 des Objekts im jeweiligen Monat (aus den Mietkonditionen, ohne Umlagen), bei
 „€ je m² und Jahr“ die Wohnfläche der Einheiten des Objekts, die im jeweiligen
 Monat zum Bestand gehören (ab dem Erwerbsmonat; ohne Erwerb immer).
@@ -164,10 +165,16 @@ def bewegungen_im_zeitraum(r: Ruecklage, von: date, bis: date) -> tuple[Decimal,
     return summen["entnahme"], summen["einlage"]
 
 
+def zufuehrung_im_bestand(r: Ruecklage, von: date, bis: date, kaltmiete: Callable[[date], Decimal],
+                          flaeche: Callable[[date], Decimal] | None = None) -> Decimal:
+    """Geplante Zuführungen, die den Bestand erhöhen: keine, wenn nur gebuchte Einlagen zählen."""
+    return NULL if r.zufuehrung_gebucht else zufuehrung(r, von, bis, kaltmiete, flaeche)
+
+
 def bestand(r: Ruecklage, stichtag: date, kaltmiete: Callable[[date], Decimal],
             flaeche: Callable[[date], Decimal] | None = None) -> Decimal:
     bewegt = sum((bewegung_wirkung(b) for b in r.bewegungen if b.datum <= stichtag), NULL)
-    return auf_cent(r.anfangsbestand) + zufuehrung(r, r.beginn, stichtag, kaltmiete, flaeche) + bewegt
+    return auf_cent(r.anfangsbestand) + zufuehrung_im_bestand(r, r.beginn, stichtag, kaltmiete, flaeche) + bewegt
 
 
 def hinweise(r: Ruecklage, wert: Decimal) -> list[str]:
