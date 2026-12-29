@@ -74,14 +74,53 @@ def test_auswertung_taggenau_und_steuer_je_eigentuemer(client):
     assert client.get(f"/reports/immobilien/{o}/bank").status_code == 200
 
 
-def test_gemischtes_eigentum_wird_nicht_verteilt(client):
+def _ausgabe(client, objekt, betrag, einheit=None):
+    r = client.post("/ausgaben", json={"datum": "2025-03-01", "bezahlt_am": "2025-03-01", "immobilie_id": objekt, "einheit_id": einheit,
+                                       "positionen": [{"kategorie": "instandhaltung", "betrag": betrag}]})
+    assert r.status_code == 201, r.text
+
+
+def test_gemischtes_eigentum_rechnet_je_einheit(client):
+    """Beträge einer Einheit gehen nur an deren Eigentümer, gemeinsame nach Miteigentumsanteilen."""
     o, (we1, we2), _, a, b = _stamm(client, einheiten=2)
     _anteil(client, [we1], a, "1", "2025-01-01")
     _anteil(client, [we2], a, "1/2", "2025-01-01")
     _anteil(client, [we2], b, "1/2", "2025-01-01")
-    d = client.get("/eigentum/eigentuemer-auswertung", params={"jahr": 2025}).json()
-    assert all(e["objekte"] == [] for e in d["eigentuemer"])
-    assert any("unterschiedliche Eigentümer" in h for h in d["hinweise"])
+    _ausgabe(client, o, 100, we1)
+    _ausgabe(client, o, 200, we2)
+
+    def auswertung():
+        d = client.get("/eigentum/eigentuemer-auswertung", params={"jahr": 2025}).json()
+        return {e["name"]: e for e in d["eigentuemer"]}, d["hinweise"]
+
+    # Ohne MEA: Werte der Einheiten, kein Anteil am Objekt und kein steuerlicher Modellwert
+    je, hinweise = auswertung()
+    assert (je["Anna"]["ausgaben"], je["Ben"]["ausgaben"]) == (200, 100)
+    assert (je["Anna"]["cashflow"], je["Ben"]["cashflow"]) == (-200, -100)
+    assert je["Ben"]["objekte"][0]["anteil"] is None and je["Ben"]["steuer_ergebnis"] is None
+    assert any("unterschiedliche Eigentümer" in h and "der steuerliche Modellwert fehlt." in h for h in hinweise)
+
+    # Gemeinsame Kosten bleiben ohne MEA außen vor und werden genannt
+    _ausgabe(client, o, 1000)
+    je, hinweise = auswertung()
+    assert (je["Anna"]["ausgaben"], je["Ben"]["ausgaben"]) == (200, 100)
+    assert any("gemeinsame Beträge des Hauses" in h for h in hinweise)
+
+    # Mit MEA 3:1: Ben trägt ein Achtel der gemeinsamen Kosten, weiter nichts von WE 1
+    for einheit, mea in ((we1, 750), (we2, 250)):
+        assert client.patch(f"/einheiten/{einheit}", json={"mea_zaehler": mea, "mea_nenner": 1000}).status_code == 200
+    je, hinweise = auswertung()
+    assert (je["Anna"]["ausgaben"], je["Ben"]["ausgaben"]) == (1075, 225)
+    assert je["Ben"]["objekte"][0]["anteil"] == pytest.approx(0.125)
+    assert not any("MEA" in h for h in hinweise)
+
+
+def test_gemischtes_eigentum_nennt_einheit_mit_luecke(client):
+    o, (we1, we2), _, a, b = _stamm(client, einheiten=2)
+    _anteil(client, [we1], a, "1", "2025-01-01")
+    _anteil(client, [we2], b, "1/2", "2025-01-01")
+    h = client.get("/eigentum/eigentuemer-auswertung", params={"jahr": 2025}).json()["hinweise"]
+    assert any("WE 2" in x and "nur 50,0 %" in x for x in h) and not any("WE 1" in x for x in h)
 
 
 def test_hinweis_bei_unvollstaendiger_zuordnung(client):

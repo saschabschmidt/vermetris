@@ -25,6 +25,7 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 - **Rücklagen:** Die Objektseite nennt bei jedem Topf die Einheit. Wählst du bei einer Entnahme die Rechnung, übernimmt Vermetris Betrag und Zahlungsdatum. Vor dem Löschen eines Topfes oder einer Bewegung kommt eine Rückfrage.
 - **Schuldzinsen bei der finanzierten Einheit:** Übernommene Schuldzinsen und andere Ausgaben zu einem Darlehen oder Erwerb erscheinen in der Bewirtschaftung bei der Einheit, wenn genau eine Einheit betroffen ist, statt unter „Gemeinsam“. Die Summen des Objekts bleiben gleich.
 - **„Ganzes Objekt“ als bewusste Wahl:** Ausgaben, wiederkehrende Kosten, Maßnahmen, Bewertungen und neue Ausgaben aus dem Bankabgleich gelten bei Häusern mit Eigentumswohnungen nicht mehr ungefragt für das ganze Objekt; die Einheit oder das ganze Objekt muss gewählt werden. Hat ein Objekt nur eine Einheit, ist sie vorbelegt, außer bei Bewertungen. Bei anderen Häusern bleibt „ganzes Objekt“ die Vorgabe.
+- **Auswertung je Eigentümer nach Einheiten:** Gehören die Einheiten eines Hauses verschiedenen Eigentümern, zählt die Auswertung „Je Eigentümer“ Einnahmen, Ausgaben und Kapitaldienst einer Einheit nur bei deren Eigentümern; bisher verteilte sie die Summe des ganzen Hauses nach Miteigentumsanteilen. Fehlen Miteigentumsanteile, bleibt das Haus nicht mehr ganz außen vor: Die Beträge der Einheiten sind enthalten, nur gemeinsame Beträge und der steuerliche Modellwert fehlen.
 
 ### Behoben
 
