@@ -11,16 +11,20 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 - **Rücklagen auf der Startseite:** Ein Block zeigt alle Rücklagen mit Einheit, Objekt, Plan je Monat, Ziel und Bestand sowie die Summen, auch nach Zweck.
 - **Rücklagen: Zuführung ab einem Datum ändern:** „Zuführung ändern“ erfasst einen neuen Betrag oder eine andere Art ab einem Monat. Die Monate davor und ihr Bestand bleiben unverändert; bisher galt jede Änderung rückwirkend ab Beginn.
 - **Mietentwicklung des Portfolios mit Inflation:** Die Portfolio-Ansicht zeigt neben der Miete je m² eine zweite Linie: dieselben Einheiten, wenn jede Miete seit Vertragsbeginn mit dem Verbraucherpreisindex gestiegen wäre. Ein Satz nennt den Abstand im letzten Monat mit bekanntem Index. Fehlt der Index für einen Vertragsbeginn, nennt ein Hinweis den Monat.
+- **Rendite je Einheit und je Erwerb:** Renditen, Eigenkapital, Kaufpreisfaktor und Kapitaldienstdeckung (DSCR) stehen jetzt auch je Einheit und je Erwerb zur Verfügung, auch wenn ein Haus in mehreren Käufen erworben wurde oder ein Kauf Einheiten aus mehreren Objekten umfasst. Die Übersicht zeigt die Rendite wahlweise je Erwerb, Einheit oder Objekt, die Objektseite je Einheit. Darlehen für mehrere Einheiten teilen sich nach Kaufpreisanteil auf, gemeinsame Kosten des Hauses nach Wohnfläche; fehlt eine Angabe dafür, bleibt der Wert leer und ein Hinweis nennt den Grund.
+- **Einheitenseite mit allen Angaben zur Einheit:** Die Seite einer Einheit zeigt zusätzlich Einnahmen und Kosten, Rendite, Bewertungen, Eigentum und Dokumente. Bewertungen und Eigentumsanteile lassen sich dort auch erfassen.
 
 ### Geändert
 
 - **Rücklagen:** Die Objektseite nennt bei jedem Topf die Einheit. Wählst du bei einer Entnahme die Rechnung, übernimmt Vermetris Betrag und Zahlungsdatum. Vor dem Löschen eines Topfes oder einer Bewegung kommt eine Rückfrage.
+- **Schuldzinsen bei der finanzierten Einheit:** Übernommene Schuldzinsen und andere Ausgaben zu einem Darlehen oder Erwerb erscheinen in der Bewirtschaftung bei der Einheit, wenn genau eine Einheit betroffen ist, statt unter „Gemeinsam“. Die Summen des Objekts bleiben gleich.
 
 ### Behoben
 
 - **Frei verfügbar nach Rücklagen:** Eine aus der Rücklage bezahlte Rechnung minderte den Betrag voll, obwohl die Zuführungen schon abgezogen waren. Entnahmen werden jetzt gegengerechnet, Einlagen abgezogen; beide stehen als eigene Zeilen in der Bewirtschaftung.
 - **Rücklagen:** Dieselbe Rechnung ließ sich mehrfach oder über ihren Betrag hinaus entnehmen. Lehnt Vermetris eine Bewegung ab, bleiben die Eingaben jetzt stehen.
 - **Sammelprüfung im Bankabgleich:** Das Ergebnis der Übernahme („gebucht“, „veraltet“ oder Fehler) bleibt stehen, bis der Dialog geschlossen wird. Bisher verschwand es, sobald die Liste nach dem Buchen neu geladen war.
+- **WEG-Jahresabrechnung und Wirtschaftsplan speichern:** „Speichern“ ist erst aktiv, wenn die Kostenarten geladen sind. Bisher blieb ein sehr schneller Klick ohne Wirkung.
 
 ## [0.7.0] – 2026-12-29
 

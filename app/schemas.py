@@ -2298,10 +2298,10 @@ class KennzahlWerte(BaseModel):
     eigenkapital: Optional[float] = None
     soll_kaltmiete: float
     einnahmen: float
-    bewirtschaftungskosten: float
+    bewirtschaftungskosten: Optional[float] = None  # leer, wenn sich gemeinsame Kosten nicht aufteilen lassen
     kapitaldienst: float
     tilgung: float
-    cashflow: float
+    cashflow: Optional[float] = None
     bruttorendite: Optional[float] = None
     nettorendite: Optional[float] = None
     kaufpreisfaktor: Optional[float] = None
@@ -2319,11 +2319,31 @@ class KennzahlObjekt(KennzahlWerte):
     hinweise: list[str]
 
 
+class KennzahlEinheit(KennzahlWerte):
+    einheit_id: int
+    immobilie_id: int
+    erwerb_id: Optional[int] = None
+    vollstaendiges_jahr: bool
+    nur_angemietet: bool = False
+    hinweise: list[str]
+
+
+class KennzahlErwerb(KennzahlWerte):
+    erwerb_id: int
+    name: str
+    datum: date
+    einheit_ids: list[int]
+    vollstaendiges_jahr: bool
+    hinweise: list[str]
+
+
 class Kennzahlen(BaseModel):
     jahr: int
     basis: str
     stichtag: date
     objekte: list[KennzahlObjekt]
+    einheiten: list[KennzahlEinheit] = []
+    erwerbe: list[KennzahlErwerb] = []  # bis zum Stichtag, nach Datum
     summe: KennzahlWerte
     hinweise: list[str]
 
