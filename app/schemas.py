@@ -3333,6 +3333,7 @@ class MietentwicklungEinheit(BaseModel):
 class MietentwicklungPortfolioPunkt(BaseModel):
     monat: date
     eur_je_qm: Optional[float] = None
+    eur_je_qm_inflation: Optional[float] = None  # Ausgangsmieten seit Vertragsbeginn mit dem VPI fortgeschrieben
     anzahl_einheiten: int
 
 
