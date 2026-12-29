@@ -66,6 +66,8 @@ def mietentwicklung(db: Session, von: date, bis: date, immobilie_id=None, einhei
         "Monatsstand am Monatsende; keine anteilige Miete für Teilmonate. Stellplatzmiete und Nebenkosten sind nicht enthalten.",
         "Flächen entsprechen dem heutigen Datenstand. Künftige Monate zeigen erfasste Konditionen, keine Prognose des VPI.",
         "Portfolio: Summe Kaltmiete / Summe positiver Flächen der berücksichtigten vermieteten Einheiten; wechselnde Zusammensetzung möglich.",
+        "Portfolio mit Inflation: Ausgangsmiete jedes Vertrags, seit Vertragsbeginn mit dem VPI fortgeschrieben, für dieselben "
+        "Einheiten und Flächen. Ein neuer Vertrag beginnt wieder bei seiner Ausgangsmiete.",
     }
     umbasierungen = {}
 
@@ -91,6 +93,10 @@ def mietentwicklung(db: Session, von: date, bis: date, immobilie_id=None, einhei
         return [v for v in vs if v.startdatum <= tag and (v.enddatum is None or v.enddatum >= tag)]
 
     portfolio = {m: [Decimal(0), Decimal(0), 0] for m in monate}
+    # Summe der mit dem VPI fortgeschriebenen Ausgangsmieten; None, sobald sie für eine Einheit des Monats unbekannt ist.
+    # Ein Teilbetrag wäre mit der Miete aller Einheiten nicht vergleichbar.
+    portfolio_inflation: dict[date, Decimal | None] = {m: Decimal(0) for m in monate}
+    vpi_beginn_fehlt: set[date] = set()
     reihen = []
     for e in einheiten:
         flaeche = Decimal(str(e.flaeche)) if e.flaeche is not None and e.flaeche > 0 else None
@@ -126,6 +132,7 @@ def mietentwicklung(db: Session, von: date, bis: date, immobilie_id=None, einhei
                 hinweise.add("Ohne Kondition zum Vertragsbeginn beziehen sich Miet- und VPI-Index auf die erste erfasste "
                              "Kondition des Vertrags.")
             basis_monat = max(v.startdatum, basis_k.gueltig_ab).replace(day=1) if basis_k else v.startdatum.replace(day=1)
+            inflation = vpi_index(basis_monat, m) if m >= basis_monat else None
             if k is None or k.kaltmiete is None:
                 hinweise.add("Fehlende Kaltmietkonditionen: betroffene Monatswerte bleiben leer.")
             else:
@@ -140,6 +147,13 @@ def mietentwicklung(db: Session, von: date, bis: date, immobilie_id=None, einhei
                     p[0] += kalt
                     p[1] += flaeche
                     p[2] += 1
+                    bisher = portfolio_inflation[m]
+                    if inflation is None or basis_k is None or basis_k.kaltmiete is None:
+                        portfolio_inflation[m] = None
+                        if not vpi.get(basis_monat):
+                            vpi_beginn_fehlt.add(basis_monat)
+                    elif bisher is not None:
+                        portfolio_inflation[m] = bisher + Decimal(basis_k.kaltmiete) * inflation / 100
                 elif ab is not None and tag < ab:
                     hinweise.add("Monate vor dem Erwerb (Mieten ab bzw. Übergang) zeigen die Vertragsmiete der Einheit, "
                                  "zählen aber nicht zum Portfolio.")
@@ -147,7 +161,7 @@ def mietentwicklung(db: Session, von: date, bis: date, immobilie_id=None, einhei
                     punkt["miete_index"] = _wert(_prozent(kalt, basis_k.kaltmiete))
                 if punkt["miete_index"] is None:
                     hinweise.add("Fehlende oder nullwertige Ausgangsmiete: Mietindex nicht berechenbar.")
-            punkt["vpi_index"] = _wert(vpi_index(basis_monat, m)) if m >= basis_monat else None
+            punkt["vpi_index"] = _wert(inflation)
             if punkt["vpi_index"] is None:
                 hinweise.add("VPI fehlt für einen Vertragsbeginn oder Vergleichsmonat auf passender Basis: Lücke im VPI-Verlauf.")
             if v.startdatum.replace(day=1) == m:
@@ -182,7 +196,16 @@ def mietentwicklung(db: Session, von: date, bis: date, immobilie_id=None, einhei
         reihen.append(dict(einheit_id=e.id, immobilie_id=e.immobilie_id, immobilie=(e.immobilie.name or "") if e.immobilie else "",
                            bezeichnung=e.bezeichnung or e.typ, flaeche=float(flaeche) if flaeche else None,
                            punkte=punkte))
+    if vpi_beginn_fehlt:
+        hinweise.add("Portfolio mit Inflation: Für diese Monate eines Vertragsbeginns fehlt der VPI, betroffene Portfolio-Monate "
+                     f"bleiben leer: {', '.join(f'{m:%m/%Y}' for m in sorted(vpi_beginn_fehlt))}. Nachtragen unter Einstellungen → "
+                     "Verbraucherpreisindex.")
+
+    def je_qm(summe, m):
+        flaeche = portfolio[m][1]
+        return _wert(summe / flaeche) if flaeche and summe is not None else None
+
     return dict(definition_version="mietentwicklung-v1", von=von, bis=bis, einheiten=reihen,
-                portfolio=[dict(monat=m, eur_je_qm=_wert(p[0] / p[1]) if p[1] else None,
+                portfolio=[dict(monat=m, eur_je_qm=je_qm(p[0], m), eur_je_qm_inflation=je_qm(portfolio_inflation[m], m),
                                 anzahl_einheiten=p[2]) for m, p in portfolio.items()],
                 hinweise=sorted(hinweise))
