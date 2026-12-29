@@ -24,7 +24,7 @@ Standardmäßig beträgt die Leerlaufzeit 30 Minuten. Beim selbst gehosteten Bet
 
 ## Navigation und Darstellung
 
-Das Menü links ist in Gruppen gegliedert: **Übersicht** sowie die Gruppen **Bestand** (Objekte, Einheiten, Erwerbe, Verträge), **Laufend** (Mieten, Ausgaben, Bankumsätze) und **Auswertung** (Finanzierung, Steuer, Szenarien, Analysen). In der schmalen Leiste und auf dem Handy erscheinen die Gruppen als Trennstrich. Untergeordnete Seiten sitzen als **Reiter** auf ihrer Hauptseite: **Instandhaltung** neben **Ausgaben** (`/ausgaben`), **Steuer je Beteiligtem** neben **Steuer** (`/steuer`) – die Adressen bleiben gleich, Lesezeichen gelten weiter. In der **Fußzeile** der Leiste liegen Befehlspalette (Strg K bzw. ⌘K), **Änderungen** (mit Zähler offener Bestätigungen), **Einstellungen** und **Mein Konto**.
+Das Menü links ist in Gruppen gegliedert: **Übersicht** sowie die Gruppen **Bestand** (Objekte, Einheiten, Erwerbe, Verträge), **Laufend** (Mieten, Ausgaben, Bankumsätze) und **Auswertung** (Finanzierung, Steuer, Szenarien). In der schmalen Leiste und auf dem Handy erscheinen die Gruppen als Trennstrich. Untergeordnete Seiten sitzen als **Reiter** auf ihrer Hauptseite: **Instandhaltung** neben **Ausgaben** (`/ausgaben`), **Steuer je Beteiligtem** neben **Steuer** (`/steuer`) – die Adressen bleiben gleich, Lesezeichen gelten weiter. In der **Fußzeile** der Leiste liegen Befehlspalette (Strg K bzw. ⌘K), **Änderungen** (mit Zähler offener Bestätigungen), **Einstellungen** und **Mein Konto**.
 
 Über den schmalen Griff auf der Trennlinie zwischen Leiste und Inhalt (ab Tablet-Breite, bei Tastaturfokus sichtbar) klappt die Seitenleiste ein und aus. **Thema** (hell/dunkel), **Dichte** (Standard/kompakt) und **Seitenleiste** (breit/schmal) stellen Sie unter **Einstellungen → Darstellung** ein, dazu den Link **Design-System ansehen** (`/design`); dieselben Wechsel bietet die Befehlspalette. Die Einstellungen gelten für den jeweiligen Browser.
 
@@ -595,7 +595,7 @@ Mit **mit jeder Rate** laufen die Zinsen von Rate zu Rate und werden mit der Rat
 
 Wird eine Rate über den Bankabgleich als **Darlehensrate** zugeordnet (oder von Hand erfasst), rechnet Vermetris sie zunächst dem Monat des **Buchungstags** zu. Bucht die Bank die Dezemberrate erst am 02.01., können Sie im Zuordnungsdialog über **Ratenmonat** (z. B. per Klick auf **Vormonat**) einen anderen Monat wählen; nachträglich geht das im Darlehensdetail unter **Gezahlte Raten (Ist)** über **Ratenmonat ändern**. Leer bedeutet: Monat des Zahlungsdatums. Bankreferenz, Betrag und Zahlungsdatum bleiben unverändert; die Änderung steht im Änderungsprotokoll.
 
-Der **Ratenmonat** steuert nur den Soll/Ist-Vergleich (Abschnitt **Gezahlte Raten**), die Übernahme der Zins-/Tilgungsaufteilung aus dem Plan und die Ratenabdeckung im DSCR der Finanzierungsübersicht: Dort deckt die Rate den gewählten Monat, auch wenn sie später abgebucht wurde. Eine aus dem Plan übernommene Aufteilung wird beim Wechsel des Ratenmonats neu aus dem Plan des neuen Monats übernommen; eine manuell eingetragene Aufteilung bleibt unverändert (mit Hinweis). Bankabgleich, Zahlungsfluss/Cashflow, Analysen, Steuer, Zinsbescheinigung und datumsbezogene Zugriffsrechte bleiben am tatsächlichen **Zahlungsdatum**.
+Der **Ratenmonat** steuert nur den Soll/Ist-Vergleich (Abschnitt **Gezahlte Raten**), die Übernahme der Zins-/Tilgungsaufteilung aus dem Plan und die Ratenabdeckung in der Kapitaldienstdeckung (DSCR) auf der Seite Finanzierung: Dort deckt die Rate den gewählten Monat, auch wenn sie später abgebucht wurde. Eine aus dem Plan übernommene Aufteilung wird beim Wechsel des Ratenmonats neu aus dem Plan des neuen Monats übernommen; eine manuell eingetragene Aufteilung bleibt unverändert (mit Hinweis). Bankabgleich, Zahlungsfluss/Cashflow, Steuer, Zinsbescheinigung und datumsbezogene Zugriffsrechte bleiben am tatsächlichen **Zahlungsdatum**.
 
 ### Grafiken auf den einzelnen Seiten
 
@@ -606,7 +606,7 @@ Der **Ratenmonat** steuert nur den Soll/Ist-Vergleich (Abschnitt **Gezahlte Rate
 | Mieten | Miete je Monat (Soll und Eingang), offene Forderungen nach Alter, Mietentwicklung |
 | Finanzierung | Restschuldverlauf, Zinsbindungen, Kapitaldienstdeckung (DSCR) |
 
-Auf Übersicht, Objekt, Einheit und Finanzierung sind die Grafiken Blöcke: Sie lassen sich über **Anordnen** verschieben und einklappen. Sind keine Forderungen offen, entfällt deren Grafik. Die Seite **Analysen** mit Filter nach Objekt, frei wählbarem Zeitraum und Prognose bleibt daneben bestehen.
+Auf Übersicht, Objekt, Einheit und Finanzierung sind die Grafiken Blöcke: Sie lassen sich über **Anordnen** verschieben und einklappen. Sind keine Forderungen offen, entfällt deren Grafik. Eine Prognose für die nächsten Jahre zeigt die Seite **Szenarien**.
 
 **Einnahmen, Ausgaben und Überschuss** zeigt die letzten 12 Monate, ein einzelnes Jahr oder die letzten fünf Jahre im Vergleich. Über der Nulllinie stehen die Einnahmen, darunter die Ausgaben nach Gruppen sowie Zins und Tilgung. Die Linie ist der Überschuss, also was nach allen Zahlungen übrig bleibt.
 
@@ -616,16 +616,11 @@ Auf Übersicht, Objekt, Einheit und Finanzierung sind die Grafiken Blöcke: Sie 
 - Bei einer Einheit fehlen Kosten, Darlehen und Verträge, die für mehrere Einheiten gelten. Sie stehen beim Objekt.
 - Finanziert ein Darlehen Einheiten in mehreren Objekten, zählt beim Objekt nur dessen Anteil, auf der Übersicht das ganze Darlehen.
 
-**Kapitaldienstdeckung (DSCR)** auf der Seite Finanzierung zeigt nur Jahre, für die sich ein Wert ergibt. Aus dem Plan ergänzte Raten sind mit * gekennzeichnet. Die Finanzierungsübersicht unter Analysen rechnet weiterhin nur mit erfassten Raten.
+**Kapitaldienstdeckung (DSCR)** auf der Seite Finanzierung zeigt nur Jahre, für die sich ein Wert ergibt. Aus dem Plan ergänzte Raten sind mit * gekennzeichnet.
 
-### Einnahmen und Ausgaben (Analysen)
+### Mietentwicklung
 
-Das Diagramm zeigt den Zahlungsfluss je Monat oder Jahr. Über der Nulllinie stehen die Einnahmen, darunter die Ausgaben in fünf Gruppen: laufende Kosten (Grundsteuer, Betriebskosten, Versicherungen), Hausgeld und Verwaltung (einschließlich WEG-Rücklage), Instandhaltung, Finanzierung (Schuldzinsen, Geldbeschaffung) und Sonstiges. Die Linie zeigt den Saldo. Die einzelnen Kategorien stehen in der Tabelle.
-
-- **Tilgung zeigen** blendet die Tilgung blass unter den Ausgaben ein, dazu eine gestrichelte Linie **Saldo nach Tilgung**. Gezählt werden Ist-Raten mit Zins-/Tilgungsaufteilung und Sondertilgungen. Die Tilgung ist keine Ausgabe und bleibt aus dem Saldo heraus. Raten ohne Aufteilung nennt ein Hinweis.
-- **Mieteinnahmen je Vertrag** teilt die Mieteinnahmen auf. Bis zu fünf Verträge erscheinen einzeln; bei mehr Verträgen die vier mit den höchsten Einnahmen im Zeitraum, der Rest gesammelt als **Weitere Verträge**. Mietzahlungen ohne Vertragsbezug zählen ebenfalls dorthin.
-
-### Mietentwicklung (Analysen)
+Auf der Seite **Mieten**, mit frei wählbarem Zeitraum:
 
 - **Miete je Einheit** zeigt die Kaltmiete je m² oder absolut, mit Mieterwechsel, Staffelsprung und Indexanpassung.
 - **Portfolio** zeigt das flächengewichtete Mittel der vermieteten Einheiten. Die gestrichelte Linie zeigt dieselben Einheiten, wenn jede Miete seit Vertragsbeginn mit dem Verbraucherpreisindex gestiegen wäre. Liegt die Miete darunter, ist sie seit Vertragsbeginn langsamer gestiegen als die Preise. Ein neuer Vertrag beginnt wieder bei seiner Ausgangsmiete. Die gestrichelte Linie endet beim letzten Monat mit erfasstem Index; fehlt er für einen Vertragsbeginn, bleiben die betroffenen Monate leer und ein Hinweis nennt den fehlenden Monat.

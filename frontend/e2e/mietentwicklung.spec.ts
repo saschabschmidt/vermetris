@@ -1,5 +1,5 @@
 // synthetische Staffel und Indexmiete in beiden Themen.
-import { expect, test } from "./fixtures";
+import { expect, nurObjekt, test } from "./fixtures";
 import type { APIRequestContext } from "@playwright/test";
 
 async function post(request: APIRequestContext, path: string, data: object) {
@@ -27,10 +27,9 @@ for (const thema of ["hell", "dunkel"] as const) {
     }
     await post(request, `/miete/vertraege/${v2.id}/indexanpassungen`, { zugang_am: "2025-03-20", index_monat: "2025-02-01" });
     await page.addInitScript(t => localStorage.setItem("vermetris.thema", t), thema);
-    await page.goto("/");
-    await page.getByRole("link", { name: "Analysen" }).first().click();
+    await nurObjekt(page, o.id);
+    await page.goto("/mieten");
     await expect(page.locator(`[data-theme="${thema}"]`).first()).toBeVisible();
-    await page.getByRole("group", { name: "Filter", exact: true }).getByLabel("Objekt").selectOption({ label: `ME Haus ${thema}` });
     await page.getByLabel("Mietentwicklung von", { exact: true }).fill("2024-02");
     await page.getByLabel("Mietentwicklung bis", { exact: true }).fill("2025-06");
     const diagramm = page.getByRole("figure", { name: "Miete je Einheit" });

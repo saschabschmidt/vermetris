@@ -172,17 +172,6 @@ export const navigation: NavGruppe[] = [
           </>,
         ),
       },
-      {
-        pfad: "/analysen",
-        titel: "Analysen",
-        stichworte: "analysen diagramme grafiken auswertung verlauf soll ist forderungen alter",
-        icon: icon(
-          <>
-            <path d="M3 15h12" {...strich} />
-            <path d="M5 12.5v-4M9 12.5v-8M13 12.5v-6" {...strich} />
-          </>,
-        ),
-      },
     ],
   },
 ];

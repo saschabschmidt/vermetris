@@ -9,9 +9,11 @@ test("Hauptmenü mit Gruppen und Fußzeile", async ({ page }) => {
   for (const gruppe of ["Bestand", "Laufend", "Auswertung"]) {
     await expect(nav.getByText(gruppe, { exact: true })).toBeVisible();
   }
-  for (const eintrag of ["Objekte", "Einheiten", "Erwerbe", "Verträge", "Mieten", "Ausgaben", "Bankumsätze", "Finanzierung", "Steuer", "Szenarien", "Analysen"]) {
+  for (const eintrag of ["Objekte", "Einheiten", "Erwerbe", "Verträge", "Mieten", "Ausgaben", "Bankumsätze", "Finanzierung", "Steuer", "Szenarien"]) {
     await expect(nav.getByRole("link", { name: eintrag, exact: true })).toBeVisible();
   }
+  // Grafiken stehen auf den Fachseiten; das alte Lesezeichen führt zur Übersicht
+  await expect(nav.getByRole("link", { name: "Analysen", exact: true })).toHaveCount(0);
   // Instandhaltung und Steuer je Beteiligtem sind keine Menüeinträge mehr
   await expect(nav.getByRole("link", { name: "Instandhaltung", exact: true })).toHaveCount(0);
   await expect(nav.getByRole("link", { name: "Steuer je Beteiligtem", exact: true })).toHaveCount(0);
@@ -23,6 +25,12 @@ test("Hauptmenü mit Gruppen und Fußzeile", async ({ page }) => {
   await expect(leiste.getByRole("link", { name: "Mein Konto", exact: true })).toBeVisible();
   await expect(leiste.getByRole("link", { name: "Design-System", exact: true })).toHaveCount(0);
   await expect(leiste.getByRole("button", { name: /Dichte/ })).toHaveCount(0);
+});
+
+test("Altes Lesezeichen „Analysen“ führt zur Übersicht", async ({ page }) => {
+  await page.goto("/analysen");
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole("heading", { name: "Einnahmen, Ausgaben und Überschuss", exact: true }).first()).toBeVisible();
 });
 
 test("Instandhaltung als Reiter neben Ausgaben erreichbar", async ({ page }) => {

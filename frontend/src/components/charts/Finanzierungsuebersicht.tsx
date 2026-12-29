@@ -1,15 +1,13 @@
-// Finanzierungsübersicht. Keine Client-Nachrechnung von Kennzahlen.
+// Restschuldverlauf, Zinsbindungen und Kapitaldienstdeckung. Keine Client-Nachrechnung von Kennzahlen.
 import { useState } from "react";
 import type { ReactNode } from "react";
-import { Button, FehlerAnzeige, Hinweis, Kennzahl, Laden, Panel, Tabelle, formatBetrag, formatDatum, formatEUR } from "../../design";
+import { Button, FehlerAnzeige, Laden, Panel, Tabelle, formatBetrag, formatDatum, formatEUR } from "../../design";
 import type { Spalte } from "../../design";
 import { useFinanzierungsAnalyse } from "../../api/analytics";
-import { LtvWert } from "../LtvWert";
 import type { FinanzierungsAnalyse } from "../../api/analytics";
 
 type Darlehen = FinanzierungsAnalyse["darlehen"][number];
 type Punkt = Darlehen["punkte"][number];
-type Ltv = FinanzierungsAnalyse["gesamt"];
 type Dscr = FinanzierungsAnalyse["dscr"][number];
 // „Kreditgeber · finanzierter Erwerb“ vom Server, statt der für Nutzer nichtssagenden Nummer.
 const name = (d: Darlehen) => d.bezeichnung || d.kreditgeber;
@@ -36,7 +34,7 @@ const art = (p: Punkt) => punktart[p.art];
 const sp = <T,>(kopf: string, zelle: (r: T) => ReactNode, rechts = false): Spalte<T> =>
   ({ kopf, zelle, rechts, breite: "minmax(130px, 1fr)" });
 
-function RestschuldGrafik({ daten, kurz = false }: { daten: FinanzierungsAnalyse; kurz?: boolean }) {
+function RestschuldGrafik({ daten }: { daten: FinanzierungsAnalyse }) {
   const heute = monat(daten.stichtag);
   const monate = daten.darlehen.flatMap(d => d.punkte.map(p => monat(p.datum)));
   if (!monate.length) return <p className="text-muted">Keine Restschuldverläufe oder gepflegten Salden verfügbar.</p>;
@@ -130,8 +128,7 @@ function RestschuldGrafik({ daten, kurz = false }: { daten: FinanzierungsAnalyse
         ? [<span key={d.darlehen_id}><span style={{ color: farbeVon(d) }}>■ </span>{name(d)}</span>]
         : d.punkte.map(p => <span key={d.darlehen_id + "-" + p.datum}><span style={{ color: farbeVon(d) }}>● </span>{name(d)} ({art(p)})</span>))}
     </figcaption>
-    {kurz ? <p className="mb-0 mt-2 text-[12.5px] text-muted">Restschuld laut Darlehensplan, ab heute als Prognose.{zeilen.some(z => z.offen.some(Boolean)) && " Stark aufgehellt: nach dem Ende des Plans noch offen, Rückzahlung oder Anschlussfinanzierung ist nicht erfasst."}{abschnitte.length > 0 && " Wo ein Stand fehlt, stehen die Darlehen einzeln als Linien statt gestapelt."}</p> :
-    <p className="text-sm text-muted">Flächen: Planstände bis zur bestätigten Ablösung. Prognose: ab dem gestrichelten Stichtag, leicht transparent. Endet ein Plan mit Restschuld (Laufzeitende, endfällig), bleibt sie stark aufgehellt stehen, bis Rückzahlung oder Anschlussfinanzierung erfasst sind. In Lücken (Monatssaldo fehlt) bleibt die Gesamtsumme unbekannt: bekannte Einzelverläufe bleiben als Linie sichtbar, ein bekannter Saldo von 0 € als offener Punkt; fehlende Werte unterbrechen die Linie. Gepflegte Salden werden nicht gestapelt.</p>}
+    <p className="mb-0 mt-2 text-[12.5px] text-muted">Restschuld laut Darlehensplan, ab heute als Prognose.{zeilen.some(z => z.offen.some(Boolean)) && " Stark aufgehellt: nach dem Ende des Plans noch offen, Rückzahlung oder Anschlussfinanzierung ist nicht erfasst."}{abschnitte.length > 0 && " Wo ein Stand fehlt, stehen die Darlehen einzeln als Linien statt gestapelt."}</p>
   </figure>;
 }
 
@@ -169,68 +166,8 @@ const restSpalten = [
   sp<{d: Darlehen; p: Punkt}>("Restschuld", r => formatEUR(r.p.restschuld), true),
   sp<{d: Darlehen; p: Punkt}>("Basis", r => art(r.p)),
 ];
-const ltvSpalten = [
-  sp<Ltv>("Objekt", r => r.name), sp<Ltv>("Restschuld", r => formatEUR(r.restschuld), true),
-  sp<Ltv>("Wertbasis (LTV)", r => formatEUR(r.wert), true), sp<Ltv>("LTV", r => <LtvWert ltv={r.ltv} quelle={r.ltv_quelle} details={r.ltv_details} />, true),
-  sp<Ltv>("Bewertungsdatum / Methode", r => <>{r.bewertungen.map(b => <div key={b.bewertung_id}>{formatDatum(b.datum)} · {b.methode}{b.veraltet ? " · veraltet" : ""}</div>)}</>),
-  sp<Ltv>("Hinweise", r => r.hinweise.join(" ")),
-];
 type Sicht = "zahlungsfluss" | "kaltmiete";
 const SICHT_NAME: Record<Sicht, string> = { zahlungsfluss: "Zahlungsfluss", kaltmiete: "Nettokaltmiete" };
-const dscrWert = (r: Dscr, s: Sicht) => s === "zahlungsfluss" ? r.dscr_zahlungsfluss : r.dscr_kaltmiete;
-const dscrSpalten = (s: Sicht) => [
-  sp<Dscr>("Jahr", r => r.jahr + (r.vollstaendiges_jahr ? "" : " (bis " + formatDatum(r.bis) + ")")),
-  sp<Dscr>(s === "zahlungsfluss" ? "Zahlungen der Mieter" : "Kalt- und Stellplatzmiete",
-    r => formatEUR(s === "zahlungsfluss" ? r.einnahmen_zahlungsfluss : r.einnahmen_kaltmiete), true),
-  sp<Dscr>(s === "zahlungsfluss" ? "Ausgaben (ohne Finanzierung)" : "Nicht umlagefähige Ausgaben",
-    r => formatEUR(s === "zahlungsfluss" ? r.ausgaben_zahlungsfluss : r.ausgaben_kaltmiete), true),
-  sp<Dscr>("Kapitaldienst Ist", r => formatEUR(r.kapitaldienst), true),
-  sp<Dscr>("Sondertilgungen (herausgerechnet)", r => formatEUR(r.sondertilgungen), true),
-  sp<Dscr>("DSCR", r => formatBetrag(dscrWert(r, s)), true),
-  sp<Dscr>("Hinweise", r => r.hinweise.join(" ")),
-];
-
-export default function FinanzierungsPanel({ immobilieId }: { immobilieId: number | null }) {
-  const q = useFinanzierungsAnalyse(immobilieId);
-  const [restTabelle, setRestTabelle] = useState(false);
-  const [bindungTabelle, setBindungTabelle] = useState(false);
-  const [sicht, setSicht] = useState<Sicht>("zahlungsfluss");
-  if (q.isPending) return <Panel titel="Finanzierungsübersicht"><Laden /></Panel>;
-  if (q.isError) return <Panel titel="Finanzierungsübersicht"><FehlerAnzeige fehler={q.error} erneut={() => q.refetch()} /></Panel>;
-  const d = q.data, g = d.gesamt;
-  const letztes = d.dscr.filter(r => r.vollstaendiges_jahr).at(-1);
-  const stand = "Stichtag " + formatDatum(d.stichtag);
-  return <Panel titel="Finanzierungsübersicht">
-    <div className="flex flex-col gap-4 px-4 pb-4">
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Kennzahl label="Beleihungsquote (LTV)" wert={<LtvWert ltv={g.ltv} quelle={g.ltv_quelle} details={g.ltv_details} />} hinweis={stand + " · LTV-Quelle: " + (g.ltv_quelle ? { ertragswert: "Ertragswert", gutachten: "Gutachten", bewertung: "Bewertung", kaufpreis: "Kaufpreis" }[g.ltv_quelle] ?? g.ltv_quelle : "–") + (g.bewertungsdatum ? " · Bewertung: " + formatDatum(g.bewertungsdatum) : "") + (g.veraltet ? " · veraltet" : "")} />
-        <Kennzahl label={"DSCR " + (letztes?.jahr ?? "–") + " · " + SICHT_NAME[sicht]} wert={formatBetrag(letztes ? dscrWert(letztes, sicht) : null)}
-          hinweis={"Stand " + formatDatum(letztes?.bis) + " · Ist-Werte, Sicht umschaltbar unten"} />
-        <Kennzahl label="Restschuld gesamt" wert={formatEUR(g.restschuld)} hinweis={stand + " · Plan / gepflegte Salden"} />
-        <Kennzahl label="Nächste auslaufende Zinsbindung" wert={formatDatum(d.naechste_zinsbindung)} hinweis={stand} />
-      </div>
-      {g.hinweise.map(h => <Hinweis key={h} art="warnung">{h}</Hinweis>)}
-      <Panel titel="Restschuldverlauf" aktionen={<Button groesse="klein" variante="leise" aria-pressed={restTabelle} onClick={() => setRestTabelle(!restTabelle)}>{restTabelle ? "Restschuld-Diagramm" : "Restschuld-Tabelle"}</Button>}>
-        <div className="px-3 pb-3">{restTabelle ? <Tabelle spalten={restSpalten} zeilen={d.darlehen.flatMap(d => d.punkte.map(p => ({ d, p })))} schluessel={r => r.d.darlehen_id + "-" + r.p.datum} mindestbreite={520} /> : <RestschuldGrafik daten={d} />}</div>
-        {d.darlehen.flatMap(r => r.hinweise.map(h => <p key={r.darlehen_id + h} className="mx-3 text-xs text-muted">{name(r)}: {h}</p>))}
-      </Panel>
-      <Panel titel="Zinsbindungen" aktionen={<Button groesse="klein" variante="leise" aria-pressed={bindungTabelle} onClick={() => setBindungTabelle(!bindungTabelle)}>{bindungTabelle ? "Zinsbindungs-Zeitstrahl" : "Zinsbindungs-Tabelle"}</Button>}>
-        <div className="px-3 pb-3">{bindungTabelle ? <Tabelle spalten={bindungsSpalten} zeilen={d.darlehen} schluessel={r => r.darlehen_id} mindestbreite={650} /> : <ZinsbindungGrafik daten={d} />}</div>
-      </Panel>
-      <Panel titel="Beleihungsquote je Objekt"><Tabelle spalten={ltvSpalten} zeilen={d.objekte} schluessel={r => r.immobilie_id ?? "gesamt"} mindestbreite={850} /></Panel>
-      <Panel titel="Kapitaldienstdeckung je Kalenderjahr (DSCR)" aktionen={
-        <div className="flex gap-1" role="group" aria-label="DSCR-Sicht">
-          {(["zahlungsfluss", "kaltmiete"] as const).map(s => <Button key={s} groesse="klein" variante={sicht === s ? "sekundaer" : "leise"}
-            aria-pressed={sicht === s} onClick={() => setSicht(s)}>{SICHT_NAME[s]}</Button>)}
-        </div>}>
-        <Tabelle spalten={dscrSpalten(sicht)} zeilen={d.dscr} schluessel={r => r.jahr} mindestbreite={1050} />
-        <div className="px-3 py-3"><Hinweis art="info">{sicht === "zahlungsfluss" ? d.definition_zahlungsfluss : d.definition_kaltmiete}</Hinweis></div>
-      </Panel>
-      {d.hinweise.map(h => <Hinweis key={h} art="info">{h}</Hinweis>)}
-    </div>
-  </Panel>;
-}
-
 const mitPlan = (r: Dscr, s: Sicht) => s === "zahlungsfluss" ? r.dscr_zahlungsfluss_mit_plan : r.dscr_kaltmiete_mit_plan;
 
 /** Nur Jahre mit Ergebnis; nicht erfasste Raten kommen gekennzeichnet aus dem Darlehensplan. */
@@ -274,7 +211,8 @@ export function FinanzierungsGrafik({ art }: { art: "restschuld" | "zinsbindung"
   return <Panel titel={titel} aktionen={aktionen}>
     {art === "dscr" ? <Kapitaldienstdeckung daten={d} sicht={sicht} />
       : <div className="px-4 pb-4">{art === "restschuld"
-        ? tabelle ? <Tabelle spalten={restSpalten} zeilen={d.darlehen.flatMap(d => d.punkte.map(p => ({ d, p })))} schluessel={r => r.d.darlehen_id + "-" + r.p.datum} mindestbreite={520} /> : <RestschuldGrafik daten={d} kurz />
+        ? tabelle ? <><Tabelle spalten={restSpalten} zeilen={d.darlehen.flatMap(d => d.punkte.map(p => ({ d, p })))} schluessel={r => r.d.darlehen_id + "-" + r.p.datum} mindestbreite={520} />
+          {d.darlehen.flatMap(r => r.hinweise.map(h => <p key={r.darlehen_id + h} className="mb-0 mt-2 text-xs text-muted">{name(r)}: {h}</p>))}</> : <RestschuldGrafik daten={d} />
         : tabelle ? <Tabelle spalten={bindungsSpalten} zeilen={d.darlehen} schluessel={r => r.darlehen_id} mindestbreite={650} /> : <ZinsbindungGrafik daten={d} />}</div>}
   </Panel>;
 }
