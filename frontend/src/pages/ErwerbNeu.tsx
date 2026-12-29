@@ -552,7 +552,7 @@ function ErwerbAssistentFormular({ stand }: { stand?: AssistentStand }) {
 
   const kopf = (
     <SeitenKopf
-      zurueck={<Link to="/objekte" className="text-[13px] text-muted no-underline hover:text-ink">← Objekte</Link>}
+      zurueck={<Link to={erwerbId ? `/erwerbe/${erwerbId}` : "/erwerbe"} className="text-[13px] text-muted no-underline hover:text-ink">{erwerbId ? "← Zum Erwerb" : "← Erwerbe"}</Link>}
       titel="Erwerb erfassen"
       unter={stand ? stand.erwerb.bezeichnung || "Gespeicherten Erwerb vervollständigen"
         : "Vertrag, Objekte und Einheiten zuerst anlegen. Weitere Angaben kannst du später ergänzen."}
