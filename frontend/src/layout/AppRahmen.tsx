@@ -11,7 +11,7 @@ import { OffeneBestaetigungen } from "../components/OffeneBestaetigungen";
 import { Befehlspalette } from "./Befehlspalette";
 import type { Befehl } from "./Befehlspalette";
 import { Verlustschutz } from "./Verlustschutz";
-import { navigation, fussNavigation, reiterSeiten } from "./navigation";
+import { navigation, fussNavigation, objekteSeite, reiterSeiten } from "./navigation";
 import type { NavEintrag, NavGruppe } from "./navigation";
 
 const fokus = "focus:outline-none focus-visible:ring-2 focus-visible:ring-accent";
@@ -100,7 +100,8 @@ export function AppRahmen() {
   const gruppen: NavGruppe[] = istAdmin ? navigation : navigation
     .map((g) => ({
       ...g,
-      eintraege: g.eintraege
+      // Für Eigentümer bleiben die Objekte Startseite und eigener Menüpunkt.
+      eintraege: g.eintraege.flatMap((n) => n.pfad === "/einheiten" ? [objekteSeite, { ...n, auchAktiv: undefined }] : [n])
         .filter((n) => n.pfad === "/bank" ? bankSichtbar : ["/objekte", "/einheiten", "/mieten", "/ausgaben", "/finanzierung"].includes(n.pfad))
         .map((n) => {
           if (n.pfad === "/mieten") return { ...n, titel: "Mietauswertung", stichworte: "miete mietkonto forderung zahlungsanteil" };

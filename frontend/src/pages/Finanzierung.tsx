@@ -15,7 +15,7 @@ import {
 import type { Darlehen, Darlehensplan } from "../api/finanzierung";
 import { useEinheitenKpis, usePortfolioKpis } from "../api/portfolio";
 import type { EinheitBeleihung, PortfolioKpis } from "../api/portfolio";
-import { einheitName, useEinheiten, useImmobilien } from "../api/stammdaten";
+import { einheitName, erwerbName, useEinheiten, useErwerbe, useImmobilien } from "../api/stammdaten";
 import { DokumenteBereich } from "../components/Dokumente";
 import { DarlehensgruppeVerweis, DarlehensgruppenBereich } from "../components/Darlehensgruppen";
 import { LtvLegende, LtvWert } from "../components/LtvWert";
@@ -45,7 +45,8 @@ export default function Finanzierung() {
   const einheitenKpis = useEinheitenKpis();
   const einheiten = useEinheiten();
   const immobilien = useImmobilien();
-  const [sicht, setSicht] = useState<"objekt" | "einheit">("objekt");
+  const erwerbe = useErwerbe();
+  const [sicht, setSicht] = useState<"objekt" | "einheit">("einheit");
   const [filter, setFilter] = useState<number | undefined>(undefined);
   const darlehen = useDarlehen(filter);
   // Sprung aus den offenen Eingaben: /finanzierung?darlehen=ID öffnet das Darlehen direkt.
@@ -54,35 +55,42 @@ export default function Finanzierung() {
   const [auswahl, setAuswahl] = useState<number | null>(angesprungen);
   const [neu, setNeu] = useState(false);
   const gewaehlt = darlehen.data?.find((d) => d.id === auswahl);
-  const objektNamen = (d: Darlehen) => d.immobilie_ids.map(objektName).join(" + ");
+  const einheitText = (id: number) => { const e = einheiten.data?.find((x) => x.id === id); return e ? einheitName(e) : `Einheit ${id}`; };
+  // Finanziertes: ausdrücklich gewählte Einheiten, sonst der Erwerb, sonst das ganze Objekt.
+  const finanziertes = (d: Darlehen) => {
+    const erwerb = d.erwerb_id ? erwerbe.data?.find((x) => x.id === d.erwerb_id) : undefined;
+    if (d.einheit_ids?.length && (d.einheit_ids.length <= 3 || !erwerb)) return d.einheit_ids.map(einheitText).join(" + ");
+    return erwerb ? `Erwerb ${erwerbName(erwerb)}` : d.immobilie_ids.map(objektName).join(" + ");
+  };
   const objektName = (id: number) => immobilien.data?.find((i) => i.id === id)?.name ?? `Objekt ${id}`;
   const p = kpis.data?.portfolio;
 
   const kpiSpalten: Spalte<ObjektKpi>[] = [
-    { kopf: "Objekt", breite: "minmax(160px, 1.6fr)", zelle: (o) => <Link to={`/objekte/${o.immobilie_id}`} className="font-semibold text-ink no-underline hover:underline">{o.immobilie_name}</Link> },
-    { kopf: "Ursprung", breite: "minmax(110px, 1fr)", rechts: true, zelle: (o) => <Betrag wert={o.summe_ursprungsdarlehen} /> },
-    { kopf: "Restschuld", breite: "minmax(110px, 1fr)", rechts: true, zelle: (o) => <Betrag wert={o.restschuld} /> },
-    { kopf: "Wertbasis LTV", breite: "minmax(110px, 1fr)", rechts: true, zelle: (o) => <Betrag wert={o.ltv_basis} /> },
-    { kopf: "LTV", breite: "minmax(90px, 0.8fr)", rechts: true, zelle: (o) => <LtvWert ltv={o.ltv} quelle={o.ltv_quelle} details={o.ltv_details} /> },
+    { kopf: "Objekt", breite: "minmax(160px, 1.6fr)", sortierwert: (o) => o.immobilie_name, zelle: (o) => <Link to={`/objekte/${o.immobilie_id}`} className="font-semibold text-ink no-underline hover:underline">{o.immobilie_name}</Link> },
+    { kopf: "Ursprung", breite: "minmax(110px, 1fr)", rechts: true, sortierwert: (o) => o.summe_ursprungsdarlehen, zelle: (o) => <Betrag wert={o.summe_ursprungsdarlehen} /> },
+    { kopf: "Restschuld", breite: "minmax(110px, 1fr)", rechts: true, sortierwert: (o) => o.restschuld, zelle: (o) => <Betrag wert={o.restschuld} /> },
+    { kopf: "Wertbasis LTV", breite: "minmax(110px, 1fr)", rechts: true, sortierwert: (o) => o.ltv_basis, zelle: (o) => <Betrag wert={o.ltv_basis} /> },
+    { kopf: "LTV", breite: "minmax(90px, 0.8fr)", rechts: true, sortierwert: (o) => o.ltv, zelle: (o) => <LtvWert ltv={o.ltv} quelle={o.ltv_quelle} details={o.ltv_details} /> },
     { kopf: "Grundlage", breite: "minmax(130px, 1fr)", zelle: (o) => <span className="text-[13px] text-muted" title={typeof o.ltv_details?.text === "string" ? o.ltv_details.text : undefined}>{o.ltv_quelle === "ertragswert" ? "Ertragswert" : o.ltv_quelle === "gutachten" ? "Gutachten" : o.ltv_quelle === "bewertung" ? "Bewertung" : o.ltv_quelle === "kaufpreis" ? "Kaufpreis" : "–"}</span> },
   ];
   const einheitSpalten: Spalte<EinheitBeleihung>[] = [
     {
       kopf: "Einheit · Objekt",
       breite: "minmax(200px, 2fr)",
+      sortierwert: (b) => `${einheitText(b.einheit_id)} ${objektName(b.immobilie_id)}`,
       zelle: (b) => {
         const e = einheiten.data?.find((x) => x.id === b.einheit_id);
         return (
-          <Link to={`/objekte/${b.immobilie_id}`} className="flex flex-col text-ink no-underline hover:underline">
+          <Link to={`/einheiten/${b.einheit_id}`} className="flex flex-col text-ink no-underline hover:underline">
             <span className="font-semibold">{e ? einheitName(e) : `Einheit ${b.einheit_id}`}</span>
             <span className="text-[12.5px] text-muted">{objektName(b.immobilie_id)}</span>
           </Link>
         );
       },
     },
-    { kopf: "Ursprung", breite: "minmax(110px, 1fr)", rechts: true, zelle: (b) => <Betrag wert={b.summe_ursprungsdarlehen} /> },
+    { kopf: "Ursprung", breite: "minmax(110px, 1fr)", rechts: true, sortierwert: (b) => b.summe_ursprungsdarlehen, zelle: (b) => <Betrag wert={b.summe_ursprungsdarlehen} /> },
     {
-      kopf: "Restschuld", breite: "minmax(110px, 1fr)", rechts: true,
+      kopf: "Restschuld", breite: "minmax(110px, 1fr)", rechts: true, sortierwert: (b) => b.restschuld,
       zelle: (b) => (
         <span className="flex flex-col items-end" title={b.hinweise.join(" ") || undefined}>
           <Betrag wert={b.restschuld} />
@@ -90,38 +98,33 @@ export default function Finanzierung() {
         </span>
       ),
     },
-    { kopf: "Wertbasis LTV", breite: "minmax(110px, 1fr)", rechts: true, zelle: (b) => <Betrag wert={b.ltv_basis} /> },
-    { kopf: "LTV", breite: "minmax(90px, 0.8fr)", rechts: true, zelle: (b) => <LtvWert ltv={b.ltv} quelle={b.ltv_quelle} details={b.ltv_details} /> },
+    { kopf: "Wertbasis LTV", breite: "minmax(110px, 1fr)", rechts: true, sortierwert: (b) => b.ltv_basis, zelle: (b) => <Betrag wert={b.ltv_basis} /> },
+    { kopf: "LTV", breite: "minmax(90px, 0.8fr)", rechts: true, sortierwert: (b) => b.ltv, zelle: (b) => <LtvWert ltv={b.ltv} quelle={b.ltv_quelle} details={b.ltv_details} /> },
     { kopf: "Quelle", breite: "minmax(110px, 0.9fr)", zelle: (b) => <span className="text-[13px] text-muted">{b.ltv_quelle === "ertragswert" ? "Ertragswert" : b.ltv_quelle === "gutachten" ? "Gutachten" : b.ltv_quelle === "bewertung" ? "Bewertung" : b.ltv_quelle === "kaufpreis" ? "Kaufpreis" : "–"}</span> },
   ];
-  const einheitZeilen = useMemo(() => {
-    const objekt = (id: number) => immobilien.data?.find((i) => i.id === id)?.name ?? `Objekt ${id}`;
-    const en = (id: number) => einheitName(einheiten.data?.find((x) => x.id === id));
-    return (einheitenKpis.data ?? []).slice().sort((a, b) =>
-      objekt(a.immobilie_id).localeCompare(objekt(b.immobilie_id)) || en(a.einheit_id).localeCompare(en(b.einheit_id)));
-  }, [einheitenKpis.data, einheiten.data, immobilien.data]);
   const spalten: Spalte<Darlehen>[] = [
     {
       kopf: "Darlehen",
       breite: "minmax(180px, 1.8fr)",
+      sortierwert: (d) => d.kreditgeber,
       zelle: (d) => (
         <button type="button" onClick={() => setAuswahl(d.id)} className="flex flex-col items-start bg-transparent p-0 text-left text-ink">
           <span className="font-semibold">{d.kreditgeber}</span>
-          <span className="text-[12.5px] text-muted">{objektNamen(d)}</span>
+          <span className="text-[12.5px] text-muted">{finanziertes(d)}</span>
           {d.abgeloest_am && <span className="text-[12.5px] text-muted">Abgelöst am <Datum iso={d.abgeloest_am} /></span>}
         </button>
       ),
     },
-    { kopf: "Betrag", breite: "minmax(110px, 1fr)", rechts: true, zelle: (d) => <Betrag wert={d.ursprungsbetrag} /> },
-    { kopf: "Restschuld heute", breite: "minmax(120px, 1fr)", rechts: true, zelle: (d) => <Betrag wert={d.restschuld_aktuell} /> },
-    { kopf: "Rate", breite: "minmax(90px, 0.8fr)", rechts: true, zelle: (d) => <Betrag wert={d.rate_aktuell} /> },
-    { kopf: "Zinsbindung bis", breite: "minmax(110px, 1fr)", zelle: (d) => <Datum iso={d.end_zinsbindung} /> },
+    { kopf: "Betrag", breite: "minmax(110px, 1fr)", rechts: true, sortierwert: (d) => d.ursprungsbetrag, zelle: (d) => <Betrag wert={d.ursprungsbetrag} /> },
+    { kopf: "Restschuld heute", breite: "minmax(120px, 1fr)", rechts: true, sortierwert: (d) => d.restschuld_aktuell, zelle: (d) => <Betrag wert={d.restschuld_aktuell} /> },
+    { kopf: "Rate", breite: "minmax(90px, 0.8fr)", rechts: true, sortierwert: (d) => d.rate_aktuell, zelle: (d) => <Betrag wert={d.rate_aktuell} /> },
+    { kopf: "Zinsbindung bis", breite: "minmax(110px, 1fr)", sortierwert: (d) => d.end_zinsbindung, zelle: (d) => <Datum iso={d.end_zinsbindung} /> },
     { kopf: "Plan", breite: "minmax(90px, 0.8fr)", zelle: (d) => <span className="text-[13px]">{d.plan_quelle === "plan" ? "berechnet" : d.plan_quelle === "bank" ? "Bankplan" : <span className="text-note">von Hand</span>}</span> },
   ];
 
   return (
     <BlockSeite seite="finanzierung">
-      <SeitenKopf titel="Finanzierung" unter="Darlehen, Restschuld aus dem Tilgungsplan und Beleihung je Objekt oder Einheit" aktionen={<><Link to="/finanzierung/banktabellen" className="rounded-md border border-line px-3 py-2 text-sm font-semibold text-accent-text hover:bg-raised">Banktabellen</Link><Link to="/finanzierung/zinsszenario" className="rounded-md border border-line px-3 py-2 text-sm font-semibold text-accent-text hover:bg-raised">Zinsszenarien</Link><FinanzierungsvorschlagLink /><Button variante="primaer" onClick={() => setNeu(true)}>Darlehen anlegen</Button><BlockAnordnenKnopf /></>} />
+      <SeitenKopf titel="Finanzierung" unter="Darlehen, Restschuld aus dem Tilgungsplan und Beleihung je Einheit oder Objekt" aktionen={<><Link to="/finanzierung/banktabellen" className="rounded-md border border-line px-3 py-2 text-sm font-semibold text-accent-text hover:bg-raised">Banktabellen</Link><Link to="/finanzierung/zinsszenario" className="rounded-md border border-line px-3 py-2 text-sm font-semibold text-accent-text hover:bg-raised">Zinsszenarien</Link><FinanzierungsvorschlagLink /><Button variante="primaer" onClick={() => setNeu(true)}>Darlehen anlegen</Button><BlockAnordnenKnopf /></>} />
       <BlockListe>
       <Block id="kacheln" titel="Kennzahlen" frei>
       <div className="grid grid-cols-[repeat(auto-fit,minmax(170px,1fr))] gap-3">
@@ -136,7 +139,7 @@ export default function Finanzierung() {
         titel={sicht === "objekt" ? "Beleihung je Objekt" : "Beleihung je Einheit"}
         aktionen={
           <div className="flex gap-1" role="group" aria-label="Beleihungssicht">
-            {(["objekt", "einheit"] as const).map((s) => (
+            {(["einheit", "objekt"] as const).map((s) => (
               <Button key={s} groesse="klein" variante={sicht === s ? "sekundaer" : "leise"} aria-pressed={sicht === s} onClick={() => setSicht(s)}>
                 {s === "objekt" ? "Objekt" : "Einheit"}
               </Button>
@@ -146,11 +149,11 @@ export default function Finanzierung() {
       >
         {sicht === "objekt" ? (
           kpis.isPending ? <Laden /> : kpis.isError ? <FehlerAnzeige fehler={kpis.error} erneut={() => kpis.refetch()} /> : (
-            <Tabelle spalten={kpiSpalten} zeilen={kpis.data.pro_objekt} schluessel={(o) => o.immobilie_id} leer="Noch keine Objekte." mindestbreite={760} />
+            <Tabelle spalten={kpiSpalten} zeilen={kpis.data.pro_objekt} key="objekt" schluessel={(o) => o.immobilie_id} sortierung={{ kopf: "Objekt", absteigend: false }} leer="Noch keine Objekte." mindestbreite={760} />
           )
         ) : (
           einheitenKpis.isPending ? <Laden /> : einheitenKpis.isError ? <FehlerAnzeige fehler={einheitenKpis.error} erneut={() => einheitenKpis.refetch()} /> : (
-            <Tabelle spalten={einheitSpalten} zeilen={einheitZeilen} schluessel={(b) => b.einheit_id} leer="Noch keine Einheiten." mindestbreite={760} />
+            <Tabelle spalten={einheitSpalten} zeilen={einheitenKpis.data} key="einheit" schluessel={(b) => b.einheit_id} sortierung={{ kopf: "Einheit · Objekt", absteigend: false }} leer="Noch keine Einheiten." mindestbreite={760} />
           )
         )}
         <LtvLegende />
@@ -181,7 +184,7 @@ export default function Finanzierung() {
       <Block id="darlehensgruppen" titel="Darlehensgruppen">
         <DarlehensgruppenBereich />
       </Block>
-      {gewaehlt ? <DarlehenDetail key={gewaehlt.id} d={gewaehlt} anspringen={gewaehlt.id === angesprungen} objektName={objektNamen(gewaehlt)} schliessen={() => setAuswahl(null)} /> : null}
+      {gewaehlt ? <DarlehenDetail key={gewaehlt.id} d={gewaehlt} anspringen={gewaehlt.id === angesprungen} objektName={finanziertes(gewaehlt)} schliessen={() => setAuswahl(null)} /> : null}
       {neu ? <NeuesDarlehen vorbelegt={filter} schliessen={(id) => { setNeu(false); if (id) setAuswahl(id); }} /> : null}
       </BlockListe>
     </BlockSeite>
