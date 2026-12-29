@@ -67,11 +67,13 @@ export default function AnschaffungspruefungSeite() {
     ?? einheiten.data?.[0];
 
   if (!Number.isSafeInteger(erwerbId) || erwerbId <= 0) {
-    return <Panel titel="Erwerb nicht gefunden"><div className="px-4 pb-4"><Link to="/objekte" className="text-accent-text underline">Zu den Objekten</Link></div></Panel>;
+    return <Panel titel="Erwerb nicht gefunden"><div className="px-4 pb-4"><Link to="/erwerbe" className="text-accent-text underline">Zu den Erwerben</Link></div></Panel>;
   }
   return <div className="flex min-w-0 flex-col gap-4">
     <SeitenKopf titel="15-%-Prüfung" unter={erwerb ? erwerbName(erwerb) : undefined}
-      zurueck={<Link className="text-muted hover:text-ink" to={einheit ? `/objekte/${einheit.immobilie_id}` : "/objekte"}>← Zum Objekt</Link>} />
+      zurueck={params.get("objekt")
+        ? <Link className="text-muted hover:text-ink" to={`/objekte/${params.get("objekt")}`}>← Zum Objekt</Link>
+        : <Link className="text-muted hover:text-ink" to={`/erwerbe/${erwerbId}`}>← Zum Erwerb</Link>} />
     {einheiten.isPending && <Panel><Laden /></Panel>}
     {einheiten.isError && <Panel><FehlerAnzeige fehler={einheiten.error} erneut={() => einheiten.refetch()} /></Panel>}
     {einheiten.data?.length === 0 && <Hinweis art="info">Bitte dem Erwerb zuerst eine Einheit zuordnen.</Hinweis>}

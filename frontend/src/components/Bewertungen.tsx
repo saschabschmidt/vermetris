@@ -8,6 +8,8 @@ import { usePortfolioKpis } from "../api/portfolio";
 import { LtvWert } from "./LtvWert";
 import { einheitName, useEinheiten } from "../api/stammdaten";
 import { heute, parseBetrag } from "../lib/zahlen";
+import { KostenbezugWahl } from "./KostenbezugWahl";
+import { bezugEinheit, bezugVorgabe } from "../lib/kostenbezug";
 
 export function BewertungBereich({ immobilieId, einheitId }: { immobilieId: number; einheitId?: number }) {
   const kpis = usePortfolioKpis();
@@ -21,6 +23,8 @@ export function BewertungBereich({ immobilieId, einheitId }: { immobilieId: numb
   const [w, setW] = useState({ datum: heute(), methode: "gutachten", betrag: "", quelle: "", einheit: "" });
   const einheitText = (id: number | null | undefined) => (id ? einheitName(einheiten.find((e) => e.id === id)) : "ganzes Objekt");
   const betrag = parseBetrag(w.betrag);
+  // Nur mit mehreren Einheiten steht die Wahl offen; bei einer einzigen bleibt es bei der Objektbewertung.
+  const bezug = einheiten.length > 1 ? w.einheit || bezugVorgabe(einheiten) : "objekt";
   const methodeName = (m: string | null | undefined) => METHODEN.find(([x]) => x === m)?.[1] ?? m ?? "";
 
   return (
@@ -55,12 +59,7 @@ export function BewertungBereich({ immobilieId, einheitId }: { immobilieId: numb
         <div className="flex flex-wrap items-end gap-2">
           <Feld label="Datum"><Eingabe type="date" value={w.datum} onChange={(e) => setW({ ...w, datum: e.target.value })} /></Feld>
           {einheitId === undefined && einheiten.length > 1 ? (
-            <Feld label="Bewertet">
-              <Auswahl value={w.einheit} onChange={(e) => setW({ ...w, einheit: e.target.value })}>
-                <option value="">ganzes Objekt</option>
-                {einheiten.map((e) => <option key={e.id} value={e.id}>{einheitName(e)}</option>)}
-              </Auswahl>
-            </Feld>
+            <KostenbezugWahl label="Bewertet" einheiten={einheiten} wert={bezug} setzen={(wert) => setW({ ...w, einheit: wert })} />
           ) : null}
           <Feld label="Methode">
             <Auswahl value={w.methode} onChange={(e) => setW({ ...w, methode: e.target.value })}>
@@ -69,8 +68,8 @@ export function BewertungBereich({ immobilieId, einheitId }: { immobilieId: numb
           </Feld>
           <Feld label="Wert (€)"><BetragEingabe value={w.betrag} onChange={(e) => setW({ ...w, betrag: e.target.value })} className="w-32" /></Feld>
           <Feld label="Quelle" hinweis="optional"><Eingabe value={w.quelle} onChange={(e) => setW({ ...w, quelle: e.target.value })} className="w-40" /></Feld>
-          <Button disabled={!betrag || betrag <= 0 || anlegen.isPending} onClick={async () => {
-            await anlegen.mutateAsync({ immobilie_id: immobilieId, datum: w.datum, methode: w.methode as BewertungIn["methode"], betrag: betrag ?? 0, quelle: w.quelle.trim() || null, einheit_id: einheitId ?? (w.einheit ? Number(w.einheit) : null) }).catch(() => undefined);
+          <Button disabled={!betrag || betrag <= 0 || (einheitId === undefined && !bezug) || anlegen.isPending} onClick={async () => {
+            await anlegen.mutateAsync({ immobilie_id: immobilieId, datum: w.datum, methode: w.methode as BewertungIn["methode"], betrag: betrag ?? 0, quelle: w.quelle.trim() || null, einheit_id: einheitId ?? bezugEinheit(bezug) }).catch(() => undefined);
             setW({ ...w, betrag: "", quelle: "" });
           }}>Bewertung erfassen</Button>
         </div>

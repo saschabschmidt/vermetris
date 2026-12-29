@@ -121,11 +121,33 @@ export function RenditeEinheit({ einheitId }: { einheitId: number }) {
             {k.nur_angemietet ? null : <Werte k={k} />}
             {k.hinweise.map((h) => <Hinweis key={h} art="info">{h}</Hinweis>)}
             {erwerb && erwerb.einheit_ids.length > 1 ? (
-              <RenditeTabelle titel="Rendite des Erwerbs" kopf="Ganzer Erwerb" zeilen={[{ key: "erwerb", k: erwerb, name: `${erwerb.name} (${erwerb.einheit_ids.length} Einheiten)` }]} />
+              <RenditeTabelle titel="Rendite des Erwerbs" kopf="Ganzer Erwerb" zeilen={[{ key: "erwerb", k: erwerb, name: <><Link to={`/erwerbe/${erwerb.erwerb_id}`} className={LINK}>{erwerb.name}</Link> ({erwerb.einheit_ids.length} Einheiten)</> }]} />
             ) : null}
             {k.nur_angemietet ? null : <Definitionen />}
           </>
         ) : null}
+      </div>
+    </Panel>
+  );
+}
+
+export function RenditeErwerb({ erwerbId }: { erwerbId: number }) {
+  const [jahr, setJahr] = useState(new Date().getFullYear() - 1);
+  const q = useKennzahlen(jahr);
+  const k = q.data?.erwerbe.find((e) => e.erwerb_id === erwerbId);
+  const einheiten = useEinheiten();
+  const zeilen = q.data && k ? einheitZeilen({ ...q.data, einheiten: q.data.einheiten.filter((e) => e.erwerb_id === erwerbId) }, einheiten.data ?? []) : [];
+  return (
+    <Panel titel="Rendite" aktionen={<JahrWahl jahr={jahr} setJahr={setJahr} />}>
+      <div className="flex flex-col gap-3 px-4 pb-4">
+        {q.isPending ? <Laden /> : q.isError ? <FehlerAnzeige fehler={q.error} erneut={() => q.refetch()} /> : k ? (
+          <>
+            <Werte k={k} />
+            {k.hinweise.map((h) => <Hinweis key={h} art="info">{h}</Hinweis>)}
+            {zeilen.length > 1 ? <RenditeTabelle titel="Rendite je Einheit" kopf="Einheit" zeilen={zeilen} /> : null}
+            <Definitionen />
+          </>
+        ) : <p className="m-0 text-[13px] text-muted">Für {jahr} gibt es zu diesem Erwerb noch keine Werte.</p>}
       </div>
     </Panel>
   );
@@ -168,7 +190,7 @@ export function RenditePortfolio() {
   const einheiten = useEinheiten();
   const d = q.data;
   const zeilen: Record<Sicht, TabellenZeile[]> = {
-    erwerb: (d?.erwerbe ?? []).map((k) => ({ key: `erwerb-${k.erwerb_id}`, k, name: <>{k.name}<span className="text-muted"> · {erwerbInhalt(k.einheit_ids, einheiten.data ?? [])}</span></> })),
+    erwerb: (d?.erwerbe ?? []).map((k) => ({ key: `erwerb-${k.erwerb_id}`, k, name: <><Link to={`/erwerbe/${k.erwerb_id}`} className={LINK}>{k.name}</Link><span className="text-muted"> · {erwerbInhalt(k.einheit_ids, einheiten.data ?? [])}</span></> })),
     einheit: d ? einheitZeilen(d, einheiten.data ?? []) : [],
     objekt: (d?.objekte ?? []).map((k) => ({ key: `objekt-${k.immobilie_id}`, k, name: <Link to={`/objekte/${k.immobilie_id}`} className={LINK}>{k.name}</Link> })),
   };
