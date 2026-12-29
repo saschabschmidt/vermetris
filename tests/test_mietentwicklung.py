@@ -263,3 +263,42 @@ def test_mm4_ereignis_nach_parteienmenge(client, db_session):
     p2 = laden(client, e2)["einheiten"][0]["punkte"]
     assert next(p for p in p1 if p["vertrag_id"] == v2.id)["ereignis"] == "mieterwechsel"
     assert next(p for p in p2 if p["vertrag_id"] == v4.id)["ereignis"] == "neuvertrag"
+
+
+def test_portfolio_mit_inflation(client, db_session):
+    """Je Vertrag die Ausgangsmiete mit dem VPI seit Vertragsbeginn, flächengewichtet; neuer Vertrag beginnt neu."""
+    db = db_session
+    immo = Immobilie(name="Test", adresse="Testweg")
+    db.add(immo)
+    db.flush()
+    e1, e2 = einheit(db, 50, immo), einheit(db, 100, immo)
+    v1 = vertrag(db, e1, "2024-01-01")
+    kondition(db, v1, "2024-01-01", 500, "2025-01-31")
+    kondition(db, v1, "2025-02-01", 520)
+    v2 = vertrag(db, e2, "2025-01-01", "2025-02-28")
+    kondition(db, v2, "2025-01-01", 1500)
+    v3 = vertrag(db, e2, "2025-03-01")
+    kondition(db, v3, "2025-03-01", 1800)
+    for monat, wert in [("2024-01-01", 100), ("2025-01-01", 105), ("2025-02-01", 105), ("2025-03-01", 110)]:
+        vpi(db, monat, 2020, wert)
+    db.commit()
+    p = laden(client, immobilie_id=immo.id)["portfolio"]
+    assert [x["eur_je_qm"] for x in p] == [13.33, 13.47, 15.47, 15.47]
+    # Januar und Februar: (500 × 1,05 + 1500) / 150; März: (500 × 1,1 + 1800) / 150; April ohne veröffentlichten VPI
+    assert [x["eur_je_qm_inflation"] for x in p] == [13.5, 13.5, 15.67, None]
+
+
+def test_portfolio_inflation_ohne_vpi_zum_vertragsbeginn(client, db_session):
+    """Fehlt der VPI für einen Vertragsbeginn, gibt es keinen Teilwert, und der Hinweis nennt den Monat."""
+    db = db_session
+    immo = Immobilie(name="Test", adresse="Testweg")
+    db.add(immo)
+    db.flush()
+    for ab, bis in [("2024-01-01", None), ("2023-06-01", "2025-01-31")]:
+        kondition(db, vertrag(db, einheit(db, 50, immo), ab, bis), ab, 500)
+    for monat in ("2024-01-01", "2025-01-01", "2025-02-01"):
+        vpi(db, monat, 2020, 100)
+    db.commit()
+    r = laden(client, immobilie_id=immo.id)
+    assert [x["eur_je_qm_inflation"] for x in r["portfolio"]] == [None, 10, None, None]
+    assert any("bleiben leer: 06/2023." in h for h in r["hinweise"])

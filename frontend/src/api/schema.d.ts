@@ -15459,6 +15459,8 @@ export interface components {
             anzahl_einheiten: number;
             /** Eur Je Qm */
             eur_je_qm?: number | null;
+            /** Eur Je Qm Inflation */
+            eur_je_qm_inflation?: number | null;
             /**
              * Monat
              * Format: date

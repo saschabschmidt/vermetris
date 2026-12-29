@@ -48,6 +48,12 @@ for (const thema of ["hell", "dunkel"] as const) {
     await page.getByRole("button", { name: "Mietentwicklung: Diagramm", exact: true }).click();
     await expect(page.getByRole("figure", { name: "Miete vs. Inflation" })).toBeVisible();
     await page.getByRole("button", { name: "Portfolio", exact: true }).click();
-    await expect(page.getByRole("figure", { name: "Portfolio-Miete je Quadratmeter" })).toBeVisible();
+    const portfolio = page.getByRole("figure", { name: "Portfolio-Miete je Quadratmeter" });
+    await expect(portfolio).toBeVisible();
+    await expect(portfolio.getByText("Miete mit Inflation seit Vertragsbeginn")).toBeVisible();
+    // Mai 2025: Miete (550 + 1100) / 150, mit Inflation (500 + 1000) × 112 / 101 / 150
+    await expect(page.getByText(/^Mai 2025:/)).toContainText("Miete 0,81 % darunter");
+    await page.getByRole("button", { name: "Mietentwicklung: Tabelle", exact: true }).click();
+    await expect(page.getByRole("row").filter({ hasText: "Mai 2025" })).toContainText("11,09");
   });
 }
