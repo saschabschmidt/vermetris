@@ -15,6 +15,7 @@ from app.models_extensions import BankUmsatz, BankZuordnung, Dokument
 from app.schemas import AusgabeCreate, AusgabeRead, AusgabeUpdate, Buchung, EigeneKategorieIn, EigeneKategorieRead, KategorienRead
 from app.schemas import AusgabeBankvorschlagIn, AusgabeBankvorschlagRead, BankAnteilIn
 from app.services import vertragsparteien
+from app.services.finanzierung import objekt_anteile
 from app.services.kategorien import GRUNDKATEGORIEN, grundkategorie
 
 from app.services import ausgabe_abgleich
@@ -74,7 +75,7 @@ def _pruefen(db: Session, a: Ausgabe) -> None:
     if a.darlehen_id is not None:
         from app.models import Darlehen
         d = db.get(Darlehen, a.darlehen_id)
-        if d is None or d.immobilie_id != a.immobilie_id:
+        if d is None or a.immobilie_id not in objekt_anteile(d):
             raise HTTPException(status_code=422, detail="Das Darlehen gehört nicht zu diesem Objekt.")
     if a.leistung_von and a.leistung_bis and a.leistung_bis < a.leistung_von:
         raise HTTPException(status_code=422, detail="Der Leistungszeitraum endet vor seinem Beginn.")
@@ -93,7 +94,10 @@ def _beleg_objekte(db: Session, dok: Dokument) -> set[int]:
         return {db.get(Einheit, eid).immobilie_id for eid in v.einheit_ids} if v else set()
     if t == "erwerb":
         return set(db.scalars(select(Einheit.immobilie_id).where(Einheit.erwerb_id == i)))
-    ziel = db.get(Massnahme if t == "massnahme" else Darlehen, i)
+    if t == "darlehen":
+        d = db.get(Darlehen, i)
+        return set(objekt_anteile(d)) if d is not None else set()
+    ziel = db.get(Massnahme, i)
     return {ziel.immobilie_id} if ziel is not None and ziel.immobilie_id is not None else set()
 
 

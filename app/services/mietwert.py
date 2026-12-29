@@ -18,7 +18,7 @@ from app.geld import auf_cent
 from app.models import Darlehen, Einheit, Mietvertrag, mietvertrag_einheiten
 from app.models_extensions import EinheitBankangaben, MietwertObjekt, MietwertOrt
 from app.services import darlehensplan
-from app.services.finanzierung import NULL, beleihung, beleihung_je_einheit
+from app.services.finanzierung import NULL, am_objekt, beleihung, beleihung_je_einheit, objekt_betrag
 from app.services.indexmiete import kondition_am
 
 
@@ -214,7 +214,7 @@ def restschuld_am(db: Session, immobilie_id: int, tag: date) -> Decimal | None:
         return beleihung(db, immobilie_id, tag).restschuld_anzeige
 
     summe = NULL
-    for darlehen in db.scalars(select(Darlehen).where(Darlehen.immobilie_id == immobilie_id)):
+    for darlehen in db.scalars(select(Darlehen).where(am_objekt([immobilie_id]))):
         beginn = darlehensplan.effektiver_beginn(darlehen)
         if (beginn and tag < beginn) or (darlehen.abgeloest_am and tag >= darlehen.abgeloest_am):
             continue
@@ -226,5 +226,5 @@ def restschuld_am(db: Session, immobilie_id: int, tag: date) -> Decimal | None:
             saldo = darlehensplan.bankstand_am(darlehen, tag)
         if saldo is None:
             return None
-        summe += saldo
+        summe += objekt_betrag(darlehen, saldo, immobilie_id)
     return summe

@@ -22,7 +22,7 @@ from sqlalchemy.orm import Session
 from app.geld import auf_cent
 from app.models import Darlehen, Einheit, Erwerb
 from app.services import darlehensplan, kennzahlen
-from app.services.finanzierung import beleihung, ltv_fussnote, ltv_kuerzel
+from app.services.finanzierung import am_objekt, beleihung, finanzierte_objekte, ltv_fussnote, ltv_kuerzel, objekt_anteile, objekt_betrag
 from app.services.mietkonto import fmt_euro
 from app.reports import stil as berichtsstil
 
@@ -88,6 +88,11 @@ STIL = TableStyle([
 ])
 
 
+def _anteil(d, betrag: Decimal | None, immobilie_ids: list[int]) -> Decimal | None:
+    """Auf die genannten Objekte entfallender Teil eines Darlehensbetrags."""
+    return None if betrag is None else sum((objekt_betrag(d, betrag, i) for i in set(immobilie_ids)), Decimal(0))
+
+
 def darlehen_tabelle(db: Session, immobilie_ids: list[int], stichtag: date, mit_objekt: bool = True,
                      verfuegbar_mm: float = BREITE_QUER_MM, je_erwerb: bool = False) -> Table | None:
     """Darlehen der Objekte; je_erwerb: erste Spalte „Erwerb“ statt „Objekt“, nach Erwerb geordnet.
@@ -105,7 +110,7 @@ def darlehen_tabelle(db: Session, immobilie_ids: list[int], stichtag: date, mit_
     text_mm = verfuegbar_mm - objekt_mm - sum(feste_mm)
     col_widths = ([objekt_mm * mm] if mit_objekt else []) + [text_mm * mm] + [w * mm for w in feste_mm]
     zeilen = [[_zelle(k, fett=True) for k in kopf]]
-    darlehen = db.query(Darlehen).filter(Darlehen.immobilie_id.in_(immobilie_ids)).order_by(Darlehen.immobilie_id, Darlehen.id).all()
+    darlehen = db.query(Darlehen).filter(am_objekt(immobilie_ids)).order_by(Darlehen.immobilie_id, Darlehen.id).all()
     bezeichnung: dict[int, str] = {}
     if je_erwerb:
         from app.services.banktabellen import erwerb_namen
@@ -135,9 +140,14 @@ def darlehen_tabelle(db: Session, immobilie_ids: list[int], stichtag: date, mit_
                    if bindung and (plan.quelle != "keiner" or (d.abgeloest_am is not None and bindung >= d.abgeloest_am))
                    else None)
         satz = next((z.zinssatz for z in reversed(plan.zeilen) if z.datum <= stichtag and z.zinssatz is not None), d.zinssatz)
-        erste = bezeichnung[d.id] if je_erwerb else d.immobilie.name
+        erste = bezeichnung[d.id] if je_erwerb else " + ".join(o.name for o in finanzierte_objekte(d) if o.id in immobilie_ids)
+        zusatz = f"\nAbgelöst am {_d(d.abgeloest_am)}" if abgeloest else ""
+        if set(objekt_anteile(d)) - set(immobilie_ids):  # finanziert auch andere Objekte: nur der Anteil
+            zusatz += f"\nAnteil am Darlehen über {fmt_euro(ursprung)}"
+            ursprung = _anteil(d, ursprung, immobilie_ids) or Decimal(0)
+            rest, rate_am_stichtag, rest_zb = (_anteil(d, x, immobilie_ids) for x in (rest, rate_am_stichtag, rest_zb))
         zeile = ([_zelle(erste)] if mit_objekt else []) + [
-            _zelle(d.kreditgeber + (f"\nAbgelöst am {_d(d.abgeloest_am)}" if abgeloest else "")),
+            _zelle(d.kreditgeber + zusatz),
             _e(ursprung), _e(rest), f"{satz:.2f} %".replace(".", ",") if satz is not None else "—",
             _e(rate_am_stichtag), _d(bindung), _e(rest_zb)]
         zeilen.append(zeile)

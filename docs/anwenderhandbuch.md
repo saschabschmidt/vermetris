@@ -507,9 +507,24 @@ Bei einem Altdarlehen ohne ausdrücklich gespeicherte Einheitszuordnung wähle a
 
 Bei einem vor Eigentumsbeginn datierten Finanzierungsbeleg kann der Admin **Originalbeleg nur für diesen Vorschlag freigeben** wählen. Prüfen Sie den vollständigen Originalbeleg und die angezeigte Personengruppe, bevor Sie die Freigabe begründen und den Vorschlag erfassen. Die bestätigenden Personen öffnen den Originalbeleg direkt im offenen Vorschlag. Für einen bestehenden offenen Auszahlungsvorschlag können Sie **Mit Originalbeleg erneut vorlegen** wählen. Die neue Version übernimmt Einheiten und Auszahlungen. Alle Beteiligten bestätigen sie erneut. Mit Wirksamkeit, Widerruf oder Veraltung endet der Zugriff über den Vorschlag.
 
-### Ein Darlehen für mehrere Objekte
+### Ein Darlehen für einen Kauf über mehrere Objekte
 
-Finanziert ein Bankdarlehen mehrere Objekte, führen Sie es unter **Finanzierung → Darlehensgruppen** als **Darlehensgruppe**. Je Objekt bleibt ein eigenes **Teildarlehen** mit eigenem Tilgungsplan, Steuerbezug und Dokumenten. Die Gruppe hält je Teildarlehen den Betrag der **Mittelverwendung**; Vermetris rechnet daraus die Prozente und verteilt Beträge centgenau. Gingen beispielsweise 30.000 € in Haus A und 70.000 € in Haus B, beträgt die Aufteilung 30 % zu 70 %. Steuerlich werden Zinsen dem Objekt zugerechnet, für das das Geld verwendet wurde.
+Umfasst ein Erwerb Einheiten aus mehreren Objekten, zum Beispiel eine Wohnung und einen Stellplatz auf einem eigenen Grundstück, genügt ein einziges Darlehen.
+
+1. Tragen Sie am Erwerb für jede Einheit einen **Kaufpreisanteil** ein.
+2. Wählen Sie beim Darlehen unter **Finanzierung** oder im Schritt **Steuer und Darlehen** des Erwerbsassistenten die **finanzierten Einheiten**. Sie stehen nach Objekten geordnet zur Auswahl. Bei einem neuen Darlehen sind alle Einheiten des Kaufs vorbelegt, sobald die Kaufpreisanteile vollständig sind.
+
+Restschuld, Rate, Zinsen und Belastungen teilt Vermetris nach den Kaufpreisanteilen auf die Objekte auf, ein Rundungsrest bleibt beim ersten Objekt. Das Darlehen selbst behält einen gemeinsamen Tilgungsplan; seine Seite nennt die Aufteilung. Beim Übernehmen der Zinsen entsteht je Objekt eine Ausgabe. Berichte zu einem Objekt zeigen den Anteil und nennen den Gesamtbetrag des Darlehens.
+
+**Vorhandene Darlehen:** Ein Darlehen, das bisher nur über den Erwerb verknüpft ist, zählt weiter vollständig für sein Objekt; ein Hinweis macht darauf aufmerksam. Wählen Sie die weiteren Einheiten, gilt die Aufteilung für Plan und Auswertungen sofort. Schon als Ausgabe übernommene Zinsen bleiben zunächst beim bisherigen Objekt. **Zinsen aufteilen** verteilt sie ab dem gewählten Jahr. Wählen Sie nur Jahre, für die noch keine Steuererklärung abgegeben ist. Ausgaben mit bestätigter Bankzuordnung bleiben unverändert.
+
+**Gemeinsames Eigentum:** Ist ein Darlehen ausdrücklich allen Einheiten eines Objekts zugeordnet und dort Eigentum erfasst, lässt es sich nur auf weitere Objekte erweitern, wenn alle beteiligten Einheiten derselben Person gehören.
+
+Für ein Darlehen über mehrere Käufe nutzen Sie eine Darlehensgruppe.
+
+### Ein Darlehen für mehrere Käufe
+
+Finanziert ein Bankdarlehen mehrere Käufe in verschiedenen Objekten, führen Sie es unter **Finanzierung → Darlehensgruppen** als **Darlehensgruppe**. Je Objekt bleibt ein eigenes **Teildarlehen** mit eigenem Tilgungsplan, Steuerbezug und Dokumenten. Die Gruppe hält je Teildarlehen den Betrag der **Mittelverwendung**; Vermetris rechnet daraus die Prozente und verteilt Beträge centgenau. Gingen beispielsweise 30.000 € in Haus A und 70.000 € in Haus B, beträgt die Aufteilung 30 % zu 70 %. Steuerlich werden Zinsen dem Objekt zugerechnet, für das das Geld verwendet wurde.
 
 **Bestand zusammenfassen:** **Aus Bestand zusammenfassen** öffnet die Auswahl vorhandener Darlehen. Wählen Sie mindestens zwei Teildarlehen, vergeben Sie eine Bezeichnung und tragen Sie optional die Mittelverwendung je Darlehen ein. Bleibt das Feld leer, gilt der Ursprungsbetrag des Teildarlehens. Unter **Vorschläge für den Bestandsumzug** schlägt Vermetris Darlehen derselben Bank mit gleichem Laufzeitbeginn und Zinssatz in verschiedenen Objekten vor; **Vorschlag übernehmen** übernimmt die Auswahl in den Dialog. Bei **Neues Gruppendarlehen** tragen Sie die Konditionen des Gesamtdarlehens und die Mittelverwendung je Objekt ein. Ursprungsbetrag, eine eingetragene Restschuld und die Rate werden nach diesen Verwendungen auf die neuen Teildarlehen aufgeteilt.
 

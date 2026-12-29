@@ -26,6 +26,7 @@ from app.models import Ausgabe, Darlehen, EigeneKategorie, Einheit, Erwerb, Immo
 from app.services import anlage_v, anmietung, betriebskosten, darlehensplan
 from app.services import kategorien as K
 from app.services.ausgabe_zahlungen import grundsteuerabfluesse
+from app.services.finanzierung import am_objekt, objekt_betrag
 from app.services.mietkonto import NULL, TITELFORDERUNGEN, TITELKOSTEN, TITELZINSEN, fmt_euro, rest_vor_rueckzahlung
 
 CENT = Decimal("0.01")
@@ -475,9 +476,10 @@ def aufstellung(db: Session, immobilie: Immobilie, jahr: int, aktenzeichen: Opti
     if kd.zinsen_offen and schuldzinsen_ohne_darlehen:
         hinweise.append("Es gibt Schuldzinsen als Ausgabe ohne Bezug zu einem Darlehen; bitte vor der Übernahme aus dem Plan prüfen, ob es dieselben Raten sind.")
     zugeschlagen = NULL
-    for d in db.query(Darlehen).filter(Darlehen.immobilie_id == immobilie.id):
+    for d in db.query(Darlehen).filter(am_objekt([immobilie.id])):
         plan_d = darlehensplan.berechnen(d, bis=bis)
-        zugeschlagen += sum((z.zinsen for z in plan_d.zeilen if z.art == "aussetzung" and von <= z.datum <= bis), NULL)
+        zuschlag = sum((z.zinsen for z in plan_d.zeilen if z.art == "aussetzung" and von <= z.datum <= bis), NULL)
+        zugeschlagen += objekt_betrag(d, zuschlag, immobilie.id)
     if zugeschlagen > 0:  # Ratenaussetzung: Zuschlag ist erst bei Zahlung Werbungskosten
         hinweise.append(f"Zugeschlagene Zinsen ({fmt_euro(zugeschlagen)}) sind erst bei Zahlung als Werbungskosten abziehbar.")
     # WEG-Jahresabrechnung: Entnahmen aus der Erhaltungsrücklage nur als Hinweis.

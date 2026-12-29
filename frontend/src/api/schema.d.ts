@@ -2968,6 +2968,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/finanzierung/darlehen/{darlehen_id}/zinsen/aufteilen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Zinsen Aufteilen
+         * @description Früher übernommene Zinsen eines Darlehens über mehrere Objekte auf die Objekte verteilen, ab dem gewählten Jahr.
+         */
+        post: operations["zinsen_aufteilen_finanzierung_darlehen__darlehen_id__zinsen_aufteilen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/finanzierung/darlehen/{darlehen_id}/zinsperioden": {
         parameters: {
             query?: never;
@@ -9345,6 +9365,8 @@ export interface components {
             id: number;
             /** Notiz */
             notiz?: string | null;
+            /** Objekt */
+            objekt?: string | null;
         };
         /** BenutzerAnlegenIn */
         BenutzerAnlegenIn: {
@@ -10101,6 +10123,11 @@ export interface components {
             id: number;
             /** Immobilie Id */
             immobilie_id: number;
+            /**
+             * Immobilie Ids
+             * @default []
+             */
+            immobilie_ids: number[];
             /** Kreditgeber */
             kreditgeber: string;
             /**
@@ -10113,6 +10140,11 @@ export interface components {
             laufzeit_beginn?: string | null;
             /** Laufzeitende */
             laufzeitende?: string | null;
+            /**
+             * Objekt Aufteilung
+             * @default
+             */
+            objekt_aufteilung: string;
             /**
              * Plan Quelle
              * @default keiner
@@ -10132,6 +10164,11 @@ export interface components {
             tilgungsfreie_monate?: number | null;
             /** Tilgungsmodalitaet */
             tilgungsmodalitaet?: string | null;
+            /**
+             * Ungeteilte Zinsen
+             * @default []
+             */
+            ungeteilte_zinsen: number[];
             /** Ursprungsbetrag */
             ursprungsbetrag: number;
             /** Vertragsdatum */
@@ -12232,6 +12269,8 @@ export interface components {
             hinweise: string[];
             /** Immobilie Id */
             immobilie_id: number;
+            /** Immobilie Ids */
+            immobilie_ids: number[];
             /** Kreditgeber */
             kreditgeber: string;
             /** Laufzeitende */
@@ -19758,6 +19797,11 @@ export interface components {
             /** Zinsen */
             zinsen?: number | null;
         };
+        /** ZinsenAufteilen */
+        ZinsenAufteilen: {
+            /** Ab Jahr */
+            ab_jahr: number;
+        };
         /** ZinsenErgebnis */
         ZinsenErgebnis: {
             /** Angelegt */
@@ -19871,6 +19915,8 @@ export interface components {
             im_szenario: boolean;
             /** Immobilie Id */
             immobilie_id: number;
+            /** Immobilie Ids */
+            immobilie_ids: number[];
             /** Rate Heute */
             rate_heute?: string | null;
             /** Restschuld Zinsbindungsende */
@@ -26868,6 +26914,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ZinsAbweichung"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    zinsen_aufteilen_finanzierung_darlehen__darlehen_id__zinsen_aufteilen_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                darlehen_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ZinsenAufteilen"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZinsenErgebnis"];
                 };
             };
             /** @description Validation Error */

@@ -7,7 +7,7 @@ from datetime import date
 from app.models import Ausgabe, AusgabePosition, Darlehen, Einheit, Zahlung, ZahlungZuordnung
 from app.models_extensions import DarlehensZahlung, Dokument
 from app.models_q5 import SteuerJahreskorrektur, SteuerSonderposten
-from app.services import ausgabe_zahlungen, betriebskosten, kategorien, steuer
+from app.services import ausgabe_zahlungen, betriebskosten, finanzierung, kategorien, steuer
 
 from . import fingerprint as _fingerprint_mod
 from . import kreis as _kreis_mod
@@ -84,7 +84,7 @@ def dublette(db, p, objekte):
         if a.bezahlt_am and abs((a.bezahlt_am - p.datum).days) <= 3:
             if any(abs(_regeln_mod.cent_quelle(x.betrag)) == abs(_regeln_mod.cent_quelle(p.betrag)) for x in a.positionen):
                 return True
-    for z in db.query(DarlehensZahlung).join(Darlehen, Darlehen.id == DarlehensZahlung.darlehen_id).filter(Darlehen.immobilie_id.in_(objekte)):
+    for z in db.query(DarlehensZahlung).join(Darlehen, Darlehen.id == DarlehensZahlung.darlehen_id).filter(finanzierung.am_objekt(objekte)):
         if abs((z.datum - p.datum).days) <= 3 and any(v is not None and abs(_regeln_mod.cent_quelle(v)) == abs(_regeln_mod.cent_quelle(p.betrag)) for v in (z.betrag, z.zinsen)):
             return True
     return False

@@ -519,6 +519,18 @@ def darlehen_bestaetigung_noetig(db: Session, darlehen: Darlehen) -> bool:
     )
 
 
+def _mehrere_objekte_in_einer_hand(db: Session, darlehen: Darlehen, einheit_ids: set[int]) -> bool:
+    """Wechsel zwischen einem und mehreren Objekten: Gehören alle Einheiten derselben Person, betrifft er niemanden sonst."""
+    einheiten = list(db.scalars(select(Einheit).where(Einheit.id.in_(einheit_ids))))
+    objekte = {e.immobilie_id for e in einheiten}
+    offen = offene_aenderungen(darlehen.immobilie_id, "darlehen").where(ObjektAenderung.darlehen_id == darlehen.id)
+    if len(objekte) < 2 or db.scalar(offen.limit(1)) is not None:
+        return False
+    heute = zeitbasis.heute()
+    personen = {einheit: ids for objekt in objekte for einheit, ids in beteiligung(db, objekt, heute).items()}
+    return all(len(personen[e.id]) == 1 for e in einheiten) and len({personen[e.id][0] for e in einheiten}) == 1
+
+
 def darlehen_direkt_pflegbar(db: Session, darlehen: Darlehen, payload: DarlehenUpdate) -> bool:
     basis = _basis(darlehen)
     daten = payload.model_dump(mode="json", exclude_unset=True)
@@ -530,6 +542,9 @@ def darlehen_direkt_pflegbar(db: Session, darlehen: Darlehen, payload: DarlehenU
     if darlehen.abgeloest_am is not None:
         return not geaendert
     zuordnung = {"immobilie_id", "einheit_ids", "erwerb_id"}
+    if geaendert and geaendert <= {"einheit_ids", "erwerb_id"} and _mehrere_objekte_in_einer_hand(
+            db, darlehen, set(darlehen.einheit_ids) | set(daten.get("einheit_ids", ()))):
+        return True
     if geaendert.intersection(zuordnung):
         immobilie_id = daten.get("immobilie_id", darlehen.immobilie_id)
         standard = [] if immobilie_id != darlehen.immobilie_id else darlehen.einheit_ids

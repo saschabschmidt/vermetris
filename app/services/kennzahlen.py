@@ -37,7 +37,7 @@ from app.models import Darlehen, Einheit, Immobilie
 from app.services import anmietung, darlehensplan, uebersicht
 from app.services import kategorien as K
 from app.services.banktabellen import erwerb_namen
-from app.services.finanzierung import beleihung, gewicht
+from app.services.finanzierung import am_objekt, beleihung, gewicht, objekt_betrag
 from app.services.ruecklagen import OHNE_FLAECHE
 from app.services.steuer import kaufpreisanteile_vollstaendig, objekt_anteil
 
@@ -233,8 +233,8 @@ def objekt_kennzahlen(db: Session, immobilie: Immobilie, jahr: int, stichtag: da
     hinweise += ["Nur angemietet zur Untervermietung: keine Eigentumskennzahlen; nicht in den Portfolio-Renditen."] if nur_angemietet else h
     bel = beleihung(db, immobilie.id, bis)
     hinweise.extend(bel.hinweise)
-    darlehen = list(db.query(Darlehen).filter(Darlehen.immobilie_id == immobilie.id))
-    ursprung = sum((auf_cent(d.ursprungsbetrag or 0) for d in darlehen), NULL)
+    ursprung = sum((objekt_betrag(d, auf_cent(d.ursprungsbetrag or 0), immobilie.id)
+                    for d in db.query(Darlehen).filter(am_objekt([immobilie.id]))), NULL)
     if basis == "wert":
         grundlage = bel.wert_basis if bel.quelle else None
         eigenkapital = (grundlage - bel.restschuld_anzeige) if grundlage is not None and bel.restschuld_anzeige is not None else None
