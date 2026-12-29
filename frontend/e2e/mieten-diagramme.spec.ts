@@ -1,17 +1,15 @@
-// Analysen: Diagramme zu Miete und offenen Forderungen, mit Tabellenansicht.
-import { expect, test } from "./fixtures";
+// Mieten: Diagramme zu Miete und offenen Forderungen, mit Tabellenansicht.
+import { expect, nurObjekt, test } from "./fixtures";
 
-test("Analysen zeigen Soll und Eingang je Monat", async ({ page, request }) => {
+test("Mieten zeigen Soll und Eingang je Monat", async ({ page, request }) => {
   const o = await (await request.post("/api/immobilien/", { data: { name: "Diagrammhaus", adresse: "Weg 8" } })).json();
   const e = await (await request.post("/api/einheiten/", { data: { immobilie_id: o.id, typ: "Wohnung", bezeichnung: "WE D" } })).json();
   const m = await (await request.post("/api/miete/mieter", { data: { vorname: "Dora", nachname: "Diagramm" } })).json();
   await request.post("/api/miete/vertraege", { data: { einheit_id: e.id, mieter_id: m.id, startdatum: "2025-01-01", erste_kondition: { kaltmiete: 650 } } });
 
   await page.addInitScript(() => localStorage.setItem("vermetris.thema", "hell"));
-  await page.goto("/");
-  await page.getByRole("link", { name: "Analysen" }).first().click();
-  await expect(page.getByRole("heading", { name: "Analysen", level: 1 })).toBeVisible();
-  await page.getByRole("group", { name: "Filter", exact: true }).getByLabel("Objekt").selectOption({ label: "Diagrammhaus" });
+  await nurObjekt(page, o.id);
+  await page.goto("/mieten");
   const diagramm = page.getByRole("figure", { name: /^Säulendiagramm Soll und/ });
   const balken = diagramm.locator('.recharts-bar-rectangle path[fill="var(--vm-reihe-1)"]:visible').first();
   const achse = diagramm.locator(".recharts-cartesian-axis-tick-value").first();
@@ -61,9 +59,10 @@ test("Analysen zeigen Soll und Eingang je Monat", async ({ page, request }) => {
       await page.getByRole("option", { name: index === 0 ? /Dunkles Design/ : /Helles Design/ }).click();
     }
   }
-  await page.getByRole("button", { name: "Tabelle", exact: true }).click();
+  const panel = page.locator("section").filter({ has: page.getByRole("heading", { name: "Miete je Monat: Soll und Eingang", exact: true }) }).last();
+  await panel.getByRole("button", { name: "Tabelle", exact: true }).click();
   await expect(page.getByRole("columnheader", { name: "Offen (aktueller Stand)" })).toBeVisible();
-  await expect(page.getByRole("row").filter({ hasText: "650,00" }).first()).toBeVisible();
+  await expect(panel.getByRole("row").filter({ hasText: "650,00" }).first()).toBeVisible();
   await expect(page.getByText("Offene Forderungen nach Alter")).toBeVisible();
   await expect(page.getByRole("list", { name: "Verträge mit offenen Beträgen" })).toContainText("Dora Diagramm");
 });

@@ -1,8 +1,8 @@
 // zwei synthetische Darlehen, eine Bewertung, beide Themen.
-import { expect, test } from "./fixtures";
+import { expect, nurObjekt, test } from "./fixtures";
 
 for (const thema of ["hell", "dunkel"] as const) {
-  test("Finanzierungsübersicht " + thema, async ({ page, request }) => {
+  test("Finanzierungsgrafiken " + thema, async ({ page, request }) => {
     const posten = async (url: string, data: object) => {
       const r = await request.post(url, { data });
       expect(r.ok(), await r.text()).toBeTruthy();
@@ -14,30 +14,30 @@ for (const thema of ["hell", "dunkel"] as const) {
       await posten("/api/finanzierung/darlehen", { immobilie_id: o.id, kreditgeber, ursprungsbetrag: restschuld, restschuld, end_zinsbindung, laufzeit_beginn: "2020-01-01", zinssatz: 2 });
     }
     await page.addInitScript(t => localStorage.setItem("vermetris.thema", t), thema);
-    await page.goto("/");
-    await page.getByRole("link", { name: "Analysen" }).first().click();
+    await nurObjekt(page, o.id);
+    await page.goto("/finanzierung");
     await expect(page.locator('[data-theme="' + thema + '"]').first()).toBeVisible();
-    await page.getByRole("group", { name: "Filter", exact: true }).getByLabel("Objekt").selectOption({ label: "AN5 Test " + thema });
-    const panel = page.locator("section").filter({ has: page.getByRole("heading", { name: "Finanzierungsübersicht", exact: true }) });
-    await expect(panel.getByText("40,0 % (G)", { exact: true }).first()).toBeVisible();  // LTV mit Kürzel der Grundlage
-    await expect(panel.getByText("80.000,00 €", { exact: true }).first()).toBeVisible();
-    await expect(panel.getByText("Nächste auslaufende Zinsbindung", { exact: true })).toBeVisible();
-    await expect(panel.getByText(/Bewertung:.*veraltet/)).toBeVisible();
-    await expect(panel.getByText(/DSCR .*Zahlungsfluss/).first()).toBeVisible();
-    await panel.getByRole("group", { name: "DSCR-Sicht" }).getByRole("button", { name: "Nettokaltmiete" }).click();
-    await expect(panel.getByText(/DSCR .*Nettokaltmiete/).first()).toBeVisible();
+    const panel = (titel: string) => page.locator("section").filter({ has: page.getByRole("heading", { name: titel, exact: true }) }).last();
+    const beleihung = panel("Beleihung je Objekt").getByRole("row").filter({ hasText: "AN5 Test " + thema });
+    await expect(beleihung).toContainText("40,0 % (G)");  // LTV mit Kürzel der Grundlage
+    await expect(beleihung).toContainText("80.000,00");
+    const dscr = panel("Kapitaldienstdeckung (DSCR)");
+    await dscr.getByRole("group", { name: "DSCR-Sicht" }).getByRole("button", { name: "Nettokaltmiete" }).click();
+    await expect(dscr.getByRole("button", { name: "Nettokaltmiete" })).toHaveAttribute("aria-pressed", "true");
     // Zeitstrahl nach Laufzeitbeginn, Name mit Zweck statt laufender Nummer
-    const strahl = panel.getByRole("figure", { name: "Zinsbindungs-Zeitstrahl, nach Laufzeitbeginn sortiert" });
+    const strahl = panel("Zinsbindungen").getByRole("figure", { name: "Zinsbindungs-Zeitstrahl, nach Laufzeitbeginn sortiert" });
     await expect(strahl).toContainText("Testbank A · AN5 Test " + thema);
     await expect(strahl).not.toContainText("#");
-    await panel.getByRole("button", { name: "Restschuld-Tabelle" }).click();
-    await expect(panel.getByRole("row").filter({ hasText: "Testbank A" }).first()).toContainText("50.000,00");
-    await panel.getByRole("button", { name: "Zinsbindungs-Tabelle" }).click();
-    await expect(panel.getByRole("row").filter({ hasText: "Testbank B" }).last()).toContainText("01.01.2032");
+    const restschuld = panel("Restschuldverlauf");
+    await restschuld.getByRole("button", { name: "Tabelle", exact: true }).click();
+    await expect(restschuld.getByRole("row").filter({ hasText: "Testbank A" }).first()).toContainText("50.000,00");
+    await expect(restschuld.getByText(/^Testbank A .*: Gepflegte Restschuld: Erfassungsdatum unbekannt/)).toBeVisible();
+    await panel("Zinsbindungen").getByRole("button", { name: "Tabelle", exact: true }).click();
+    await expect(panel("Zinsbindungen").getByRole("row").filter({ hasText: "Testbank B" })).toContainText("01.01.2032");
   });
 }
 
-test("Finanzierungsübersicht: Bankplan-Lücke bleibt sichtbar", async ({ page, request }) => {
+test("Restschuldverlauf: Bankplan-Lücke bleibt sichtbar", async ({ page, request }) => {
   const posten = async (url: string, data: object) => {
     const r = await request.post(url, { data });
     expect(r.ok(), await r.text()).toBeTruthy();
@@ -69,10 +69,9 @@ test("Finanzierungsübersicht: Bankplan-Lücke bleibt sichtbar", async ({ page, 
   // Ausgelassener Monat (vor 3 Monaten) als "MM/JJJJ" – Zielfeld der Prüfung.
   const luecke = new Date(Date.UTC(jetzt.getUTCFullYear(), jetzt.getUTCMonth() - 3, 1));
   const lueckenText = `${String(luecke.getUTCMonth() + 1).padStart(2, "0")}/${luecke.getUTCFullYear()}`;
-  await page.goto("/");
-  await page.getByRole("link", { name: "Analysen" }).first().click();
-  await page.getByRole("group", { name: "Filter", exact: true }).getByLabel("Objekt").selectOption({ label: "AN5 Lücke" });
-  const panel = page.locator("section").filter({ has: page.getByRole("heading", { name: "Finanzierungsübersicht", exact: true }) });
+  await nurObjekt(page, o.id);
+  await page.goto("/finanzierung");
+  const panel = page.locator("section").filter({ has: page.getByRole("heading", { name: "Restschuldverlauf", exact: true }) }).last();
   const grafik = page.getByRole("img", { name: /Restschuldverlauf/ });
   await expect(grafik).toBeVisible();
   // Im ausgelassenen Monat: sichtbarer Einzelpunkt des vollständigen Darlehens, keine Stapelfläche.
@@ -81,12 +80,12 @@ test("Finanzierungsübersicht: Bankplan-Lücke bleibt sichtbar", async ({ page, 
   expect(await grafik.locator("polygon title", { hasText: lueckenText }).count()).toBe(0);
   // Bekannter Einzelverlauf im Lückenabschnitt als Linie.
   await expect(grafik.locator("polyline").first()).toBeVisible();
-  await expect(panel.getByText(/In Lücken \(Monatssaldo fehlt\)/)).toBeVisible();
+  await expect(panel.getByText(/Wo ein Stand fehlt, stehen die Darlehen einzeln/)).toBeVisible();
   await expect(panel.locator("figcaption").getByText("Testbank Plan")).toBeVisible();
   await expect(panel.locator("figcaption").getByText("Testbank Lücke")).toBeVisible();
 });
 
-test("Finanzierungsübersicht: Darlehen mit, ohne Laufzeitende und endfällig bleiben gestapelt", async ({ page, request }) => {
+test("Restschuldverlauf: Darlehen mit, ohne Laufzeitende und endfällig bleiben gestapelt", async ({ page, request }) => {
   const posten = async (url: string, data: object) => {
     const r = await request.post(url, { data });
     expect(r.ok(), await r.text()).toBeTruthy();
@@ -101,9 +100,8 @@ test("Finanzierungsübersicht: Darlehen mit, ohne Laufzeitende und endfällig bl
     ursprungsbetrag: 50000, laufzeit_beginn: "2021-01-01", laufzeitende: "2031-01-01", zinssatz: 3 });
   await posten("/api/finanzierung/darlehen", { immobilie_id: o.id, kreditgeber: "TEST-Bank C", art: "annuitaet",
     ursprungsbetrag: 80000, laufzeit_beginn: "2022-01-01", zinssatz: 2, rate: 600 });
-  await page.goto("/");
-  await page.getByRole("link", { name: "Analysen" }).first().click();
-  await page.getByRole("group", { name: "Filter", exact: true }).getByLabel("Objekt").selectOption({ label: "AN5 Planende" });
+  await nurObjekt(page, o.id);
+  await page.goto("/finanzierung");
   const grafik = page.getByRole("img", { name: /Restschuldverlauf/ });
   await expect(grafik).toBeVisible();
   // Nach den Laufzeitenden von A und B bleibt die Fläche gestapelt (fortgeschriebene, offene Restschuld) …

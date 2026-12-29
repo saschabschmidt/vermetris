@@ -62,6 +62,15 @@ export function uebernaechsterMonat() {
   return new Date(Date.UTC(jahr, monat + 1, 1)).toISOString().slice(0, 10);
 }
 
+/** Beschränkt die Grafiken einer Seite auf ein Objekt, damit Daten anderer Tests nicht mitzählen. */
+export async function nurObjekt(page: import("@playwright/test").Page, immobilieId: number) {
+  await page.route(/\/api\/analytics\//, (route) => {
+    const url = new URL(route.request().url());
+    url.searchParams.set("immobilie_id", String(immobilieId));
+    return route.continue({ url: url.href });
+  });
+}
+
 /** Schließt die nach einem Bankimport automatisch geöffnete Sammelprüfung. */
 export async function sammelpruefungSchliessen(page: import("@playwright/test").Page) {
   const dialog = page.getByRole("dialog", { name: /Sammelpr\u00fcfung/ });

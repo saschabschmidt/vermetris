@@ -39,7 +39,6 @@ import EigeneFinanzierung from "./pages/EigeneFinanzierung";
 import NichtGefunden from "./pages/NichtGefunden";
 
 // Diagrammbibliothek nur laden, wenn eine Seite mit Diagrammen geöffnet wird.
-const Analysen = lazy(() => import("./pages/Analysen"));
 const Szenarien = lazy(() => import("./pages/Szenarien"));
 const DesignSystem = import.meta.env.DEV ? lazy(() => import("./pages/DesignSystem")) : null;
 
@@ -83,8 +82,9 @@ function AppRouten() {
           <Route path="/steuer" element={<Steuer />} />
           <Route path="/steuer/beteiligte" element={<SteuerBeteiligte />} />
           <Route path="/einstellungen" element={<Einstellungen />} />
-          <Route path="/analysen" element={<Suspense fallback={<p className="text-muted">Lade Analysen …</p>}><Analysen /></Suspense>} />
           <Route path="/szenarien" element={<Suspense fallback={<p className="text-muted">Lade Szenarien …</p>}><Szenarien /></Suspense>} />
+          {/* Die Grafiken stehen auf den Fachseiten; alte Lesezeichen führen zur Übersicht. */}
+          <Route path="/analysen" element={<Navigate to="/" replace />} />
           <Route path="/miete" element={<Navigate to="/mieten" replace />} />
         </>}
         {DesignSystem && <Route path="/design" element={<Suspense fallback={<p className="text-muted">Lade Design-System …</p>}><DesignSystem /></Suspense>} />}

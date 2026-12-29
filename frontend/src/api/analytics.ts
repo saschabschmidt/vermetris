@@ -1,4 +1,4 @@
-// Analysen: Miete je Monat, offene Forderungen nach Alter.
+// Auswertungen für die Grafiken auf den einzelnen Seiten.
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { api, auspacken } from "./client";
 import type { Schemas } from "./client";
@@ -36,22 +36,6 @@ export function useForderungsAlter(immobilieId: number | null) {
       await sollstellen();
       return auspacken(api.GET("/analytics/forderungen-alter", { params: { query: immobilieId ? { immobilie_id: immobilieId } : {} } }));
     },
-  });
-}
-
-
-export type EinnahmenAusgaben = Schemas["EinnahmenAusgaben"];
-export type EinnahmenAusgabenRaster = "monat" | "jahr";
-
-/** Rein lesend: keine Sollstellung, kein Platzhalter aus einem anderen Zeitraum/Objekt. */
-export function useEinnahmenAusgaben(von: string, bis: string, immobilieId: number | null,
-  raster: EinnahmenAusgabenRaster, gueltig: boolean) {
-  return useQuery({
-    queryKey: ["analytics", "einnahmen-ausgaben", von, bis, immobilieId, raster],
-    enabled: gueltig,
-    queryFn: () => auspacken(api.GET("/analytics/einnahmen-ausgaben", {
-      params: { query: { von: `${von}-01`, bis: `${bis}-01`, raster, ...(immobilieId !== null ? { immobilie_id: immobilieId } : {}) } },
-    })),
   });
 }
 
