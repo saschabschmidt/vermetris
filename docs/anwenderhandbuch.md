@@ -597,6 +597,14 @@ Wird eine Rate über den Bankabgleich als **Darlehensrate** zugeordnet (oder von
 
 Der **Ratenmonat** steuert nur den Soll/Ist-Vergleich (Abschnitt **Gezahlte Raten**), die Übernahme der Zins-/Tilgungsaufteilung aus dem Plan und die Ratenabdeckung in der Kapitaldienstdeckung (DSCR) auf der Seite Finanzierung: Dort deckt die Rate den gewählten Monat, auch wenn sie später abgebucht wurde. Eine aus dem Plan übernommene Aufteilung wird beim Wechsel des Ratenmonats neu aus dem Plan des neuen Monats übernommen; eine manuell eingetragene Aufteilung bleibt unverändert (mit Hinweis). Bankabgleich, Zahlungsfluss/Cashflow, Steuer, Zinsbescheinigung und datumsbezogene Zugriffsrechte bleiben am tatsächlichen **Zahlungsdatum**.
 
+### Finanzierung im Verlauf je Objekt, Einheit und Erwerb
+
+Der Block **Finanzierung im Verlauf** zeigt beim Objekt, bei der Einheit und beim Erwerb dieselben drei Ansichten wie die Seite Finanzierung: Restschuldverlauf, Zinsbindungen und Kapitaldienstdeckung. Der Block lässt sich verschieben und einklappen.
+
+- Finanziert ein Darlehen mehrere Einheiten, zählt nur der Teil der Auswahl, nach Kaufpreisanteil (ersatzweise nach Fläche oder zu gleichen Teilen). Der Anteil steht unter der Grafik.
+- Kosten mit Einheitsbezug zählen voll, Kosten eines Erwerbs bei dessen Einheiten. Gemeinsame Kosten des Hauses zählen nach Wohnfläche und erst ab dem Erwerb. Fehlt eine Wohnfläche, bleibt die Kapitaldienstdeckung leer.
+- Die Kapitaldienstdeckung im Block **Rendite** kann abweichen: Sie rechnet mit allen Einnahmen, zieht nur nicht umlagefähige Kosten ab und nimmt die Raten immer aus dem Darlehensplan.
+
 ### Grafiken auf den einzelnen Seiten
 
 | Seite | Grafiken |
@@ -616,12 +624,6 @@ Auf Übersicht, Objekt, Einheit und Finanzierung sind die Grafiken Blöcke: Sie 
 - Die Grafik beginnt mit der ersten erfassten Zahlung im gewählten Zeitraum.
 - Bei einer Einheit fehlen Kosten, Darlehen und Verträge, die für mehrere Einheiten gelten. Sie stehen beim Objekt.
 - Finanziert ein Darlehen Einheiten in mehreren Objekten, zählt beim Objekt nur dessen Anteil, auf der Übersicht das ganze Darlehen.
-
-**Finanzierung im Verlauf** zeigt beim Objekt, bei der Einheit und beim Erwerb dieselben drei Ansichten wie die Seite Finanzierung: Restschuldverlauf, Zinsbindungen und Kapitaldienstdeckung. Auch dieser Block lässt sich verschieben und einklappen.
-
-- Finanziert ein Darlehen mehrere Einheiten, zählt nur der Teil der Auswahl, nach Kaufpreisanteil (ersatzweise nach Fläche oder zu gleichen Teilen). Der Anteil steht unter der Grafik.
-- Kosten mit Einheitsbezug zählen voll, Kosten eines Erwerbs bei dessen Einheiten. Gemeinsame Kosten des Hauses zählen nach Wohnfläche und erst ab dem Erwerb. Fehlt eine Wohnfläche, bleibt die Kapitaldienstdeckung leer.
-- Die Kapitaldienstdeckung im Block **Rendite** kann abweichen: Sie rechnet mit allen Einnahmen, zieht nur nicht umlagefähige Kosten ab und nimmt die Raten immer aus dem Darlehensplan.
 
 **Kapitaldienstdeckung (DSCR)** auf der Seite Finanzierung zeigt nur Jahre, für die sich ein Wert ergibt. Aus dem Plan ergänzte Raten sind mit * gekennzeichnet.
 
