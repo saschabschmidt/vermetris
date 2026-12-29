@@ -391,7 +391,7 @@ Die wirtschaftliche Jahresabrechnung verwendet den Jahresbetrag im Leistungszeit
 
 ### Rücklagen und Zuführungsarten
 
-Unter **Rücklagen** am Objekt legen Sie rechnerische Töpfe an (z. B. Instandhaltung, Mietausfall, Steuern). Der Bestand ergibt sich aus Anfangsbestand, der geplanten Zuführung ab Beginn und den Buchungen (Einlagen, Entnahmen, Korrekturen). Für die Zuführung wählen Sie die Art:
+Unter **Rücklagen** am Objekt legen Sie rechnerische Töpfe an (z. B. Instandhaltung, Mietausfall, Steuern). Der Bestand ergibt sich aus Anfangsbestand, der geplanten Zuführung ab Beginn und den Buchungen (Einlagen, Entnahmen, Korrekturen); auf Wunsch zählen statt des Plans nur gebuchte Einlagen (siehe unten). Für die Zuführung wählen Sie die Art:
 
 - **€ je Monat**: fester Betrag, z. B. 100,00 €/Monat.
 - **% der Soll-Kaltmiete**: Prozent der Soll-Kaltmiete des Objekts im jeweiligen Monat (maximal 100 %).
@@ -404,6 +404,19 @@ Einen Topf legen Sie auf der Seite des Objekts für das ganze Objekt oder auf de
 Die **Bewirtschaftung** zeigt darunter **Frei verfügbar nach Rücklagen**: Cashflow nach Kapitaldienst abzüglich der geplanten Zuführungen und der Einlagen, zuzüglich der Entnahmen. Eine aus der Rücklage bezahlte Rechnung mindert den frei verfügbaren Betrag deshalb nicht zusätzlich. Korrekturen ändern nur den Bestand.
 
 **Zuführung ändern:** Wollen Sie künftig mehr, weniger oder nach einer anderen Art zuführen, klicken Sie auf den Topf und auf **Zuführung ändern**. Der neue Wert gilt ab dem gewählten Monat, die Monate davor bleiben unverändert. Der Topf listet alle Zuführungen mit ihrem Datum auf; eine geänderte Zuführung lässt sich dort wieder löschen. **Bearbeiten** ist für Korrekturen gedacht: Eine dort geänderte Zuführung gilt rückwirkend ab Beginn und verändert den Bestand.
+
+**Überweisung einer Rücklage zuordnen:** Überweisen Sie Geld auf ein Rücklagenkonto oder holen Sie es zurück, wählen Sie unter **Bankumsätze** beim Zuordnen das Ziel **Rücklage** und den Topf. Ein Ausgang gilt als Einlage, ein Eingang als Entnahme. Ist das Rücklagenkonto selbst importiert, ist es umgekehrt; ändern Sie dann die **Art**. Eine Überweisung für mehrere Töpfe teilen Sie mit **Weiteren Anteil hinzufügen** auf. Bei der nächsten Überweisung an dieselbe Gegenseite schlägt Vermetris die Zuordnung vor. Am Topf steht bei der Bewegung „Bank“; entfernen lässt sie sich nur, indem Sie die Zuordnung unter **Bankumsätze** stornieren.
+
+Sind beide Konten importiert, erscheint dieselbe Überweisung zweimal. Ordnen Sie eine Seite der Rücklage zu und die andere als **Umbuchung zwischen eigenen Konten**. Vermetris warnt, wenn für den Topf im Abstand von höchstens fünf Tagen schon eine gleich hohe Bewegung gebucht ist.
+
+**Bestand nach Plan oder nach Buchungen:** Beim Anlegen und Bearbeiten legt **Bestand wächst durch** fest, was zählt:
+
+- **geplante Zuführung** (Vorgabe): Vermetris rechnet jeden Monat die geplante Zuführung hinzu, auch wenn kein Geld überwiesen wird. Einlagen zählen zusätzlich.
+- **nur gebuchte Einlagen**: Der Bestand wächst nur durch Einlagen, die Sie von Hand buchen oder aus Bankumsätzen zuordnen. Der Topf zeigt daneben, was laut Plan bis heute zusammengekommen wäre. Auch „Frei verfügbar nach Rücklagen“ zieht dann nur die Einlagen ab.
+
+Überweisen Sie die geplante Zuführung tatsächlich, wählen Sie „nur gebuchte Einlagen“, sonst zählt sie doppelt. Vermetris weist beim Zuordnen darauf hin und kann den Topf dort direkt umstellen.
+
+**Alle Rücklagen auf einen Blick:** Die Startseite zeigt im Block **Rücklagen** alle Töpfe mit Einheit, Objekt, Plan je Monat, Ziel und Bestand sowie die Summen, auch nach Zweck. Der Name führt zur Seite der Einheit oder des Objekts.
 
 ### Skonto bei Ausgaben und Bankabgleich
 

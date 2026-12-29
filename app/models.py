@@ -741,7 +741,7 @@ class Ruecklage(Base):
     """Rücklagentopf je Objekt oder je Einheit (rechnerisch).
 
     Der Bestand ergibt sich aus Anfangsbestand, geplanter Zuführung und den
-    Bewegungen. Ohne einheit_id ist der Topf objektweit (gemeinsam); mit
+    Bewegungen; mit zufuehrung_gebucht zählt die geplante Zuführung nicht mit. Ohne einheit_id ist der Topf objektweit (gemeinsam); mit
     einheit_id gelten Soll-Kaltmiete und Fläche dieser Einheit. Die Felder
     konto_* sind für die spätere Erweiterung um ein echtes Konto mit Ist-Stand
     vorgesehen und werden derzeit nur angezeigt.
@@ -758,6 +758,8 @@ class Ruecklage(Base):
     ende: Mapped[date | None] = mapped_column(Date)
     anfangsbestand: Mapped[Decimal] = mapped_column(Geld(), nullable=False, default=0)
     zielbestand: Mapped[Decimal | None] = mapped_column(Geld())  # Hinweis bei Unterdeckung
+    # True: Der Bestand wächst nur durch gebuchte Einlagen; der Plan ist dann nur der Vergleich
+    zufuehrung_gebucht: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=false())
     konto_bezeichnung: Mapped[str | None] = mapped_column(String)  # Vorbereitung B-1 Option 2
     notiz: Mapped[str | None] = mapped_column(Text)
 
