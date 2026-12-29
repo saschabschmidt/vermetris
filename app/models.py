@@ -741,7 +741,7 @@ class Ruecklage(Base):
     """Rücklagentopf je Objekt oder je Einheit (rechnerisch).
 
     Der Bestand ergibt sich aus Anfangsbestand, geplanter Zuführung und den
-    Bewegungen. Ohne einheit_id ist der Topf objektweit (gemeinsam); mit
+    Bewegungen; mit zufuehrung_gebucht zählt die geplante Zuführung nicht mit. Ohne einheit_id ist der Topf objektweit (gemeinsam); mit
     einheit_id gelten Soll-Kaltmiete und Fläche dieser Einheit. Die Felder
     konto_* sind für die spätere Erweiterung um ein echtes Konto mit Ist-Stand
     vorgesehen und werden derzeit nur angezeigt.
@@ -758,10 +758,26 @@ class Ruecklage(Base):
     ende: Mapped[date | None] = mapped_column(Date)
     anfangsbestand: Mapped[Decimal] = mapped_column(Geld(), nullable=False, default=0)
     zielbestand: Mapped[Decimal | None] = mapped_column(Geld())  # Hinweis bei Unterdeckung
+    # True: Der Bestand wächst nur durch gebuchte Einlagen; der Plan ist dann nur der Vergleich
+    zufuehrung_gebucht: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=false())
     konto_bezeichnung: Mapped[str | None] = mapped_column(String)  # Vorbereitung B-1 Option 2
     notiz: Mapped[str | None] = mapped_column(Text)
 
     bewegungen: Mapped[list["RuecklageBewegung"]] = relationship("RuecklageBewegung", back_populates="ruecklage", cascade="all, delete-orphan", order_by="RuecklageBewegung.datum")
+    stufen: Mapped[list["RuecklageStufe"]] = relationship("RuecklageStufe", back_populates="ruecklage", cascade="all, delete-orphan", order_by="RuecklageStufe.gueltig_ab")
+
+
+class RuecklageStufe(Base):
+    """Geänderte Zuführung ab einem Monat; bis dahin gilt die Zuführung davor, zu Beginn die der Rücklage."""
+    __tablename__ = "ruecklage_stufen"
+    __table_args__ = (UniqueConstraint("ruecklage_id", "gueltig_ab", name="uq_ruecklage_stufen_monat"),)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    ruecklage_id: Mapped[int] = mapped_column(Integer, ForeignKey("ruecklagen.id", name="fk_ruecklage_stufen_ruecklage", ondelete="CASCADE"), nullable=False, index=True)
+    gueltig_ab: Mapped[date] = mapped_column(Date, nullable=False)  # immer ein Monatserster
+    zufuehrung_art: Mapped[str] = mapped_column(String, nullable=False)  # wie Ruecklage.zufuehrung_art
+    zufuehrung_wert: Mapped[Decimal] = mapped_column(Geld(), nullable=False)
+
+    ruecklage: Mapped["Ruecklage"] = relationship("Ruecklage", back_populates="stufen")
 
 
 class RuecklageBewegung(Base):
