@@ -25,6 +25,8 @@ import { api, auspacken } from "../api/client";
 import type { Kautionsanteil } from "../api/mietkonto";
 import { betragAlsText, heute, parseBetrag } from "../lib/zahlen";
 import { forderungTyp, monatAlsDatum } from "../lib/stichtag";
+import { KostenbezugWahl } from "./KostenbezugWahl";
+import { bezugAus, bezugEinheit, bezugVorgabe } from "../lib/kostenbezug";
 
 function RueckzahlungGuthaben({ vertragId, datum }: { vertragId: number; datum: string }) {
   const betrag = useRueckzahlungGuthaben(vertragId, datum);
@@ -123,7 +125,7 @@ function ausAnteil(a: BankAnteilIn): Entwurf {
   return {
     ...leer(a.betrag != null ? betragAlsText(a.betrag) : ""), ziel: a.ziel, vertrag: a.mietvertrag_id ? String(a.mietvertrag_id) : "",
     ausgabe: a.ausgabe_id ? String(a.ausgabe_id) : a.ausgabe_gruppe_id ? `gruppe-${a.ausgabe_gruppe_id}` : a.ausgabe_neu ? "neu" : "",
-    objekt: a.ausgabe_neu ? String(a.ausgabe_neu.immobilie_id) : "", einheit: a.ausgabe_neu?.einheit_id ? String(a.ausgabe_neu.einheit_id) : "",
+    objekt: a.ausgabe_neu ? String(a.ausgabe_neu.immobilie_id) : "", einheit: a.ausgabe_neu ? bezugAus(a.ausgabe_neu.einheit_id) : "",
     kategorie: a.ausgabe_neu?.kategorie ?? "", beleg: a.ausgabe_neu?.dokument_id ?? null, darlehen: a.darlehensgruppe_id ? "" : a.darlehen_id ? String(a.darlehen_id) : "",
     darlehensgruppe: a.darlehensgruppe_id ? String(a.darlehensgruppe_id) : "", bezug: a.bezug_umsatz_id ? String(a.bezug_umsatz_id) : "",
     kautionsanteil: a.kautionsanteil_id ? String(a.kautionsanteil_id) : "",
@@ -452,6 +454,8 @@ function Inhalt({ u, schliessen, weiter }: {
   const vorschauJeAnteil = new Map(anteile.map((a, i) => [a.schluessel, vorschauQueries[i].data]));
 
   const setze = (i: number, teil: Partial<Entwurf>) => setAnteile(anteile.map((a, j) => (j === i ? { ...a, ...teil } : a)));
+  const einheitenVon = (a: Entwurf) => einheiten.data?.filter((e) => e.immobilie_id === Number(a.objekt));
+  const bezugVon = (a: Entwurf) => a.einheit || bezugVorgabe(einheitenVon(a));
   const summe = anteile.reduce((s, a) => s + (parseBetrag(a.betrag) ?? 0), 0);
   const ohneBetrag = anteile.filter((a) => !a.betrag.trim()).length;
   const fehler: string[] = [];
@@ -465,6 +469,7 @@ function Inhalt({ u, schliessen, weiter }: {
       fehler.push(`${n}Kautionsanteil wählen`);
     if (a.ziel === "ausgabe" && !a.ausgabe) fehler.push(eingang ? `${n}Gutschrift wählen` : `${n}Ausgabe wählen oder neu anlegen`);
     if (a.ziel === "ausgabe" && a.ausgabe === "neu" && (!a.objekt || !a.kategorie)) fehler.push(`${n}Objekt und Kategorie wählen`);
+    if (a.ziel === "ausgabe" && a.ausgabe === "neu" && a.objekt && !bezugVon(a)) fehler.push(`${n}Einheit oder ganzes Objekt wählen`);
     if (a.ziel === "darlehensrate" && !a.darlehen && !a.darlehensgruppe) fehler.push(`${n}Darlehen oder Darlehensgruppe wählen`);
     if (a.ziel === "darlehensrate" && a.darlehen && a.darlehensgruppe) fehler.push(`${n}nur Darlehen oder Darlehensgruppe wählen`);
     if (a.ziel === "darlehensrate" && a.darlehensgruppe && !gruppenrateErlaubt) fehler.push(`${n}Gruppenraten nur für EUR-Umsätze`);
@@ -492,7 +497,7 @@ function Inhalt({ u, schliessen, weiter }: {
     ausgabe_id: a.ziel === "ausgabe" && a.ausgabe && a.ausgabe !== "neu" && !a.ausgabe.startsWith("gruppe-") ? Number(a.ausgabe) : null,
     ausgabe_gruppe_id: a.ziel === "ausgabe" && a.ausgabe.startsWith("gruppe-") ? Number(a.ausgabe.slice("gruppe-".length)) : null,
     ausgabe_neu: a.ziel === "ausgabe" && a.ausgabe === "neu"
-      ? { immobilie_id: Number(a.objekt), einheit_id: a.einheit ? Number(a.einheit) : null, kategorie: a.kategorie, dokument_id: a.beleg }
+      ? { immobilie_id: Number(a.objekt), einheit_id: bezugEinheit(bezugVon(a)), kategorie: a.kategorie, dokument_id: a.beleg }
       : null,
     bezug_umsatz_id: ["ruecklastschrift", "nk_ruecklastschrift"].includes(a.ziel) && a.bezug ? Number(a.bezug) : null,
     abrechnung_id: betriebskostenZiele.includes(a.ziel) && a.abrechnung ? Number(a.abrechnung) : null,
@@ -692,12 +697,7 @@ function Inhalt({ u, schliessen, weiter }: {
                       {immobilien.data?.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
                     </Auswahl>
                   </Feld>
-                  <Feld label="Einheit" hinweis="optional">
-                    <Auswahl value={a.einheit} onChange={(e) => setze(i, { einheit: e.target.value })}>
-                      <option value="">ganzes Objekt</option>
-                      {(einheiten.data ?? []).filter((e) => e.immobilie_id === Number(a.objekt)).map((e) => <option key={e.id} value={e.id}>{einheitName(e)}</option>)}
-                    </Auswahl>
-                  </Feld>
+                  <KostenbezugWahl einheiten={einheitenVon(a) ?? []} wert={bezugVon(a)} setzen={(einheit) => setze(i, { einheit })} gesperrt={!a.objekt} />
                   <Feld label="Kategorie">
                     <Auswahl value={a.kategorie} onChange={(e) => setze(i, { kategorie: e.target.value })}>
                       <option value="">Bitte wählen</option>

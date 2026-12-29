@@ -2208,6 +2208,17 @@ class ZinsenUebernehmen(BaseModel):
         model_config = ConfigDict(extra="forbid")
 
 
+class AusgabenEinheitZuordnen(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    ausgabe_ids: list[int] = Field(min_length=1, max_length=2000)
+    einheit_id: int
+
+
+class AusgabenEinheitErgebnis(BaseModel):
+    geaendert: int
+    uebersprungen: int  # gehören zu einem Beleg für mehrere Einheiten, einem Grundsteuerbescheid oder einer Darlehensbelastung
+
+
 class ZinsenAufteilen(BaseModel):
     model_config = ConfigDict(extra="forbid")
     ab_jahr: int = Field(ge=1900, le=2200)  # frühere, etwa schon erklärte Jahre bleiben unverändert
