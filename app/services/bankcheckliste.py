@@ -133,6 +133,13 @@ def energieausweis_text(a: Energieausweis) -> str | None:
     return ", ".join(t for t in teile if t) or None
 
 
+def erledigte_massnahmen(db: Session, haus_ids: set[int], einheit_ids: list[int], tag: date) -> list[Massnahme]:
+    """Bis zum Stichtag erledigte Maßnahmen am Haus oder an einer der Einheiten, die jüngste zuerst."""
+    return list(db.scalars(select(Massnahme).where(
+        Massnahme.immobilie_id.in_(haus_ids), Massnahme.status == "erledigt", (Massnahme.erledigt_am.is_(None)) | (Massnahme.erledigt_am <= tag),
+        (Massnahme.einheit_id.is_(None)) | (Massnahme.einheit_id.in_(einheit_ids))).order_by(Massnahme.erledigt_am.desc(), Massnahme.id.desc())))
+
+
 class _Bestand:
     """Alle Daten zur Auswahl in wenigen Abfragen."""
 
@@ -169,9 +176,7 @@ class _Bestand:
         self.geteilt = serien | {h for h, alle in im_haus.items() if any(hat_teileigentum(e) for e in alle)}
         self.geteilt |= {e.immobilie_id for e in einheiten if e.id in self.plaene or e.id in self.abrechnungen}
 
-        self.massnahmen = db.scalars(select(Massnahme).where(
-            Massnahme.immobilie_id.in_(haus_ids), Massnahme.status == "erledigt", (Massnahme.erledigt_am.is_(None)) | (Massnahme.erledigt_am <= tag),
-            (Massnahme.einheit_id.is_(None)) | (Massnahme.einheit_id.in_(self.ids))).order_by(Massnahme.erledigt_am.desc(), Massnahme.id.desc())).all()
+        self.massnahmen = erledigte_massnahmen(db, set(haus_ids), self.ids, tag)
         self.energie = {a.immobilie_id: a for a in db.scalars(select(Energieausweis).where(Energieausweis.immobilie_id.in_(haus_ids)))}
 
         kategorien = {a.kategorie for a in ARTEN.values() if a.kategorie}

@@ -748,7 +748,7 @@ TEST-GbR: 10.000 € Einnahmen und 2.000 € gemeinsame Werbungskosten. Eine vor
 
 ## Unterlagen für die Bank
 
-Als Admin unter **Finanzierung → Unterlagen für die Bank** stellst du zusammen, was die Bank bekommt: einen Bericht über die finanzierten Einheiten, den Portfoliobericht, die Immobilienaufstellung, die Banktabellen und die Mietaufstellung. Eine Checkliste zeigt, welche weiteren Unterlagen vorliegen. Eine gemeinsame Auswahl und ein Stichtag gelten für alles auf der Seite; nur die Immobilienaufstellung umfasst von sich aus den ganzen Bestand.
+Als Admin unter **Finanzierung → Unterlagen für die Bank** stellst du zusammen, was die Bank bekommt: einen Bericht über die finanzierten Einheiten, den Portfoliobericht, die Immobilienaufstellung, die Banktabellen und die Mietaufstellung. Eine Checkliste zeigt, welche weiteren Unterlagen vorliegen; Berichte und Unterlagen lassen sich als ein Paket herunterladen. Eine gemeinsame Auswahl und ein Stichtag gelten für alles auf der Seite; nur die Immobilienaufstellung umfasst von sich aus den ganzen Bestand.
 
 **Auswahl.** Anfangs ist der ganze Bestand gewählt. Mit **Auswahl leeren** beginnst du neu; ein Haken an der Gruppe wählt alle Einheiten eines Erwerbs, eines Objekts oder eines Eigentümers, je nach **Gruppieren nach**. Auf den Seiten von Einheit, Erwerb und Objekt öffnet **Unterlagen für die Bank** dieselbe Seite mit den passenden Einheiten. Ist nur ein Teil eines Mietvertrags gewählt, etwa die Wohnung ohne ihren Stellplatz, schlägt ein Hinweis die fehlende Einheit vor. Die Auswahl steht in der Adresse und bleibt beim Neuladen erhalten.
 
@@ -802,7 +802,19 @@ Die Checkliste zeigt zur Auswahl, welche Unterlagen Banken üblicherweise verlan
 - **Vorhandene Dokumente:** Dateien unter „Sonstiges“ erkennt die Checkliste nicht. Ordne sie einmal über **Bearbeiten** in der Dokumentenliste der passenden Kategorie zu.
 - **Nicht benötigt:** Damit nimmst du eine Unterlage für dieses Objekt, diesen Erwerb oder diese Einheit aus der Liste. **Nicht benötigte zeigen** holt sie zurück.
 
-**Energieausweis:** Art, Endenergie, Effizienzklasse, Energieträger, Ausstellungsdatum und „Gültig bis“ trägst du auf der Objektseite im Reiter **Unterlagen** ein. Nach dem Ausstellungsdatum schlägt Vermetris den Ablauf nach zehn Jahren vor. Die Angaben stehen auch im Bankbericht.
+### Unterlagen als Paket
+
+**Paket zusammenstellen** fasst Berichte und Unterlagen in einer ZIP-Datei zusammen. Vorher zeigt Vermetris alle Dateien, die infrage kommen; du wählst aus.
+
+- **Inhalt:** Bankbericht, Immobilienaufstellung, Mietaufstellung, Banktabellen, die Liste der Modernisierungen und die gefundenen Dokumente der Checkliste. Auswahl, Stichtag, Darstellung und die Angaben zu Mieternamen und IBAN gelten wie auf der Seite eingestellt. Ein Inhaltsverzeichnis kommt immer dazu.
+- **Vorauswahl:** Dateien mit Mieterdaten sind gekennzeichnet und nicht angehakt, ebenso veraltete Unterlagen. Ein Dokument, das für mehrere Einheiten gilt, liegt nur einmal im Paket.
+- **Dateinamen:** Im Paket heißen Dokumente nach Art, Einheit oder Erwerbsdatum und Datum, nicht nach der hochgeladenen Datei. Objekt und Einheit erscheinen mit deiner Bezeichnung.
+- **Keine Schwärzung:** Dokumente bleiben unverändert. Grundbuchauszug, Kaufvertrag und Protokolle können Namen anderer Personen enthalten. Soll die Bank eine geschwärzte Fassung bekommen, lade diese hoch.
+- **Nachweis:** Vermetris vermerkt Zeitpunkt, Stichtag, Einheiten und Dateiliste jedes Pakets. Unter **Bisher erstellte Pakete** siehst du die letzten 20. Die ZIP-Datei selbst speichert Vermetris nicht.
+
+### Energieausweis
+
+Art, Endenergie, Effizienzklasse, Energieträger, Ausstellungsdatum und „Gültig bis“ trägst du auf der Objektseite im Reiter **Unterlagen** ein. Nach dem Ausstellungsdatum schlägt Vermetris den Ablauf nach zehn Jahren vor. Die Angaben stehen auch im Bankbericht.
 
 ### Banktabellen
 

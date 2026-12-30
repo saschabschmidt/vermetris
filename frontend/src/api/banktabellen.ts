@@ -45,7 +45,7 @@ export function useBankvorschau(auswahl: BankAuswahl) {
   });
 }
 
-async function speichern(abruf: Promise<{ data?: unknown; error?: unknown; response: Response }>, ersatzname: string) {
+export async function speichern(abruf: Promise<{ data?: unknown; error?: unknown; response: Response }>, ersatzname: string) {
   const datei = await auspacken(abruf) as Blob;
   const { response } = await abruf;
   const name = response.headers.get("Content-Disposition")?.match(/filename="([^"]+)"/)?.[1] ?? ersatzname;

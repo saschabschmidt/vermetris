@@ -187,3 +187,32 @@ test("Checkliste: hochladen, abwählen, Frist ändern und Dokument der richtigen
   await page.getByRole("checkbox", { name: "Nur fehlende und veraltete" }).check();
   await expect(zeile("Flurkarte oder Lageplan, TEST-CL Haus")).toBeHidden();
 });
+
+test("Paket: Dateiliste mit Vorauswahl, Mieterdaten nur ausdrücklich, danach vermerkt", async ({ page, request }) => {
+  const { a, kauf } = await bestand(request, "TEST-ZIP");
+  const vertrag = (await (await request.get("/api/miete/vertraege")).json()).find((v: { einheit_id: number }) => v.einheit_id === a).id as number;
+  for (const [objekt_typ, objekt_id, kategorie] of [["erwerb", kauf, "kaufvertrag"], ["mietvertrag", vertrag, "mietvertrag"]] as const) {
+    const antwort = await request.post("/api/dokumente", { multipart: { objekt_typ, objekt_id: String(objekt_id), kategorie,
+      datei: { name: `TEST-ZIP ${kategorie}.pdf`, mimeType: "application/pdf", buffer: Buffer.from(`%PDF-1.4\n%TEST-ZIP ${kategorie}\n%%EOF\n`) } } });
+    expect(antwort.ok(), await antwort.text()).toBeTruthy();
+  }
+  await page.goto(`/finanzierung/bankunterlagen?einheiten=${a}`);
+  await page.getByRole("button", { name: "Paket zusammenstellen" }).click();
+  const dialog = page.getByRole("dialog", { name: "Paket für die Bank" });
+  await expect(dialog.getByRole("checkbox", { name: /^Bankbericht/ })).toBeChecked();
+  await expect(dialog.getByRole("checkbox", { name: /^Kaufvertrag, TEST-ZIP Kauf 1/ })).toBeChecked();
+  await expect(dialog.getByRole("checkbox", { name: /^Banktabellen/ })).not.toBeChecked();
+  const mietvertrag = dialog.getByRole("checkbox", { name: /^Mietvertrag, TEST-ZIP-A/ });
+  await expect(mietvertrag).not.toBeChecked();
+  await expect(dialog.getByText("Das Paket enthält Mieterdaten")).toBeHidden();
+  await mietvertrag.check();
+  await expect(dialog.getByText("Das Paket enthält Mieterdaten")).toBeVisible();
+  await dialog.getByRole("checkbox", { name: /^Immobilienaufstellung/ }).uncheck();
+
+  const download = page.waitForEvent("download");
+  await dialog.getByRole("button", { name: "ZIP mit 4 Dateien herunterladen" }).click();
+  expect((await download).suggestedFilename()).toMatch(/^unterlagen_bank_\d{4}-\d\d-\d\d\.zip$/);
+  await expect(dialog.getByText("Das Paket wurde heruntergeladen und vermerkt.")).toBeVisible();
+  await dialog.getByText(/^Bisher erstellte Pakete/).click();
+  await expect(dialog.getByRole("listitem").filter({ hasText: "TEST-ZIP-A" }).last()).toContainText("Mietvertrag_TEST-ZIP-A.pdf");
+});

@@ -11,7 +11,6 @@ Dieser Plan zeigt, woran nach der ersten Version gearbeitet wird. Er ist eine Ab
 
 ## Finanzierung und Unterlagen für Banken
 
-- **Unterlagen als Paket:** Berichte und ausgewählte Dokumente der Checkliste in einer Datei herunterladen.
 - **Szenarien erweitern:** eigene Szenarien benennen und speichern, abweichende Annahmen je Einheit und Darlehen, Ausgabe als PDF und eine grobe Rechnung nach Steuern. Danach Kauf, Verkauf, Sondertilgung oder eine große Sanierung durchspielen.
 - Alle Unterlagen entstehen als freigegebener Ausschnitt: Der Eigentümer entscheidet, was weitergegeben wird.
 
