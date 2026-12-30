@@ -323,7 +323,7 @@ function WegAbrechnungDialog({ einheitId, immobilieId, abrechnung: a, vorlage, s
           <div className="sm:col-span-4">
             <BelegAuswahl label="Jahresabrechnung (Beleg)" hinweis="Dokument der Einheit oder des Objekts" leer="Kein Beleg" wert={beleg}
               setzen={(id) => { speichern.reset(); setBeleg(id); }} dokumente={dokumente}
-              ziel={{ typ: "einheit", id: einheitId, kategorie: "abrechnung" }} />
+              ziel={{ typ: "einheit", id: einheitId, kategorie: "weg_abrechnung" }} />
           </div>
         </fieldset>
 

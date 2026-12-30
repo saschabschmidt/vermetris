@@ -128,3 +128,62 @@ test("Immobilienaufstellung: ganzer Bestand, fehlende Angaben am Haus und Darleh
   await page.getByRole("button", { name: "Immobilienaufstellung PDF" }).click();
   expect((await download).suggestedFilename()).toMatch(/^immobilienaufstellung_auszug_\d{4}-\d\d-\d\d\.pdf$/);
 });
+
+test("Checkliste: hochladen, abwählen, Frist ändern und Dokument der richtigen Kategorie zuordnen", async ({ page, request }) => {
+  const { haus, a } = await bestand(request, "TEST-CL");
+  const pdf = (text: string) => ({ name: `${text}.pdf`, mimeType: "application/pdf", buffer: Buffer.from(`%PDF-1.4\n%${text}\n%%EOF\n`) });
+  await page.goto(`/objekte/${haus}`);
+  await reiterOeffnen(page, "Unterlagen");
+  const ausweis = page.getByRole("form", { name: "Energieausweis" });
+  await ausweis.getByLabel("Effizienzklasse").selectOption("C");
+  await ausweis.getByLabel("Endenergie, kWh/(m²·a)").fill("95,5");
+  await ausweis.getByLabel("Ausgestellt am").fill("2020-02-29");
+  await ausweis.getByLabel("Ausgestellt am").blur();
+  await expect(ausweis.getByLabel("Gültig bis")).toHaveValue("2030-02-28");
+  await ausweis.getByRole("button", { name: "Energieausweis speichern" }).click();
+  await expect(ausweis.getByText("Gespeichert.")).toBeVisible();
+
+  // Ein altes Dokument unter „Sonstiges“ zählt erst mit der passenden Kategorie.
+  const alt = await request.post("/api/dokumente", { multipart: { objekt_typ: "immobilie", objekt_id: String(haus), kategorie: "sonstiges", datei: pdf("TEST-CL Flurkarte") } });
+  expect(alt.ok(), await alt.text()).toBeTruthy();
+  await page.goto(`/finanzierung/bankunterlagen?einheiten=${a}`);
+  const liste = page.getByRole("list", { name: "Unterlagen TEST-CL Haus" });
+  const zeile = (titel: string) => liste.getByRole("listitem", { name: titel });
+  await expect(zeile("Energieausweis, TEST-CL Haus")).toContainText("Angaben erfasst (Klasse C, 95,5 kWh/(m²·a)");
+  await expect(zeile("Flurkarte oder Lageplan, TEST-CL Haus")).toContainText("fehlt");
+  await page.goto(`/objekte/${haus}?reiter=unterlagen`);
+  await page.getByRole("button", { name: "TEST-CL Flurkarte.pdf bearbeiten" }).click();
+  await page.getByRole("dialog").getByLabel("Kategorie").selectOption("flurkarte");
+  await page.getByRole("dialog").getByRole("button", { name: "Speichern" }).click();
+  await expect(page.getByRole("dialog")).toBeHidden();
+
+  await page.goto(`/finanzierung/bankunterlagen?einheiten=${a}`);
+  await expect(zeile("Flurkarte oder Lageplan, TEST-CL Haus")).toContainText("vorhanden");
+  const grundbuch = zeile("Grundbuchauszug, TEST-CL Haus");
+  await grundbuch.getByRole("button", { name: "hochladen" }).click();
+  const dialog = page.getByRole("dialog", { name: "Grundbuchauszug hochladen" });
+  await dialog.getByLabel("Datei").setInputFiles(pdf("TEST-CL Grundbuch"));
+  await expect(dialog.getByRole("button", { name: "Hochladen", exact: true })).toBeDisabled(); // ohne Datum bleibt das Alter unbekannt
+  const vorFuenfMonaten = new Date();
+  vorFuenfMonaten.setDate(vorFuenfMonaten.getDate() - 150);
+  await dialog.getByLabel("Datum des Dokuments").fill(vorFuenfMonaten.toISOString().slice(0, 10));
+  await dialog.getByRole("button", { name: "Hochladen", exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await expect(grundbuch).toContainText("veraltet");
+  await expect(grundbuch.getByRole("link", { name: "TEST-CL Grundbuch.pdf" })).toBeVisible();
+  const frist = page.getByLabel("Grundbuchauszug: Frist in Monaten");
+  await frist.fill("6");
+  await frist.blur();
+  await expect(grundbuch).toContainText("vorhanden");
+  await frist.fill("3");
+  await frist.blur();
+  await expect(grundbuch).toContainText("veraltet");
+
+  await zeile("Modernisierungen, TEST-CL Haus").getByRole("button", { name: "nicht benötigt" }).click();
+  await expect(zeile("Modernisierungen, TEST-CL Haus")).toBeHidden();
+  await page.getByRole("checkbox", { name: "Nicht benötigte zeigen (1)" }).check();
+  await zeile("Modernisierungen, TEST-CL Haus").getByRole("button", { name: "wieder benötigt" }).click();
+  await expect(zeile("Modernisierungen, TEST-CL Haus")).toContainText("fehlt");
+  await page.getByRole("checkbox", { name: "Nur fehlende und veraltete" }).check();
+  await expect(zeile("Flurkarte oder Lageplan, TEST-CL Haus")).toBeHidden();
+});

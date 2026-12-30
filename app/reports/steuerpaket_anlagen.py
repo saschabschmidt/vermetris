@@ -22,7 +22,7 @@ from sqlalchemy.orm import Session
 from app.services.csv_export import csv_text
 
 # Abrechnungen an Objekt oder Einheit; „abrechnung“ ist z. B. die Hausgeldabrechnung der WEG.
-ABRECHNUNGSKATEGORIEN = {"abrechnung": "Abrechnung", "betriebskosten": "Betriebskostenabrechnung"}
+ABRECHNUNGSKATEGORIEN = {"abrechnung": "Abrechnung", "weg_abrechnung": "Jahresabrechnung der WEG", "betriebskosten": "Betriebskostenabrechnung"}
 _JAHR = re.compile(r"(?<!\d)(20\d{2})(?!\d)")
 
 

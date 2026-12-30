@@ -203,11 +203,12 @@ app.include_router(mietwert.router)
 app.include_router(darlehensplan.router)
 app.include_router(kennzahlen.router)
 
-from app.api import bank, banktabellen, bankzugriff, datev
+from app.api import bank, bankcheckliste, banktabellen, bankzugriff, datev
 app.include_router(bankzugriff.router)
 app.include_router(bank.router)
 app.include_router(datev.router)
 app.include_router(banktabellen.router)
+app.include_router(bankcheckliste.router)
 
 from app.api import darlehenszahlungen
 app.include_router(darlehenszahlungen.router)

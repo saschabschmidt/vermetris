@@ -1119,6 +1119,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/bankunterlagen/bedarf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Bedarf Setzen
+         * @description Eine Unterlage für ein Haus, einen Erwerb oder eine Einheit ab- oder wieder anwählen.
+         */
+        put: operations["bedarf_setzen_bankunterlagen_bedarf_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bankunterlagen/checkliste": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Checkliste */
+        get: operations["checkliste_bankunterlagen_checkliste_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bankunterlagen/fristen/{art}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Frist Setzen */
+        put: operations["frist_setzen_bankunterlagen_fristen__art__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/bankzuordnungen/{zuordnung_id}/mietmonat": {
         parameters: {
             query?: never;
@@ -3846,6 +3900,27 @@ export interface paths {
         /** Vorschlagsoptionen */
         get: operations["vorschlagsoptionen_immobilien__immobilie_id__aenderungsoptionen_get"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/immobilien/{immobilie_id}/energieausweis": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Energieausweis Lesen */
+        get: operations["energieausweis_lesen_immobilien__immobilie_id__energieausweis_get"];
+        /**
+         * Energieausweis Speichern
+         * @description Ersetzt die Angaben; sind alle leer, gibt es keinen Eintrag mehr.
+         */
+        put: operations["energieausweis_speichern_immobilien__immobilie_id__energieausweis_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -7559,6 +7634,18 @@ export interface components {
             /** Verfuegbar */
             verfuegbar: boolean;
         };
+        /** Ablageort */
+        Ablageort: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /**
+             * Typ
+             * @enum {string}
+             */
+            typ: "immobilie" | "erwerb" | "einheit" | "mietvertrag";
+        };
         /** AbloesungIn */
         AbloesungIn: {
             /** Betrag */
@@ -9687,6 +9774,20 @@ export interface components {
             /** Satz */
             satz: number | string;
         };
+        /** BedarfIn */
+        BedarfIn: {
+            /** Art */
+            art: string;
+            /** Benoetigt */
+            benoetigt: boolean;
+            /** Ort Id */
+            ort_id: number;
+            /**
+             * Ort Typ
+             * @enum {string}
+             */
+            ort_typ: "immobilie" | "erwerb" | "einheit";
+        };
         /**
          * BeendeterSaldo
          * @description Beendeter Vertrag mit offenem Saldo: für Übersicht und Einheitenliste, abschaltbar.
@@ -10409,6 +10510,56 @@ export interface components {
             tilgungsersatz: number | null;
             /** Zins */
             zins: number | null;
+        };
+        /** ChecklistenDokument */
+        ChecklistenDokument: {
+            /** Dateiname */
+            dateiname: string;
+            /** Datum */
+            datum: string | null;
+            /** Id */
+            id: number;
+        };
+        /** ChecklistenZeile */
+        ChecklistenZeile: {
+            /** Ablageorte */
+            ablageorte: components["schemas"]["Ablageort"][];
+            /** Aktiv */
+            aktiv: boolean;
+            /** Art */
+            art: string;
+            /** Datum */
+            datum: string | null;
+            /** Dokumente */
+            dokumente: components["schemas"]["ChecklistenDokument"][];
+            /** Frist Monate */
+            frist_monate: number | null;
+            /** Immobilie Id */
+            immobilie_id: number;
+            /** Kategorie */
+            kategorie: string | null;
+            /** Objekt */
+            objekt: string;
+            /** Ort */
+            ort: string;
+            /** Ort Id */
+            ort_id: number;
+            /**
+             * Ort Typ
+             * @enum {string}
+             */
+            ort_typ: "immobilie" | "erwerb" | "einheit";
+            /** Personenbezogen */
+            personenbezogen: boolean;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "vorhanden" | "veraltet" | "fehlt";
+            /** Text */
+            text: string | null;
+            /** Titel */
+            titel: string;
         };
         /** Darlehen */
         Darlehen: {
@@ -11969,6 +12120,42 @@ export interface components {
             /** Id */
             id: number;
         };
+        /** EnergieausweisDaten */
+        "EnergieausweisDaten-Input": {
+            /** Art */
+            art?: ("bedarf" | "verbrauch") | null;
+            /** Ausgestellt Am */
+            ausgestellt_am?: string | null;
+            /** Energietraeger */
+            energietraeger?: string | null;
+            /** Gueltig Bis */
+            gueltig_bis?: string | null;
+            /**
+             * Kennwert
+             * @description Endenergie in kWh/(m²·a)
+             */
+            kennwert?: number | string | null;
+            /** Klasse */
+            klasse?: ("A+" | "A" | "B" | "C" | "D" | "E" | "F" | "G" | "H") | null;
+        };
+        /** EnergieausweisDaten */
+        "EnergieausweisDaten-Output": {
+            /** Art */
+            art?: ("bedarf" | "verbrauch") | null;
+            /** Ausgestellt Am */
+            ausgestellt_am?: string | null;
+            /** Energietraeger */
+            energietraeger?: string | null;
+            /** Gueltig Bis */
+            gueltig_bis?: string | null;
+            /**
+             * Kennwert
+             * @description Endenergie in kWh/(m²·a)
+             */
+            kennwert?: string | null;
+            /** Klasse */
+            klasse?: ("A+" | "A" | "B" | "C" | "D" | "E" | "F" | "G" | "H") | null;
+        };
         /**
          * EntwurfZeile
          * @description Vorschlag für eine Kostenzeile aus der Vorjahresabrechnung (ohne Beleg und Betrag).
@@ -13020,6 +13207,11 @@ export interface components {
             werte: {
                 [key: string]: string;
             };
+        };
+        /** FristIn */
+        FristIn: {
+            /** Monate */
+            monate: number;
         };
         /**
          * GemeinsameAnnahmen
@@ -19512,6 +19704,22 @@ export interface components {
             /** Hinweis */
             hinweis: string;
         };
+        /** Unterlagencheckliste */
+        Unterlagencheckliste: {
+            /** Fristen */
+            fristen: {
+                [key: string]: number;
+            };
+            /** Hinweise */
+            hinweise: string[];
+            /**
+             * Stichtag
+             * Format: date
+             */
+            stichtag: string;
+            /** Zeilen */
+            zeilen: components["schemas"]["ChecklistenZeile"][];
+        };
         /** UntervermietungAufstellung */
         UntervermietungAufstellung: {
             /** Anmietungen */
@@ -23458,6 +23666,103 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["BankUmsatzDetail"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    bedarf_setzen_bankunterlagen_bedarf_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BedarfIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    checkliste_bankunterlagen_checkliste_get: {
+        parameters: {
+            query?: {
+                stichtag?: string | null;
+                /** @description Ausgewählte Einheiten; leer = alle */
+                einheit_ids?: number[] | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Unterlagencheckliste"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    frist_setzen_bankunterlagen_fristen__art__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                art: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FristIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -29849,6 +30154,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Vorschlagsoptionen"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    energieausweis_lesen_immobilien__immobilie_id__energieausweis_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                immobilie_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnergieausweisDaten-Output"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    energieausweis_speichern_immobilien__immobilie_id__energieausweis_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                immobilie_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EnergieausweisDaten-Input"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnergieausweisDaten-Output"];
                 };
             };
             /** @description Validation Error */

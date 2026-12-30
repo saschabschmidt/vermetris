@@ -6,6 +6,7 @@ import type { AdressZeile, AufstellungAuswahl, BankAuswahl, Bankvorschau, Eigent
 import { Betrag, Button, Datum, Eingabe, FehlerAnzeige, Feld, Hinweis, Laden, Panel, Reiterleiste, SeitenKopf, Tabelle } from "../design";
 import { BankauswahlPanel } from "../components/Bankauswahl";
 import { ImmobilienaufstellungAnzeige } from "../components/Immobilienaufstellung";
+import { UnterlagenchecklistePanel } from "../components/Unterlagencheckliste";
 import { FINANZIERUNG_LEISTE } from "../components/seitenReiter";
 import { LtvLegende } from "../components/LtvWert";
 import { ltvKuerzel } from "../lib/ltv";
@@ -186,7 +187,7 @@ export default function Bankunterlagen() {
     downloadKnopf(art, titel, aufgabe, beschaeftigt || gesperrt, primaer);
 
   return <>
-    <SeitenKopf titel="Unterlagen für die Bank" unter="Bericht, Tabellen und Mietaufstellung für frei gewählte Einheiten oder Erwerbe zum Stichtag" />
+    <SeitenKopf titel="Unterlagen für die Bank" unter="Berichte, Tabellen und Checkliste für frei gewählte Einheiten oder Erwerbe zum Stichtag" />
     <Reiterleiste label="Bereiche der Seite" reiter={FINANZIERUNG_LEISTE} aktiv="bankunterlagen" />
     {vorschau.isPending ? <Panel><Laden /></Panel> : vorschau.isError ? <Panel><FehlerAnzeige fehler={vorschau.error} erneut={() => vorschau.refetch()} /></Panel> : v ? <>
       <BankauswahlPanel einheiten={v.einheiten} gewaehlt={gewaehlt} aendern={auswaehlen} />
@@ -257,6 +258,7 @@ export default function Bankunterlagen() {
           </ul>
         </div>
       </Panel>
+      <UnterlagenchecklistePanel stichtag={stichtag} einheitIds={einheitIds} />
       <Panel titel="1. Finanzierung und Marktwert">
         <Tabelle spalten={finanzierungsspalten(v)} zeilen={v.finanzierung} schluessel={(z) => z.einheit_ids.join("-")} mindestbreite={1400} leer="Keine Einheit ausgewählt." />
         <LtvLegende />
