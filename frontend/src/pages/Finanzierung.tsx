@@ -21,6 +21,7 @@ import { DarlehensgruppeVerweis, DarlehensgruppenBereich } from "../components/D
 import { LtvLegende, LtvWert } from "../components/LtvWert";
 import { DarlehenAuszahlungen } from "../components/DarlehenAuszahlungen";
 import { Konditionen } from "../components/DarlehenKonditionen";
+import { ErsatzKennzahlen, Tilgungsersatz } from "../components/Tilgungsersatz";
 import { IstZahlungen } from "../components/DarlehenIst";
 import { ZinsbescheinigungBlock } from "../components/DarlehenZinsbescheinigung";
 import { FINANZIERUNG_REITER } from "../components/seitenReiter";
@@ -234,6 +235,7 @@ function DarlehenDetail({ d, objektName, anspringen, schliessen }: { d: Darlehen
           {pl?.ausgezahlt_bis_heute != null && <div className="flex flex-col">
             <span className="text-[12.5px] text-muted">Bis heute ausgezahlt</span><Betrag wert={pl.ausgezahlt_bis_heute} waehrung />
           </div>}
+          <ErsatzKennzahlen darlehenId={d.id} restschuld={pl?.restschuld_heute} />
         </div>
         {d.objekt_aufteilung ? (
           <p className="m-0 text-[13px] text-muted">Aufteilung nach Kaufpreisanteilen: {d.objekt_aufteilung}. Die Beträge hier gelten für das ganze Darlehen, Übersicht, Steuer und Berichte je Objekt rechnen mit dem Anteil.</p>
@@ -253,6 +255,7 @@ function DarlehenDetail({ d, objektName, anspringen, schliessen }: { d: Darlehen
           <Zinsperioden id={d.id} />
           <Sondertilgungen id={d.id} />
         </div>
+        <Tilgungsersatz darlehenId={d.id} />
         <Ratenaenderungen id={d.id} />
         <Belastungen id={d.id} />
         <DarlehenAuszahlungen darlehen={d} />

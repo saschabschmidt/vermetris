@@ -260,6 +260,8 @@ def delete_darlehen(darlehen_id: int, request: Request, db: Session = Depends(ge
         raise HTTPException(status_code=409, detail="Zu diesem Darlehen sind tatsächlich gezahlte Raten erfasst. Bitte diese zuerst entfernen.")
     if db.query(DarlehensBelastung).filter(DarlehensBelastung.darlehen_id == darlehen_id).first():
         raise HTTPException(status_code=409, detail="Zu diesem Darlehen sind Belastungen am Darlehenskonto erfasst. Bitte diese zuerst löschen.")
+    if obj is not None and obj.tilgungsersatz:
+        raise HTTPException(status_code=409, detail="Zu diesem Darlehen ist ein Tilgungsersatz erfasst. Bitte diesen zuerst löschen.")
     if db.query(Ausgabe).filter(Ausgabe.darlehen_id == darlehen_id).first():
         raise HTTPException(status_code=409, detail="Zu diesem Darlehen sind Zinsen als Ausgaben übernommen. Bitte diese zuerst löschen.")
     ok = crud.delete_darlehen(db, darlehen_id)

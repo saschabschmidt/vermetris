@@ -37,6 +37,7 @@ function Werte({ k }: { k: KennzahlWerte }) {
         <span>Soll-Kaltmiete <Betrag wert={k.soll_kaltmiete} waehrung /></span>
         <span>Bewirtschaftungskosten <Betrag wert={k.bewirtschaftungskosten} waehrung /></span>
         <span>Kapitaldienst <Betrag wert={k.kapitaldienst} waehrung /></span>
+        {k.tilgungsersatz ? <span>Beiträge zum Tilgungsersatz <Betrag wert={k.tilgungsersatz} waehrung /></span> : null}
         <span>Cashflow <Betrag wert={k.cashflow} waehrung /></span>
       </div>
     </div>

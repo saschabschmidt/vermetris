@@ -22,7 +22,7 @@ const GRUPPEN = [
 ] as const;
 
 type Zeile = {
-  periode: string; name: string; einnahmen: number; zins: number; tilgung: number; rate: number;
+  periode: string; name: string; einnahmen: number; zins: number; tilgung: number; rate: number; ersatz: number;
   ueberschuss: number; ausPlan: boolean; fehlt: boolean; zinsUnklar: boolean; erfasst: boolean; gruppen: Record<string, number>;
 };
 
@@ -35,11 +35,12 @@ function werte(p: CashflowWerte): Omit<Zeile, "periode" | "name"> {
   const einnahmen = p.einnahmen ?? 0, zins = p.zins ?? 0, tilgung = p.tilgung ?? 0;
   // Ohne Aufteilung ist nur die Summe aus Zins und Tilgung bekannt.
   const rate = (p.kapitaldienst_gesamt ?? 0) - zins - tilgung;
-  return { einnahmen, zins, tilgung, rate, gruppen, ausPlan: p.planersatz,
+  const ersatz = p.tilgungsersatz ?? 0; // Beiträge abzüglich Erstattungen und Auszahlungen
+  return { einnahmen, zins, tilgung, rate, ersatz, gruppen, ausPlan: p.planersatz,
     zinsUnklar: p.ausgaben == null && (p.einnahmen != null || p.kapitaldienst_gesamt != null),
-    erfasst: einnahmen !== 0 || ausgaben !== 0 || (rate + zins + tilgung !== 0 && !p.planersatz),
+    erfasst: einnahmen !== 0 || ausgaben !== 0 || ersatz !== 0 || (rate + zins + tilgung !== 0 && !p.planersatz),
     fehlt: p.netto == null && (p.einnahmen != null || p.kapitaldienst_gesamt != null || ausgaben > 0),
-    ueberschuss: cent(einnahmen - ausgaben - zins - tilgung - rate) };
+    ueberschuss: cent(einnahmen - ausgaben - zins - tilgung - rate - ersatz) };
 }
 
 function zeilenBilden(daten: Cashflow, jahre: boolean): Zeile[] {
@@ -50,7 +51,7 @@ function zeilenBilden(daten: Cashflow, jahre: boolean): Zeile[] {
   for (const m of monate.slice(Math.max(0, monate.findIndex((x) => x.erfasst)))) je.set(m.periode.slice(0, 4), [...(je.get(m.periode.slice(0, 4)) ?? []), m]);
   return [...je].map(([jahr, ms]) => ({
     periode: jahr, name: jahr, einnahmen: summe(ms, (m) => m.einnahmen), zins: summe(ms, (m) => m.zins),
-    tilgung: summe(ms, (m) => m.tilgung), rate: summe(ms, (m) => m.rate), ueberschuss: summe(ms, (m) => m.ueberschuss),
+    tilgung: summe(ms, (m) => m.tilgung), rate: summe(ms, (m) => m.rate), ersatz: summe(ms, (m) => m.ersatz), ueberschuss: summe(ms, (m) => m.ueberschuss),
     ausPlan: ms.some((m) => m.ausPlan), fehlt: ms.some((m) => m.fehlt), zinsUnklar: ms.some((m) => m.zinsUnklar), erfasst: ms.some((m) => m.erfasst),
     gruppen: Object.fromEntries(GRUPPEN.map((g) => [g.schluessel, summe(ms, (m) => m.gruppen[g.schluessel] ?? 0)])),
   }));
@@ -93,12 +94,14 @@ function Inhalt({ daten, zeitraum, tabelle, umfang }: { daten: Cashflow; zeitrau
   if (zeilen.length === 0) return <p className="m-0 text-sm text-muted">Im Zeitraum sind keine Zahlungen erfasst.</p>;
   const kapitaldienst = summe(zeilen, (z) => z.zins + z.tilgung + z.rate);
   const ausgaben = summe(zeilen, (z) => Object.values(z.gruppen).reduce((s, b) => s + b, 0));
+  const ersatz = summe(zeilen, (z) => z.ersatz);
   const unklar = zeilen.filter((z) => z.zinsUnklar);
   return <>
     <dl className="m-0 grid grid-cols-[repeat(auto-fit,minmax(130px,1fr))] gap-3 text-sm [&_dd]:m-0 [&_dd]:font-mono [&_dt]:text-[12.5px] [&_dt]:text-muted">
       <div><dt>Einnahmen</dt><dd>{formatEUR(summe(zeilen, (z) => z.einnahmen))}</dd></div>
       <div><dt>Ausgaben</dt><dd>{formatEUR(ausgaben)}</dd></div>
       <div><dt>Zins und Tilgung</dt><dd>{formatEUR(kapitaldienst)}</dd></div>
+      {ersatz ? <div><dt>Tilgungsersatz</dt><dd>{formatEUR(ersatz)}</dd></div> : null}
       <div><dt>Überschuss</dt><dd className="font-semibold">{formatEUR(summe(zeilen, (z) => z.ueberschuss))}</dd></div>
     </dl>
     {tabelle ? <Werte zeilen={zeilen} /> : <Diagramm zeilen={zeilen} />}
@@ -119,7 +122,7 @@ function Inhalt({ daten, zeitraum, tabelle, umfang }: { daten: Cashflow; zeitrau
 function Diagramm({ zeilen }: { zeilen: Zeile[] }) {
   const muster = "raten-" + useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const punkte = zeilen.map((z) => ({ ...z, ...Object.fromEntries(GRUPPEN.map((g) => [g.schluessel, -(z.gruppen[g.schluessel] ?? 0)])),
-    kapitaldienst: -cent(z.zins + z.tilgung + z.rate) }));
+    kapitaldienst: -cent(z.zins + z.tilgung + z.rate), ersatz: -z.ersatz }));
   const genutzt = GRUPPEN.filter((g) => zeilen.some((z) => z.gruppen[g.schluessel]));
   const mitRaten = punkte.some((p) => p.kapitaldienst !== 0);
   const rand = { stroke: "var(--vm-surface)", strokeWidth: 1, maxBarSize: 34, isAnimationActive: false, stackId: "fluss" } as const;
@@ -142,6 +145,7 @@ function Diagramm({ zeilen }: { zeilen: Zeile[] }) {
           {mitRaten && <Bar {...rand} dataKey="kapitaldienst" name="Zins und Tilgung" fill="var(--vm-reihe-7)">
             {zeilen.map((z) => <Cell key={z.periode} fill={z.ausPlan ? `url(#${muster})` : "var(--vm-reihe-7)"} />)}
           </Bar>}
+          {punkte.some((p) => p.ersatz) && <Bar {...rand} dataKey="ersatz" name="Tilgungsersatz" fill="var(--vm-reihe-6)" />}
           <Line dataKey="ueberschuss" name="Überschuss" type="linear" stroke="var(--vm-ink)" strokeWidth={2} dot={{ r: 3, fill: "var(--vm-ink)", strokeWidth: 0 }} isAnimationActive={false} />
         </ComposedChart>
       </ResponsiveContainer>
@@ -156,7 +160,8 @@ function Werte({ zeilen }: { zeilen: Zeile[] }) {
     { kopf: "Zeitraum", breite: "minmax(90px, 1fr)", zelle: (z) => z.name + (z.fehlt ? " (unvollständig)" : "") },
     sp("Einnahmen", (z) => z.einnahmen), ...genutzt.map((g) => sp(g.name, (z) => z.gruppen[g.schluessel] ?? 0)),
     sp("Zins", (z) => z.zins), sp("Tilgung", (z) => z.tilgung),
-    ...(zeilen.some((z) => z.rate) ? [sp("Rate ohne Aufteilung", (z) => z.rate)] : []), sp("Überschuss", (z) => z.ueberschuss),
+    ...(zeilen.some((z) => z.rate) ? [sp("Rate ohne Aufteilung", (z) => z.rate)] : []),
+    ...(zeilen.some((z) => z.ersatz) ? [sp("Tilgungsersatz", (z) => z.ersatz)] : []), sp("Überschuss", (z) => z.ueberschuss),
   ];
   return <Tabelle spalten={spalten} zeilen={zeilen} schluessel={(z) => z.periode} mindestbreite={spalten.length * 115} />;
 }

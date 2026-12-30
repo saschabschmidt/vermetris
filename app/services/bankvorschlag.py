@@ -25,11 +25,12 @@ from app.geld import auf_cent
 from app.models import Ausgabe, AusgabeGruppe, AusgabePosition, Darlehen, Einheit, Forderung, Kautionsbewegung, Mietvertrag, RuecklageBewegung, Zahlung
 from app.models_darlehensgruppe import Darlehensgruppe, DarlehensgruppeMitglied
 from app.models_extensions import BankUmsatz, BankZuordnung, DarlehensBelastung
+from app.models_tilgungsersatz import Tilgungsersatz, TilgungsersatzZahlung
 from app.services import ausgabe_abgleich, ausgabengruppen
 from app.services import bankzuordnung as bz
 from app.services import mietkonto as mk
 from app.services import vertragsparteien
-from app.services import darlehensgruppen
+from app.services import darlehensgruppen, tilgungsersatz
 
 NULL = Decimal("0.00")
 # Stichworte für Erwerbsnebenkosten und Bankentgelte
@@ -74,7 +75,8 @@ def _vorschlag(ziel: str, betrag: Decimal, gruende: list[str], muster: bool = Fa
     staerke = "hoch" if len(gruende) >= 2 or any(g.startswith("IBAN") for g in gruende) else "mittel"
     anteil: dict = {"ziel": ziel, "betrag": float(betrag)}
     for k in ("mietvertrag_id", "darlehen_id", "darlehensgruppe_id", "ausgabe_id", "bezug_umsatz_id", "erwerb_id",
-              "erwerb_nebenkosten_id", "bankentgelt_art", "einheit_ids", "ausgabe_gruppe_id", "ruecklage_id", "ruecklage_typ"):
+              "erwerb_nebenkosten_id", "bankentgelt_art", "einheit_ids", "ausgabe_gruppe_id", "ruecklage_id", "ruecklage_typ",
+              "tilgungsersatz_id", "tilgungsersatz_art"):
         if ids.get(k) is not None:
             anteil[k] = ids[k]
     if ids.get("erwerb_kaufpreis"):
@@ -187,6 +189,14 @@ def _ruecklage_wie(db: Session, z: BankZuordnung, u: BankUmsatz, eingang: bool) 
     return {"ruecklage_id": b.ruecklage_id, "ruecklage_typ": b.typ}
 
 
+def _tilgungsersatz_wie(db: Session, z: BankZuordnung, u: BankUmsatz, eingang: bool) -> Optional[dict]:
+    """Vertrag und Art der früheren Zuordnung; None bei anderer Richtung oder fehlender Zahlung."""
+    tz = db.get(TilgungsersatzZahlung, z.tilgungsersatz_zahlung_id) if z.tilgungsersatz_zahlung_id else None
+    if tz is None or u.waehrung != "EUR" or (tz.art == "beitrag") == eingang:
+        return None
+    return {"tilgungsersatz_id": tz.tilgungsersatz_id, "tilgungsersatz_art": tz.art}
+
+
 def _muster_anteil(db: Session, z: BankZuordnung, u: BankUmsatz, eingang: bool) -> Optional[dict]:
     """Einen bestätigten Anteil der früheren Buchung auf den neuen Umsatz übertragen; None = nicht übertragbar."""
     betrag = auf_cent(z.betrag)
@@ -219,6 +229,9 @@ def _muster_anteil(db: Session, z: BankZuordnung, u: BankUmsatz, eingang: bool) 
     if z.ziel == "ruecklage":
         ids_r = _ruecklage_wie(db, z, u, eingang)
         return {"ziel": z.ziel, "betrag": float(betrag), **ids_r} if ids_r else None
+    if z.ziel == "tilgungsersatz":
+        ids_t = _tilgungsersatz_wie(db, z, u, eingang)
+        return {"ziel": z.ziel, "betrag": float(betrag), **ids_t} if ids_t else None
     if z.ziel == "kapitalertrag":
         return {"ziel": "kapitalertrag", "betrag": float(betrag)}
     if z.ziel in ("mietzahlung", "kaution", "mieter_sonstiges", "kaution_rueckzahlung"):
@@ -317,7 +330,8 @@ def _gesamtmuster(db: Session, u: BankUmsatz, rest: Decimal, eingang: bool, quel
          "anteile": anteile, "sicher": True}
     if len(anteile) == 1:  # Top-Level-IDs übernehmen, damit hinzu() mit Einzelziel-Vorschlägen zusammenführt
         for k in ("mietvertrag_id", "darlehen_id", "darlehensgruppe_id", "ausgabe_id", "ausgabe_gruppe_id", "bezug_umsatz_id",
-                  "erwerb_id", "erwerb_nebenkosten_id", "bankentgelt_art", "einheit_ids", "ruecklage_id", "ruecklage_typ"):
+                  "erwerb_id", "erwerb_nebenkosten_id", "bankentgelt_art", "einheit_ids", "ruecklage_id", "ruecklage_typ",
+                  "tilgungsersatz_id", "tilgungsersatz_art"):
             if anteile[0].get(k) is not None:
                 v[k] = anteile[0][k]
         if anteile[0].get("erwerb_kaufpreis"):
@@ -690,6 +704,11 @@ def vorschlaege(db: Session, u: BankUmsatz, erfasst: Optional[list[Kandidat]] = 
             if wie is not None:
                 hinzu(_vorschlag("ruecklage", rest, [grund], **wie))
             continue
+        if alt.ziel == "tilgungsersatz":
+            wie = _tilgungsersatz_wie(db, alt, u, eingang)
+            if wie is not None:
+                hinzu(_vorschlag("tilgungsersatz", rest, [grund], **wie))
+            continue
         hinzu(_vorschlag(alt.ziel, rest, [grund], mietvertrag_id=alt.mietvertrag_id, darlehen_id=alt.darlehen_id))
 
     if eingang:
@@ -780,6 +799,20 @@ def vorschlaege(db: Session, u: BankUmsatz, erfasst: Optional[list[Kandidat]] = 
                 gruende.append("Betrag entspricht der Rate laut Plan")
             if gruende and (len(gruende) == 2 or gruende[0].startswith("Gegenseite")):
                 hinzu(_vorschlag("darlehensrate", rest, gruende, darlehen_id=d.id))
+        # 4a. Tilgungsersatz: vereinbarter Beitrag an den Anbieter des Vertrags
+        for t in db.query(Tilgungsersatz).order_by(Tilgungsersatz.id) if u.waehrung == "EUR" else ():
+            schluss = tilgungsersatz.letzter_beitrag(t)
+            if u.buchungstag < t.beitrag_ab - timedelta(days=31) or (schluss is not None and u.buchungstag > schluss + timedelta(days=31)):
+                continue
+            gruende = []
+            if _enthaelt(name, t.anbieter) or _enthaelt(_norm(t.anbieter), u.gegenpartei):
+                gruende.append("Gegenseite entspricht dem Anbieter des Tilgungsersatzes")
+            if _enthaelt(text, t.vertragsnummer):
+                gruende.append("Vertragsnummer im Verwendungszweck genannt")
+            if gruende:
+                if auf_cent(t.beitrag) == rest:
+                    gruende.append("Betrag entspricht dem vereinbarten Beitrag")
+                hinzu(_vorschlag("tilgungsersatz", rest, gruende, tilgungsersatz_id=t.id, tilgungsersatz_art="beitrag"))
         # 4b. Darlehensgruppe: Betrag entspricht der Summe der Planraten aller Teildarlehen
         for dgruppe in db.query(Darlehensgruppe).order_by(Darlehensgruppe.id):
             aktiv = [m.darlehen for m in dgruppe.mitglieder

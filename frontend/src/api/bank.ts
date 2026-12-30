@@ -157,6 +157,7 @@ export const ZIELE: { ziel: BankZiel; text: string; richtung: "eingang" | "ausga
   { ziel: "kaution_rueckzahlung", text: "Kautionsrückzahlung", richtung: "ausgang" },
   { ziel: "ruecklastschrift", text: "Rücklastschrift (frühere Gutschrift zurückgebucht)", richtung: "ausgang" },
   { ziel: "ruecklage", text: "Rücklage", richtung: "beide" },
+  { ziel: "tilgungsersatz", text: "Tilgungsersatz (Versicherung zum Darlehen)", richtung: "beide" },
   { ziel: "umbuchung", text: "Umbuchung zwischen eigenen Konten", richtung: "beide" },
   { ziel: "privat", text: "privat (nicht Immobilie)", richtung: "beide" },
   { ziel: "sonstiges", text: "sonstiges", richtung: "beide" },

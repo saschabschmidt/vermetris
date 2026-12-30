@@ -7,19 +7,20 @@ from datetime import date, timedelta
 from decimal import Decimal
 from typing import Optional
 
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app import zeitbasis
 from app.geld import auf_cent
 from app.models import Ausgabe, Darlehen, Einheit, Immobilie, KostenVorlage, Mietvertrag, mietvertrag_einheiten
 from app.models_extensions import DarlehensZahlung
-from app.services import analytics, ausgabe_zahlungen, darlehensplan as dp, finanzierungsanalyse, mietkonto
+from app.models_tilgungsersatz import Tilgungsersatz
+from app.services import analytics, ausgabe_zahlungen, darlehensplan as dp, finanzierungsanalyse, mietkonto, tilgungsersatz
 from app.services.finanzierung import am_objekt, objekt_anteile, objekt_betrag
 from app.services.kategorien import ausgabengruppe
 from app.services.kostentermine import termine
 
 NULL = Decimal("0.00")
-FELDER = ("einnahmen", "ausgaben", "zins", "tilgung", "kapitaldienst_unaufgeteilt")
+FELDER = ("einnahmen", "ausgaben", "zins", "tilgung", "kapitaldienst_unaufgeteilt", "tilgungsersatz")
 
 
 @dataclass
@@ -30,6 +31,7 @@ class Werte:
     zins: Decimal = NULL
     tilgung: Decimal = NULL
     kapitaldienst_unaufgeteilt: Decimal = NULL
+    tilgungsersatz: Decimal = NULL  # Beiträge abzüglich Erstattungen und Auszahlungen
     beobachtet: bool = False
     planersatz: bool = False
     aufteilung_fehlt: bool = False
@@ -60,7 +62,7 @@ class Werte:
             return {**dict.fromkeys((*FELDER, "kapitaldienst_gesamt", "netto", "kumuliert", "kumuliert_prognose")), **metadaten}
         werte = {f: getattr(self, f) for f in FELDER}
         werte.update(metadaten)
-        netto = self.einnahmen - self.ausgaben - self.zins - self.tilgung - self.kapitaldienst_unaufgeteilt
+        netto = self.einnahmen - self.ausgaben - self.zins - self.tilgung - self.kapitaldienst_unaufgeteilt - self.tilgungsersatz
         if self.einnahmen_fehlen:
             werte["einnahmen"] = None
         if self.ausgaben_fehlen:
@@ -313,7 +315,7 @@ def berechnen(db: Session, von: date, ebene: str = "portfolio", immobilie_id: Op
             return gemeinsam[m]
         return None
 
-    dq = db.query(Darlehen)
+    dq = db.query(Darlehen).options(selectinload(Darlehen.tilgungsersatz).selectinload(Tilgungsersatz.zahlungen))
     if objekt is not None:
         dq = dq.filter(am_objekt([objekt]))
     darlehen = {d.id: d for d in dq}
@@ -339,6 +341,22 @@ def berechnen(db: Session, von: date, ebene: str = "portfolio", immobilie_id: Op
         def anteil(betrag, d=d):
             """Auf Objekt- und Einheitsebene nur der Anteil des Objekts."""
             return objekt_betrag(d, betrag, objekt)
+
+        for t in d.tilgungsersatz:
+            for tz in t.zahlungen:
+                w = topf(_monat(tz.datum), eid) if von <= tz.datum <= heute else None
+                if w is not None:
+                    beitrag, auszahlung = tilgungsersatz.geldfluss(tz)
+                    w.tilgungsersatz += anteil(beitrag) - anteil(auszahlung)
+                    w.beobachtet = True
+            if zukunft and d.abgeloest_am is None:
+                fluss = [(termin, auf_cent(t.beitrag)) for termin in tilgungsersatz.beitragstermine(t, start, ende)]
+                if (erwartet_am := tilgungsersatz.erwartete_auszahlung(t, start)) is not None:
+                    fluss.append((erwartet_am[0], -erwartet_am[1]))
+                for tag, betrag in fluss:
+                    w = topf(_monat(tag), eid) if tag <= ende else None
+                    if w is not None:
+                        w.tilgungsersatz += anteil(betrag)
 
         ist_monate = set()
         for z in raten[d.id]:

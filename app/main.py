@@ -171,6 +171,9 @@ app.include_router(finanzierung.router)
 from app.api import darlehensgruppen
 app.include_router(darlehensgruppen.router)
 
+from app.api import tilgungsersatz
+app.include_router(tilgungsersatz.router)
+
 from app.api import dokumente
 app.include_router(dokumente.router)
 
