@@ -28,6 +28,8 @@ from app.zugriff_zeit import aktive_zuordnung
 
 STAMMDATENFELDER = ("name", "adresse", "bundesland", "flurstueck")
 KONDITIONEN = tuple(DarlehensKonditionenUpdate.model_fields)
+# Reine Angabe für Unterlagen an die Bank, keine Kondition: braucht keinen Vorschlag und macht offene Vorschläge nicht hinfällig.
+OHNE_BESTAETIGUNG = {"grundschuld"}
 
 
 def objektweite_darlehen():
@@ -195,8 +197,8 @@ def _auszahlungen_anwenden(db: Session, darlehen: Darlehen, stand: list[Darlehen
 def _basis(ziel: Immobilie | Darlehen, *, heute: date | None = None, mit_auszahlungen: bool = False) -> dict:
     if isinstance(ziel, Immobilie):
         return {feld: getattr(ziel, feld) for feld in STAMMDATENFELDER}
-    basis = DarlehenUpdate.model_validate({feld: getattr(ziel, feld) for feld in DarlehenUpdate.model_fields})
-    daten = basis.model_dump(mode="json")
+    basis = DarlehenUpdate.model_validate({feld: getattr(ziel, feld) for feld in DarlehenUpdate.model_fields if feld not in OHNE_BESTAETIGUNG})
+    daten = basis.model_dump(mode="json", exclude=OHNE_BESTAETIGUNG)
     if mit_auszahlungen:
         daten["auszahlungen"] = [zeile.model_dump(mode="json") for zeile in _auszahlungsstand(ziel)]
     if heute is not None:
@@ -533,7 +535,7 @@ def _mehrere_objekte_in_einer_hand(db: Session, darlehen: Darlehen, einheit_ids:
 
 def darlehen_direkt_pflegbar(db: Session, darlehen: Darlehen, payload: DarlehenUpdate) -> bool:
     basis = _basis(darlehen)
-    daten = payload.model_dump(mode="json", exclude_unset=True)
+    daten = payload.model_dump(mode="json", exclude_unset=True, exclude=OHNE_BESTAETIGUNG)
     if daten.get("einheit_ids") is not None:
         daten["einheit_ids"] = sorted(set(daten["einheit_ids"]))
     else:

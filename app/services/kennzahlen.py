@@ -26,7 +26,7 @@ Alle Einheiten eines Objekts zusammen ergeben genau die Werte des Objekts.
 """
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from datetime import date
 from decimal import Decimal
 from typing import Optional
@@ -216,15 +216,31 @@ def auswahl_kennzahlen(einheiten: list[Einheit], uebersichten: dict[int, dict], 
     }
 
 
-def auswahl_je_jahr(db: Session, einheiten: list[Einheit], jahre: Iterable[int], stichtag: date) -> dict[int, dict]:
-    """Kennzahlen einer Auswahl für mehrere Jahre; die Ist-Daten werden nur einmal geladen."""
-    objekte = {e.immobilie_id: e.immobilie for e in einheiten}
+def _ist_daten(db: Session, objekte: dict[int, Immobilie]) -> tuple[Callable[[int, date], dict[int, dict]], dict[int, list[Einheit]]]:
+    """Übersicht je Objekt für beliebige Jahre aus einmal geladenen Ist-Daten, dazu alle Einheiten je Objekt."""
     vorladen = uebersicht.vorladen_fuer(db, list(objekte))
     bestand: dict[int, list[Einheit]] = {i: [] for i in objekte}
     for e in vorladen["einheiten"]:
         bestand[e.immobilie_id].append(e)
-    return {jahr: auswahl_kennzahlen(einheiten, {i: uebersicht.objekt_uebersicht(db, o, jahr, stichtag, vorladen=vorladen) for i, o in objekte.items()},
-                                     bestand, jahr, stichtag) for jahr in jahre}
+
+    def uebersichten(jahr: int, stichtag: date) -> dict[int, dict]:
+        return {i: uebersicht.objekt_uebersicht(db, o, jahr, stichtag, vorladen=vorladen) for i, o in objekte.items()}
+
+    return uebersichten, bestand
+
+
+def auswahl_je_jahr(db: Session, einheiten: list[Einheit], jahre: Iterable[int], stichtag: date) -> dict[int, dict]:
+    """Kennzahlen einer Auswahl für mehrere Jahre; die Ist-Daten werden nur einmal geladen."""
+    uebersichten, bestand = _ist_daten(db, {e.immobilie_id: e.immobilie for e in einheiten})
+    return {jahr: auswahl_kennzahlen(einheiten, uebersichten(jahr, stichtag), bestand, jahr, stichtag) for jahr in jahre}
+
+
+def gruppen_im_jahr(db: Session, gruppen: list[list[Einheit]], jahr: int, stichtag: date) -> list[dict]:
+    """Kennzahlen mehrerer Auswahlen für ein Jahr; die Ist-Daten werden nur einmal geladen."""
+    objekte = {e.immobilie_id: e.immobilie for gruppe in gruppen for e in gruppe}
+    uebersichten, bestand = _ist_daten(db, objekte)
+    werte = uebersichten(jahr, stichtag)
+    return [auswahl_kennzahlen(gruppe, werte, bestand, jahr, stichtag) for gruppe in gruppen]
 
 
 def je_einheit_und_erwerb(db: Session, uebersichten: dict[int, dict], einheiten: list[Einheit], jahr: int, stichtag: date) -> tuple[list[dict], list[dict]]:

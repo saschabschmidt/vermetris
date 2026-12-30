@@ -1,7 +1,7 @@
 """Unterlagen für die Bank: Tabellen, Mietaufstellung und Bericht zur Auswahl, Vorschau und Download."""
 from datetime import date
 from decimal import Decimal
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from pydantic import BaseModel
@@ -242,3 +242,109 @@ def mietaufstellung_pdf(stichtag: date | None = None, einheit_ids: Einheiten = N
     return Response(pdf_bytes(e), media_type="application/pdf",
                     headers={"Content-Disposition": f'attachment; filename="mietaufstellung_{e.stichtag.isoformat()}.pdf"',
                              "Cache-Control": "no-store"})
+
+
+# --- Immobilienaufstellung zum Stichtag -------------------------------------------------------
+
+class AufstellungDarlehen(BaseModel):
+    darlehen_id: int
+    kreditgeber: str
+    anteil: Decimal  # Anteil der Position; 1 = ganzes Darlehen
+    gesamt: Decimal
+    auch_andere: bool  # finanziert auch Einheiten außerhalb der Aufstellung, siehe Fußnote ¹
+    ursprung: Decimal
+    restschuld: Decimal | None
+    rate: Decimal | None
+    zinssatz: Decimal | None
+    zinsbindung: date | None
+    grundschuld: Decimal | None
+
+
+class AufstellungZeile(BaseModel):
+    name: str
+    einheit_ids: list[int]
+    anschrift: str
+    eigentuemer: str
+    objektart: str
+    baujahr: str | None
+    wohnflaeche: Decimal | None
+    grundstueck: Decimal | None
+    verkehrswert: Decimal | None
+    wert_quelle: str | None
+    kaltmiete: Decimal | None  # je Monat
+    miete_geschaetzt: bool
+    kosten: Decimal | None
+    darlehen: list[AufstellungDarlehen]
+    restschuld: Decimal | None
+    rate: Decimal | None
+    grundschuld: Decimal | None
+    bemerkung: str | None
+
+
+class AufstellungSumme(BaseModel):
+    """Eine Summe ist leer, solange bei einer Position die Angabe fehlt."""
+    wohnflaeche: Decimal | None
+    verkehrswert: Decimal | None
+    kaltmiete: Decimal | None
+    kosten: Decimal | None
+    restschuld: Decimal | None
+    rate: Decimal | None
+    grundschuld: Decimal | None
+    jahresnettokaltmiete: Decimal | None
+
+
+class FehlendeAngabe(BaseModel):
+    feld: str
+    name: str
+    ziel: Literal["objekt", "einheit", "darlehen"]
+    ziel_id: int
+
+
+class Immobilienaufstellung(BaseModel):
+    stichtag: date
+    auszug: bool
+    einheiten: int
+    einheiten_gesamt: int
+    kosten_jahr: int | None
+    zeilen: list[AufstellungZeile]
+    summe: AufstellungSumme
+    offen: list[FehlendeAngabe]
+    hinweise: list[str]
+    fussnoten: list[str]
+
+
+AUFSTELLUNG_FORMATE = {
+    "pdf": "application/pdf", "xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "csv": "text/csv; charset=utf-8",
+}
+MitKosten = Annotated[bool, Query(description="Spalte mit den nicht umlegbaren Kosten des Vorjahres")]
+
+
+def _immobilienaufstellung(db: Session, stichtag: date | None, einheit_ids: list[int] | None, haeuser: list[int] | None,
+                           je_erwerb: bool, mit_kosten: bool):
+    from app.services import immobilienaufstellung
+
+    try:
+        return immobilienaufstellung.berechnen(db, _stichtag(stichtag), einheit_ids, haeuser, je_erwerb, mit_kosten)
+    except immobilienaufstellung.KeineEinheit as fehler:
+        raise HTTPException(422, str(fehler)) from fehler
+
+
+@router.get("/immobilienaufstellung", response_model=Immobilienaufstellung)
+def immobilienaufstellung_vorschau(response: Response, stichtag: date | None = None, einheit_ids: Einheiten = None, haeuser: Haeuser = None,
+                                   je_erwerb: JeErwerb = False, mit_kosten: MitKosten = False, db: Session = Depends(get_db)):
+    response.headers["Cache-Control"] = "no-store"
+    return Immobilienaufstellung.model_validate(_immobilienaufstellung(db, stichtag, einheit_ids, haeuser, je_erwerb, mit_kosten), from_attributes=True)
+
+
+@router.get("/immobilienaufstellung/export", response_class=Response, responses={200: {"content": {
+    art.split(";")[0]: {"schema": {"type": "string", "format": "binary"}} for art in AUFSTELLUNG_FORMATE.values()}}})
+def immobilienaufstellung_export(format: Literal["pdf", "xlsx", "csv"], stichtag: date | None = None, einheit_ids: Einheiten = None,
+                                 haeuser: Haeuser = None, je_erwerb: JeErwerb = False, mit_kosten: MitKosten = False, db: Session = Depends(get_db)):
+    from app.reports import immobilienaufstellung as ausgabe
+
+    e = _immobilienaufstellung(db, stichtag, einheit_ids, haeuser, je_erwerb, mit_kosten)
+    inhalt = {"pdf": ausgabe.pdf_bytes, "xlsx": ausgabe.xlsx_bytes, "csv": ausgabe.csv_bytes}[format](e)
+    zusatz = "_auszug" if e.auszug else ""
+    return Response(inhalt, media_type=AUFSTELLUNG_FORMATE[format], headers={
+        "Content-Disposition": f'attachment; filename="immobilienaufstellung{zusatz}_{e.stichtag.isoformat()}.{format}"', "Cache-Control": "no-store",
+    })

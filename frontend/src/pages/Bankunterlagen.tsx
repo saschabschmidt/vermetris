@@ -1,10 +1,11 @@
 import { startTransition, useOptimistic, useState } from "react";
 import type { ReactNode } from "react";
 import { useSearchParams } from "react-router-dom";
-import { bankberichtHerunterladen, csvHerunterladen, excelHerunterladen, mietaufstellungExcel, mietaufstellungPdf, portfolioberichtHerunterladen, useBankvorschau, useMietaufstellung } from "../api/banktabellen";
-import type { AdressZeile, BankAuswahl, Bankvorschau, EigentumZeile, FinanzierungZeile, Mietaufstellung, MietaufstellungZeile } from "../api/banktabellen";
+import { bankberichtHerunterladen, csvHerunterladen, excelHerunterladen, immobilienaufstellungHerunterladen, mietaufstellungExcel, mietaufstellungPdf, portfolioberichtHerunterladen, useBankvorschau, useImmobilienaufstellung, useMietaufstellung } from "../api/banktabellen";
+import type { AdressZeile, AufstellungAuswahl, BankAuswahl, Bankvorschau, EigentumZeile, FinanzierungZeile, Mietaufstellung, MietaufstellungZeile } from "../api/banktabellen";
 import { Betrag, Button, Datum, Eingabe, FehlerAnzeige, Feld, Hinweis, Laden, Panel, Reiterleiste, SeitenKopf, Tabelle } from "../design";
 import { BankauswahlPanel } from "../components/Bankauswahl";
+import { ImmobilienaufstellungAnzeige } from "../components/Immobilienaufstellung";
 import { FINANZIERUNG_LEISTE } from "../components/seitenReiter";
 import { LtvLegende } from "../components/LtvWert";
 import { ltvKuerzel } from "../lib/ltv";
@@ -129,6 +130,8 @@ export default function Bankunterlagen() {
   const [darstellung, setDarstellung] = useState<Darstellung>("erwerb");
   const [ibanVoll, setIbanVoll] = useState(false);
   const [mieterNamen, setMieterNamen] = useState(false);
+  const [nurAuszug, setNurAuszug] = useState(false);
+  const [mitKosten, setMitKosten] = useState(false);
   const vertraege = useVertraege();
   const mieter = useMieter();
   const objekte = useImmobilien();
@@ -141,6 +144,10 @@ export default function Bankunterlagen() {
   const vorschau = useBankvorschau(auswahl);
   const mietAuswahl = { stichtag, einheit_ids: einheitIds, mieter_namen: mieterNamen };
   const mietaufstellung = useMietaufstellung(mietAuswahl);
+  const aufstellungAuswahl: AufstellungAuswahl = {
+    stichtag, einheit_ids: nurAuszug ? einheitIds : null, haeuser: auswahl.haeuser, je_erwerb: auswahl.je_erwerb, mit_kosten: mitKosten,
+  };
+  const aufstellung = useImmobilienaufstellung(aufstellungAuswahl);
   const v = vorschau.data;
   // Die Haken folgen der Auswahl sofort, nicht erst der neu geladenen Vorschau.
   const gewaehlt = new Set((v?.einheiten ?? []).map((e) => e.id).filter((id) => einheitIds === null || einheitIds.includes(id)));
@@ -170,11 +177,13 @@ export default function Bankunterlagen() {
     }
   }
 
-  const knopf = (art: string, titel: string, aufgabe: () => Promise<void>, gesperrt = false, primaer = false) => (
-    <Button key={art} variante={primaer ? "primaer" : undefined} disabled={beschaeftigt || gesperrt} onClick={() => void laden(art, aufgabe)}>
+  const downloadKnopf = (art: string, titel: string, aufgabe: () => Promise<void>, gesperrt: boolean, primaer = false) => (
+    <Button key={art} variante={primaer ? "primaer" : undefined} disabled={gesperrt} onClick={() => void laden(art, aufgabe)}>
       {download === art ? "Wird erstellt …" : titel}
     </Button>
   );
+  const knopf = (art: string, titel: string, aufgabe: () => Promise<void>, gesperrt = false, primaer = false) =>
+    downloadKnopf(art, titel, aufgabe, beschaeftigt || gesperrt, primaer);
 
   return <>
     <SeitenKopf titel="Unterlagen für die Bank" unter="Bericht, Tabellen und Mietaufstellung für frei gewählte Einheiten oder Erwerbe zum Stichtag" />
@@ -187,7 +196,7 @@ export default function Bankunterlagen() {
             <Eingabe type="date" max={heute()} value={stichtag} onChange={(e) => setStichtag(e.target.value || heute())} />
           </Feld></div>
           <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
-            <legend className="mb-1.5 p-0 text-[12.5px] text-muted">Darstellung in Bankbericht und Tabelle 1</legend>
+            <legend className="mb-1.5 p-0 text-[12.5px] text-muted">Darstellung in Bankbericht, Tabelle 1 und Immobilienaufstellung</legend>
             {DARSTELLUNGEN.map(([wert, titel, text]) => <label key={wert} className="flex items-baseline gap-2">
               <input type="radio" name="darstellung" className="translate-y-0.5" checked={darstellung === wert} onChange={() => setDarstellung(wert)} />
               <span>{titel} <span className="text-muted">– {text}</span></span>
@@ -204,6 +213,17 @@ export default function Bankunterlagen() {
               IBAN vollständig in Tabelle 2
             </label>
           </fieldset>
+          <fieldset className="m-0 flex flex-wrap gap-x-6 gap-y-2 border-0 p-0">
+            <legend className="mb-1.5 p-0 text-[12.5px] text-muted">Immobilienaufstellung (umfasst sonst den ganzen Bestand)</legend>
+            <label className="flex items-center gap-2">
+              <input type="checkbox" checked={nurAuszug} onChange={(e) => setNurAuszug(e.target.checked)} />
+              Nur die gewählten Einheiten, mit Vermerk „Auszug“
+            </label>
+            <label className="flex items-center gap-2">
+              <input type="checkbox" checked={mitKosten} onChange={(e) => setMitKosten(e.target.checked)} />
+              Spalte „Nicht umlegbare Kosten“ des Vorjahres
+            </label>
+          </fieldset>
         </div>
       </Panel>
       {kuerzelFehlen && <Hinweis art="fehler" titel="Excel und CSV gesperrt: Kürzel prüfen">
@@ -217,6 +237,11 @@ export default function Bankunterlagen() {
           <ul className="m-0 list-none p-0">
             <Unterlage titel="Bankbericht" text="Kaufpreis, Eigentümer, Wert, Beleihung, Ertrag, Darlehen, Fotos und Grundrisse der Auswahl. Ohne Mieterdaten.">
               {knopf("bericht", "Bankbericht (PDF)", () => bankberichtHerunterladen(auswahl), false, true)}
+            </Unterlage>
+            <Unterlage titel="Immobilienaufstellung" text="Alle Immobilien mit Wert, Miete, Darlehen und Grundschuld in einer Tabelle, wie Banken sie in der Selbstauskunft verlangen.">
+              {([["pdf", "PDF"], ["xlsx", "Excel"], ["csv", "CSV"]] as const).map(([format, name]) => downloadKnopf(
+                `aufstellung-${format}`, `Immobilienaufstellung ${name}`, () => immobilienaufstellungHerunterladen(aufstellungAuswahl, format),
+                download !== null || !aufstellung.data || aufstellung.isPlaceholderData || aufstellung.isError || (nurAuszug && gewaehlt.size === 0)))}
             </Unterlage>
             <Unterlage titel="Portfoliobericht" text="Kompakte Tabellen nach Erwerb mit Kennzahlen. Tabelle 3 nennt die Mieter.">
               {knopf("portfolio", "Portfoliobericht (PDF)", () => portfolioberichtHerunterladen(auswahl))}
@@ -241,6 +266,11 @@ export default function Bankunterlagen() {
       </Panel>
       <Panel titel="3. Adressen und Mieter">
         <Tabelle spalten={mitErwerb(adressspalten(stichtag, vertraege.data, mieter.data), Boolean(v.je_erwerb))} zeilen={v.adressen} schluessel={(z) => z.einheit_id} mindestbreite={600} leer="Keine Einheit ausgewählt." />
+      </Panel>
+      <Panel titel="4. Immobilienaufstellung">
+        {nurAuszug && gewaehlt.size === 0 ? <p className="m-0 px-4 pb-4 text-sm text-muted">Keine Einheit ausgewählt.</p>
+          : aufstellung.isError ? <FehlerAnzeige fehler={aufstellung.error} erneut={() => aufstellung.refetch()} />
+            : aufstellung.data ? <ImmobilienaufstellungAnzeige a={aufstellung.data} /> : <Laden />}
       </Panel>
       <Panel titel="Mietaufstellung">
         {mietaufstellung.isPending ? <Laden /> : mietaufstellung.isError ? <FehlerAnzeige fehler={mietaufstellung.error} erneut={() => mietaufstellung.refetch()} /> : mietaufstellung.data ? <>

@@ -109,6 +109,8 @@ class Immobilie(Base):
     # Kaufdaten am Erwerb, Eigentum je Einheit, „finanziert“ ergibt sich aus den Darlehen.
     bundesland: Mapped[str | None] = mapped_column(String(2))  # z. B. "NW"; bestimmt die Feiertage für die Fälligkeit
     flurstueck: Mapped[str | None] = mapped_column(Text)  # Gemarkung, Flur, Flurstück(e) – Freitext
+    baujahr: Mapped[int | None] = mapped_column(Integer)  # leer = Baujahr laut Erwerb (AfA)
+    grundstuecksflaeche: Mapped[Decimal | None] = mapped_column(Geld())  # m², ganzes Grundstück
     titelbild_dokument_id: Mapped[int | None] = mapped_column(Integer)  # Foto aus den Dokumenten des Objekts (z. B. für den Bankbericht)
    
     einheiten: Mapped[list["Einheit"]] = relationship('Einheit', back_populates='immobilie')
@@ -490,6 +492,7 @@ class Darlehen(Base):
     ursprungsbetrag: Mapped[Decimal] = mapped_column(Geld(), nullable=False)
     restschuld: Mapped[Decimal | None] = mapped_column(Geld())
     zinssatz: Mapped[float | None] = mapped_column(Float)
+    grundschuld: Mapped[Decimal | None] = mapped_column(Geld())  # eingetragener Betrag; 0 = ohne Grundschuld, leer = nicht erfasst
     erwerb_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("erwerbe.id", name="fk_darlehen_erwerb_id"))
     assistent_anfrage_id: Mapped[str | None] = mapped_column(String(32), unique=True, index=True)
     laufzeit_beginn: Mapped[date | None] = mapped_column(Date)

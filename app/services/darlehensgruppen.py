@@ -329,10 +329,10 @@ def neu_anlegen(db: Session, *, bezeichnung: str, notiz: Optional[str], basis: d
     schluessel = list(range(len(verwendungen)))
     gewichte = {i: _cent(v.mittelverwendung) for i, v in zip(schluessel, verwendungen)}
     betraege = {"ursprungsbetrag": aufteilen(Decimal(str(basis["ursprungsbetrag"])), gewichte)}
-    for feld in ("restschuld", "rate"):
+    for feld in ("restschuld", "rate", "grundschuld"):
         if basis.get(feld) is not None:
             betraege[feld] = aufteilen(Decimal(str(basis[feld])), gewichte)
-    namen = {"ursprungsbetrag": "Der Darlehensbetrag", "restschuld": "Die Restschuld", "rate": "Die Rate"}
+    namen = {"ursprungsbetrag": "Der Darlehensbetrag", "restschuld": "Die Restschuld", "rate": "Die Rate", "grundschuld": "Die Grundschuld"}
     for feld, teile in betraege.items():
         if _cent(basis[feld]) > 0 and any(wert <= 0 for wert in teile.values()):
             raise HTTPException(422, f"{namen[feld]} ist zu klein für diese Aufteilung.")

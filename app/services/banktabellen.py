@@ -49,6 +49,8 @@ class Darlehenswerte:
     gruppe: list[Einheit]
     kreditgeber: str
     zinsbindung: date | None
+    zinssatz: Decimal | None
+    darlehen: Darlehen
     hinweis: str | None = None
 
 
@@ -109,6 +111,14 @@ def _eigentuemer_je_einheit(db: Session, tag: date) -> dict[int, str]:
     return {i: ", ".join(sorted(set(n), key=str.casefold)) for i, n in namen.items()}
 
 
+def _zinssatz_am(d: Darlehen, tag: date, plan: darlehensplan.Plan) -> Decimal | None:
+    """Zinssatz am Stichtag: Zinsperiode, sonst letzte Planzeile, sonst der Satz am Darlehen."""
+    satz = next((z.zinssatz for z in d.zinsperioden if z.beginn <= tag <= z.ende), None)
+    if satz is None:
+        satz = next((z.zinssatz for z in reversed(plan.zeilen) if z.datum <= tag and z.zinssatz is not None), d.zinssatz)
+    return Decimal(str(satz)) if satz is not None else None
+
+
 def _darlehenswerte(db: Session, tag: date, heute: date) -> list[Darlehenswerte]:
     werte = []
     for d in db.scalars(select(Darlehen).options(selectinload(Darlehen.einheiten)).order_by(Darlehen.id)):
@@ -125,7 +135,7 @@ def _darlehenswerte(db: Session, tag: date, heute: date) -> list[Darlehenswerte]
             hinweis = (f"{d.kreditgeber}: Die gepflegte Restschuld hat kein Standdatum und wird für den "
                        f"Stichtag {tag:%d.%m.%Y} nicht verwendet.")
         werte.append(Darlehenswerte(auf_cent(Decimal(str(d.ursprungsbetrag or 0))), rest, rate, darlehen_einheiten(db, d),
-                                    d.kreditgeber, d.end_zinsbindung, hinweis))
+                                    d.kreditgeber, d.end_zinsbindung, _zinssatz_am(d, tag, plan), d, hinweis))
     return werte
 
 
@@ -263,6 +273,7 @@ def berechnen(db: Session, tag: date, auswahl: list[int] | None = None, haeuser:
             auto.append("Miete teils geschätzt (Leerstand)")
         ursprung, rest, rate, vollstaendig, rate_bekannt, anteilig = NULL, NULL, NULL, True, True, False
         bindungen: list[str] = []
+        einzelne: list[dict] = []
         for d in darlehen:
             gruppe_ids = {e.id for e in d.gruppe}
             teil = [e for e in d.gruppe if e.id in ids]
@@ -282,6 +293,11 @@ def berechnen(db: Session, tag: date, auswahl: list[int] | None = None, haeuser:
                 rate_bekannt = False
             else:
                 rate += auf_cent(d.rate * g)
+            einzelne.append(dict(
+                darlehen_id=d.darlehen.id, kreditgeber=d.kreditgeber, anteil=g if gruppe_ids - ids else Decimal(1), gesamt=d.ursprung,
+                ursprung=auf_cent(d.ursprung * g), restschuld=None if d.rest is None else auf_cent(d.rest * g),
+                rate=None if d.rate is None else auf_cent(d.rate * g), zinssatz=d.zinssatz, zinsbindung=d.zinsbindung,
+                grundschuld=None if d.darlehen.grundschuld is None else auf_cent(d.darlehen.grundschuld * g)))
             if d.zinsbindung:
                 bindungen.append(f"{d.zinsbindung:%d.%m.%Y} ({d.kreditgeber})")
         if anteilig:
@@ -346,6 +362,7 @@ def berechnen(db: Session, tag: date, auswahl: list[int] | None = None, haeuser:
             jahresnettokaltmiete=None if offen else jahresmiete,
             miete_geschaetzt=geschaetzt,
             darlehen_anteilig=anteilig,
+            darlehen=einzelne,
             besonderheit="; ".join(besonderheiten + auto) or None,
         ))
         ergebnis.hinweise.extend(hinweise)

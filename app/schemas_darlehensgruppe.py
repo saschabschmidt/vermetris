@@ -60,6 +60,7 @@ class GruppendarlehenCreate(BaseModel):
     laufzeit_beginn: Optional[date] = None
     laufzeitende: Optional[date] = None
     end_zinsbindung: Optional[date] = None
+    grundschuld: Optional[float] = Field(default=None, ge=0, le=9_999_999_999)
     tilgungsmodalitaet: Optional[str] = None
     art: Optional[DarlehenArt] = None
     rate: Optional[float] = Field(None, ge=0)

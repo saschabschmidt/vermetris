@@ -5,7 +5,7 @@ import { betragAlsText, parseBetrag } from "./zahlen";
 
 export type Werte = Record<
   "immobilie_id" | "erwerb_id" | "kreditgeber" | "kreditgeber_art" | "glaeubiger_anschrift" | "vertragsdatum" | "ursprungsbetrag" | "art" | "zinssatz" | "rate" | "anfaengliche_tilgung" | "tilgungsfreie_monate" |
-  "zinsmethode" | "zinsbelastung" | "ratentag" | "laufzeit_beginn" | "erste_rate_am" | "end_zinsbindung" | "laufzeitende" | "restschuld" | "tilgungsmodalitaet" | "einheit_ids",
+  "zinsmethode" | "zinsbelastung" | "ratentag" | "laufzeit_beginn" | "erste_rate_am" | "end_zinsbindung" | "laufzeitende" | "grundschuld" | "restschuld" | "tilgungsmodalitaet" | "einheit_ids",
   string
 >;
 
@@ -18,7 +18,7 @@ export function startWerte(d?: Darlehen, objekt?: number): Werte {
     rate: t(d?.rate), anfaengliche_tilgung: t(d?.anfaengliche_tilgung), tilgungsfreie_monate: d?.tilgungsfreie_monate ? String(d.tilgungsfreie_monate) : "",
     zinsmethode: d?.zinsmethode ?? "30/360", // Neue Darlehen: Zinsen zum Monatsende (übliche Bankpraxis); bestehende behalten ihre Einstellung
     zinsbelastung: d ? (d.zinsbelastung ?? "ratentermin") : "monatsende", ratentag: d?.ratentag ?? "erste_rate", laufzeit_beginn: d?.laufzeit_beginn ?? "", erste_rate_am: d?.erste_rate_am ?? "", end_zinsbindung: d?.end_zinsbindung ?? "",
-    laufzeitende: d?.laufzeitende ?? "", restschuld: t(d?.restschuld), tilgungsmodalitaet: d?.tilgungsmodalitaet ?? "",
+    laufzeitende: d?.laufzeitende ?? "", grundschuld: t(d?.grundschuld), restschuld: t(d?.restschuld), tilgungsmodalitaet: d?.tilgungsmodalitaet ?? "",
     einheit_ids: (d?.einheit_ids ?? []).join(","),
   };
 }
@@ -34,7 +34,8 @@ export function body(w: Werte): DarlehenCreate {
     zinsmethode: (w.zinsmethode || null) as DarlehenCreate["zinsmethode"],
     zinsbelastung: w.zinsbelastung === "monatsende" ? "monatsende" : null,
     ratentag: w.ratentag === "monatsende" ? "monatsende" : null, laufzeit_beginn: w.laufzeit_beginn || null, erste_rate_am: w.erste_rate_am || null,
-    end_zinsbindung: w.end_zinsbindung || null, laufzeitende: w.laufzeitende || null, restschuld: parseBetrag(w.restschuld), tilgungsmodalitaet: w.tilgungsmodalitaet.trim() || null,
+    end_zinsbindung: w.end_zinsbindung || null, laufzeitende: w.laufzeitende || null, grundschuld: parseBetrag(w.grundschuld ?? ""), // Entwürfe aus älteren Versionen haben das Feld nicht
+    restschuld: parseBetrag(w.restschuld), tilgungsmodalitaet: w.tilgungsmodalitaet.trim() || null,
     einheit_ids: einheitIds(w),
   };
 }

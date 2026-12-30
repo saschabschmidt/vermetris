@@ -88,3 +88,43 @@ test("Banktabellen zeigen die Einheit und sperren bei doppeltem Kürzel", async 
   await expect(page.getByRole("button", { name: "Excel (alle drei Tabellen)" })).toBeDisabled();
   await expect(page.getByRole("button", { name: "Bankbericht (PDF)" })).toBeEnabled();
 });
+
+test("Immobilienaufstellung: ganzer Bestand, fehlende Angaben am Haus und Darlehen nachtragen, Auszug", async ({ page, request }) => {
+  const { haus, b } = await bestand(request, "TEST-IA");
+  const darlehen = await neu(request, "/finanzierung/darlehen", { immobilie_id: haus, kreditgeber: "TEST-IA Bank", ursprungsbetrag: 120000, restschuld: 100000, rate: 450, zinssatz: 3.1, einheit_ids: [b] });
+  await page.goto(`/objekte/${haus}`);
+  const baujahr = page.getByLabel("Baujahr");
+  await baujahr.fill("65");
+  await baujahr.blur();
+  await expect(page.getByText("Bitte vierstellig eingeben, z. B. 1965")).toBeVisible();
+  await baujahr.fill("1965");
+  await baujahr.blur();
+  await page.getByLabel("Grundstücksfläche (m²)").fill("620,5");
+  await page.getByLabel("Grundstücksfläche (m²)").blur();
+  await expect(page.getByLabel("Grundstücksfläche (m²)")).toHaveValue("620,50");
+
+  await page.goto(`/finanzierung/bankunterlagen?einheiten=${b}`);
+  const tabelle = page.locator("section").filter({ has: page.getByRole("heading", { name: "4. Immobilienaufstellung" }) });
+  const zeile = tabelle.getByRole("row").filter({ hasText: "TEST-IA Kauf 2" });
+  await expect(zeile).toContainText("1965");
+  await expect(zeile).toContainText("620,50");
+  await expect(tabelle.getByRole("row").filter({ hasText: "TEST-IA Kauf 1" })).toBeVisible(); // die Auswahl grenzt sie nicht ein
+  await expect(tabelle).toContainText("Gesamter Bestand");
+
+  await tabelle.getByRole("link", { name: "Darlehen TEST-IA Bank" }).click();
+  await expect(page).toHaveURL(`/finanzierung?darlehen=${darlehen}`);
+  await page.getByLabel("Grundschuld (€)").fill("130.000");
+  await page.getByRole("button", { name: "Konditionen speichern" }).click();
+  await expect.poll(async () => (await (await request.get("/api/finanzierung/darlehen")).json()).find((d: { id: number }) => d.id === darlehen).grundschuld).toBe(130000);
+
+  await page.goto(`/finanzierung/bankunterlagen?einheiten=${b}`);
+  await page.getByRole("checkbox", { name: /mit Vermerk „Auszug“/ }).check();
+  await expect(tabelle).toContainText(/Auszug: 1 von \d+ Einheiten des Bestands/);
+  await expect(tabelle.getByRole("row").filter({ hasText: "TEST-IA Kauf 1" })).toHaveCount(0);
+  await expect(zeile).toContainText("130.000,00");
+  await page.getByRole("checkbox", { name: /Nicht umlegbare Kosten/ }).check();
+  await expect(tabelle.getByRole("columnheader", { name: /Nicht umlegbare Kosten \d{4}/ })).toBeVisible();
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Immobilienaufstellung PDF" }).click();
+  expect((await download).suggestedFilename()).toMatch(/^immobilienaufstellung_auszug_\d{4}-\d\d-\d\d\.pdf$/);
+});

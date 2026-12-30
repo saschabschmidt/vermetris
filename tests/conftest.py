@@ -132,3 +132,39 @@ def client(auth_unangemeldet):
     assert login.status_code == 200
     auth_unangemeldet.headers["X-Vermetris-CSRF"] = login.json()["csrf_token"]
     return auth_unangemeldet
+
+
+def _pdf_texte(teil) -> list[str]:
+    from reportlab.platypus import KeepTogether, Paragraph, Table
+
+    if isinstance(teil, str):
+        return [teil]
+    if isinstance(teil, Table):
+        return [t for zeile in teil._cellvalues for zelle in zeile for t in _pdf_texte(zelle)]
+    if isinstance(teil, (list, tuple)):
+        return [t for x in teil for t in _pdf_texte(x)]
+    if isinstance(teil, KeepTogether):
+        return _pdf_texte(teil._content)
+    return [teil.getPlainText()] if isinstance(teil, Paragraph) else []
+
+
+@pytest.fixture
+def pdf_text(monkeypatch):
+    """Text eines PDF-Berichts aus seinen Bausteinen (Absätze und Tabellenzellen in Lesereihenfolge)."""
+    from reportlab.platypus import SimpleDocTemplate
+
+    gelesen: list[str] = []
+    bauen = SimpleDocTemplate.build
+
+    def mitlesen(self, story, *args, **kw):
+        gelesen[:] = _pdf_texte(list(story))
+        return bauen(self, story, *args, **kw)
+
+    monkeypatch.setattr(SimpleDocTemplate, "build", mitlesen)
+
+    def lesen(antwort) -> str:
+        assert antwort.status_code == 200, antwort.text
+        assert antwort.content.startswith(b"%PDF")
+        return " ".join(" ".join(gelesen).split())
+
+    return lesen

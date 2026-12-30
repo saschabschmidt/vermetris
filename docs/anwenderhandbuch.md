@@ -748,11 +748,11 @@ TEST-GbR: 10.000 € Einnahmen und 2.000 € gemeinsame Werbungskosten. Eine vor
 
 ## Unterlagen für die Bank
 
-Als Admin unter **Finanzierung → Unterlagen für die Bank** stellst du zusammen, was die Bank bekommt: einen Bericht über die finanzierten Einheiten, den Portfoliobericht, die Banktabellen und die Mietaufstellung. Eine gemeinsame Auswahl und ein Stichtag gelten für alles auf der Seite.
+Als Admin unter **Finanzierung → Unterlagen für die Bank** stellst du zusammen, was die Bank bekommt: einen Bericht über die finanzierten Einheiten, den Portfoliobericht, die Immobilienaufstellung, die Banktabellen und die Mietaufstellung. Eine gemeinsame Auswahl und ein Stichtag gelten für alles auf der Seite; nur die Immobilienaufstellung umfasst von sich aus den ganzen Bestand.
 
 **Auswahl.** Anfangs ist der ganze Bestand gewählt. Mit **Auswahl leeren** beginnst du neu; ein Haken an der Gruppe wählt alle Einheiten eines Erwerbs, eines Objekts oder eines Eigentümers, je nach **Gruppieren nach**. Auf den Seiten von Einheit, Erwerb und Objekt öffnet **Unterlagen für die Bank** dieselbe Seite mit den passenden Einheiten. Ist nur ein Teil eines Mietvertrags gewählt, etwa die Wohnung ohne ihren Stellplatz, schlägt ein Hinweis die fehlende Einheit vor. Die Auswahl steht in der Adresse und bleibt beim Neuladen erhalten.
 
-**Darstellung.** Im Bankbericht und in Tabelle 1 stehen die Einheiten **je Erwerb** (Vorgabe), **je Einheit** oder **als ein Haus** zusammen. Einheiten ohne Erwerb bleiben bei „je Erwerb“ einzeln.
+**Darstellung.** Im Bankbericht, in Tabelle 1 und in der Immobilienaufstellung stehen die Einheiten **je Erwerb** (Vorgabe), **je Einheit** oder **als ein Haus** zusammen. Einheiten ohne Erwerb bleiben bei „je Erwerb“ einzeln.
 
 ### Bankbericht
 
@@ -764,6 +764,17 @@ Der Bankbericht (PDF) umfasst genau die gewählten Einheiten, auch aus mehreren 
 - **Eigentümer:** Gehören die Einheiten einer Position verschiedenen Personen, stehen sie je Einheit.
 
 Sind alle Einheiten eines Hauses gewählt, stimmen die Summen mit dem Objektbericht überein, den **Bankbericht (PDF)** auf der Objektseite direkt erstellt.
+
+### Immobilienaufstellung
+
+Mit der Selbstauskunft verlangen Banken meist eine Aufstellung aller Immobilien. Vermetris erstellt sie als PDF, Excel und CSV: je Position Anschrift, Eigentümer mit Anteil, Objektart, Baujahr, Wohnfläche, Grundstück, Verkehrswert, Kaltmiete im Monat, Kreditgeber, Restschuld, Rate, Zinssatz, Zinsbindung und Grundschuld, dazu eine Summenzeile. PDF und Excel führen zusätzlich jedes Darlehen einzeln auf. Die Aufstellung liefert die Werte für das Formular der Bank und ersetzt es nicht.
+
+- **Umfang:** Sie enthält den ganzen Bestand, auch wenn oben nur einzelne Einheiten gewählt sind. Mit **Nur die gewählten Einheiten** wird sie auf die Auswahl begrenzt und trägt den Vermerk „Auszug“. Angemietete Einheiten und solche, deren erfasstes Eigentum vor dem Stichtag endet, fehlen; ein Hinweis nennt sie.
+- **Neue Angaben:** **Baujahr** und **Grundstücksfläche** (ganzes Grundstück) stehen auf der Objektseite im Block „Kennzahlen“. Bleiben sie leer, gelten die Angaben am Erwerb. Die **Grundschuld** steht am Darlehen unter „Konditionen“; 0 bedeutet, dass keine eingetragen ist. Was noch fehlt, listet die Seite unter **Noch nicht erfasst** mit Link zum Nachtragen auf.
+- **Summen:** Fehlt eine Angabe bei einer Position, bleibt die Summe dieser Spalte leer.
+- **Verkehrswert:** Er folgt der eingestellten Wertbasis für den LTV; das Kürzel in Klammern nennt die Grundlage.
+- **Darlehen für mehrere Einheiten:** Restschuld, Rate und Grundschuld stehen mit dem Anteil der Position. Finanziert das Darlehen Einheiten außerhalb der Aufstellung, nennt eine Fußnote den Gesamtbetrag. Getilgte Darlehen fehlen.
+- **Nicht umlegbare Kosten:** Die Spalte mit den Kosten des Vorjahres lässt sich zuschalten. Übliche Formulare fragen nicht danach.
 
 ### Banktabellen
 
@@ -785,7 +796,7 @@ Von der Übersicht aus umfasst der Portfoliobericht den ganzen Bestand. Unter **
 
 ### Mietaufstellung
 
-Unter den drei Tabellen steht die **Mietaufstellung** zum selben Stichtag und für dieselbe Auswahl: je Einheit Art, Wohnfläche, Mietpartei, Mietbeginn, Vertragsende oder Kündigung, Mietart (fest, Index- oder Staffelmiete), Kaltmiete, Kaltmiete je m², Nebenkostenvorauszahlung, Stellplatzmiete, letzte Mietänderung und Rückstand. Leere Wohnungen erscheinen mit „Leerstand seit“. Darunter stehen die Summen: vermietete und leere Einheiten, Leerstand nach Fläche, Kaltmiete, Jahresnettokaltmiete und Rückstände.
+Unter der Immobilienaufstellung steht die **Mietaufstellung** zum selben Stichtag und für dieselbe Auswahl: je Einheit Art, Wohnfläche, Mietpartei, Mietbeginn, Vertragsende oder Kündigung, Mietart (fest, Index- oder Staffelmiete), Kaltmiete, Kaltmiete je m², Nebenkostenvorauszahlung, Stellplatzmiete, letzte Mietänderung und Rückstand. Leere Wohnungen erscheinen mit „Leerstand seit“. Darunter stehen die Summen: vermietete und leere Einheiten, Leerstand nach Fläche, Kaltmiete, Jahresnettokaltmiete und Rückstände.
 
 Mietparteien erscheinen standardmäßig als „Mietpartei 1, 2, …“. Die Namen kommen nur hinein, wenn **Mieternamen ausgeben** angehakt ist. Der Rückstand umfasst alle vor dem Stichtag fälligen Beträge, die bis zum Stichtag nicht gezahlt waren; am Stichtag selbst fällige Beträge gelten noch nicht als rückständig, und eine spätere Zahlung ändert die Aufstellung für einen früheren Stichtag nicht. Offene Beträge aus beendeten Verträgen derselben Einheit zählen mit, auch wenn die Einheit inzwischen leer steht oder neu vermietet ist; die Besonderheit nennt sie gesondert. Die Mietaufstellung gibt es als Excel-Datei und als PDF.
 

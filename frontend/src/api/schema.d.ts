@@ -826,6 +826,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/banktabellen/immobilienaufstellung": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Immobilienaufstellung Vorschau */
+        get: operations["immobilienaufstellung_vorschau_banktabellen_immobilienaufstellung_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/banktabellen/immobilienaufstellung/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Immobilienaufstellung Export */
+        get: operations["immobilienaufstellung_export_banktabellen_immobilienaufstellung_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/banktabellen/mietaufstellung": {
         parameters: {
             query?: never;
@@ -8083,6 +8117,11 @@ export interface components {
             erste_rate_am?: string | null;
             /** Finanzierungskosten */
             finanzierungskosten?: components["schemas"]["NebenkostenPosition"][] | null;
+            /**
+             * Grundschuld
+             * @description Eingetragener Betrag; 0 = keine Grundschuld
+             */
+            grundschuld?: number | null;
             /** Kreditgeber */
             kreditgeber: string;
             /** Laufzeit Beginn */
@@ -8251,6 +8290,92 @@ export interface components {
              * @enum {string}
              */
             zinsmethode: "30/360" | "30/360 US" | "act/365" | "act/act";
+        };
+        /** AufstellungDarlehen */
+        AufstellungDarlehen: {
+            /** Anteil */
+            anteil: string;
+            /** Auch Andere */
+            auch_andere: boolean;
+            /** Darlehen Id */
+            darlehen_id: number;
+            /** Gesamt */
+            gesamt: string;
+            /** Grundschuld */
+            grundschuld: string | null;
+            /** Kreditgeber */
+            kreditgeber: string;
+            /** Rate */
+            rate: string | null;
+            /** Restschuld */
+            restschuld: string | null;
+            /** Ursprung */
+            ursprung: string;
+            /** Zinsbindung */
+            zinsbindung: string | null;
+            /** Zinssatz */
+            zinssatz: string | null;
+        };
+        /**
+         * AufstellungSumme
+         * @description Eine Summe ist leer, solange bei einer Position die Angabe fehlt.
+         */
+        AufstellungSumme: {
+            /** Grundschuld */
+            grundschuld: string | null;
+            /** Jahresnettokaltmiete */
+            jahresnettokaltmiete: string | null;
+            /** Kaltmiete */
+            kaltmiete: string | null;
+            /** Kosten */
+            kosten: string | null;
+            /** Rate */
+            rate: string | null;
+            /** Restschuld */
+            restschuld: string | null;
+            /** Verkehrswert */
+            verkehrswert: string | null;
+            /** Wohnflaeche */
+            wohnflaeche: string | null;
+        };
+        /** AufstellungZeile */
+        AufstellungZeile: {
+            /** Anschrift */
+            anschrift: string;
+            /** Baujahr */
+            baujahr: string | null;
+            /** Bemerkung */
+            bemerkung: string | null;
+            /** Darlehen */
+            darlehen: components["schemas"]["AufstellungDarlehen"][];
+            /** Eigentuemer */
+            eigentuemer: string;
+            /** Einheit Ids */
+            einheit_ids: number[];
+            /** Grundschuld */
+            grundschuld: string | null;
+            /** Grundstueck */
+            grundstueck: string | null;
+            /** Kaltmiete */
+            kaltmiete: string | null;
+            /** Kosten */
+            kosten: string | null;
+            /** Miete Geschaetzt */
+            miete_geschaetzt: boolean;
+            /** Name */
+            name: string;
+            /** Objektart */
+            objektart: string;
+            /** Rate */
+            rate: string | null;
+            /** Restschuld */
+            restschuld: string | null;
+            /** Verkehrswert */
+            verkehrswert: string | null;
+            /** Wert Quelle */
+            wert_quelle: string | null;
+            /** Wohnflaeche */
+            wohnflaeche: string | null;
         };
         /** AufteilungRead */
         AufteilungRead: {
@@ -10303,6 +10428,11 @@ export interface components {
             erwerb_id?: number | null;
             /** Glaeubiger Anschrift */
             glaeubiger_anschrift?: string | null;
+            /**
+             * Grundschuld
+             * @description Eingetragener Betrag; 0 = keine Grundschuld
+             */
+            grundschuld?: number | null;
             /** Id */
             id: number;
             /** Immobilie Id */
@@ -10356,6 +10486,11 @@ export interface components {
             erwerb_id?: number | null;
             /** Glaeubiger Anschrift */
             glaeubiger_anschrift?: string | null;
+            /**
+             * Grundschuld
+             * @description Eingetragener Betrag; 0 = keine Grundschuld
+             */
+            grundschuld?: number | null;
             /** Immobilie Id */
             immobilie_id: number;
             /** Kreditgeber */
@@ -10432,6 +10567,11 @@ export interface components {
             erwerb_id?: number | null;
             /** Glaeubiger Anschrift */
             glaeubiger_anschrift?: string | null;
+            /**
+             * Grundschuld
+             * @description Eingetragener Betrag; 0 = keine Grundschuld
+             */
+            grundschuld?: number | null;
             /**
              * Hinweise
              * @default []
@@ -10514,6 +10654,11 @@ export interface components {
             erwerb_id?: number | null;
             /** Glaeubiger Anschrift */
             glaeubiger_anschrift?: string | null;
+            /**
+             * Grundschuld
+             * @description Eingetragener Betrag; 0 = keine Grundschuld
+             */
+            grundschuld?: number | null;
             /** Immobilie Id */
             immobilie_id?: number | null;
             /** Kreditgeber */
@@ -12222,6 +12367,11 @@ export interface components {
             erwerb_id?: number | null;
             /** Glaeubiger Anschrift */
             glaeubiger_anschrift?: string | null;
+            /**
+             * Grundschuld
+             * @description Eingetragener Betrag; 0 = keine Grundschuld
+             */
+            grundschuld?: number | null;
             /** Immobilie Id */
             immobilie_id: number;
             /** Kreditgeber */
@@ -12427,6 +12577,20 @@ export interface components {
             zugangsnachweis_id?: number | null;
             /** Zugegangen Am */
             zugegangen_am?: string | null;
+        };
+        /** FehlendeAngabe */
+        FehlendeAngabe: {
+            /** Feld */
+            feld: string;
+            /** Name */
+            name: string;
+            /**
+             * Ziel
+             * @enum {string}
+             */
+            ziel: "objekt" | "einheit" | "darlehen";
+            /** Ziel Id */
+            ziel_id: number;
         };
         /** FehlendeMietzahlung */
         FehlendeMietzahlung: {
@@ -12909,6 +13073,11 @@ export interface components {
             erwerb_id?: number | null;
             /** Glaeubiger Anschrift */
             glaeubiger_anschrift?: string | null;
+            /**
+             * Grundschuld
+             * @description Eingetragener Betrag; 0 = keine Grundschuld
+             */
+            grundschuld?: number | null;
             /** Immobilie Id */
             immobilie_id: number;
             /** Kreditgeber */
@@ -13638,6 +13807,8 @@ export interface components {
             erste_rate_am?: string | null;
             /** Glaeubiger Anschrift */
             glaeubiger_anschrift?: string | null;
+            /** Grundschuld */
+            grundschuld?: number | null;
             /** Kreditgeber */
             kreditgeber: string;
             /**
@@ -13898,6 +14069,8 @@ export interface components {
              * @example Musterstraße 1, 12345 Musterstadt
              */
             adresse: string;
+            /** Baujahr */
+            baujahr?: number | null;
             /**
              * Bundesland
              * @description Kürzel, bestimmt die Feiertage für die Fälligkeit
@@ -13909,6 +14082,11 @@ export interface components {
              * @example Gemarkung Musterstadt, Flur 3, Flurstück 123/4
              */
             flurstueck?: string | null;
+            /**
+             * Grundstuecksflaeche
+             * @description m², ganzes Grundstück
+             */
+            grundstuecksflaeche?: number | null;
             /** Id */
             id: number;
             /**
@@ -13926,6 +14104,8 @@ export interface components {
              * @example Musterstraße 1, 12345 Musterstadt
              */
             adresse: string;
+            /** Baujahr */
+            baujahr?: number | null;
             /**
              * Bundesland
              * @description Kürzel, bestimmt die Feiertage für die Fälligkeit
@@ -13938,6 +14118,11 @@ export interface components {
              */
             flurstueck?: string | null;
             /**
+             * Grundstuecksflaeche
+             * @description m², ganzes Grundstück
+             */
+            grundstuecksflaeche?: number | null;
+            /**
              * Name
              * @example Mein Haus
              */
@@ -13947,14 +14132,43 @@ export interface components {
         ImmobilieUpdate: {
             /** Adresse */
             adresse?: string | null;
+            /** Baujahr */
+            baujahr?: number | null;
             /** Bundesland */
             bundesland?: string | null;
             /** Flurstueck */
             flurstueck?: string | null;
+            /** Grundstuecksflaeche */
+            grundstuecksflaeche?: number | null;
             /** Name */
             name?: string | null;
             /** Titelbild Dokument Id */
             titelbild_dokument_id?: number | null;
+        };
+        /** Immobilienaufstellung */
+        Immobilienaufstellung: {
+            /** Auszug */
+            auszug: boolean;
+            /** Einheiten */
+            einheiten: number;
+            /** Einheiten Gesamt */
+            einheiten_gesamt: number;
+            /** Fussnoten */
+            fussnoten: string[];
+            /** Hinweise */
+            hinweise: string[];
+            /** Kosten Jahr */
+            kosten_jahr: number | null;
+            /** Offen */
+            offen: components["schemas"]["FehlendeAngabe"][];
+            /**
+             * Stichtag
+             * Format: date
+             */
+            stichtag: string;
+            summe: components["schemas"]["AufstellungSumme"];
+            /** Zeilen */
+            zeilen: components["schemas"]["AufstellungZeile"][];
         };
         /** IndexBezug */
         IndexBezug: {
@@ -22694,6 +22908,87 @@ export interface operations {
                 };
                 content: {
                     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    immobilienaufstellung_vorschau_banktabellen_immobilienaufstellung_get: {
+        parameters: {
+            query?: {
+                stichtag?: string | null;
+                /** @description Ausgewählte Einheiten; leer = alle */
+                einheit_ids?: number[] | null;
+                /** @description Objekte, die in Tabelle 1 als ein Haus erscheinen */
+                haeuser?: number[] | null;
+                /** @description Tabelle 1 je Erwerb statt je Einheit/Haus; Tabellen 2 und 3 mit Spalte Erwerb */
+                je_erwerb?: boolean;
+                /** @description Spalte mit den nicht umlegbaren Kosten des Vorjahres */
+                mit_kosten?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Immobilienaufstellung"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    immobilienaufstellung_export_banktabellen_immobilienaufstellung_export_get: {
+        parameters: {
+            query: {
+                format: "pdf" | "xlsx" | "csv";
+                stichtag?: string | null;
+                /** @description Ausgewählte Einheiten; leer = alle */
+                einheit_ids?: number[] | null;
+                /** @description Objekte, die in Tabelle 1 als ein Haus erscheinen */
+                haeuser?: number[] | null;
+                /** @description Tabelle 1 je Erwerb statt je Einheit/Haus; Tabellen 2 und 3 mit Spalte Erwerb */
+                je_erwerb?: boolean;
+                /** @description Spalte mit den nicht umlegbaren Kosten des Vorjahres */
+                mit_kosten?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                    "text/csv": string;
                 };
             };
             /** @description Validation Error */

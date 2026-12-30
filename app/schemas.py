@@ -19,6 +19,8 @@ class ImmobilieBase(BaseModel):
     adresse: str = Field(..., example="Musterstraße 1, 12345 Musterstadt")
     bundesland: Optional[str] = Field(None, example="NW", description="Kürzel, bestimmt die Feiertage für die Fälligkeit")
     flurstueck: Optional[str] = Field(None, example="Gemarkung Musterstadt, Flur 3, Flurstück 123/4")
+    baujahr: Optional[int] = Field(None, ge=1000, le=2200)
+    grundstuecksflaeche: Optional[float] = Field(None, gt=0, le=9_999_999, description="m², ganzes Grundstück")
 
 class ImmobilieCreate(ImmobilieBase):
     if V2:
@@ -29,6 +31,8 @@ class ImmobilieUpdate(BaseModel):
     adresse: Optional[str] = None
     bundesland: Optional[str] = None
     flurstueck: Optional[str] = None
+    baujahr: Optional[int] = Field(None, ge=1000, le=2200)
+    grundstuecksflaeche: Optional[float] = Field(None, gt=0, le=9_999_999)
     titelbild_dokument_id: Optional[int] = None  # Foto aus den Dokumenten des Objekts; null = keins
 
     if V2:
@@ -473,6 +477,7 @@ class DarlehenBase(BaseModel):
     laufzeit_beginn: Optional[date] = None
     laufzeitende: Optional[date] = None
     end_zinsbindung: Optional[date] = None
+    grundschuld: Optional[float] = Field(default=None, ge=0, le=9_999_999_999, description="Eingetragener Betrag; 0 = keine Grundschuld")
     tilgungsmodalitaet: Optional[str] = None
     # Darlehensplan
     art: Optional[DarlehenArt] = None
@@ -513,6 +518,7 @@ class DarlehenUpdate(BaseModel):
     laufzeit_beginn: Optional[date] = None
     laufzeitende: Optional[date] = None
     end_zinsbindung: Optional[date] = None
+    grundschuld: Optional[float] = Field(default=None, ge=0, le=9_999_999_999, description="Eingetragener Betrag; 0 = keine Grundschuld")
     tilgungsmodalitaet: Optional[str] = None
     art: Optional[DarlehenArt] = None
     rate: Optional[float] = Field(None, ge=0)
@@ -1212,6 +1218,7 @@ class AssistentDarlehen(BaseModel):
     laufzeit_beginn: Optional[date] = None
     laufzeitende: Optional[date] = None
     end_zinsbindung: Optional[date] = None
+    grundschuld: Optional[float] = Field(default=None, ge=0, le=9_999_999_999, description="Eingetragener Betrag; 0 = keine Grundschuld")
     tilgungsmodalitaet: Optional[str] = None
     art: Optional[DarlehenArt] = None
     rate: Optional[float] = Field(None, ge=0)
