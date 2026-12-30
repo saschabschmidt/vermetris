@@ -167,7 +167,7 @@ def beleihung(db: Session, immobilie_id: int, stichtag: Optional[date] = None, k
         b.wert_basis, b.quelle = auf_cent(b.kaufpreis), "kaufpreis"
     if (b.restschuld > 0 or not b.restschuld_vollstaendig) and b.quelle is None:
         b.hinweise.append("Weder Bewertung noch Kaufpreis vorhanden; die Beleihung lässt sich nicht berechnen.")
-    w = ltv_wert(db, stichtag, immobilie_id=immobilie_id)
+    w = ltv_wert(db, stichtag, immobilie_id=immobilie_id, kaeufe=kaeufe)
     b.ltv_basis, b.ltv_quelle, b.ltv_details = w.betrag, w.quelle, w.details
     return b
 
@@ -558,7 +558,7 @@ def _bewertung_ltv_gutachten(b: Optional[Bewertung], stichtag: date) -> Optional
 
 
 def _ltv_bewertung_kette(db: Session, stichtag: date, *, immobilie_id: Optional[int] = None,
-                         einheit: Optional[Einheit] = None) -> LtvWert:
+                         einheit: Optional[Einheit] = None, kaeufe: Optional[dict] = None) -> LtvWert:
     """Kette der Variante „bewertung“: exakt das bisherige Verhalten (Objektbewertung →
     Summe der Einheitenwerte → Kaufpreis; je Einheit einheit_wert)."""
     if einheit is not None:
@@ -600,7 +600,7 @@ def _ltv_bewertung_kette(db: Session, stichtag: date, *, immobilie_id: Optional[
             "text": f"Summe der Einheitenwerte ({quelle}) zum Stichtag {stichtag:%d.%m.%Y}, Betrag {_eur(auf_cent(betrag))}",
         }
         return LtvWert(auf_cent(betrag), quelle, details)
-    kaeufe = kauf_je_objekt(db)
+    kaeufe = kauf_je_objekt(db) if kaeufe is None else kaeufe
     kauf = kaeufe.get(immobilie_id)
     if kauf and kauf.kaufpreis:
         return kaufpreis_ltv(kauf.kaufpreis, kauf.erstes_kaufdatum, stichtag)
@@ -608,7 +608,7 @@ def _ltv_bewertung_kette(db: Session, stichtag: date, *, immobilie_id: Optional[
 
 
 def ltv_wert(db: Session, stichtag: date, *, immobilie_id: Optional[int] = None,
-             einheit: Optional[Einheit] = None) -> LtvWert:
+             einheit: Optional[Einheit] = None, kaeufe: Optional[dict] = None) -> LtvWert:
     """Zentrale Wertbasis des LTV mit Quelle und Details.
 
     Variante „bewertung“ (Standard): exakt die bisherige Kette (Objektbewertung → Summe
@@ -638,4 +638,4 @@ def ltv_wert(db: Session, stichtag: date, *, immobilie_id: Optional[int] = None,
             w = _ertragswert_objekt(db, immobilie_id, stichtag)
             if w is not None:
                 return w
-    return _ltv_bewertung_kette(db, stichtag, immobilie_id=immobilie_id, einheit=einheit)
+    return _ltv_bewertung_kette(db, stichtag, immobilie_id=immobilie_id, einheit=einheit, kaeufe=kaeufe)

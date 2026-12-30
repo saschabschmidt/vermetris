@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from app import zeitbasis
 from app.db import get_db, sqlite_schreibsperre
-from app.models import Forderung, Mietrueckzahlung, Mietrueckzahlungsanteil, Mietvertrag, Zahlung
+from app.models import Forderung, Mietrueckzahlung, Mietrueckzahlungsanteil, Mietvertrag, Zahlung, ZahlungZuordnung
 from app.models_extensions import Dokument
 from app.models_mahnwesen import (
     Mahnposten, MahnpostenForderung, Mahnstufe, MahnstufeVollstreckungstilgung, Mahnvorgang, Mahnzahlung, MahnzahlungAufrechnung,
@@ -169,8 +169,12 @@ def vertrag_zahlungsverzug(vertrag_id: int, stichtag: date | None = None,
             response_model=list[zahlungsverzug.Rueckstandswarnung])
 def rueckstandswarnungen(db: Session = Depends(get_db)):
     heute = zeitbasis.heute()
-    abfrage = select(Mietvertrag).where(Mietvertrag.startdatum <= heute,
-                                        (Mietvertrag.enddatum.is_(None)) | (Mietvertrag.enddatum >= heute))
+    # Forderungen und Zahlungen gebündelt laden, sonst entstehen mehrere Abfragen je Forderung.
+    abfrage = (select(Mietvertrag)
+               .where(Mietvertrag.startdatum <= heute, (Mietvertrag.enddatum.is_(None)) | (Mietvertrag.enddatum >= heute))
+               .options(selectinload(Mietvertrag.forderungen).selectinload(Forderung.zuordnungen).selectinload(ZahlungZuordnung.zahlung),
+                        selectinload(Mietvertrag.forderungen).selectinload(Forderung.betriebskosten_abloesungen),
+                        selectinload(Mietvertrag.zahlungen).selectinload(Zahlung.zuordnungen)))
     warnungen = []
     for vertrag in db.scalars(abfrage):
         s = zahlungsverzug.kuendigungsschwelle(vertrag, heute)

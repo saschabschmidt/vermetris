@@ -68,6 +68,8 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 - **Neue Seiten beginnen oben:** Nach einem Klick auf einen Link blieb die Scrollposition der vorigen Seite stehen. „Zurück“ führt jetzt an die Stelle, die man verlassen hat.
 - **Zurück-Link nennt die richtige Seite:** Auf den Seiten von Einheit, Vertrag, Objekt und Erwerb führte er immer zur Liste, auch wenn man von einer anderen Seite kam.
 - **Alter Stand nach dem Speichern:** Lud eine Grafik oder Liste noch, während man die Seite oder den Reiter wechselte und etwas speicherte, zeigte sie danach bis zu 30 Sekunden den alten Stand.
+- **Übersicht lädt schneller:** Bei vielen Objekten und Verträgen brauchten Mietrückstände und Beleihung auf der Übersicht mehrere Sekunden.
+- **„Saldo veraltet“ sofort sichtbar:** Nach dem Zuordnen einer Zahlung zeigte der Reiter „Betriebskosten“ den Hinweis erst nach bis zu 30 Sekunden.
 - **„Verwerfen und verlassen“:** In seltenen Fällen blieb der Dialog danach offen, wenn die Seite dieselbe blieb und gerade Daten eintrafen.
 - Die Hinweise zum Mietmonat im Bankabgleich und im Dialog „Zahlung zuordnen“ nennen die tatsächliche Reihenfolge: genannter Monat, sonst laufender Monat.
 - **Frei verfügbar nach Rücklagen:** Eine aus der Rücklage bezahlte Rechnung minderte den Betrag voll, obwohl die Zuführungen schon abgezogen waren. Entnahmen werden jetzt gegengerechnet, Einlagen abgezogen; beide stehen als eigene Zeilen in der Bewirtschaftung.
