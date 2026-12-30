@@ -28,6 +28,7 @@ from app.models import Ausgabe, Darlehen, EigeneKategorie, Einheit, Erwerb, Immo
 from app.services import anlage_v, anmietung, betriebskosten, darlehensplan
 from app.services import kategorien as K
 from app.services.ausgabe_zahlungen import grundsteuerabfluesse
+from app.services.einheitsnamen import adressen
 from app.services.finanzierung import am_objekt, darlehen_einheiten, gewicht, objekt_betrag
 from app.services.ruecklagen import OHNE_FLAECHE
 from app.services.mietkonto import NULL, TITELFORDERUNGEN, TITELKOSTEN, TITELZINSEN, fmt_euro, rest_vor_rueckzahlung
@@ -656,7 +657,7 @@ def aufstellung(db: Session, immobilie: Immobilie, jahr: int, aktenzeichen: Opti
         "allgemein": allgemein,
         "immobilie_id": immobilie.id,
         "name": immobilie.name,
-        "adresse": immobilie.adresse,
+        "adresse": (adressen(gruppe) if auswahl else "") or immobilie.adresse,
         "jahr": jahr,
         "aktenzeichen": [{"aktenzeichen": k, "einheiten": n} for k, n in sorted(gruppen_az.items())]
                         + ([{"aktenzeichen": "", "einheiten": ohne_az}] if gruppen_az and ohne_az else []),

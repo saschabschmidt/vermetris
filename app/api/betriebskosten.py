@@ -308,7 +308,7 @@ def entwurf(vertrag_id: int, db: Session = Depends(get_db)):
     if nutzung_von > nutzung_bis:
         nutzung_von = nutzung_bis = None
     e = v.einheit
-    ort = e.immobilie.adresse if e and e.immobilie else ""
+    ort = e.anschrift if e else ""
     # Die Einheitsbezeichnung ist intern und gehört nicht in die Anschrift.
     # "Straße 1, 12345 Ort" wird zweizeilig wie im Briefkopf.
     ort = re.sub(r",\s*(?=\d{5}\b)", "\n", ort)

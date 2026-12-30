@@ -11452,6 +11452,8 @@ export interface components {
         };
         /** Einheit */
         Einheit: {
+            /** Adresse */
+            adresse?: string | null;
             /** Besonderheit */
             besonderheit?: string | null;
             /** Bezeichnung */
@@ -11529,6 +11531,8 @@ export interface components {
         };
         /** EinheitCreate */
         EinheitCreate: {
+            /** Adresse */
+            adresse?: string | null;
             /** Besonderheit */
             besonderheit?: string | null;
             /** Bezeichnung */
@@ -11600,6 +11604,8 @@ export interface components {
         };
         /** EinheitUpdate */
         EinheitUpdate: {
+            /** Adresse */
+            adresse?: string | null;
             /** Besonderheit */
             besonderheit?: string | null;
             /** Bezeichnung */

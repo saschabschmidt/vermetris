@@ -1,21 +1,24 @@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Auswahl, BetragEingabe, Button, Dialog, Eingabe, Feld, Hinweis } from "../design";
-import { erwerbName, useEinheitAendern } from "../api/stammdaten";
+import { erwerbName, useEinheitAendern, useEinheiten, useImmobilien } from "../api/stammdaten";
 import type { Einheit, Erwerb } from "../api/stammdaten";
 import { betragAlsText, parseBetrag } from "../lib/zahlen";
 import { meaFuerApi, meaText } from "../lib/mea";
-import { EINHEIT_TYPEN, einheitSchema, zimmerParsen, zimmerText } from "../lib/einheit";
+import { EINHEIT_TYPEN, einheitSchema, weitereAdressen, zimmerParsen, zimmerText } from "../lib/einheit";
 import type { EinheitFormular } from "../lib/einheit";
 
 export function EinheitBearbeiten({ einheit, erwerbe, schliessen }: { einheit: Einheit; erwerbe: Erwerb[]; schliessen: () => void }) {
   const aendern = useEinheitAendern();
+  const einheiten = useEinheiten();
+  const objektadresse = useImmobilien().data?.find((i) => i.id === einheit.immobilie_id)?.adresse;
   const { register, handleSubmit, formState } = useForm<EinheitFormular>({
     resolver: zodResolver(einheitSchema),
     defaultValues: {
       typ: einheit.typ,
       bezeichnung: einheit.bezeichnung ?? "",
       nummer_im_haus: einheit.nummer_im_haus ?? "",
+      adresse: einheit.adresse ?? "",
       flaeche: einheit.flaeche ? String(einheit.flaeche).replace(".", ",") : "",
       zimmeranzahl: zimmerText(einheit.zimmeranzahl),
       erwerb_id: einheit.erwerb_id ? String(einheit.erwerb_id) : "",
@@ -33,6 +36,7 @@ export function EinheitBearbeiten({ einheit, erwerbe, schliessen }: { einheit: E
         typ: w.typ,
         bezeichnung: w.bezeichnung.trim() || null,
         nummer_im_haus: w.nummer_im_haus?.trim() || null,
+        adresse: w.adresse?.trim() || null,
         flaeche: parseBetrag(w.flaeche),
         zimmeranzahl: zimmerParsen(w.zimmeranzahl) as number | null,
         erwerb_id: w.erwerb_id ? Number(w.erwerb_id) : null,
@@ -67,6 +71,10 @@ export function EinheitBearbeiten({ einheit, erwerbe, schliessen }: { einheit: E
           <Feld label="Anteil am Objekt (MEA bzw. Miteigentumsanteil)" fehler={f.mea?.message} hinweis="laut Teilungserklärung oder Grundbuch (Bruchteil am Flurstück), z. B. 125/1000, 4,888/1000 oder 1/40; gewichtet Objektkosten je Eigentümer"><Eingabe {...register("mea")} /></Feld>
           <Feld label="Grundsteuer-Aktenzeichen" fehler={f.aktenzeichen?.message} hinweis="laut Grundsteuermessbescheid, bisher Einheitswert-Aktenzeichen (Anlage V, Zeile 6)"><Eingabe {...register("aktenzeichen")} /></Feld>
         </div>
+        <Feld label="Abweichende Adresse" fehler={f.adresse?.message} hinweis="nur bei anderer Hausnummer als beim Objekt; für Schreiben an Mieter und Auswertungen zur Einheit">
+          <Eingabe {...register("adresse")} list="einheit-adressen" autoComplete="off" placeholder={objektadresse ? `wie Objekt: ${objektadresse}` : "wie Objekt"} />
+        </Feld>
+        <datalist id="einheit-adressen">{weitereAdressen(einheiten.data, einheit.immobilie_id).map((a) => <option key={a} value={a} />)}</datalist>
         <Feld label="Besonderheit" fehler={f.besonderheit?.message} hinweis="erscheint in den Banktabellen, nur für die Verwaltung sichtbar"><Eingabe maxLength={500} {...register("besonderheit")} /></Feld>
         {aendern.isError ? <Hinweis art="fehler" titel="Speichern nicht möglich">{aendern.error.message}</Hinweis> : null}
         <div className="flex justify-end gap-2">

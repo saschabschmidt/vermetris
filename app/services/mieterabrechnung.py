@@ -163,6 +163,6 @@ def schlusstext(d: Mieterabrechnung) -> str:
 def anschrift(vorgang: Mahnvorgang, stichtag: date) -> str:
     v = vorgang.mietvertrag
     e = v.einheit
-    ort = e.immobilie.adresse if e and e.immobilie else ""
-    ort = re.sub(r",\s*(?=\d{5}\b)", "\n", ort or "")
+    ort = e.anschrift if e else ""
+    ort = re.sub(r",\s*(?=\d{5}\b)", "\n", ort)
     return "\n".join(x for x in [namen_vertrag(v, stichtag), ort] if x)

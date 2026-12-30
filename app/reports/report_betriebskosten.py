@@ -189,7 +189,7 @@ def pdfs(vertrag: Mietvertrag, daten: BerechnungIn, ergebnis: BerechnungRead, da
     einheitstyp, hausnummer = vertrag.einheit.typ or "Einheit", (vertrag.einheit.nummer_im_haus or "").strip()
     einheit = f"{einheitstyp} {hausnummer}" if hausnummer[:1].isdigit() else hausnummer
     einheitszeile = [(einheitstyp, hausnummer)] if hausnummer else []
-    adresse = vertrag.einheit.immobilie.adresse
+    adresse = vertrag.einheit.anschrift
     mietobjekt = f"{adresse}, {einheit}" if einheit else adresse
     fusszeile = f"{titel} · {mietobjekt}"
 

@@ -105,7 +105,7 @@ export function EinheitenTabelle() {
         einheit: einheitName(e),
         objektId: e.immobilie_id,
         objekt: objekt?.name ?? "–",
-        adresse: objekt?.adresse ?? "",
+        adresse: e.adresse || (objekt?.adresse ?? ""),
         flaeche: e.flaeche ?? null,
         vertragId: v?.id ?? null,
         mieter: v ? parteienTextVertrag(v, h, mieter.data) : "",

@@ -22,6 +22,7 @@ from sqlalchemy.orm import Session
 from app.geld import auf_cent
 from app.models import Darlehen, Einheit, Erwerb
 from app.services import darlehensplan, kennzahlen
+from app.services.einheitsnamen import adressen
 from app.services.finanzierung import am_objekt, beleihung, finanzierte_objekte, ltv_fussnote, ltv_kuerzel, objekt_anteile, objekt_betrag
 from app.services.mietkonto import fmt_euro
 from app.reports import stil as berichtsstil
@@ -205,7 +206,7 @@ def _erwerbe_tabelle(db: Session, bank, klein) -> list:
             else:
                 summen[schluessel] += Decimal(betrag)
         objekte = list(dict.fromkeys(e.immobilie for e in einheiten if e is not None))
-        objekt = "\n".join(f"{o.name}, {o.adresse}" if o.adresse else o.name for o in objekte)
+        objekt = "\n".join(", ".join(filter(None, (o.name, adressen(e for e in einheiten if e is not None and e.immobilie is o)))) for o in objekte)
         zeilen.append([_zelle(name), _zelle(objekt), _zelle(", ".join(e.bezeichnung or e.typ for e in einheiten if e is not None)),
                        _e(ak), _e(wert), _e(z["restschuld"]), _p_ltv(z["ltv"], z["ltv_quelle"]), _e(rate),
                        _e(miete) + (" *" if z.get("miete_geschaetzt") else "")])

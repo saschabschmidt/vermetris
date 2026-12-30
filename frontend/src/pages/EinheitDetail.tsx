@@ -64,7 +64,7 @@ export default function EinheitDetail() {
   return (
     <BlockSeite seite="einheit">
       <SeitenKopf titel={einheitName(e)}
-        unter={objekt.data?.adresse}
+        unter={e.adresse || objekt.data?.adresse}
         zurueck={<ZurueckLink zu="/einheiten" titel="Einheiten" />}
         aktionen={<>
           <Link to={`/objekte/${e.immobilie_id}`} className={link}>{objekt.data?.name ?? "Zum Objekt"}</Link>
