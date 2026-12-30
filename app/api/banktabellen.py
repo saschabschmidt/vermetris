@@ -1,4 +1,4 @@
-"""Banktabellen: Vorschau und Download für die Verwaltung."""
+"""Unterlagen für die Bank: Tabellen, Mietaufstellung und Bericht zur Auswahl, Vorschau und Download."""
 from datetime import date
 from decimal import Decimal
 from typing import Annotated
@@ -64,7 +64,11 @@ class Auswahleinheit(BaseModel):
     typ: str
     objekt_id: int
     objekt: str
-    mitvermietet_bei: int | None
+    erwerb_id: int | None
+    erwerb: str | None
+    eigentuemer: str | None
+    gemeinsam_vermietet_mit: int | None  # Haupteinheit des laufenden Vertrags, auch wenn sie nicht ausgewählt ist
+    mitvermietet_bei: int | None  # dieselbe, wenn beide ausgewählt sind
     ausgewaehlt: bool
 
 
@@ -80,12 +84,16 @@ class Bankvorschau(BaseModel):
     je_erwerb: bool = False
 
 
-def _ergebnis(db: Session, stichtag: date | None, einheit_ids: list[int] | None, haeuser: list[int] | None,
-              iban_voll: bool, je_erwerb: bool = False) -> Ergebnis:
+def _stichtag(stichtag: date | None) -> date:
     tag = stichtag or zeitbasis.heute()
     if tag > zeitbasis.heute():
         raise HTTPException(422, "Der Berichtsstichtag darf höchstens bis heute reichen.")
-    return berechnen(db, tag, einheit_ids, haeuser, iban_voll, je_erwerb=je_erwerb)
+    return tag
+
+
+def _ergebnis(db: Session, stichtag: date | None, einheit_ids: list[int] | None, haeuser: list[int] | None,
+              iban_voll: bool, je_erwerb: bool = False) -> Ergebnis:
+    return berechnen(db, _stichtag(stichtag), einheit_ids, haeuser, iban_voll, je_erwerb=je_erwerb)
 
 
 def _exportierbar(e: Ergebnis) -> Ergebnis:
@@ -128,6 +136,24 @@ def export_xlsx(stichtag: date | None = None, einheit_ids: Einheiten = None, hae
     return Response(xlsx_bytes(e), media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", headers={
         "Content-Disposition": f'attachment; filename="banktabellen_{e.stichtag.isoformat()}.xlsx"',
         "Cache-Control": "no-store",
+    })
+
+
+@router.get("/bericht.pdf", response_class=Response,
+            responses={200: {"content": {"application/pdf": {"schema": {"type": "string", "format": "binary"}}}}})
+def bankbericht(stichtag: date | None = None, einheit_ids: Einheiten = None, haeuser: Haeuser = None,
+                je_erwerb: JeErwerb = False, db: Session = Depends(get_db)):
+    """Bankbericht über die gewählten Einheiten, auch aus mehreren Objekten."""
+    from app.reports.report_bankauswahl import bankbericht_auswahl
+    from app.services.bankauswahl import KeineEinheit
+
+    tag = _stichtag(stichtag)
+    try:
+        inhalt = bankbericht_auswahl(db, tag, einheit_ids, haeuser, je_erwerb)
+    except KeineEinheit as fehler:
+        raise HTTPException(422, str(fehler)) from fehler
+    return Response(inhalt, media_type="application/pdf", headers={
+        "Content-Disposition": f'attachment; filename="bankbericht_{tag.isoformat()}.pdf"', "Cache-Control": "no-store",
     })
 
 
@@ -177,10 +203,7 @@ class Mietaufstellung(BaseModel):
 def _mietaufstellung(db: Session, stichtag: date | None, einheit_ids: list[int] | None, mieter_namen: bool):
     from app.services import mietaufstellung
 
-    tag = stichtag or zeitbasis.heute()
-    if tag > zeitbasis.heute():
-        raise HTTPException(422, "Der Berichtsstichtag darf höchstens bis heute reichen.")
-    return mietaufstellung.berechnen(db, tag, einheit_ids, mieter_namen)
+    return mietaufstellung.berechnen(db, _stichtag(stichtag), einheit_ids, mieter_namen)
 
 
 def _mietaufstellung_export(db: Session, stichtag: date | None, einheit_ids: list[int] | None, mieter_namen: bool):

@@ -77,11 +77,12 @@ def _achse_max(werte: list[float]) -> float:
 # --- A: Ertrag und Kapitaldienst --------------------------------------------------------------
 
 def daten_ertrag(db: Session, immobilie=None, bis_jahr: int | None = None, stichtag: date | None = None,
-                 vorhanden: dict | None = None) -> list[dict]:
+                 vorhanden: dict | None = None, ohne_kosten: list[int] | None = None) -> list[dict]:
     """Je volles Jahr: Ertrag (Einnahmen − nicht umlagefähige Kosten) und Kapitaldienst, wie in den Kennzahlen.
 
     Mit `immobilie` für ein Objekt, sonst für das Portfolio. `vorhanden` nimmt schon berechnete Kennzahlen
-    je Jahr auf (spart einen Durchlauf). Leere Jahre am Anfang und Ende entfallen.
+    je Jahr auf (spart einen Durchlauf). Leere Jahre am Anfang und Ende entfallen. Jahre, deren gemeinsame Kosten
+    sich nicht auf eine Auswahl aufteilen lassen, bleiben als Lücke stehen und kommen in `ohne_kosten`.
     """
     stichtag = stichtag or zeitbasis.heute()
     bis_jahr = bis_jahr or stichtag.year - 1
@@ -90,6 +91,11 @@ def daten_ertrag(db: Session, immobilie=None, bis_jahr: int | None = None, stich
     for jahr in range(bis_jahr - JAHRE_ZURUECK + 1, bis_jahr + 1):
         if jahr in vorhanden:
             k = vorhanden[jahr]
+            if k["bewirtschaftungskosten"] is None:
+                if ohne_kosten is not None:
+                    ohne_kosten.append(jahr)
+                jahre.append({"jahr": jahr, "ertrag": 0.0, "kapitaldienst": 0.0, "leer": True})
+                continue
             jahre.append({"jahr": jahr, "ertrag": float(k["einnahmen"]) - float(k["bewirtschaftungskosten"]),
                           "kapitaldienst": float(k["kapitaldienst"]), "leer": not k["einnahmen"] and not k["kapitaldienst"]})
             continue
@@ -155,21 +161,27 @@ def ertrag_kapitaldienst(jahre: list[dict], breite_mm: float, hoehe_mm: float = 
 
 # --- B: Restschuld und Wertbasis ----------------------------------------------------------------
 
-def daten_restschuld(db: Session, immobilie_ids: list[int] | None, heute: date | None = None) -> dict:
+def daten_restschuld(db: Session, immobilie_ids: list[int] | None, heute: date | None = None,
+                     anteile: dict[int, Decimal] | None = None) -> dict:
     """Restschuld zum Jahresende bis zum Ende aller Pläne, Zinsbindungsenden und Hinweise.
 
     Darlehen ohne Tilgungsplan gehen nur mit ihrer heutigen Restschuld ein (konstant, mit Hinweis).
+    `anteile`: statt der Objekte nur diese Darlehen, je mit ihrem Anteil (Auswahl von Einheiten).
     """
     from app.models import Darlehen
     from app.services import darlehensplan as dp
     from app.services.finanzierung import am_objekt, objekt_betrag
 
     def anteil(d, betrag: Decimal) -> Decimal:
+        if anteile is not None:
+            return betrag * anteile[d.id]
         return betrag if immobilie_ids is None else sum((objekt_betrag(d, betrag, i) for i in set(immobilie_ids)), Decimal(0))
 
     heute = heute or zeitbasis.heute()
     q = db.query(Darlehen)
-    if immobilie_ids is not None:
+    if anteile is not None:
+        q = q.filter(Darlehen.id.in_(anteile))
+    elif immobilie_ids is not None:
         q = q.filter(am_objekt(immobilie_ids))
     laufend = [d for d in q.order_by(Darlehen.id) if d.abgeloest_am is None or d.abgeloest_am > heute]
     if not laufend:

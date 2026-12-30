@@ -9,6 +9,7 @@ import { useDarlehen } from "../api/finanzierung";
 import type { Darlehen } from "../api/finanzierung";
 import { einheitName, erwerbName, useEinheiten, useErwerbe, useImmobilien } from "../api/stammdaten";
 import type { Einheit, Erwerb } from "../api/stammdaten";
+import { BankunterlagenLink } from "../components/BankunterlagenLink";
 import { DokumenteBereich } from "../components/Dokumente";
 import { HaltefristText, OffenePunkte } from "../components/ErwerbAngaben";
 import { ErwerbDialog } from "../components/ErwerbDialog";
@@ -43,6 +44,7 @@ export default function ErwerbDetail() {
         zurueck={<ZurueckLink zu="/erwerbe" titel="Erwerbe" />}
         aktionen={<>
           <Link to={`/erwerbe/${e.id}/assistent`} className={`text-sm ${link}`}>Im Assistenten fortsetzen</Link>
+          <BankunterlagenLink einheiten={meine} />
           <Button variante="primaer" onClick={() => setBearbeiten(true)}>Bearbeiten</Button>
           <BlockAnordnenKnopf />
         </>} />

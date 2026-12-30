@@ -25,15 +25,15 @@ def _prozent(anteil: Decimal) -> str:
     return f"{anteil * 100:.1f}".replace(".", ",").removesuffix(",0") + " %"
 
 
-def _bestand(db: Session, objekte: Iterable[int]) -> dict[int, list[Einheit]]:
+def bestand_der_objekte(db: Session, objekte: Iterable[int]) -> dict[int, list[Einheit]]:
     bestand: dict[int, list[Einheit]] = {i: [] for i in objekte}
     for e in db.query(Einheit).filter(Einheit.immobilie_id.in_(list(bestand))).order_by(Einheit.id):
         bestand[e.immobilie_id].append(e)
     return bestand
 
 
-def _darlehen_der_einheiten(db: Session, einheiten: list[Einheit], bestand: dict[int, list[Einheit]],
-                            erwerb: Erwerb | None) -> dict[int, tuple[Darlehen, Decimal, str | None]]:
+def darlehen_der_einheiten(db: Session, einheiten: list[Einheit], bestand: dict[int, list[Einheit]],
+                           erwerb: Erwerb | None = None) -> dict[int, tuple[Darlehen, Decimal, str | None]]:
     """Darlehen der Einheiten mit Anteil und Grundlage der Aufteilung."""
     gewaehlt = {e.id for e in einheiten}
     bedingung = fin.am_objekt(bestand)
@@ -140,5 +140,5 @@ def je_objekt(db: Session, immobilie: Immobilie, *, heute: date | None = None) -
 def je_auswahl(db: Session, einheiten: list[Einheit], erwerb: Erwerb | None = None, *, heute: date | None = None) -> dict:
     """Für eine Einheit oder für alle Einheiten eines Erwerbs, auch aus mehreren Objekten."""
     heute = heute or zeitbasis.heute()
-    bestand = _bestand(db, {e.immobilie_id for e in einheiten})
-    return _ergebnis(db, _darlehen_der_einheiten(db, einheiten, bestand, erwerb), _ertrag_der_einheiten(db, einheiten, bestand, heute), heute)
+    bestand = bestand_der_objekte(db, {e.immobilie_id for e in einheiten})
+    return _ergebnis(db, darlehen_der_einheiten(db, einheiten, bestand, erwerb), _ertrag_der_einheiten(db, einheiten, bestand, heute), heute)

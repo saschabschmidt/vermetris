@@ -9,6 +9,7 @@ Aufbau (ohne Tabelle je Objekt):
 from __future__ import annotations
 
 import io
+from collections.abc import Mapping
 from datetime import date
 from decimal import Decimal
 from xml.sax.saxutils import escape
@@ -95,11 +96,13 @@ def _anteil(d, betrag: Decimal | None, immobilie_ids: list[int]) -> Decimal | No
 
 
 def darlehen_tabelle(db: Session, immobilie_ids: list[int], stichtag: date, mit_objekt: bool = True,
-                     verfuegbar_mm: float = BREITE_QUER_MM, je_erwerb: bool = False) -> Table | None:
+                     verfuegbar_mm: float = BREITE_QUER_MM, je_erwerb: bool = False,
+                     auswahl: Mapping[int, Decimal] | None = None, zusaetze: Mapping[int, str] | None = None) -> Table | None:
     """Darlehen der Objekte; je_erwerb: erste Spalte „Erwerb“ statt „Objekt“, nach Erwerb geordnet.
 
     Der Erwerb ergibt sich wie in Banktabelle 1 aus den Einheiten, die das Darlehen deckt (darlehen_einheiten),
     nicht aus dem Feld erwerb_id; so stimmen Darlehensliste und Erwerbstabelle zeilenweise überein.
+    auswahl: nur diese Darlehen, je mit dem Anteil der gewählten Einheiten. zusaetze: Text unter dem Kreditgeber.
     """
     kopf = ((["Erwerb"] if je_erwerb else ["Objekt"]) if mit_objekt else []) + ["Kreditgeber", "Ursprung", "Restschuld", "Zinssatz", "Rate", "Zinsbindung bis", "Rest Zinsbindungsende"]
     # Spaltenbreiten so wählen, dass Kopf-Wörter und Beträge/Daten nicht mitten im Wort umbrechen;
@@ -111,7 +114,8 @@ def darlehen_tabelle(db: Session, immobilie_ids: list[int], stichtag: date, mit_
     text_mm = verfuegbar_mm - objekt_mm - sum(feste_mm)
     col_widths = ([objekt_mm * mm] if mit_objekt else []) + [text_mm * mm] + [w * mm for w in feste_mm]
     zeilen = [[_zelle(k, fett=True) for k in kopf]]
-    darlehen = db.query(Darlehen).filter(am_objekt(immobilie_ids)).order_by(Darlehen.immobilie_id, Darlehen.id).all()
+    bedingung = am_objekt(immobilie_ids) if auswahl is None else Darlehen.id.in_(auswahl)
+    darlehen = db.query(Darlehen).filter(bedingung).order_by(Darlehen.immobilie_id, Darlehen.id).all()
     bezeichnung: dict[int, str] = {}
     if je_erwerb:
         from app.services.banktabellen import erwerb_namen
@@ -143,7 +147,14 @@ def darlehen_tabelle(db: Session, immobilie_ids: list[int], stichtag: date, mit_
         satz = next((z.zinssatz for z in reversed(plan.zeilen) if z.datum <= stichtag and z.zinssatz is not None), d.zinssatz)
         erste = bezeichnung[d.id] if je_erwerb else " + ".join(o.name for o in finanzierte_objekte(d) if o.id in immobilie_ids)
         zusatz = f"\nAbgelöst am {_d(d.abgeloest_am)}" if abgeloest else ""
-        if set(objekt_anteile(d)) - set(immobilie_ids):  # finanziert auch andere Objekte: nur der Anteil
+        if zusaetze and d.id in zusaetze:
+            zusatz += f"\n{zusaetze[d.id]}"
+        if auswahl is not None:
+            if auswahl[d.id] != 1:
+                zusatz += f"\nAnteil {_p(auswahl[d.id])} am Darlehen über {fmt_euro(ursprung)} ¹"
+                ursprung = auf_cent(ursprung * auswahl[d.id])
+                rest, rate_am_stichtag, rest_zb = (None if x is None else auf_cent(x * auswahl[d.id]) for x in (rest, rate_am_stichtag, rest_zb))
+        elif set(objekt_anteile(d)) - set(immobilie_ids):  # finanziert auch andere Objekte: nur der Anteil
             zusatz += f"\nAnteil am Darlehen über {fmt_euro(ursprung)}"
             ursprung = _anteil(d, ursprung, immobilie_ids) or Decimal(0)
             rest, rate_am_stichtag, rest_zb = (_anteil(d, x, immobilie_ids) for x in (rest, rate_am_stichtag, rest_zb))
@@ -190,6 +201,8 @@ def _erwerbe_tabelle(db: Session, bank, klein) -> list:
         einheiten = [db.get(Einheit, i) for i in z["einheit_ids"]]
         if erwerb is not None:
             ak, vorgaenger = kennzahlen.anschaffungskosten_erwerb(erwerb)
+            anteil = kennzahlen.erwerbsanteil(erwerb, set(z["einheit_ids"]))  # nur ein Teil gewählt: nach Kaufpreisanteilen
+            ak = auf_cent(ak * anteil) if ak is not None and anteil is not None else None
             datum = f"{erwerb.datum:%d.%m.%Y}"
             name = (z["kuerzel"] if datum in (z["kuerzel"] or "") else f"{z['kuerzel']}\n{datum}") + (" ¹" if vorgaenger else "")
             if vorgaenger and "¹" not in "".join(fussnoten):
@@ -262,16 +275,30 @@ def _einheiten_tabelle(db: Session, bank, stichtag: date) -> Table:
     return t
 
 
-def portfolio_pdf(db: Session, jahr: int, stichtag: date) -> bytes:
+def portfolio_pdf(db: Session, jahr: int, stichtag: date, einheit_ids: list[int] | None = None) -> bytes:
+    """Bericht über den ganzen Bestand, mit `einheit_ids` nur über diese Einheiten (als Auszug gekennzeichnet)."""
+    from app.reports import diagramme
+    from app.services import bankauswahl
+
+    auswahl = bankauswahl.laden(db, stichtag, einheit_ids, je_erwerb=True) if einheit_ids is not None else None
     puffer = io.BytesIO()
     doc = SimpleDocTemplate(puffer, pagesize=landscape(A4), leftMargin=15 * mm, rightMargin=15 * mm, topMargin=14 * mm, bottomMargin=14 * mm,
                             title=f"Portfoliobericht {jahr}")
     st = getSampleStyleSheet()
     klein = st["BodyText"].clone("klein", fontSize=8, leading=10)
-    k = kennzahlen.portfolio(db, jahr, stichtag)
-    teile = [Paragraph(escape(f"Portfoliobericht – Stand {stichtag:%d.%m.%Y}"), st["Title"]),
-             Paragraph(escape(f"Mieterträge und Cashflow für {jahr}{'' if k['objekte'] and all(o['vollstaendiges_jahr'] for o in k['objekte']) else ' (bis heute)'}; Restschuld und Beleihung zum Stichtag."), klein),
-             Spacer(1, 4 * mm)]
+    if auswahl is None:
+        k = kennzahlen.portfolio(db, jahr, stichtag)
+        s, voll = k["summe"], bool(k["objekte"]) and all(o["vollstaendiges_jahr"] for o in k["objekte"])
+        je_jahr = {jahr: s}
+    else:
+        je_jahr = auswahl.kennzahlen(db, list(range(jahr - diagramme.JAHRE_ZURUECK + 1, jahr + 1)))
+        k = {"objekte": []}
+        s, voll = je_jahr[jahr], je_jahr[jahr]["vollstaendiges_jahr"]
+    teile = [Paragraph(escape(f"Portfoliobericht – Stand {stichtag:%d.%m.%Y}"), st["Title"])]
+    if auswahl is not None:
+        teile.append(Paragraph(escape(f"Auszug: {len(auswahl.einheiten)} von {db.query(Einheit.id).count()} Einheiten des Bestands."), klein))
+    teile += [Paragraph(escape(f"Mieterträge und Cashflow für {jahr}{'' if voll else ' (bis heute)'}; Restschuld und Beleihung zum Stichtag."), klein),
+              Spacer(1, 4 * mm)]
     # Restschuld und Wertbasis wie bisher je Objekt summiert (gleiche Menge wie das Diagramm „Restschuld“)
     rest_summe = ltv_summe_basis = Decimal(0)
     restschuld_vollstaendig = True
@@ -283,7 +310,9 @@ def portfolio_pdf(db: Session, jahr: int, stichtag: date) -> bytes:
         ltv_summe_basis += b.ltv_basis or 0
         if b.ltv_quelle:
             ltv_quellen.add(b.ltv_quelle)
-    s = k["summe"]
+    if auswahl is not None:
+        rest_summe, restschuld_vollstaendig = auswahl.restschuld or Decimal(0), auswahl.restschuld is not None
+        ltv_summe_basis, ltv_quellen = auswahl.wert or Decimal(0), {auswahl.wert_quelle or ""}
     ltv_summe = float(rest_summe / ltv_summe_basis) if ltv_summe_basis > 0 and restschuld_vollstaendig else None
     k_summe = ltv_quellen.pop() if len(ltv_quellen) == 1 else None
     ueberschrift = st["Heading3"].clone("Heading3MitTabelle", keepWithNext=True)
@@ -292,22 +321,21 @@ def portfolio_pdf(db: Session, jahr: int, stichtag: date) -> bytes:
         ("Restschuld", _e(rest_summe if restschuld_vollstaendig else None)), ("LTV", _p_ltv(ltv_summe, k_summe)),
         (f"Soll-Kaltmiete {jahr}", _e(s["soll_kaltmiete"])), (f"Cashflow {jahr}", _e(s["cashflow"])),
         ("DSCR", f"{s['dscr']:.2f}".replace(".", ",") if s["dscr"] is not None else "—"), ("Nettorendite", _p(s["nettorendite"])),
-    ]), Spacer(1, 5 * mm)]
+    ]), *(Paragraph(escape(h), klein) for h in (s["hinweise_ertrag"] if auswahl is not None else [])), Spacer(1, 5 * mm)]
 
     from app.services.banktabellen import berechnen as banktabellen
 
-    bank = banktabellen(db, stichtag, je_erwerb=True)
+    bank = auswahl.bank if auswahl is not None else banktabellen(db, stichtag, je_erwerb=True)
     teile += [Paragraph("Erwerbe", ueberschrift), *_erwerbe_tabelle(db, bank, klein), Spacer(1, 5 * mm)]
     teile += [Paragraph("Einheiten", ueberschrift), _einheiten_tabelle(db, bank, stichtag),
               Paragraph(escape("Mitvermietete Stellplätze stehen bei ihrer Haupteinheit. Rückstand: fällige, am Stichtag offene "
                                "Forderungen des laufenden Vertrags (Miete, Nachzahlungen, Titelkosten)."), klein),
               Spacer(1, 5 * mm)]
-    from app.reports import diagramme
-
     halb = (BREITE_QUER_MM - 8) / 2
     # Dieselbe Objektmenge wie Restschuld und Wertbasis in den Kennzahlen
-    verlauf = diagramme.daten_restschuld(db, [o["immobilie_id"] for o in k["objekte"]], stichtag)
-    bilder = [diagramme.ertrag_kapitaldienst(diagramme.daten_ertrag(db, None, jahr, stichtag, {jahr: k["summe"]}), halb),
+    anteile = auswahl.anteile if auswahl is not None else None
+    verlauf = diagramme.daten_restschuld(db, [o["immobilie_id"] for o in k["objekte"]], stichtag, anteile)
+    bilder = [diagramme.ertrag_kapitaldienst(diagramme.daten_ertrag(db, None, jahr, stichtag, je_jahr), halb),
               diagramme.restschuld_verlauf(verlauf, float(ltv_summe_basis) if ltv_summe_basis else None, halb)]
     bilder = [x for x in bilder if x is not None]
     if bilder:
@@ -318,9 +346,14 @@ def portfolio_pdf(db: Session, jahr: int, stichtag: date) -> bytes:
         teile += [Paragraph("Entwicklung", ueberschrift), raster]
         teile += [Paragraph(escape(h), klein) for h in verlauf["hinweise"]]
         teile.append(Spacer(1, 5 * mm))
-    dt = darlehen_tabelle(db, [o["immobilie_id"] for o in k["objekte"]], stichtag, je_erwerb=True)
-    teile += [Paragraph("Darlehen", ueberschrift), dt if dt is not None else Paragraph("Keine Darlehen erfasst.", klein), Spacer(1, 4 * mm)]
-    # Banktabellen: alle Einheiten, IBAN gekürzt; Tabelle 1 je Erwerb.
+    dt = darlehen_tabelle(db, [o["immobilie_id"] for o in k["objekte"]], stichtag, je_erwerb=True, auswahl=anteile)
+    teile += [Paragraph("Darlehen", ueberschrift), dt if dt is not None else Paragraph("Keine Darlehen erfasst.", klein)]
+    if auswahl is not None:
+        from app.reports.report_bankauswahl import anteil_fussnoten
+
+        teile += [Paragraph(escape(t), klein) for t in anteil_fussnoten(db, auswahl)]
+    teile.append(Spacer(1, 4 * mm))
+    # Banktabellen: alle (gewählten) Einheiten, IBAN gekürzt; Tabelle 1 je Erwerb.
     from app.reports.banktabellen import pdf_teile
 
     teile += pdf_teile(bank, st)
