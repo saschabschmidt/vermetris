@@ -57,7 +57,7 @@ import { heute, parseBetrag } from "../lib/zahlen";
 import { DokumenteBereich } from "../components/Dokumente";
 import { ERWERB_ARTEN } from "../lib/erwerb";
 import { meaFuerApi, meaText } from "../lib/mea";
-import { EINHEIT_TYPEN, einheitSchema, weitereAdressen, zimmerParsen, zimmerText } from "../lib/einheit";
+import { EINHEIT_TYPEN, einheitSchema, zimmerParsen, zimmerText } from "../lib/einheit";
 import type { EinheitFormular } from "../lib/einheit";
 import { BewirtschaftungObjekt } from "../components/Bewirtschaftung";
 import { RuecklagenBereich } from "../components/Ruecklagen";
@@ -226,7 +226,7 @@ export default function ObjektDetail() {
         ) : (
           <Tabelle spalten={spalten} zeilen={meineEinheiten} schluessel={(e) => e.id} leer="Noch keine Einheiten. Lege unten die erste an." mindestbreite={800} />
         )}
-        <NeueEinheit immobilieId={objekt.id} erwerbe={erwerbe.data ?? []} adressen={weitereAdressen(meineEinheiten, objekt.id)} />
+        <NeueEinheit immobilieId={objekt.id} erwerbe={erwerbe.data ?? []} />
       </Panel>
       </Block>
 
@@ -355,11 +355,11 @@ export default function ObjektDetail() {
   );
 }
 
-function NeueEinheit({ immobilieId, erwerbe, adressen }: { immobilieId: number; erwerbe: Erwerb[]; adressen: string[] }) {
+function NeueEinheit({ immobilieId, erwerbe }: { immobilieId: number; erwerbe: Erwerb[] }) {
   const anlegen = useEinheitAnlegen();
   const { register, handleSubmit, formState, reset } = useForm<EinheitFormular>({
     resolver: zodResolver(einheitSchema),
-    defaultValues: { typ: "Wohnung", bezeichnung: "", nummer_im_haus: "", adresse: "", flaeche: "", zimmeranzahl: "", erwerb_id: "", kaufpreisanteil: "", mea: "", aktenzeichen: "" },
+    defaultValues: { typ: "Wohnung", bezeichnung: "", nummer_im_haus: "", flaeche: "", zimmeranzahl: "", erwerb_id: "", kaufpreisanteil: "", mea: "", aktenzeichen: "" },
   });
   const f = formState.errors;
   const absenden = handleSubmit(async (w) => {
@@ -370,12 +370,11 @@ function NeueEinheit({ immobilieId, erwerbe, adressen }: { immobilieId: number; 
       typ: w.typ,
       bezeichnung: w.bezeichnung.trim() || null,
       nummer_im_haus: w.nummer_im_haus?.trim() || null,
-      adresse: w.adresse?.trim() || null,
       flaeche: parseBetrag(w.flaeche),
       zimmeranzahl: zimmerParsen(w.zimmeranzahl) as number | null,
       ...meaFuerApi(w.mea),
     });
-    reset({ typ: w.typ, bezeichnung: "", nummer_im_haus: "", adresse: "", flaeche: "", zimmeranzahl: "", erwerb_id: w.erwerb_id, kaufpreisanteil: "", mea: "", aktenzeichen: "" });
+    reset({ typ: w.typ, bezeichnung: "", nummer_im_haus: "", flaeche: "", zimmeranzahl: "", erwerb_id: w.erwerb_id, kaufpreisanteil: "", mea: "", aktenzeichen: "" });
   });
   return (
     <form onSubmit={absenden} noValidate aria-label="Einheit anlegen" className="flex flex-col gap-3 border-t border-line px-4 py-4">
@@ -388,8 +387,6 @@ function NeueEinheit({ immobilieId, erwerbe, adressen }: { immobilieId: number; 
         </Feld>
         <Feld label="Bezeichnung" fehler={f.bezeichnung?.message}><Eingabe {...register("bezeichnung")} placeholder="z. B. WE 3 oder TG 4" className="w-44" /></Feld>
         <Feld label="Nummer im Haus" fehler={f.nummer_im_haus?.message}><Eingabe {...register("nummer_im_haus")} placeholder="optional, z. B. Whg. 7" className="w-36" /></Feld>
-        <Feld label="Abweichende Adresse" fehler={f.adresse?.message} hinweis="nur bei anderer Hausnummer"><Eingabe {...register("adresse")} list="neue-einheit-adressen" autoComplete="off" placeholder="wie Objekt" className="w-64" /></Feld>
-        <datalist id="neue-einheit-adressen">{adressen.map((a) => <option key={a} value={a} />)}</datalist>
         <Feld label="Fläche (m²)" fehler={f.flaeche?.message}><BetragEingabe {...register("flaeche")} placeholder="optional" className="w-28" aria-invalid={!!f.flaeche} /></Feld>
         <Feld label="Zimmer" fehler={f.zimmeranzahl?.message}><Eingabe {...register("zimmeranzahl")} inputMode="decimal" placeholder="optional" className="w-24" aria-invalid={!!f.zimmeranzahl} /></Feld>
         <Feld label="Erwerb">
