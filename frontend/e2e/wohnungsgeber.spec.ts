@@ -32,6 +32,7 @@ test("Wohnungsgeberbestätigung: Vorbelegung prüfen, Kind ergänzen, PDF herunt
   await expect(dialog.getByText("Mindestens eine Person ist nötig")).toBeVisible();
 
   await personen.fill("Anna TEST-Einzug\nKind TEST-Einzug");
+  await expect(dialog.getByText("Mindestens eine Person ist nötig")).toBeHidden();
   await dialog.getByLabel("Der Wohnungsgeber ist auch Eigentümer der Wohnung").uncheck();
   await dialog.getByLabel("Name des Eigentümers").fill("TEST-Eigentümer");
   const [anfrage, download] = await Promise.all([

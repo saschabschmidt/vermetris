@@ -48,7 +48,8 @@ function Formular({ vertragId, entwurf, schliessen }: { vertragId: number; entwu
         </Feld>
         <Feld label="Eingezogene Personen" fehler={ohnePersonen ? "Mindestens eine Person ist nötig" : undefined}
           hinweis="Eine Person je Zeile, auch mitziehende Kinder und Partner ohne Mietvertrag. Ergänzte Namen werden nicht gespeichert.">
-          <textarea name="personen" className={textfeld} rows={4} maxLength={2000} defaultValue={einzug?.personen.join("\n")} />
+          <textarea name="personen" className={textfeld} rows={4} maxLength={2000} defaultValue={einzug?.personen.join("\n")}
+            onChange={() => setOhnePersonen(false)} />
         </Feld>
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
