@@ -74,7 +74,7 @@ test("Entnahme mit Rechnung: Betrag übernommen, Eingaben bleiben bei Fehlern, R
   const o = await (await request.post("/api/immobilien/", { data: { name: "TEST-Entnahmehaus", adresse: "Weg 12" } })).json();
   const we = await (await request.post("/api/einheiten/", { data: { immobilie_id: o.id, typ: "Wohnung", bezeichnung: "TEST-WE 1", flaeche: 50 } })).json();
   const jahr = new Date().getFullYear();
-  await request.post("/api/ausgaben", { data: { datum: `${jahr}-01-02`, bezahlt_am: `${jahr}-01-03`, immobilie_id: o.id, einheit_id: we.id, lieferant: "TEST-Heizungsbau",
+  await request.post("/api/ausgaben", { data: { datum: `${jahr}-01-01`, bezahlt_am: `${jahr}-01-01`, immobilie_id: o.id, einheit_id: we.id, lieferant: "TEST-Heizungsbau",
     positionen: [{ kategorie: "instandhaltung", betrag: 400 }] } });
   await request.post("/api/ruecklagen", { data: { immobilie_id: o.id, einheit_id: we.id, name: "TEST-Reparaturen", anfangsbestand: 1000, beginn: `${jahr}-01-01` } });
   await request.post("/api/ruecklagen", { data: { immobilie_id: o.id, name: "TEST-Dach", beginn: `${jahr}-01-01` } });
@@ -85,9 +85,9 @@ test("Entnahme mit Rechnung: Betrag übernommen, Eingaben bleiben bei Fehlern, R
   await expect(liste.getByRole("button", { name: /TEST-Dach/ })).toContainText("ganzes Objekt");
 
   await liste.getByRole("button", { name: /TEST-Reparaturen/ }).click();
-  await liste.getByLabel("Rechnung").selectOption({ label: `02.01.${jahr} · TEST-Heizungsbau · 400,00 €` });
+  await liste.getByLabel("Rechnung").selectOption({ label: `01.01.${jahr} · TEST-Heizungsbau · 400,00 €` });
   await expect(liste.getByLabel("Betrag (€)")).toHaveValue("400,00");
-  await expect(liste.getByLabel("Datum")).toHaveValue(`${jahr}-01-03`);
+  await expect(liste.getByLabel("Datum")).toHaveValue(`${jahr}-01-01`);
 
   // Zu hoher Betrag wird abgelehnt, die Eingaben bleiben stehen
   await liste.getByLabel("Betrag (€)").fill("500,00");
@@ -157,7 +157,7 @@ test("Startseite Bewirtschaftung: Einheiten als Hauptzeilen mit Link, gemeinsame
   const we1 = await (await request.post("/api/einheiten/", { data: { immobilie_id: o.id, typ: "Wohnung", bezeichnung: "WE 1", flaeche: 50 } })).json();
   await request.post("/api/einheiten/", { data: { immobilie_id: o.id, typ: "Wohnung", bezeichnung: "WE 2", flaeche: 75 } });
   const jahr = new Date().getFullYear(); // gemeinsame Ausgabe im Jahr der Jahreswahl auf der Startseite
-  await request.post("/api/ausgaben", { data: { datum: `${jahr}-01-10`, bezahlt_am: `${jahr}-01-10`, immobilie_id: o.id,
+  await request.post("/api/ausgaben", { data: { datum: `${jahr}-01-01`, bezahlt_am: `${jahr}-01-01`, immobilie_id: o.id,
     positionen: [{ kategorie: "grundsteuer", betrag: 60 }] } });
 
   await page.goto("/?reiter=ergebnis");
