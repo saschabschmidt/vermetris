@@ -244,3 +244,18 @@ def test_admin_legt_eigentuemer_an_und_widerruft_zuordnung(auth_unangemeldet, db
     assert c.get("/immobilien/", headers={"Cookie": f"{security.COOKIE_NAME}={cookie}"}).status_code == 401
     anmelden("TEST-Eigentum", eigentuemer_passwort)
     assert c.get("/immobilien/").json() == []
+
+
+def test_keine_asynchrone_route_nutzt_die_datenbank():
+    """Asynchrone Routen laufen in der Ereignisschleife. Wartet eine dort auf eine freie Datenbankverbindung, kann
+    keine andere Anfrage ihre Verbindung zurückgeben, und der Server steht bis zum Zeitlimit von 30 Sekunden."""
+    from inspect import iscoroutinefunction
+
+    from app.db import get_db
+
+    def nutzt_db(abhaengigkeit) -> bool:
+        return abhaengigkeit.call is get_db or any(nutzt_db(d) for d in abhaengigkeit.dependencies)
+
+    routen = list(_api_routen(app.routes))
+    assert any(nutzt_db(r.dependant) for r in routen)
+    assert [r.path for r in routen if iscoroutinefunction(r.endpoint) and nutzt_db(r.dependant)] == []
