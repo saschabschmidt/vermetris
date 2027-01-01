@@ -9,6 +9,7 @@ import { Auswahl, Button, Datum, Dialog, Eingabe, Feld, Hinweis, Laden, Panel, T
 import type { Spalte } from "../design";
 import { dateiUrl, useDokumente } from "../api/dokumente";
 import BelegAuswahl from "./BelegAuswahl";
+import { WohnungsgeberDialog } from "./Wohnungsgeberbestaetigung";
 import { einheitName, mieterName, useEinheiten, useMieter, useMieterBearbeiten, useParteiAustritt, useParteiEintritt, useParteiKorrigieren, useVertraege } from "../api/stammdaten";
 import type { Einheit, Mieter, Mietvertrag, Vertragspartei } from "../api/stammdaten";
 import type { Schemas } from "../api/client";
@@ -29,7 +30,11 @@ function BelegNotiz({ dokumentId, notiz }: { dokumentId?: number | null; notiz?:
   );
 }
 
+// Nur wer eine Wohnung bezieht, muss sich anmelden (wie KEINE_WOHNUNG in app/services/wohnungsgeber.py)
+const KEINE_WOHNUNG = ["stellplatz", "garage", "gewerbe"];
+
 type DialogState =
+  | { art: "wohnungsgeber" }
   | { art: "eintritt" }
   | { art: "austritt"; partei: Vertragspartei }
   | { art: "korrektur"; partei: Vertragspartei }
@@ -49,6 +54,7 @@ export function ParteienBereich({ vertrag }: { vertrag: Mietvertrag }) {
   const einheiten = useEinheiten();
   const [dialog, setDialog] = useState<DialogState | null>(null);
 
+  const mitWohnung = (einheiten.data ?? []).some((e) => vertrag.einheit_ids.includes(e.id) && !KEINE_WOHNUNG.includes(e.typ.toLowerCase()));
   const parteien = [...vertrag.parteien].sort((a, b) => a.reihenfolge - b.reihenfolge || a.id - b.id);
 
   const spalten: Spalte<Vertragspartei>[] = [
@@ -93,13 +99,19 @@ export function ParteienBereich({ vertrag }: { vertrag: Mietvertrag }) {
   return (
     <Panel
       titel="Mieter"
-      aktionen={<Button groesse="klein" variante="primaer" onClick={() => setDialog({ art: "eintritt" })}>Mieter tritt ein</Button>}
+      aktionen={
+        <>
+          {mitWohnung && parteien.length ? <Button groesse="klein" onClick={() => setDialog({ art: "wohnungsgeber" })}>Wohnungsgeberbestätigung</Button> : null}
+          <Button groesse="klein" variante="primaer" onClick={() => setDialog({ art: "eintritt" })}>Mieter tritt ein</Button>
+        </>
+      }
     >
       {mieter.isPending || dokumente.isPending ? (
         <Laden />
       ) : (
         <Tabelle spalten={spalten} zeilen={parteien} schluessel={(p) => p.id} leer="Keine Parteien erfasst." mindestbreite={820} />
       )}
+      {dialog?.art === "wohnungsgeber" ? <WohnungsgeberDialog vertragId={vertrag.id} schliessen={() => setDialog(null)} /> : null}
       {dialog?.art === "eintritt" ? (
         <EintrittDialog vertrag={vertrag} mieter={mieter.data ?? []} dokumente={dokumente.data ?? []} mutation={eintritt} schliessen={() => setDialog(null)} />
       ) : null}

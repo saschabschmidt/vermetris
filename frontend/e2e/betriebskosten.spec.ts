@@ -386,6 +386,8 @@ test("Vorauszahlung beim Erfassen einer vorhandenen Abrechnung vorschlagen", asy
   await expect(dialog).toContainText("Grundlage ist die letzte Abrechnung, hier die bis 31.12.2025");
   await page.goto(`/vertraege/${beendet.id}?reiter=betriebskosten`);
   await page.getByRole("button", { name: "Abrechnung erfassen", exact: true }).click();
+  await dialog.getByLabel("Abrechnungszeitraum von").fill("2025-01-01");
+  await dialog.getByLabel("Abrechnungszeitraum bis").fill("2025-12-31");
   await dialog.getByLabel("Kostenanteil laut Abrechnung (€)", { exact: true }).fill("900");
   await dialog.getByText("Anpassung der Vorauszahlung", { exact: true }).click();
   await expect(dialog).toContainText("Der Mietvertrag endet am 30.06.2025");
