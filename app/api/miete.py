@@ -33,6 +33,8 @@ from app.services import kaution as kaution_service
 from app.models import Kautionsbewegung as KautionsbewegungModel
 from app.services import konditionen as konditionen_service
 from app.services import dokumente as dokumente_service
+from app.services import wohnungsgeber
+from app.schemas_wohnungsgeber import WohnungsgeberEingabe, WohnungsgeberEntwurf
 
 from app.zugriff import nur_admin
 
@@ -852,6 +854,25 @@ def kontoauszug_pdf(vertrag_id: int, von: date | None = None, bis: date | None =
 
     a = _kontoauszug(db, vertrag_id, von, bis)
     return _datei(pdf_bytes(a), "application/pdf", a, "pdf")
+
+
+# --- Wohnungsgeberbestätigung (§ 19 BMG) ---
+@router.get("/vertraege/{vertrag_id}/wohnungsgeberbestaetigung", dependencies=[nur_admin], response_model=WohnungsgeberEntwurf)
+def wohnungsgeberbestaetigung_entwurf(vertrag_id: int, db: Session = Depends(get_db)):
+    """Vorbelegung aus Mietern, Einheit und Eigentum."""
+    return wohnungsgeber.entwurf(db, konditionen_service.vertrag_oder_404(db, vertrag_id))
+
+
+@router.post("/vertraege/{vertrag_id}/wohnungsgeberbestaetigung.pdf", dependencies=[nur_admin], response_class=Response,
+             responses={200: {"content": {"application/pdf": {"schema": {"type": "string", "format": "binary"}}}}})
+def wohnungsgeberbestaetigung_pdf(vertrag_id: int, eingabe: WohnungsgeberEingabe, db: Session = Depends(get_db)):
+    """PDF aus den geprüften Angaben. POST, damit keine Namen in Adressen und Protokollen stehen; gespeichert wird nichts."""
+    from app.reports import report_wohnungsgeber
+
+    wohnungsgeber.wohnung(konditionen_service.vertrag_oder_404(db, vertrag_id))
+    return Response(report_wohnungsgeber.pdf(eingabe), media_type="application/pdf", headers={
+        "Content-Disposition": f'attachment; filename="wohnungsgeberbestaetigung_vertrag_{vertrag_id}.pdf"',
+        "Cache-Control": "private, no-store"})
 
 
 @router.post("/forderungen/{forderung_id}/an-kondition-angleichen", dependencies=[nur_admin], status_code=204)

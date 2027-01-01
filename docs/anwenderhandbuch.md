@@ -373,6 +373,18 @@ Ein Mietvertrag kann mehrere **Parteien** haben, z. B. ein Ehepaar oder eine WG.
 - Der **Bankvorschlag** vergleicht die Gegenseite mit den Nachnamen **aller Vertragsparteien**, deren Zeitraum das Buchungsfenster berührt (auch kürzlich ausgetretene Parteien); es gibt einen Vorschlag je Vertrag, nicht je Partei.
 - Der **Dokumentordner** eines Vertrags im Ablageverzeichnis heißt nur noch `<Vertrags-ID>-<Einheitsbezeichnung>` – ohne Personennamen. Bereits abgelegte Dokumente behalten ihren Pfad.
 
+### Wohnungsgeberbestätigung für die Anmeldung
+
+Wer eine Wohnung bezieht, muss sich innerhalb von zwei Wochen nach dem Einzug anmelden und braucht dafür eine Bestätigung des Wohnungsgebers (§§ 17 und 19 Bundesmeldegesetz). In der **Vertragsansicht** erstellst du sie im Abschnitt **Mieter** über **Wohnungsgeberbestätigung**. Der Knopf erscheint, wenn der Vertrag eine Wohnung umfasst.
+
+1. **Einzug prüfen:** Vorgeschlagen wird der Vertragsbeginn. Maßgeblich ist der Tag, an dem der Mieter tatsächlich einzieht. Ist jemand später in den Vertrag eingetreten, wählst du unter **Bestätigung für**, um welchen Einzug es geht; jeder Einzugstag braucht eine eigene Bestätigung.
+2. **Personen ergänzen:** Die Mieter stehen schon da. Trage auch mitziehende Kinder und Partner ohne Mietvertrag ein, eine Person je Zeile. Vermetris speichert diese Namen nicht.
+3. **Anschrift prüfen:** Die Meldebehörde braucht die genaue Hausnummer. **Lage im Haus** übernimmt die Nummer im Haus, nie deine interne Bezeichnung der Einheit.
+4. **Wohnungsgeber prüfen:** Vorgeschlagen werden die Eigentümer der Wohnung am Einzugstag. Die Anschrift stammt aus der letzten Betriebskostenabrechnung desselben Vermieters, sonst aus dem Kontaktfeld des Eigentümers, sofern dort Postleitzahl und Ort stehen. Ist der Wohnungsgeber nicht der Eigentümer, muss dessen Name auf die Bestätigung. Bei einer **angemieteten** Wohnung ist das vorbelegt: Wohnungsgeber bist du als Hauptmieter, als Eigentümer steht der Hauptvermieter.
+5. **PDF herunterladen**, ausdrucken und nach dem Einzug mit Ort und Datum unterschreiben. Der Mieter legt die Bestätigung bei der Anmeldung vor.
+
+Vermetris speichert die Bestätigung nicht. Die unterschriebene Fassung kannst du unter **Dokumente** mit der Kategorie „Wohnungsgeberbestätigung“ ablegen. Wer den Einzug nicht, falsch oder zu spät bestätigt, riskiert ein Bußgeld bis 1.000 € (§ 54 Bundesmeldegesetz). Für einen Auszug ist keine Bestätigung nötig.
+
 ### Digitaler Grundriss einer Einheit
 
 Auf der Einheitsseite steht der Bereich **Digitaler Grundriss**. Vermetris liest dort einen Grundriss im eigenen Format `vermetris-grundriss` (JSON) ein, prüft ihn und berechnet die Wohnfläche je Raum nach der Wohnflächenverordnung (WoFlV). Vermetris bindet selbst kein KI-Werkzeug ein und sendet nichts nach außen. Den Plan wandeln Sie mit einem Werkzeug Ihrer Wahl um:

@@ -5677,6 +5677,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/miete/vertraege/{vertrag_id}/wohnungsgeberbestaetigung": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Wohnungsgeberbestaetigung Entwurf
+         * @description Vorbelegung aus Mietern, Einheit und Eigentum.
+         */
+        get: operations["wohnungsgeberbestaetigung_entwurf_miete_vertraege__vertrag_id__wohnungsgeberbestaetigung_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/miete/vertraege/{vertrag_id}/wohnungsgeberbestaetigung.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Wohnungsgeberbestaetigung Pdf
+         * @description PDF aus den geprüften Angaben. POST, damit keine Namen in Adressen und Protokollen stehen; gespeichert wird nichts.
+         */
+        post: operations["wohnungsgeberbestaetigung_pdf_miete_vertraege__vertrag_id__wohnungsgeberbestaetigung_pdf_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/miete/vertraege/{vertrag_id}/zahlungsverzug": {
         parameters: {
             query?: never;
@@ -11744,6 +11784,19 @@ export interface components {
             /** Schluessel */
             schluessel: string;
             wert: components["schemas"]["BloeckeEinstellung"];
+        };
+        /**
+         * Einzug
+         * @description Alle Mieter, die laut Vertrag am selben Tag eintreten.
+         */
+        Einzug: {
+            /**
+             * Datum
+             * Format: date
+             */
+            datum: string;
+            /** Personen */
+            personen: string[];
         };
         /**
          * ElementVergleich
@@ -20266,6 +20319,58 @@ export interface components {
             vorgaenger: components["schemas"]["SerieKurz"] | null;
             /** Weg Abrechnung Id */
             weg_abrechnung_id: number | null;
+        };
+        /**
+         * WohnungsgeberEingabe
+         * @description Geprüfte Angaben für das PDF; sie werden nicht gespeichert.
+         */
+        WohnungsgeberEingabe: {
+            /**
+             * Eigentuemer
+             * @description Nur angeben, wenn der Wohnungsgeber nicht Eigentümer ist
+             */
+            eigentuemer?: string | null;
+            /**
+             * Einzug
+             * Format: date
+             */
+            einzug: string;
+            /**
+             * Lage
+             * @default
+             */
+            lage: string;
+            /** Personen */
+            personen: string[];
+            /** Wohnung */
+            wohnung: string;
+            /** Wohnungsgeber */
+            wohnungsgeber: string;
+            /** Wohnungsgeber Anschrift */
+            wohnungsgeber_anschrift: string;
+        };
+        /**
+         * WohnungsgeberEntwurf
+         * @description Vorbelegung aus Vertrag, Einheit und Eigentum; alles ist vor dem Erstellen änderbar.
+         */
+        WohnungsgeberEntwurf: {
+            /**
+             * Eigentuemer
+             * @description Nur gesetzt, wenn der Wohnungsgeber nicht Eigentümer ist
+             */
+            eigentuemer?: string | null;
+            /** Einzuege */
+            einzuege: components["schemas"]["Einzug"][];
+            /** Hinweise */
+            hinweise: string[];
+            /** Lage */
+            lage: string;
+            /** Wohnung */
+            wohnung: string;
+            /** Wohnungsgeber */
+            wohnungsgeber: string;
+            /** Wohnungsgeber Anschrift */
+            wohnungsgeber_anschrift: string;
         };
         /** Zahlung */
         Zahlung: {
@@ -34116,6 +34221,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MietartUebersicht"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    wohnungsgeberbestaetigung_entwurf_miete_vertraege__vertrag_id__wohnungsgeberbestaetigung_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vertrag_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WohnungsgeberEntwurf"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    wohnungsgeberbestaetigung_pdf_miete_vertraege__vertrag_id__wohnungsgeberbestaetigung_pdf_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vertrag_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WohnungsgeberEingabe"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
                 };
             };
             /** @description Validation Error */

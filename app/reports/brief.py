@@ -1,4 +1,4 @@
-"""Gemeinsamer Aufbau der Schreiben an Dritte (Betriebskostenabrechnung, Zinsbescheinigung).
+"""Gemeinsamer Aufbau der Schreiben an Dritte (Betriebskostenabrechnung, Zinsbescheinigung, Wohnungsgeberbestätigung).
 
 Briefkopf mit Absender, Anschriftfeld für den Fensterumschlag, Fußzeile „Seite x von y“ und die Absatzstile.
 """
