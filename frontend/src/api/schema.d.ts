@@ -2237,6 +2237,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/einheiten/{einheit_id}/zaehler": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Zaehler
+         * @description Zähler der Einheit als Vorlage für Übergabeprotokolle.
+         */
+        get: operations["zaehler_einheiten__einheit_id__zaehler_get"];
+        /**
+         * Zaehler Setzen
+         * @description Ersetzt die Liste. Vorhandene Protokolle ändern sich nicht.
+         */
+        put: operations["zaehler_setzen_einheiten__einheit_id__zaehler_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/einstellungen/kennzahlen": {
         parameters: {
             query?: never;
@@ -5139,6 +5163,178 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/miete/uebergabe-fristen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Fristen */
+        get: operations["fristen_miete_uebergabe_fristen_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/miete/uebergaben/{uebergabe_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Aendern */
+        put: operations["aendern_miete_uebergaben__uebergabe_id__put"];
+        post?: never;
+        /**
+         * Loeschen
+         * @description Löscht die Übergabe; Scan und Fotos bleiben in den Dokumenten des Vertrags. Abgeschlossene nur mit Begründung.
+         */
+        delete: operations["loeschen_miete_uebergaben__uebergabe_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/miete/uebergaben/{uebergabe_id}/abschliessen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Abschliessen */
+        post: operations["abschliessen_miete_uebergaben__uebergabe_id__abschliessen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/miete/uebergaben/{uebergabe_id}/fotos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Foto Anlegen
+         * @description Ordnet ein Foto zu, auch noch nach dem Abschließen.
+         */
+        post: operations["foto_anlegen_miete_uebergaben__uebergabe_id__fotos_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/miete/uebergaben/{uebergabe_id}/fotos/{foto_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Foto Entfernen
+         * @description Löst die Zuordnung im Entwurf; das Foto bleibt in den Dokumenten des Vertrags.
+         */
+        delete: operations["foto_entfernen_miete_uebergaben__uebergabe_id__fotos__foto_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/miete/uebergaben/{uebergabe_id}/frist": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Frist Abhaken
+         * @description Beendet die Erinnerung an die Verjährung, etwa weil keine Ansprüche bestehen, oder schaltet sie wieder ein.
+         */
+        put: operations["frist_abhaken_miete_uebergaben__uebergabe_id__frist_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/miete/uebergaben/{uebergabe_id}/nachtraege": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Nachtrag Anlegen */
+        post: operations["nachtrag_anlegen_miete_uebergaben__uebergabe_id__nachtraege_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/miete/uebergaben/{uebergabe_id}/protokoll.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Protokoll Pdf
+         * @description Protokoll mit den erfassten Angaben oder, solange es ein Entwurf ist, mit leeren Feldern zum Ausfüllen vor Ort.
+         */
+        get: operations["protokoll_pdf_miete_uebergaben__uebergabe_id__protokoll_pdf_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/miete/uebergaben/{uebergabe_id}/scan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Scan Setzen
+         * @description Hinterlegt das unterschriebene Protokoll; nach dem Abschließen nur noch, wenn bisher keines hinterlegt ist.
+         */
+        put: operations["scan_setzen_miete_uebergaben__uebergabe_id__scan_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/miete/uebersicht": {
         parameters: {
             query?: never;
@@ -5691,6 +5887,27 @@ export interface paths {
          * @description Staffeln als künftige Kaltmieten anlegen (Nebenkosten und Stellplatz bleiben); Wohnraum: je mindestens ein Jahr Abstand.
          */
         post: operations["staffeln_anlegen_miete_vertraege__vertrag_id__staffeln_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/miete/vertraege/{vertrag_id}/uebergaben": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Liste */
+        get: operations["liste_miete_vertraege__vertrag_id__uebergaben_get"];
+        put?: never;
+        /**
+         * Anlegen
+         * @description Legt einen Entwurf mit Räumen, Schlüsseln, Zählern und Beteiligten passend zu Vertrag und Einheit an.
+         */
+        post: operations["anlegen_miete_vertraege__vertrag_id__uebergaben_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -11736,6 +11953,53 @@ export interface components {
             /** Verschuldungsgrad */
             verschuldungsgrad: string | null;
         };
+        /**
+         * EinheitZaehlerEintrag
+         * @description Ein Zähler der Einheit, ohne Stand.
+         */
+        EinheitZaehlerEintrag: {
+            /** Bezeichnung */
+            bezeichnung: string;
+            /**
+             * Masseinheit
+             * @default
+             */
+            masseinheit: string;
+            /**
+             * Nummer
+             * @default
+             */
+            nummer: string;
+            /**
+             * Ort
+             * @description Wo der Zähler sitzt, z. B. Keller oder Bad
+             * @default
+             */
+            ort: string;
+        };
+        /** EinheitZaehlerIn */
+        EinheitZaehlerIn: {
+            /** Zaehler */
+            zaehler: components["schemas"]["EinheitZaehlerEintrag"][];
+        };
+        /** EinheitZaehlerRead */
+        EinheitZaehlerRead: {
+            /**
+             * Protokoll Vom
+             * @description Übergabetag des Protokolls, aus dem der Vorschlag stammt
+             */
+            protokoll_vom?: string | null;
+            /**
+             * Vorschlag
+             * @description Was Vermetris ohne Eintrag verwendet, sonst Zähler aus dem letzten Protokoll, die in der Liste fehlen
+             */
+            vorschlag: components["schemas"]["EinheitZaehlerEintrag"][];
+            /**
+             * Zaehler
+             * @description null = noch nicht hinterlegt, leer = keine eigenen Zähler
+             */
+            zaehler: components["schemas"]["EinheitZaehlerEintrag"][] | null;
+        };
         /** EinnahmenAusgaben */
         EinnahmenAusgaben: {
             /**
@@ -12880,6 +13144,24 @@ export interface components {
              * Format: date
              */
             wirksam_am: string;
+        };
+        /** FotoIn */
+        FotoIn: {
+            /** Dokument Id */
+            dokument_id: number;
+            /** Raum Id */
+            raum_id?: string | null;
+        };
+        /** FotoRead */
+        FotoRead: {
+            /** Dateiname */
+            dateiname: string;
+            /** Dokument Id */
+            dokument_id: number;
+            /** Id */
+            id: number;
+            /** Raum Id */
+            raum_id?: string | null;
         };
         /** FreigabeOut */
         FreigabeOut: {
@@ -16549,6 +16831,23 @@ export interface components {
             /** Widerrufen Am */
             widerrufen_am: string | null;
         };
+        /** NachtragIn */
+        NachtragIn: {
+            /** Text */
+            text: string;
+        };
+        /** NachtragRead */
+        NachtragRead: {
+            /**
+             * Erstellt Am
+             * Format: date-time
+             */
+            erstellt_am: string;
+            /** Id */
+            id: number;
+            /** Text */
+            text: string;
+        };
         /**
          * NebenkostenPosition
          * @description Eine Nebenkostenposition. Ohne id neu, mit id eine bestehende Position.
@@ -16776,6 +17075,20 @@ export interface components {
              * Format: date
              */
             von: string;
+        };
+        /** OffenerPunkt */
+        OffenerPunkt: {
+            /** Bis */
+            bis?: string | null;
+            /** Id */
+            id: string;
+            /** Was */
+            was: string;
+            /**
+             * Wer
+             * @default
+             */
+            wer: string;
         };
         /** OffenerVertrag */
         OffenerVertrag: {
@@ -17261,6 +17574,45 @@ export interface components {
              */
             zugeschlagene_zinsen: number;
         };
+        /** Raum */
+        Raum: {
+            /**
+             * Einheit Id
+             * @description Einheit des Vertrags, zu der die Zeile gehört
+             */
+            einheit_id: number;
+            /**
+             * Feststellung
+             * @default
+             */
+            feststellung: string;
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Nutzung
+             * @description Nutzung wie im Grundriss, z. B. bad
+             */
+            nutzung?: string | null;
+            /**
+             * Pruefen
+             * @description Stichworte für die Besichtigung
+             * @default
+             */
+            pruefen: string;
+            /**
+             * Status
+             * @default offen
+             * @enum {string}
+             */
+            status: "offen" | "nichts_aufgefallen" | "feststellung" | "nicht_besichtigt" | "nicht_erwaehnt";
+            /**
+             * Waende
+             * @description Zustand der Wandflächen; wichtig für Schönheitsreparaturen
+             */
+            waende?: ("frisch" | "gebraucht" | "renovierungsbeduerftig") | null;
+        };
         /** RaumFlaeche */
         RaumFlaeche: {
             /**
@@ -17679,6 +18031,33 @@ export interface components {
             quelle: string;
             /** Satz */
             satz: string;
+        };
+        /** ScanIn */
+        ScanIn: {
+            /**
+             * Dokument Id
+             * @description Dokument des Vertrags; null nimmt die Zuordnung im Entwurf zurück
+             */
+            dokument_id: number | null;
+        };
+        /** Schluessel */
+        Schluessel: {
+            /** Anzahl */
+            anzahl?: number | null;
+            /**
+             * Bemerkung
+             * @default
+             */
+            bemerkung: string;
+            /** Bezeichnung */
+            bezeichnung: string;
+            /**
+             * Einheit Id
+             * @description Einheit des Vertrags, zu der die Zeile gehört
+             */
+            einheit_id: number;
+            /** Id */
+            id: string;
         };
         /** SchnellwegIn */
         SchnellwegIn: {
@@ -19150,6 +19529,229 @@ export interface components {
             /** Zufuehrung */
             zufuehrung: number;
         };
+        /** UebergabeEinheit */
+        UebergabeEinheit: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+        };
+        /**
+         * UebergabeFrist
+         * @description Auszug, dessen Ansprüche bald verjähren.
+         */
+        UebergabeFrist: {
+            /**
+             * Frist Bis
+             * Format: date
+             */
+            frist_bis: string;
+            /** Mieter */
+            mieter: string;
+            /** Mietsache */
+            mietsache: string;
+            /** Mietvertrag Id */
+            mietvertrag_id: number;
+            /**
+             * Rueckgabe Am
+             * Format: date
+             */
+            rueckgabe_am: string;
+            /** Uebergabe Id */
+            uebergabe_id: number;
+        };
+        /** UebergabeFristIn */
+        UebergabeFristIn: {
+            /** Erledigt */
+            erledigt: boolean;
+        };
+        /** UebergabeIn */
+        UebergabeIn: {
+            inhalt: components["schemas"]["UebergabeInhalt"];
+            /**
+             * Notiz
+             * @description Interne Notiz; steht nie im Protokoll
+             */
+            notiz?: string | null;
+            /** Termin Am */
+            termin_am?: string | null;
+            /** Termin Uhrzeit */
+            termin_uhrzeit?: string | null;
+            /**
+             * Uebergeben Am
+             * @description Tag der Schlüsselübergabe; beim Auszug Beginn der Frist nach § 548 BGB
+             */
+            uebergeben_am?: string | null;
+            /**
+             * Unterschrift
+             * @default offen
+             * @enum {string}
+             */
+            unterschrift: "offen" | "beide" | "verweigert" | "nicht_erschienen";
+            /**
+             * Unterschrift Notiz
+             * @description Zeugen oder Grund, wenn nicht beide Seiten unterschrieben haben
+             */
+            unterschrift_notiz?: string | null;
+        };
+        /**
+         * UebergabeInhalt
+         * @description Was im Protokoll steht.
+         */
+        UebergabeInhalt: {
+            /**
+             * Abweichende Ansichten
+             * @default
+             */
+            abweichende_ansichten: string;
+            /**
+             * Anwesende
+             * @description Wer dabei war, auch in Vollmacht oder als Zeuge
+             * @default
+             */
+            anwesende: string;
+            /**
+             * Mieter
+             * @default []
+             */
+            mieter: string[];
+            /** Mietsache */
+            mietsache: string;
+            /**
+             * Neue Anschrift
+             * @description Beim Auszug: Anschrift für Abrechnung und Kaution (freiwillig)
+             * @default
+             */
+            neue_anschrift: string;
+            /**
+             * Offene Punkte
+             * @default []
+             */
+            offene_punkte: components["schemas"]["OffenerPunkt"][];
+            /**
+             * Raeume
+             * @default []
+             */
+            raeume: components["schemas"]["Raum"][];
+            /**
+             * Schluessel
+             * @default []
+             */
+            schluessel: components["schemas"]["Schluessel"][];
+            /**
+             * Vermieter
+             * @description Name und Anschrift
+             * @default
+             */
+            vermieter: string;
+            /**
+             * Zaehler
+             * @default []
+             */
+            zaehler: components["schemas"]["Zaehler"][];
+        };
+        /** UebergabeNeu */
+        UebergabeNeu: {
+            /**
+             * Art
+             * @enum {string}
+             */
+            art: "einzug" | "auszug";
+            /**
+             * Nachgetragen
+             * @description Altes, schon unterschriebenes Protokoll übertragen
+             * @default false
+             */
+            nachgetragen: boolean;
+        };
+        /** UebergabeRead */
+        UebergabeRead: {
+            /** Abgeschlossen Am */
+            abgeschlossen_am?: string | null;
+            /**
+             * Art
+             * @enum {string}
+             */
+            art: "einzug" | "auszug";
+            /** Einheiten */
+            einheiten: components["schemas"]["UebergabeEinheit"][];
+            /** Fotos */
+            fotos: components["schemas"]["FotoRead"][];
+            /**
+             * Frist Bis
+             * @description Ablauf der sechs Monate nach § 548 BGB; nur beim abgeschlossenen Auszug
+             */
+            frist_bis?: string | null;
+            /** Frist Erledigt Am */
+            frist_erledigt_am?: string | null;
+            /**
+             * Hinweise
+             * @description Nur für den Vermieter; stehen nie im Protokoll
+             */
+            hinweise: string[];
+            /** Id */
+            id: number;
+            inhalt: components["schemas"]["UebergabeInhalt"];
+            /** Mietvertrag Id */
+            mietvertrag_id: number;
+            /** Nachgetragen */
+            nachgetragen: boolean;
+            /** Nachtraege */
+            nachtraege: components["schemas"]["NachtragRead"][];
+            /** Notiz */
+            notiz?: string | null;
+            /**
+             * Offen
+             * @description Was vor dem Abschließen noch fehlt
+             */
+            offen: string[];
+            /** Protokoll Dokument Id */
+            protokoll_dokument_id?: number | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "entwurf" | "abgeschlossen";
+            /** Termin Am */
+            termin_am?: string | null;
+            /** Termin Uhrzeit */
+            termin_uhrzeit?: string | null;
+            /** Uebergeben Am */
+            uebergeben_am?: string | null;
+            /**
+             * Unterschrift
+             * @enum {string}
+             */
+            unterschrift: "offen" | "beide" | "verweigert" | "nicht_erschienen";
+            /** Unterschrift Notiz */
+            unterschrift_notiz?: string | null;
+            vergleich?: components["schemas"]["UebergabeVergleich"] | null;
+        };
+        /**
+         * UebergabeVergleich
+         * @description Angaben aus dem Einzugsprotokoll, je Kennung der Zeile im Auszugsprotokoll.
+         */
+        UebergabeVergleich: {
+            /** Einzug Id */
+            einzug_id: number;
+            /** Raeume */
+            raeume: {
+                [key: string]: string;
+            };
+            /** Schluessel */
+            schluessel: {
+                [key: string]: string;
+            };
+            /**
+             * Uebergeben Am
+             * Format: date
+             */
+            uebergeben_am: string;
+            /** Zaehler */
+            zaehler: {
+                [key: string]: string;
+            };
+        };
         /** UebernahmeIn */
         UebernahmeIn: {
             /** Abloesungen */
@@ -20405,6 +21007,44 @@ export interface components {
             wohnungsgeber: string;
             /** Wohnungsgeber Anschrift */
             wohnungsgeber_anschrift: string;
+        };
+        /** Zaehler */
+        Zaehler: {
+            /**
+             * Bemerkung
+             * @default
+             */
+            bemerkung: string;
+            /** Bezeichnung */
+            bezeichnung: string;
+            /**
+             * Einheit Id
+             * @description Einheit des Vertrags, zu der die Zeile gehört
+             */
+            einheit_id: number;
+            /** Id */
+            id: string;
+            /**
+             * Masseinheit
+             * @default
+             */
+            masseinheit: string;
+            /**
+             * Nummer
+             * @default
+             */
+            nummer: string;
+            /**
+             * Ort
+             * @description Wo der Zähler sitzt, z. B. Keller oder Bad
+             * @default
+             */
+            ort: string;
+            /**
+             * Stand
+             * @default
+             */
+            stand: string;
         };
         /** Zahlung */
         Zahlung: {
@@ -25877,6 +26517,72 @@ export interface operations {
                 };
                 content: {
                     "image/svg+xml": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    zaehler_einheiten__einheit_id__zaehler_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                einheit_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EinheitZaehlerRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    zaehler_setzen_einheiten__einheit_id__zaehler_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                einheit_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EinheitZaehlerIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EinheitZaehlerRead"];
                 };
             };
             /** @description Validation Error */
@@ -33079,6 +33785,328 @@ export interface operations {
             };
         };
     };
+    fristen_miete_uebergabe_fristen_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UebergabeFrist"][];
+                };
+            };
+        };
+    };
+    aendern_miete_uebergaben__uebergabe_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uebergabe_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UebergabeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UebergabeRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    loeschen_miete_uebergaben__uebergabe_id__delete: {
+        parameters: {
+            query?: {
+                grund?: string;
+            };
+            header?: never;
+            path: {
+                uebergabe_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    abschliessen_miete_uebergaben__uebergabe_id__abschliessen_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uebergabe_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UebergabeRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    foto_anlegen_miete_uebergaben__uebergabe_id__fotos_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uebergabe_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FotoIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UebergabeRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    foto_entfernen_miete_uebergaben__uebergabe_id__fotos__foto_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uebergabe_id: number;
+                foto_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UebergabeRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    frist_abhaken_miete_uebergaben__uebergabe_id__frist_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uebergabe_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UebergabeFristIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UebergabeRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    nachtrag_anlegen_miete_uebergaben__uebergabe_id__nachtraege_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uebergabe_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NachtragIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UebergabeRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    protokoll_pdf_miete_uebergaben__uebergabe_id__protokoll_pdf_get: {
+        parameters: {
+            query?: {
+                zum_ausfuellen?: boolean;
+            };
+            header?: never;
+            path: {
+                uebergabe_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    scan_setzen_miete_uebergaben__uebergabe_id__scan_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uebergabe_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScanIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UebergabeRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     mietuebersicht_miete_uebersicht_get: {
         parameters: {
             query: {
@@ -34292,6 +35320,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MietartUebersicht"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    liste_miete_vertraege__vertrag_id__uebergaben_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vertrag_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UebergabeRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    anlegen_miete_vertraege__vertrag_id__uebergaben_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vertrag_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UebergabeNeu"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UebergabeRead"];
                 };
             };
             /** @description Validation Error */
