@@ -120,18 +120,38 @@ def _aus_protokoll(inhalt: UebergabeInhalt, einheit_id: int) -> list[EinheitZaeh
             for z in inhalt.zaehler if z.einheit_id == einheit_id]
 
 
+def _derselbe_platz(a: EinheitZaehlerEintrag, b: EinheitZaehlerEintrag) -> bool:
+    return a.bezeichnung.casefold() == b.bezeichnung.casefold() and (not a.ort or not b.ort or a.ort.casefold() == b.ort.casefold())
+
+
 def _nummern_ergaenzen(liste: list[EinheitZaehlerEintrag], protokoll: list[EinheitZaehlerEintrag]) -> list[EinheitZaehlerEintrag]:
     """Fehlende Nummern aus dem früheren Protokoll, sofern dort eindeutig derselbe Zähler steht."""
     vergeben = {z.nummer for z in liste}
     ergebnis = []
     for z in liste:
-        nummern = {p.nummer for p in protokoll if p.nummer and p.bezeichnung.casefold() == z.bezeichnung.casefold()
-                   and (not p.ort or not z.ort or p.ort.casefold() == z.ort.casefold())} - vergeben
+        nummern = {p.nummer for p in protokoll if p.nummer and _derselbe_platz(p, z)} - vergeben
         if not z.nummer and len(nummern) == 1:
             z = z.model_copy(update={"nummer": nummern.pop()})
             vergeben.add(z.nummer)
         ergebnis.append(z)
     return ergebnis
+
+
+def zaehlernummern_uebernehmen(db: Session, u: Uebergabe) -> None:
+    """Schreibt Nummern, die sich beim Termin als neu herausstellten, in die Liste der Einheit, sofern der Zähler eindeutig ist."""
+    inhalt = UebergabeInhalt.model_validate(u.inhalt)
+    for e in einheiten(u.mietvertrag):
+        liste, letztes = _zaehlerliste(db, e.id), _letztes_protokoll(db, e)
+        if not liste or u.nachgetragen or letztes is None or letztes.id != u.id:
+            continue
+        protokoll = _aus_protokoll(inhalt, e.id)
+        neu = []
+        for z in liste:
+            heute = [p for p in protokoll if _derselbe_platz(p, z)]
+            eindeutig = len(heute) == 1 and heute[0].nummer and sum(_derselbe_platz(heute[0], x) for x in liste) == 1
+            neu.append(z.model_copy(update={"nummer": heute[0].nummer}) if eindeutig else z)
+        if neu != liste:
+            db.merge(EinheitZaehler(einheit_id=e.id, zaehler=[z.model_dump() for z in neu]))
 
 
 def zaehler_lesen(db: Session, e: Einheit) -> EinheitZaehlerRead:
@@ -241,54 +261,31 @@ def zaehlertext(z: Zaehler) -> str:
     return ", ".join(filter(None, (f"{z.stand} {z.masseinheit}".strip() if z.stand else "", z.bemerkung)))
 
 
-def _name(z: Raum | Schluessel | Zaehler) -> tuple[int, str]:
+def _name(z: Raum | Schluessel) -> tuple[int, str]:
     return z.einheit_id, (z.name if isinstance(z, Raum) else z.bezeichnung).casefold()
-
-
-def _zaehlerpaare(inhalt: UebergabeInhalt, frueher: UebergabeInhalt) -> list[tuple[Zaehler, Zaehler]]:
-    """Derselbe Zähler damals und heute. Die Nummer entscheidet: Nach einem Zählerwechsel wäre der alte Stand irreführend.
-
-    Ohne Nummer zählt der Ort. Hatte der einzige Zähler seiner Art damals keine Nummer, gilt er als derselbe; der Text sagt das dazu.
-    """
-    def gleiche(zeilen: list[Zaehler], z: Zaehler) -> list[Zaehler]:
-        return [x for x in zeilen if _name(x) == _name(z)]
-
-    paare = []
-    for z in inhalt.zaehler:
-        damals = gleiche(frueher.zaehler, z)
-        treffer = next((f for f in damals if f.nummer == z.nummer and (z.nummer or f.ort.casefold() == z.ort.casefold())), None)
-        if treffer is None and len(damals) == 1 and not damals[0].nummer and len(gleiche(inhalt.zaehler, z)) == 1:
-            treffer = damals[0]
-            if z.nummer and treffer.stand:
-                treffer = treffer.model_copy(update={"bemerkung": ", ".join(filter(None, ("ohne Zählernummer", treffer.bemerkung)))})
-        if treffer is not None:
-            paare.append((z, treffer))
-    return paare
 
 
 def _fehlt_gegenueber_einzug(inhalt: UebergabeInhalt, einzug: Uebergabe) -> list[str]:
     """Zeilen des Einzugsprotokolls ohne Gegenstück, etwa weil es erst nach dem Entwurf des Auszugs nachgetragen wurde."""
     frueher = UebergabeInhalt.model_validate(einzug.inhalt)
     heute = {_name(r) for r in inhalt.raeume} | {_name(s) for s in inhalt.schluessel}
-    gefunden = {f.id for _, f in _zaehlerpaare(inhalt, frueher)}
     return [*(r.name for r in frueher.raeume if _name(r) not in heute),
-            *(f"Schlüssel {s.bezeichnung}" for s in frueher.schluessel if s.anzahl and _name(s) not in heute),
-            *(" ".join(filter(None, ("Zähler", z.bezeichnung, z.nummer))) for z in frueher.zaehler if z.stand and z.id not in gefunden)]
+            *(f"Schlüssel {s.bezeichnung}" for s in frueher.schluessel if s.anzahl and _name(s) not in heute)]
 
 
 def vergleich(inhalt: UebergabeInhalt, einzug: Uebergabe | None) -> UebergabeVergleich | None:
+    """Räume und Schlüssel. Zählerstände vom Einzug fehlen bewusst: Für die Abrechnung genügt jedes Protokoll für sich,
+    und nach einem Zählerwechsel wären sie irreführend."""
     if einzug is None or einzug.uebergeben_am is None:
         return None
     frueher = UebergabeInhalt.model_validate(einzug.inhalt)
 
     raeume = {_name(r): raumtext(r) for r in frueher.raeume}
     schluessel = {_name(s): schluesseltext(s) for s in frueher.schluessel}
-    zaehler = {z.id: zaehlertext(f) for z, f in _zaehlerpaare(inhalt, frueher)}
     return UebergabeVergleich(
         einzug_id=einzug.id, uebergeben_am=einzug.uebergeben_am,
         raeume={r.id: t for r in inhalt.raeume if (t := raeume.get(_name(r)))},
         schluessel={s.id: t for s in inhalt.schluessel if (t := schluessel.get(_name(s)))},
-        zaehler={kennung: text for kennung, text in zaehler.items() if text},
     )
 
 
@@ -303,7 +300,7 @@ def offene_angaben(u: Uebergabe, inhalt: UebergabeInhalt) -> list[str]:
         offen.append("Der Tag der Schlüsselübergabe liegt in der Zukunft.")
     if u.unterschrift == "offen":
         offen.append("Angeben, ob beide Seiten unterschrieben haben.")
-    elif u.unterschrift != "beide" and not u.unterschrift_notiz:
+    elif u.unterschrift != "beide" and not u.unterschrift_notiz and not inhalt.zeugen:
         offen.append("Notieren, wer den Zustand bezeugen kann oder warum eine Unterschrift fehlt.")
     leer = [r.name for r in inhalt.raeume if r.status == "offen"]
     if leer:

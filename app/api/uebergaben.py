@@ -98,6 +98,8 @@ def abschliessen(uebergabe_id: int, request: Request, db: Session = Depends(get_
         raise HTTPException(422, " ".join(offen))
     u.status = "abgeschlossen"
     u.abgeschlossen_am = zeitbasis.jetzt()
+    db.flush()
+    service.zaehlernummern_uebernehmen(db, u)
     return _speichern(db, u)
 
 

@@ -85,7 +85,8 @@ def _kopfdaten(u: UebergabeRead, leer: bool) -> Table:
     paare += [
         ("Besichtigung", termin), ("Rückgabe der Schlüssel" if auszug else "Übergabe der Schlüssel",
                                    fmt_datum(u.uebergeben_am) if u.uebergeben_am and not leer else ""),
-        ("Anwesend, auch in Vollmacht oder als Zeuge", "" if leer else d.anwesende),
+        *([("In Vertretung des Vermieters", d.vertretung)] if d.vertretung else []), *([("Zeugen", ", ".join(d.zeugen))] if d.zeugen else []),
+        ("Weitere Anwesende", "" if leer else d.anwesende),
     ]
     if auszug:
         paare.append(("Neue Anschrift des Mieters (freiwillig, für Abrechnung und Kaution)", "" if leer else d.neue_anschrift))
@@ -136,19 +137,31 @@ def _schluessel(u: UebergabeRead, leer: bool) -> LongTable:
 
 
 def _zaehler(u: UebergabeRead, leer: bool) -> LongTable:
-    frueher = u.vergleich.zaehler if u.vergleich is not None else None
     zeilen, zwischen = _nach_einheit(u, u.inhalt.zaehler, lambda z: [
-        z.bezeichnung, ", ".join(filter(None, (z.nummer, z.ort))), *([frueher.get(z.id, STRICH)] if frueher is not None else []),
+        z.bezeichnung, ", ".join(filter(None, (z.nummer, z.ort))), *([""] if leer else []),
         " · ".join(filter(None, (z.masseinheit and f"in {z.masseinheit}", z.bemerkung))) if leer else zaehlertext(z)])
     if leer:
-        zeilen.append([""] * (4 if frueher is not None else 3))
-    kopf = ["Zähler", "Nummer, Ort", *(["Beim Einzug"] if frueher is not None else []), "Stand"]
-    return _tabelle(kopf, zeilen, [34, 38, *([42] if frueher is not None else []), 0], hoehe=9 if leer else None, zwischen=zwischen)
+        zeilen.append([""] * 4)
+    kopf = ["Zähler", "Nummer, Ort", *(["Nummer, falls anders"] if leer else []), "Stand"]
+    return _tabelle(kopf, zeilen, [34, 46, 42, 0] if leer else [44, 66, 0], hoehe=9 if leer else None, zwischen=zwischen)
 
 
-def _unterschriften(namen: Sequence[str]) -> Table:
+def _unterschriften(u: UebergabeRead, leer: bool) -> Table:
+    """Je Mieter, für den Vermieter und für Zeugen ein Feld; im Ausdruck lässt sich eine Vertretung von Hand eintragen."""
+    d = u.inhalt
+    vermieter = d.vermieter.split("\n")[0]
+    name = "Name: " + "_" * 24
+    vertretung = f"\n{KASTEN} in Vertretung, {name}" if leer else ""
+    texte = [f"{n} (Mieter){vertretung}" if d.mieter else f"Mieter{vertretung}" for n in d.mieter or [""]]
+    if d.vertretung:
+        texte.append(f"{d.vertretung}\nin Vertretung " + (f"für {vermieter} (Vermieter)" if vermieter else "des Vermieters"))
+    else:
+        texte.append((f"{vermieter} (Vermieter)" if vermieter else "Vermieter") + vertretung)
+    texte += [f"{n} (Zeuge oder Zeugin)" for n in d.zeugen]
+    if leer and not d.zeugen:
+        texte.append(f"Zeuge oder Zeugin, falls dabei\n{name}")
     felder = [[Spacer(1, 13 * mm), HRFlowable(width=70 * mm, thickness=stil.LINIE_MITTEL, color=stil.BRIEF_TEXT, hAlign="LEFT",
-                                              spaceBefore=0, spaceAfter=1 * mm), absatz(f"Ort, Datum, {n}", KLEIN)] for n in namen]
+                                              spaceBefore=0, spaceAfter=1 * mm), absatz(f"Ort, Datum, {t}", KLEIN)] for t in texte]
     if len(felder) % 2:
         felder.append([Spacer(1, 1)])
     return Table([felder[i:i + 2] for i in range(0, len(felder), 2)], colWidths=[BREITE / 2] * 2,
@@ -169,8 +182,7 @@ def _schluss(u: UebergabeRead, leer: bool) -> list[Flowable]:
     elif d.abweichende_ansichten:
         teile.append(absatz(f"Abweichende Ansichten: {d.abweichende_ansichten}", ABSATZ))
     if u.status == "entwurf":
-        vermieter = d.vermieter.split("\n")[0]
-        teile.append(_unterschriften([*(f"{n} (Mieter)" for n in d.mieter or ["Mieter"]), f"{vermieter} (Vermieter)" if vermieter else "Vermieter"]))
+        teile.append(_unterschriften(u, leer))
     else:
         teile.append(absatz(" ".join(filter(None, (UNTERSCHRIFT_TEXT.get(u.unterschrift), u.unterschrift_notiz))), ABSATZ))
     return teile

@@ -19578,7 +19578,7 @@ export interface components {
             abweichende_ansichten: string;
             /**
              * Anwesende
-             * @description Wer dabei war, auch in Vollmacht oder als Zeuge
+             * @description Wer außerdem dabei war, auch in Vollmacht des Mieters
              * @default
              */
             anwesende: string;
@@ -19617,10 +19617,22 @@ export interface components {
              */
             vermieter: string;
             /**
+             * Vertretung
+             * @description Wer die Übergabe in Vertretung des Vermieters macht und unterschreibt
+             * @default
+             */
+            vertretung: string;
+            /**
              * Zaehler
              * @default []
              */
             zaehler: components["schemas"]["Zaehler"][];
+            /**
+             * Zeugen
+             * @description Zeugen, die mit unterschreiben; freiwillig
+             * @default []
+             */
+            zeugen: string[];
         };
         /** UebergabeNeu */
         UebergabeNeu: {
@@ -19719,10 +19731,6 @@ export interface components {
              * Format: date
              */
             uebergeben_am: string;
-            /** Zaehler */
-            zaehler: {
-                [key: string]: string;
-            };
         };
         /** UebernahmeIn */
         UebernahmeIn: {

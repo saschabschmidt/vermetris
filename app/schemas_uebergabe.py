@@ -82,7 +82,9 @@ class UebergabeInhalt(BaseModel):
     mietsache: Lang
     vermieter: Lang = Field(default="", description="Name und Anschrift")
     mieter: list[Name] = Field(default=[], max_length=20)
-    anwesende: Lang = Field(default="", description="Wer dabei war, auch in Vollmacht oder als Zeuge")
+    vertretung: Kurz = Field(default="", description="Wer die Übergabe in Vertretung des Vermieters macht und unterschreibt")
+    zeugen: list[Name] = Field(default=[], max_length=10, description="Zeugen, die mit unterschreiben; freiwillig")
+    anwesende: Lang = Field(default="", description="Wer außerdem dabei war, auch in Vollmacht des Mieters")
     neue_anschrift: Lang = Field(default="", description="Beim Auszug: Anschrift für Abrechnung und Kaution (freiwillig)")
     raeume: list[Raum] = Field(default=[], max_length=100)
     schluessel: list[Schluessel] = Field(default=[], max_length=50)
@@ -161,7 +163,6 @@ class UebergabeVergleich(BaseModel):
     uebergeben_am: date
     raeume: dict[str, str]
     schluessel: dict[str, str]
-    zaehler: dict[str, str]
 
 
 class UebergabeRead(BaseModel):
