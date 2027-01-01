@@ -7,10 +7,14 @@ from app import zeitbasis
 from app.db import get_db
 from app.services import dokumente as dokumente_service
 from app.services import offene_eingaben
+from app.services import uebergabe
 from app.schemas import Einheit as EinheitSchema, EinheitCreate, EinheitUpdate
 from app.schemas_eingaben import EinheitEingaben
+from app.schemas_uebergabe import EinheitZaehlerIn, EinheitZaehlerRead
 from app.crud import einheit as crud
 from app.models import Einheit, Ruecklage, RuecklageBewegung
+from app.models_uebergabe import EinheitZaehler
+from app.api.auth import admin_aenderung
 
 from app.zugriff import bestand_lesen, nur_admin
 from app.zugriff_bestand import aktuelle_objekte, einheitsfelder
@@ -79,6 +83,29 @@ def update(einheit_id: int, payload: EinheitUpdate, db: Session = Depends(get_db
     if "titelbild_dokument_id" in daten:
         dokumente_service.titelbild_pruefen(db, "einheit", einheit_id, daten["titelbild_dokument_id"])
     return crud.update_einheit(db, obj, payload)
+
+
+def _einheit(db: Session, einheit_id: int) -> Einheit:
+    obj = db.get(Einheit, einheit_id)
+    if obj is None:
+        raise HTTPException(status_code=404, detail="Einheit nicht gefunden.")
+    return obj
+
+
+@router.get("/{einheit_id}/zaehler", dependencies=[nur_admin], response_model=EinheitZaehlerRead)
+def zaehler(einheit_id: int, db: Session = Depends(get_db)):
+    """Zähler der Einheit als Vorlage für Übergabeprotokolle."""
+    return uebergabe.zaehler_lesen(db, _einheit(db, einheit_id))
+
+
+@router.put("/{einheit_id}/zaehler", dependencies=[nur_admin], response_model=EinheitZaehlerRead)
+def zaehler_setzen(einheit_id: int, payload: EinheitZaehlerIn, request: Request, db: Session = Depends(get_db)):
+    """Ersetzt die Liste. Vorhandene Protokolle ändern sich nicht."""
+    admin_aenderung(db, request)
+    einheit = _einheit(db, einheit_id)
+    db.merge(EinheitZaehler(einheit_id=einheit.id, zaehler=[z.model_dump() for z in payload.zaehler]))
+    db.commit()
+    return uebergabe.zaehler_lesen(db, einheit)
 
 
 @router.delete("/{einheit_id}", dependencies=[nur_admin], status_code=204)

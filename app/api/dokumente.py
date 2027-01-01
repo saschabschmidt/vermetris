@@ -227,11 +227,13 @@ def loeschen(dokument_id: int, request: Request, db: Session = Depends(get_db)):
     """Verschiebt das Dokument in den Papierkorb (Datei und Eintrag bleiben erhalten)."""
     akteur = admin_aenderung(db, request)
     dok = service.dokument_oder_404(db, dokument_id)
-    from app.services import anschaffungspruefung, betriebskosten
+    from app.services import anschaffungspruefung, betriebskosten, uebergabe
 
     db.query(Dokument.id).filter_by(id=dokument_id).with_for_update().scalar()
     if betriebskosten.beleg_in_verwendung(db, dokument_id):
         raise HTTPException(409, "Der Beleg gehört zur Historie einer Betriebskostenabrechnung.")
+    if uebergabe.dokument_verwendet(db, dokument_id):
+        raise HTTPException(409, "Das Dokument gehört zu einem Übergabeprotokoll.")
     if db.scalar(select(Grundsteuerbescheid.vorlage_id).where(
         Grundsteuerbescheid.dokument_id == dokument_id,
     ).limit(1)) is not None:

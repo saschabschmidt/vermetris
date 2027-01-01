@@ -17,6 +17,7 @@ import { BilderBereich } from "../components/Bilder";
 import { DokumenteBereich } from "../components/Dokumente";
 import { EigentumBereich } from "../components/Eigentum";
 import { EinheitBearbeiten } from "../components/EinheitBearbeiten";
+import { EinheitZaehlerBereich } from "../components/EinheitZaehler";
 import { GrundrissBereich } from "../components/Grundriss";
 import { OffeneEingabenBereich } from "../components/OffeneEingaben";
 import { MietwertEinheitBereich } from "../components/Mietwert";
@@ -78,6 +79,7 @@ export default function EinheitDetail() {
             <Block id="offen" titel="Offene Eingaben"><OffeneEingabenBereich einheitId={e.id} bearbeiten={() => setBearbeiten(true)} /></Block>
             <Block id="stammdaten" titel="Stammdaten"><Stammdaten einheit={e} erwerb={erwerbe.data?.find((x) => x.id === e.erwerb_id)} bearbeiten={() => setBearbeiten(true)}
               anmieten={!e.erwerb_id && anmietungen.isSuccess && !anmietungen.data.length ? () => setAnmieten(true) : undefined} /></Block>
+            <Block id="zaehler" titel="Zähler"><EinheitZaehlerBereich key={e.id} einheitId={e.id} /></Block>
             {anmietungen.data?.length ? (
               <Block id="anmietung" titel="Angemietet (Untervermietung)"><AnmietungBereich einheit={e} anmietungen={anmietungen.data} /></Block>
             ) : null}

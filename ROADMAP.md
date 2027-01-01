@@ -22,6 +22,11 @@ Seit Version 0.3 lassen sich vorhandene Mahnungen, Mahn- und Vollstreckungsbesch
 - **Mahnschreiben erstellen.** Aus den offenen Forderungen eines Mietkontos entsteht eine Zahlungserinnerung oder Mahnung als PDF: offene Posten mit Fälligkeit, Gesamtbetrag, Zahlungsfrist und Bankverbindung. Das Schreiben wird als Stufe im Mahnvorgang vermerkt; eine Übersicht zeigt, welche Fristen ablaufen.
 - **Vorbereitung des gerichtlichen Mahnverfahrens.** Erfasste Mahnvorgänge und ihre Forderungsaufstellungen bilden die Grundlage. Die Angaben für einen Mahnantrag (Schuldner, Hauptforderung mit Zeitraum, Zinsen, Kosten) werden zusammengestellt und lassen sich übernehmen; den Antrag selbst stellt der Vermieter beim zuständigen Mahngericht.
 
+## Übergabe beim Ein- und Auszug
+
+- **Folgen der Übergabe:** Aus einer Feststellung oder einem offenen Punkt eine Maßnahme anlegen und bei der Abrechnung der Kaution auf das Protokoll verweisen; Inventarliste für möblierte Wohnungen.
+- **Erfassen vor Ort:** Räume, Fotos und Zählerstände direkt auf dem Tablet oder Handy festhalten und dort unterschreiben. Das ausgedruckte Protokoll bleibt möglich.
+
 ## Datenschutz, Sicherheit und Betrieb
 
 - Auskunft und Löschung personenbezogener Daten über die Oberfläche, Lösch- und Aufbewahrungsfristen mit Voreinstellungen.
