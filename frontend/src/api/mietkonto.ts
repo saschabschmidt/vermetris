@@ -36,7 +36,8 @@ export function useVorschlag(zahlungId: number) {
 }
 
 function zuordnungGeaendert(qc: QueryClient) {
-  for (const k of ["mietkonto", "zahlungen-offen", "mietuebersicht", "zahlungen", "vorschlag"]) void qc.invalidateQueries({ queryKey: [k] });
+  // „betriebskosten“: Die Zuordnung kann den Saldo einer Abrechnung überholen („Saldo veraltet“).
+  for (const k of ["mietkonto", "zahlungen-offen", "mietuebersicht", "zahlungen", "vorschlag", "betriebskosten"]) void qc.invalidateQueries({ queryKey: [k] });
 }
 
 export function useZuordnen() {

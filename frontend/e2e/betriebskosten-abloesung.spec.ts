@@ -56,7 +56,7 @@ test("Zahlung nach Abrechnungsübernahme per Monat ändern zuordnen; Saldo-veral
   // Hinweis „Saldo veraltet“ erscheint an Abrechnung und Mietkonto
   await expect(page.getByText(/Saldo veraltet/).first()).toBeVisible();
   await reiterOeffnen(page, "Betriebskosten");
-  await expect(page.getByText(/Saldo veraltet/).first()).toBeVisible();
+  await expect(zeile.getByText(/Saldo veraltet/)).toBeVisible();
   const abrechnung1 = (await (await request.get(`/api/betriebskosten/vertraege/${v.id}`)).json())[0];
   expect(abrechnung1.saldo_veraltet).toEqual({ jahr: 2023, betrag: 100 });
 
