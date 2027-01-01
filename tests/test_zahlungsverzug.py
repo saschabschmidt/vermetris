@@ -261,3 +261,26 @@ def test_rueckstandswarnungen_fuer_die_startseite(client, vertrag):
     _ohne_zuordnung_zahlen(client, vertrag, _termin(je_monat, MONATE[0]), 600 * len(je_monat))
     warnungen = _daten(client.get("/mahnwesen/rueckstandswarnungen"))
     assert not [w for w in warnungen if w["mietvertrag_id"] == vertrag]
+
+
+def test_rueckstandswarnungen_laden_forderungen_gebuendelt(client, vertrag, db_session):
+    """Die Startseite wartet auf diese Warnungen; früher fragte jede Forderung die Datenbank mehrfach."""
+    from sqlalchemy import event
+
+    _daten(client.post(f"/miete/vertraege/{vertrag}/sollstellung", params={"bis_monat": "2026-12-01"}))
+    forderungen = sum(len(f) for f in _forderungen(client, vertrag).values())
+    assert forderungen >= 24
+    je_tabelle = {"zahlung_zuordnungen": 0, "betriebskosten_abloesungen": 0}
+
+    def vor_cursor(_conn, _cursor, statement, *_args, **_kwargs):
+        for tabelle in je_tabelle:
+            je_tabelle[tabelle] += f"FROM {tabelle}" in statement
+
+    bind = db_session.get_bind()
+    db_session.expire_all()
+    event.listen(bind, "before_cursor_execute", vor_cursor)
+    try:
+        assert _daten(client.get("/mahnwesen/rueckstandswarnungen"))
+    finally:
+        event.remove(bind, "before_cursor_execute", vor_cursor)
+    assert je_tabelle == {"zahlung_zuordnungen": 1, "betriebskosten_abloesungen": 1}

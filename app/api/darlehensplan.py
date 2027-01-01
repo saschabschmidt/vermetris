@@ -186,9 +186,9 @@ def csv_lesen(inhalt: str) -> list[BankplanZeile]:
 
 
 @router.post("/{darlehen_id}/bankplan/csv", dependencies=[nur_admin], response_model=BankplanErgebnis)
-async def bank_csv(darlehen_id: int, datei: UploadFile = File(...), db: Session = Depends(get_db)):
+def bank_csv(darlehen_id: int, datei: UploadFile = File(...), db: Session = Depends(get_db)):
     d = _darlehen(db, darlehen_id)
-    roh = await datei.read()
+    roh = datei.file.read()
     if len(roh) > 2_000_000:
         raise HTTPException(status_code=413, detail="Die Datei ist zu groß (höchstens 2 MB).")
     try:
