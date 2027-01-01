@@ -221,7 +221,7 @@ export function UebergabeFormular({ uebergabe: u, schliessen }: { uebergabe: Ueb
             {auszug ? (
               <Feld label="Neue Anschrift des Mieters" hinweis="Für Abrechnung und Kaution. Nennt der Mieter sie nicht, halte das als offenen Punkt fest."><textarea className={textfeld} rows={2} maxLength={2000} {...text("neue_anschrift")} /></Feld>
             ) : null}
-            <Feld label="Abweichende Ansichten" hinweis="wenn sich beide Seiten bei einem Punkt nicht einig sind"><textarea className={textfeld} rows={2} maxLength={2000} {...text("abweichende_ansichten")} /></Feld>
+            <Feld label="Abweichende Ansichten" hinweis="nur wenn im Protokoll von Hand etwas dazu steht; im Ausdruck gibt es kein Feld dafür"><textarea className={textfeld} rows={2} maxLength={2000} {...text("abweichende_ansichten")} /></Feld>
             <Feld label="Unterschriften">
               <Auswahl value={kopf.unterschrift} onChange={(e) => setKopf({ ...kopf, unterschrift: e.target.value as Uebergabe["unterschrift"] })}>
                 {Object.entries(UNTERSCHRIFT).map(([wert, titel]) => <option key={wert} value={wert}>{titel}</option>)}

@@ -250,11 +250,11 @@ def test_pdf_zum_ausfuellen_und_mit_angaben(client, vertrag):
     for text in ("zum Auszug", "TEST-Becker", "nicht besichtigt", "renovierungsbed", "Mietbeginn 01.02.2026", "ckgabetag", "nur eine Seite anwesend",
                  "nicht als vertragsgem", "folgende Sachen"):
         assert _pdf_hat(leer, text), text
-    assert not _pdf_hat(leer, "TEST-Brandfleck") and not _pdf_hat(leer, "TEST-Ansicht") and not _pdf_hat(leer, "TEST-Sofa")
+    assert not _pdf_hat(leer, "TEST-Brandfleck") and not _pdf_hat(leer, "TEST-Ansicht") and not _pdf_hat(leer, "TEST-Sofa") and not _pdf_hat(leer, "Abweichende Ansichten")
     for text in ("TEST-Brandfleck", "Nicht besichtigt", "TEST-Ansicht", "TEST-Sofa", "31.01.2027 14:00 Uhr, gemeinsam", "(Vermieter)"):
         assert _pdf_hat(voll, text), text
     for text in (leer, voll):  # Interne Notizen und Hinweise stehen nie im Protokoll.
-        for intern in ("TEST-intern", "548", "HeizkostenV"):
+        for intern in ("TEST-intern", "548", "HeizkostenV", "Kaution"):
             assert not _pdf_hat(text, intern), intern
     fertig = _pdf(client, _abschliessen(client, u, "2027-01-15"))
     assert _pdf_hat(fertig, "Abschrift der erfassten Angaben") and not _pdf_hat(fertig, "(Vermieter)")

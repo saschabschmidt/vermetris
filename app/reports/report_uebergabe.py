@@ -1,8 +1,9 @@
 """Übergabeprotokoll als PDF: zum Ausfüllen von Hand oder mit den erfassten Angaben.
 
 Das Protokoll hält nur fest, was zu sehen war. Es enthält keine Anerkenntnisse, Verzichte oder neuen Pflichten; beim
-Auszug behält sich der Vermieter seine Ansprüche vor. Ob beide Seiten bei der Begehung waren, wird vor Ort angekreuzt,
-weil eine vorgedruckte Bestätigung wenig wert wäre (§ 309 Nr. 12 BGB). Interne Hinweise und Notizen stehen nie darin.
+Auszug behält sich der Vermieter seine Ansprüche vor. Von der Kaution ist nie die Rede, damit nichts als Zusage gelesen
+wird. Ob beide Seiten bei der Begehung waren, wird vor Ort angekreuzt, weil eine vorgedruckte Bestätigung wenig wert
+wäre (§ 309 Nr. 12 BGB). Interne Hinweise und Notizen stehen nie darin.
 """
 from __future__ import annotations
 
@@ -28,8 +29,7 @@ BEDEUTUNG = {
               "Nicht besichtigte Räume sind als solche genannt.",
     "auszug": "Dieses Protokoll hält den Zustand bei der Rückgabe fest. Die Unterschriften bestätigen die Feststellungen, aber nicht, wer einen "
               "Schaden verursacht hat oder bezahlt. Mit der Rücknahme der Schlüssel erkennt der Vermieter den Zustand nicht als vertragsgemäß an. "
-              "Er behält sich alle Ansprüche aus dem Mietverhältnis vor, auch wegen Schäden, die bei der Begehung nicht zu erkennen waren. "
-              "Über die Kaution wird gesondert abgerechnet.",
+              "Er behält sich alle Ansprüche aus dem Mietverhältnis vor, auch wegen Schäden, die bei der Begehung nicht zu erkennen waren.",
 }
 UNTERSCHRIFT_TEXT = {"beide": "Beide Seiten haben das Protokoll unterschrieben.", "verweigert": "Eine Unterschrift wurde verweigert.",
                      "nicht_erschienen": "Zum Termin ist nur eine Seite erschienen."}
@@ -106,7 +106,7 @@ def _kopfdaten(u: UebergabeRead, leer: bool) -> Table:
         ("Weitere Anwesende", "" if leer else d.anwesende),
     ]
     if auszug:
-        paare.append(("Neue Anschrift des Mieters (für Abrechnung und Kaution)", "" if leer else d.neue_anschrift))
+        paare.append(("Neue Anschrift des Mieters (für die Abrechnung)", "" if leer else d.neue_anschrift))
     if not leer:
         paare = [(k, w) for k, w in paare if w]
     tabelle = angaben(paare, BREITE, 48)
@@ -202,8 +202,8 @@ def _schluss(u: UebergabeRead, leer: bool) -> list[Flowable]:
     if punkte:
         teile += [absatz("Offene Punkte", ABSCHNITT), _tabelle(["Was", "Wer", "Bis"], punkte, [0, 34, 26], hoehe=9 if leer else None)]
     teile += [absatz("Bedeutung dieses Protokolls", ABSCHNITT), absatz(BEDEUTUNG[u.art], ABSATZ)]
-    if leer:
-        teile += [absatz("Abweichende Ansichten:", ABSATZ), Spacer(1, 16 * mm)]
+    if leer:  # Platz für handschriftliche Zusätze, ohne zu Einwänden einzuladen
+        teile.append(Spacer(1, 12 * mm))
     elif d.abweichende_ansichten:
         teile.append(absatz(f"Abweichende Ansichten: {d.abweichende_ansichten}", ABSATZ))
     if u.status == "entwurf":
