@@ -104,9 +104,9 @@ def suche(payload: SucheIn, request: Request, db: Session = Depends(get_db)):
     einheiten = select(
         literal(1), literal("einheit"), Einheit.id,
         func.coalesce(func.nullif(Einheit.bezeichnung, ""), Einheit.typ),
-        Immobilie.name,
+        Immobilie.name + func.coalesce(literal(" · ") + Einheit.adresse, ""),
     ).join(Immobilie, Immobilie.id == Einheit.immobilie_id).where(
-        *_wortfilter(worte, Einheit.bezeichnung, Einheit.typ, Immobilie.name),
+        *_wortfilter(worte, Einheit.bezeichnung, Einheit.typ, Immobilie.name, Einheit.adresse),
     )
     if scope is not None:
         objekte = objekte.where(Immobilie.id.in_(scope))

@@ -102,7 +102,7 @@ def entwurf(db: Session, vertrag: Mietvertrag) -> WohnungsgeberEntwurf:
         if not personen:
             hinweise.append(f"Am {einzug:%d.%m.%Y} ist für die Wohnung kein Eigentümer erfasst. Trage den Wohnungsgeber ein.")
     return WohnungsgeberEntwurf(
-        einzuege=tage, wohnung=einheit.immobilie.adresse,
+        einzuege=tage, wohnung=einheit.anschrift,
         lage=f"{einheit.typ} {nummer}" if nummer[:1].isdigit() else nummer,
         wohnungsgeber=name, wohnungsgeber_anschrift=anschrift, eigentuemer=eigentuemer, hinweise=hinweise,
     )

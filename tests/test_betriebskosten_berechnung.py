@@ -261,6 +261,16 @@ def test_abrechnung_zeigt_nummer_im_haus_statt_eigener_bezeichnung(client, stamm
             assert "Nr." not in text and f"{vid}/1" not in text
 
 
+def test_schreiben_nennen_die_eigene_adresse_der_einheit(client, stamm):
+    _, vid = stamm
+    eid = _vertrag(client, vid)["einheit_id"]
+    assert client.patch(f"/einheiten/{eid}", json={"adresse": "TEST-Allee 14, 12345 TEST-Ort", "nummer_im_haus": "Whg. 7"}).status_code == 200
+    f = _daten(_erstellen(client, vid, _eingabe(eid, _beleg(client, vid, "WEG-Einzelabrechnung"))), 201)["fassungen"][0]
+    for feld in ("anschreiben_id", "abrechnung_dokument_id"):
+        text = _pdf_norm(client.get(f"/dokumente/{f[feld]}/datei").content)
+        assert "TEST-Allee14,12345TEST-Ort,Whg.7" in text and "Weg1,Whg.7" not in text
+
+
 @pytest.mark.parametrize("anschrift", ["TEST Einzug\nTEST-Weg 2\n12345 TEST-Stadt", "TEST-Weg 2\n12345 TEST-Stadt"])
 def test_schreiben_nennen_den_mieter_in_der_anschrift_einmal(client, anschrift):
     vid, daten = _heizung_bei_spaeterem_einzug(client)

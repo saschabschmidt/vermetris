@@ -185,7 +185,7 @@ def _zusammenfassen(db: Session, jahr: int, gruppe: dict[Immobilie, set[int]], n
         "allgemein": _allgemein(teile),
         "immobilie_id": None,
         "name": name,
-        "adresse": "; ".join(dict.fromkeys(o.adresse for o in gruppe if o.adresse)) if aktenzeichen is None else "",
+        "adresse": "; ".join(dict.fromkeys(teil["adresse"] for teil in teile if teil["adresse"])) if aktenzeichen is None else "",
         "jahr": jahr,
         "objekte": objekte,
         "eigentuemer_ids": sorted(beteiligte),

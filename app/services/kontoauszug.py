@@ -239,7 +239,7 @@ def erstellen(db: Session, vertrag: Mietvertrag, von: date | None = None, bis: d
     return {
         "mietvertrag_id": vertrag.id,
         "mieter": f"{mieter.vorname} {mieter.nachname}".strip() if mieter else None,
-        "objekt": vertrag.einheit.immobilie.adresse if vertrag.einheit and vertrag.einheit.immobilie else None,
+        "objekt": (vertrag.einheit.anschrift or None) if vertrag.einheit else None,
         "von": von,
         "bis": bis,
         "zeilen": [

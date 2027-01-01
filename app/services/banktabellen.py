@@ -375,7 +375,7 @@ def berechnen(db: Session, tag: date, auswahl: list[int] | None = None, haeuser:
             wohnflaeche=_flaeche(p.einheiten), iban=iban, kaltmiete=kalt, warmmiete=warm, stellplatz=stellplatz,
             besonderheit="; ".join(besonderheiten) or None,
         ))
-        ergebnis.adressen.append(dict(kuerzel=kuerzel, einheit_id=e.id, erwerb=erwerb, adresse=e.immobilie.adresse, mieter=mieter))
+        ergebnis.adressen.append(dict(kuerzel=kuerzel, einheit_id=e.id, erwerb=erwerb, adresse=e.anschrift, mieter=mieter))
 
     if len(faktoren) == 1:
         ergebnis.faktor_einheitlich = next(iter(faktoren))

@@ -73,6 +73,7 @@ function Einheitsliste({ einheiten, objektVerlinken = false }: { einheiten: Einh
     {einheiten.map((einheit) => <li key={einheit.id} id={`einheit-${einheit.id}`} className="py-3 target:bg-sel">
       <Link to={`/einheiten/${einheit.id}`} className={`font-semibold ${link}`}>{einheit.bezeichnung || einheit.typ}</Link>
       {einheit.bezeichnung && <span className="ml-2 text-sm text-muted">{einheit.typ}</span>}
+      {einheit.adresse && <span className="ml-2 text-sm text-muted">{einheit.adresse}</span>}
       {objektVerlinken && <Link className={`ml-3 text-sm ${link}`} to={`/objekte/${einheit.immobilie_id}#einheit-${einheit.id}`}>Zum Objekt</Link>}
     </li>)}
   </ul>;

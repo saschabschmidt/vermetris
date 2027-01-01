@@ -1,7 +1,7 @@
 from datetime import date, datetime
-from typing import Optional, Literal
+from typing import Annotated, Optional, Literal
 from decimal import Decimal
-from pydantic import BaseModel, Field, model_validator
+from pydantic import AfterValidator, BaseModel, Field, StringConstraints, model_validator
 
 # Pydantic v2-kompatible Config (Fallback für v1 unten)
 try:
@@ -389,12 +389,18 @@ class Zahlung(ZahlungBase):
 # -------------------------
 # Einheiten (Wohnungen/Stellplätze) Schemas
 # -------------------------
+# Leerer Text gilt als „nicht erfasst“, damit die Adresse des Objekts greift
+EinheitAdresse = Annotated[str, StringConstraints(strip_whitespace=True, max_length=200), AfterValidator(lambda t: t or None)]
+
+
 class EinheitBase(BaseModel):
     immobilie_id: int
     typ: str  # z.B. wohnung, garage, stellplatz
     bezeichnung: Optional[str] = None  # z. B. "WE 12"; eigene Nummerierung, nur intern
     # Nummer der Hausverwaltung, an Klingel und Briefkasten; nur in Schreiben an Mieter und Verwaltung
     nummer_im_haus: Optional[str] = Field(None, max_length=40)
+    # Abweichende Adresse, z. B. andere Hausnummer der WEG; leer = Adresse des Objekts
+    adresse: Optional[EinheitAdresse] = None
     flaeche: Optional[float] = None  # bei Stellplätzen oft ohne Angabe
     erwerb_id: Optional[int] = None
     kaufpreisanteil: Optional[float] = None  # Anteil am Kaufpreis des Erwerbs
@@ -416,6 +422,7 @@ class EinheitUpdate(BaseModel):
     typ: Optional[str] = None
     bezeichnung: Optional[str] = None
     nummer_im_haus: Optional[str] = Field(None, max_length=40)
+    adresse: Optional[EinheitAdresse] = None  # leer = Adresse des Objekts
     flaeche: Optional[float] = None
     zimmeranzahl: Optional[float] = Field(None, gt=0, le=99, multiple_of=0.5)  # auch 2,5 Zimmer
     erwerb_id: Optional[int] = None

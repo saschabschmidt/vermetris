@@ -18,11 +18,19 @@ export function zimmerText(wert: number | null | undefined): string {
   return wert == null ? "" : wert.toLocaleString("de-DE");
 }
 
+/** Eigene Adressen der Einheiten eines Objekts, zur Auswahl bei weiteren Einheiten im selben Haus. */
+export function weitereAdressen(einheiten: { immobilie_id: number; adresse?: string | null }[] | undefined, immobilieId: number): string[] {
+  return [...new Set((einheiten ?? []).flatMap((e) => (e.immobilie_id === immobilieId && e.adresse ? [e.adresse] : [])))]
+    .sort((a, b) => a.localeCompare(b, "de", { numeric: true }));
+}
+
 export const einheitSchema = z.object({
   typ: z.string().min(1),
   bezeichnung: z.string().trim().max(40, "Höchstens 40 Zeichen"),
   // Nummer der Hausverwaltung, an Klingel und Briefkasten; nur in Schreiben an Mieter und Verwaltung
   nummer_im_haus: z.string().trim().max(40, "Höchstens 40 Zeichen").optional(),
+  // Abweichende Adresse, z. B. andere Hausnummer der WEG; leer = Adresse des Objekts
+  adresse: z.string().trim().max(200, "Höchstens 200 Zeichen").optional(),
   flaeche: betragOptional,
   zimmeranzahl: z.string().refine((t) => zimmerParsen(t) !== "fehler", ZIMMER_FEHLER),
   erwerb_id: z.string(),

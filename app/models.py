@@ -125,6 +125,7 @@ class Einheit(Base):
     bezeichnung: Mapped[str | None] = mapped_column(String)  # z. B. "WE 12" oder "TG 4"; eigene Nummerierung, nur intern
     # Nummer der Hausverwaltung, an Klingel und Briefkasten; nur in Schreiben an Mieter und Verwaltung
     nummer_im_haus: Mapped[str | None] = mapped_column(String)
+    adresse: Mapped[str | None] = mapped_column(String)  # abweichende Adresse, z. B. andere Hausnummer der WEG; leer = Adresse des Objekts
     flaeche: Mapped[float | None] = mapped_column(Float)
     zimmeranzahl: Mapped[float | None] = mapped_column(Float)  # auch halbe Zimmer, z. B. 2,5
     erwerb_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("erwerbe.id", name="fk_einheiten_erwerb_id"), index=True)
@@ -144,6 +145,11 @@ class Einheit(Base):
     erwerb: Mapped["Erwerb | None"] = relationship("Erwerb", back_populates="einheiten")
     mietvertraege: Mapped[list["Mietvertrag"]] = relationship('Mietvertrag', back_populates='einheit')
     buchungen: Mapped[list["Buchung"]] = relationship("Buchung", back_populates="einheit")  # Gegenseite in models_extensions
+
+    @property
+    def anschrift(self) -> str:
+        """Eigene Adresse der Einheit, sonst die des Objekts."""
+        return self.adresse or (self.immobilie.adresse if self.immobilie is not None else "") or ""
 
     @property
     def besonderheit(self):

@@ -102,7 +102,12 @@ export default function ObjektDetail() {
   const meineErwerbe = (erwerbe.data ?? []).filter((e) => e.immobilie_ids.includes(id) || e.einheit_ids.length === 0);
 
   const spalten: Spalte<Einheit>[] = [
-    { kopf: "Einheit", breite: "minmax(160px, 1.6fr)", zelle: (e) => <Link to={`/einheiten/${e.id}`} className="font-semibold text-ink hover:underline">{e.bezeichnung || e.typ}</Link> },
+    { kopf: "Einheit", breite: "minmax(160px, 1.6fr)", zelle: (e) => (
+      <span className="flex flex-col items-start">
+        <Link to={`/einheiten/${e.id}`} className="font-semibold text-ink hover:underline">{e.bezeichnung || e.typ}</Link>
+        {e.adresse ? <span className="text-[12.5px] text-muted">{e.adresse}</span> : null}
+      </span>
+    ) },
     { kopf: "Typ", breite: "minmax(100px, 1fr)", zelle: (e) => e.typ },
     { kopf: "Fläche", breite: "minmax(80px, 0.8fr)", rechts: true, zelle: (e) => (e.flaeche ? <span className="font-mono tabular-nums">{String(e.flaeche).replace(".", ",")} m²</span> : "–") },
     { kopf: "Zimmer", breite: "minmax(70px, 0.6fr)", rechts: true, zelle: (e) => zimmerText(e.zimmeranzahl) || "–" },

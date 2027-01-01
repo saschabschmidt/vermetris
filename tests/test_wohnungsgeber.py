@@ -74,6 +74,12 @@ def test_vorbelegung_aus_vertrag_einheit_und_eigentum(client, wohnung):
     }
 
 
+def test_abweichende_adresse_der_einheit(client, objekt):
+    adresse = "TEST-Straße 3, 12345 TESTstadt"
+    einheit = _einheit(client, objekt, adresse=adresse)
+    assert _entwurf(client, _vertrag(client, einheit, _mieter(client, "TEST-Becker")))["wohnung"] == adresse
+
+
 def test_spaeter_eintretender_mieter_bekommt_eigenen_einzugstag(client, wohnung):
     v = _vertrag(client, wohnung, _mieter(client, "TEST-Becker"))
     r = client.post(f"/miete/vertraege/{v}/parteien", json={

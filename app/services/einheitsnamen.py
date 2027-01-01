@@ -6,6 +6,11 @@ In Schreiben an Mieter und Verwaltung erscheint sie nicht; dort steht die Nummer
 """
 
 
+def adressen(einheiten) -> str:
+    """Verschiedene Adressen der Einheiten in ihrer Reihenfolge, z. B. „Weg 1, 12345 Ort; Weg 3, 12345 Ort“."""
+    return "; ".join(dict.fromkeys(e.anschrift for e in einheiten if e.anschrift))
+
+
 def intern(einheit) -> str:
     return einheit.bezeichnung or einheit.typ or f"Einheit {einheit.id}"
 

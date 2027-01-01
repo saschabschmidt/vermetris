@@ -2,7 +2,7 @@
 
 
 from fastapi import Request
-from sqlalchemy import Select, or_, select
+from sqlalchemy import Select, func, or_, select
 
 from app import zeitbasis
 from app.models import Einheit, Immobilie
@@ -50,7 +50,8 @@ def aktuell_eigene_einheiten(request: Request) -> Select[tuple[int]] | None:
 def bestandszeilen(sichtbare_objekte: Select[tuple[int]] | None):
     """Je Einheit eine Zeile im sichtbaren Objektbestand, auch Objekte ohne Einheiten."""
     abfrage = select(
-        Immobilie.id.label("objekt_id"), Immobilie.name.label("objekt"), Immobilie.adresse,
+        Immobilie.id.label("objekt_id"), Immobilie.name.label("objekt"),
+        func.coalesce(Einheit.adresse, Immobilie.adresse).label("adresse"),
         Einheit.id.label("einheit_id"), Einheit.bezeichnung.label("einheit"), Einheit.typ,
     ).outerjoin(Einheit, Einheit.immobilie_id == Immobilie.id)
     if sichtbare_objekte is not None:
@@ -68,6 +69,6 @@ def objektfelder(objekt: Immobilie) -> ImmobilieSchema:
 def einheitsfelder(einheit: Einheit) -> EinheitSchema:
     return EinheitSchema(
         id=einheit.id, immobilie_id=einheit.immobilie_id, typ=einheit.typ,
-        bezeichnung=einheit.bezeichnung, nummer_im_haus=einheit.nummer_im_haus, flaeche=einheit.flaeche,
+        bezeichnung=einheit.bezeichnung, nummer_im_haus=einheit.nummer_im_haus, adresse=einheit.adresse, flaeche=einheit.flaeche,
         zimmeranzahl=einheit.zimmeranzahl, mea_zaehler=einheit.mea_zaehler, mea_nenner=einheit.mea_nenner,
     )
