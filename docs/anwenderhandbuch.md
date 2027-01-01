@@ -44,7 +44,7 @@ Dieselben Eingaben findet die Befehlspalette, etwa mit „Ausgabe erfassen“. E
 | Übersicht | Aktuell (Kacheln, offene Posten), Einnahmen und Kosten, Rendite, Eigentümer |
 | Einheit und Objekt | Überblick, Einnahmen und Kosten, Finanzierung und Wert, Unterlagen |
 | Erwerb | Überblick, Finanzierung und Wert, Unterlagen |
-| Vertrag | Überblick, Mietkonto (mit Mahnvorgängen), Betriebskosten, Kaution, Unterlagen |
+| Vertrag | Überblick, Mietkonto (mit Mahnvorgängen), Betriebskosten, Kaution, Übergabe, Unterlagen |
 | Mieten | Mieteingang, Auswertung |
 | Finanzierung | Darlehen, Beleihung, Verlauf, Unterlagen für die Bank, Zinsszenarien |
 
@@ -386,6 +386,29 @@ Wer eine Wohnung bezieht, muss sich innerhalb von zwei Wochen nach dem Einzug an
 5. **PDF herunterladen**, ausdrucken und nach dem Einzug mit Ort und Datum unterschreiben. Der Mieter legt die Bestätigung bei der Anmeldung vor.
 
 Vermetris speichert die Bestätigung nicht. Die unterschriebene Fassung kannst du unter **Dokumente** mit der Kategorie „Wohnungsgeberbestätigung“ ablegen. Wer den Einzug nicht, falsch oder zu spät bestätigt, riskiert ein Bußgeld bis 1.000 € (§ 54 Bundesmeldegesetz). Für einen Auszug ist keine Bestätigung nötig.
+
+### Übergabeprotokoll zum Ein- und Auszug
+
+Ein Übergabeprotokoll ist nicht vorgeschrieben, aber der einfachste Beleg dafür, in welchem Zustand die Wohnung übergeben wurde. Vermetris bereitet es vor und bewahrt das Ergebnis auf; ausgefüllt und unterschrieben wird vor Ort auf Papier. Öffne am Mietvertrag den Reiter **Übergabe**.
+
+1. **Vorbereiten:** **Einzug vorbereiten** oder **Auszug vorbereiten** legt einen Entwurf an. Räume, Schlüssel und Zähler sind vorgeschlagen: beim Auszug aus dem Einzugsprotokoll, sonst aus dem letzten Protokoll der Einheit, dem Grundriss oder der Zimmerzahl. Zähler kommen aus der Liste an der Einheit, wenn dort welche hinterlegt sind. Gehören mehrere Einheiten zum Vertrag, etwa ein Stellplatz, hat jede ihre eigenen Zeilen. Ergänze, was fehlt, zum Beispiel Balkon oder Keller, und **Speichern**.
+2. **Ausdrucken:** **Zum Ausdrucken (PDF)** enthält leere Felder, Stichworte je Raum und eine Unterschriftszeile für jeden Mieter und den Vermieter. Beim Auszug steht daneben, was beim Einzug festgehalten wurde.
+3. **Nachtragen:** Nach dem Termin überträgst du die Angaben mit **Bearbeiten und nachtragen**. Halte fest, was zu sehen war, möglichst mit Ort und Größe. Jeder Raum braucht eine Angabe, notfalls „nicht besichtigt“. Fotos ordnest du einem Raum zu, das unterschriebene Protokoll lädst du als Scan hoch. Beides liegt auch unter **Unterlagen**.
+4. **Abschließen:** **Speichern und abschließen** sperrt das Protokoll. Was noch fehlt, nennt Vermetris vorher. Später lassen sich nur noch Fotos und **Nachträge** mit Datum anfügen. Löschen geht dann nur mit Begründung und steht im Änderungsprotokoll.
+
+**Mit Angaben (PDF)** zeigt die erfassten Angaben. Maßgeblich bleibt das unterschriebene Original. Wird die Unterschrift verweigert oder erscheint eine Seite nicht, wählst du das bei **Unterschriften** aus und notierst, wer den Zustand bezeugen kann.
+
+**Altes Einzugsprotokoll nachtragen:** Gibt es schon ein unterschriebenes Protokoll, wähle im Reiter **Übergabe** **Altes Einzugsprotokoll nachtragen**. Lade den Scan hoch, prüfe den Tag der Schlüsselübergabe, wähle bei **Unterschriften**, wer unterschrieben hat, und schließe das Protokoll ab. Übertrage dabei, was beim Auszug daneben stehen soll: Zustand der Räume, Schlüssel und Zählerstände. Vermetris liest den Scan nicht aus. Räume ohne Eintrag gelten als „im alten Protokoll nicht erwähnt“. Der Scan allein genügt zum Abschließen, dann fehlt beim Auszug aber der Vergleich. Hast du den Auszug schon vorbereitet, nennt ein Hinweis, was dort aus dem Einzugsprotokoll fehlt.
+
+**Zähler je Einheit:** Auf der Seite der Einheit (Reiter **Überblick**) hinterlegst du unter **Zähler**, welche es gibt: Bezeichnung, Nummer, Ort und Maßeinheit, auch ohne Nummer und auch Heizkostenverteiler je Raum. Jedes neue Protokoll beginnt mit dieser Liste. Eine leere Liste heißt, dass die Einheit keine eigenen Zähler hat. Solange nichts hinterlegt ist, schlägt Vermetris die Zähler aus dem letzten Protokoll vor, sonst bei einer Wohnung Strom, Kaltwasser, Warmwasser und Heizung. Stehen im letzten Protokoll weitere Zähler, übernimmst du sie im Dialog mit **Aus dem letzten Protokoll ergänzen**. Nach einem Zählerwechsel änderst du die Nummer; ältere Protokolle bleiben unverändert.
+
+Gut zu wissen:
+
+- Das Protokoll beschreibt nur den Zustand. Ein Feld „mängelfrei“ oder eine Zusage zur Kaution gibt es bewusst nicht, weil beides als Verzicht auf Ansprüche verstanden werden kann.
+- **Wände je Raum:** Halte beim Einzug fest, ob sie frisch gestrichen, gebraucht oder renovierungsbedürftig sind. Davon kann abhängen, ob der Mieter Schönheitsreparaturen schuldet.
+- **Sechs Monate nach der Rückgabe** verjähren Ersatzansprüche wegen Schäden (§ 548 BGB). Die Frist beginnt mit der Rückgabe der Wohnung, auch wenn der Vertrag erst später endet. Vermetris zeigt das Datum am Auszug und erinnert in den letzten 60 Tagen auf der **Übersicht**. Sind keine Ansprüche offen, hakst du die Erinnerung ab.
+- Die **neue Anschrift** des Mieters, Zählerstände und offene Punkte stehen nur im Protokoll. Vermetris übernimmt sie nicht in andere Bereiche.
+- Hinweise auf der Seite und die **interne Notiz** stehen nie im PDF. Sie ersetzen keine Rechtsberatung.
 
 ### Digitaler Grundriss einer Einheit
 

@@ -533,4 +533,5 @@ import app.models_mahnwesen  # noqa: E402,F401
 import app.models_darlehensgruppe  # noqa: E402,F401
 import app.models_grundriss  # noqa: E402,F401
 import app.models_tilgungsersatz  # noqa: E402,F401
+import app.models_uebergabe  # noqa: E402,F401
 import app.models_bankunterlagen  # noqa: E402,F401

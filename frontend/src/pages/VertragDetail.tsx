@@ -56,6 +56,7 @@ import { KautionBereich } from "../components/Kaution";
 import { KuendigungBereich } from "../components/Kuendigung";
 import { MietartBereich } from "../components/Mietart";
 import { EmpfangskontoBereich } from "../components/Empfangskonto";
+import { UebergabenBereich } from "../components/Uebergaben";
 import { VERTRAG_REITER } from "../components/seitenReiter";
 import { dateiUrl, useDokumente } from "../api/dokumente";
 import { betragAlsText, betragOptional, datumOptional, datumPflicht, heute, parseBetrag } from "../lib/zahlen";
@@ -191,6 +192,7 @@ export default function VertragDetail() {
       <Block id="mietkonto" titel="Mietkonto"><MietkontoBereich vertragId={id} /></Block>
       <Block id="mahnvorgaenge" titel="Mahnvorgänge"><Mahnvorgaenge vertragId={id} /></Block>
       <Block id="kaution" titel="Kaution"><KautionBereich vertrag={v} /></Block>
+      <Block id="uebergabe" titel="Übergaben"><UebergabenBereich vertrag={v} /></Block>
 
       {konditionDialog ? (
         <KonditionDialog
