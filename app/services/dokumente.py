@@ -58,6 +58,7 @@ KATEGORIEN = {
     "mieterhoehung": "Mieterhöhung",
     "kuendigung": "Kündigung",
     "protokoll": "Protokoll",
+    "wohnungsgeberbestaetigung": "Wohnungsgeberbestätigung",
     "korrespondenz": "Schriftverkehr",
     "abrechnung": "Abrechnung",
     "betriebskosten": "Betriebskostenabrechnung",
