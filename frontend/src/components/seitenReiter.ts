@@ -2,7 +2,7 @@
 import type { BlockReiter } from "../design";
 
 export const EINHEIT_REITER: BlockReiter[] = [
-  { id: "ueberblick", titel: "Überblick", bloecke: ["offen", "stammdaten", "anmietung", "vertraege", "eigentum"] },
+  { id: "ueberblick", titel: "Überblick", bloecke: ["offen", "stammdaten", "zaehler", "anmietung", "vertraege", "eigentum"] },
   { id: "ergebnis", titel: "Einnahmen und Kosten", bloecke: ["bewirtschaftung", "ueberschuss", "mietentwicklung", "weg", "ruecklagen"] },
   { id: "wert", titel: "Finanzierung und Wert", bloecke: ["finanzierung", "rendite", "finanzierungsverlauf", "bewertung", "mietwert"] },
   { id: "unterlagen", titel: "Unterlagen", bloecke: ["dokumente", "grundriss", "bilder"] },
@@ -26,6 +26,7 @@ export const VERTRAG_REITER: BlockReiter[] = [
   { id: "mietkonto", titel: "Mietkonto", bloecke: ["mietkonto", "mahnvorgaenge"] },
   { id: "betriebskosten", titel: "Betriebskosten", bloecke: ["betriebskosten"] },
   { id: "kaution", titel: "Kaution", bloecke: ["kaution"] },
+  { id: "uebergabe", titel: "Übergabe", bloecke: ["uebergabe"] },
   { id: "unterlagen", titel: "Unterlagen", bloecke: ["dokumente"] },
 ];
 

@@ -33,6 +33,7 @@ from app.services import kaution as kaution_service
 from app.models import Kautionsbewegung as KautionsbewegungModel
 from app.services import konditionen as konditionen_service
 from app.services import dokumente as dokumente_service
+from app.models_uebergabe import Uebergabe
 from app.services import wohnungsgeber
 from app.schemas_wohnungsgeber import WohnungsgeberEingabe, WohnungsgeberEntwurf
 
@@ -273,6 +274,8 @@ def delete_mietvertrag(vertrag_id: int, db: Session = Depends(get_db)):
         raise HTTPException(409, "Zu diesem Vertrag sind Betriebskostenabrechnungen erfasst. Bitte beende den Vertrag über das Vertragsende.")
     if db.query(Mahnvorgang.id).filter_by(mietvertrag_id=vertrag_id).first() is not None:
         raise HTTPException(409, "Zu diesem Vertrag sind Mahnvorgänge erfasst. Bitte beende den Vertrag über das Vertragsende.")
+    if db.query(Uebergabe.id).filter_by(mietvertrag_id=vertrag_id).first() is not None:
+        raise HTTPException(409, "Zu diesem Vertrag sind Übergabeprotokolle erfasst. Lösche sie zuerst oder beende den Vertrag über das Vertragsende.")
     if obj.rueckzahlungen:
         raise HTTPException(409, "Zu diesem Vertrag sind Mietrückzahlungen erfasst. Bitte beende den Vertrag über das Vertragsende.")
     if any(f.erlasse for f in obj.forderungen):

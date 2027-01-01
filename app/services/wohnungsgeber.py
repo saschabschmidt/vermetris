@@ -77,30 +77,32 @@ def letzter_absender(db: Session, einheit: Einheit) -> tuple[str, str]:
     return "", ""
 
 
+def vermieter_am(db: Session, einheit: Einheit, tag: date) -> tuple[str, str, str | None]:
+    """Name und Anschrift des Vermieters am Tag; bei einer angemieteten Einheit zusätzlich der Hauptvermieter."""
+    absender, absenderanschrift = letzter_absender(db, einheit)
+    gemietet = next((z.anmietung for z in anmietung.zeitraeume(db, [einheit.id])
+                     if z.von <= tag and (z.bis is None or z.bis >= tag)), None)
+    if gemietet is not None:
+        return absender, absenderanschrift, gemietet.hauptvermieter
+    personen = eigentuemer_am(db, einheit, tag)
+    if personen and all(p.name in absender for p in personen):
+        return absender, absenderanschrift, None
+    anschrift = "\n".join(dict.fromkeys(filter(None, (postanschrift(p.kontakt) for p in personen))))
+    return " und ".join(p.name for p in personen), anschrift, None
+
+
 def entwurf(db: Session, vertrag: Mietvertrag) -> WohnungsgeberEntwurf:
     einheit = wohnung(vertrag)
     tage = einzuege(vertrag)
     einzug = tage[-1].datum if tage else vertrag.startdatum
     nummer = (einheit.nummer_im_haus or "").strip()
-    absender, absenderanschrift = letzter_absender(db, einheit)
     hinweise: list[str] = []
-    eigentuemer = None
-
-    gemietet = next((z.anmietung for z in anmietung.zeitraeume(db, [einheit.id])
-                     if z.von <= einzug and (z.bis is None or z.bis >= einzug)), None)
-    if gemietet is not None:
-        name, anschrift, eigentuemer = absender, absenderanschrift, gemietet.hauptvermieter
+    name, anschrift, eigentuemer = vermieter_am(db, einheit, einzug)
+    if eigentuemer is not None:
         hinweise.append("Die Wohnung ist angemietet. Wohnungsgeber bist du als Hauptmieter. Als Eigentümer ist der "
                         "Hauptvermieter eingetragen; prüfe, ob ihm die Wohnung gehört.")
-    else:
-        personen = eigentuemer_am(db, einheit, einzug)
-        name = " und ".join(p.name for p in personen)
-        if personen and all(p.name in absender for p in personen):
-            name, anschrift = absender, absenderanschrift
-        else:
-            anschrift = "\n".join(dict.fromkeys(filter(None, (postanschrift(p.kontakt) for p in personen))))
-        if not personen:
-            hinweise.append(f"Am {einzug:%d.%m.%Y} ist für die Wohnung kein Eigentümer erfasst. Trage den Wohnungsgeber ein.")
+    elif not name:
+        hinweise.append(f"Am {einzug:%d.%m.%Y} ist für die Wohnung kein Eigentümer erfasst. Trage den Wohnungsgeber ein.")
     return WohnungsgeberEntwurf(
         einzuege=tage, wohnung=einheit.anschrift,
         lage=f"{einheit.typ} {nummer}" if nummer[:1].isdigit() else nummer,

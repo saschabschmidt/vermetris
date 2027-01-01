@@ -82,6 +82,7 @@ def _snapshot(obj) -> dict:
         "betriebskosten_fassungen", "betriebskosten_ausgleiche", "mietkonditionen", "forderungen",
         "anschaffungspruefungen", "anschaffungspruefung_positionen", "erwerb_nebenkosten", "grundrisse",
         "ruecklage_bewegungen", "tilgungsersatz", "tilgungsersatz_zahlungen", "tilgungsersatz_werte",
+        "uebergaben", "uebergabe_fotos", "uebergabe_nachtraege",
     }:
         return {c.name: (str(wert) if isinstance(wert, (Decimal, date, datetime)) else wert)
                 for c in obj.__table__.columns if (wert := getattr(obj, c.name)) is not None}
