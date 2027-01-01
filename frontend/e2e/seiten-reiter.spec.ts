@@ -25,7 +25,7 @@ test("Vertrag: Reiter wechseln, neu laden und zurückgehen", async ({ page, requ
   const { einheit, vertrag } = await vertragAnlegen(request, "TEST-Reiter Vertrag");
   await page.goto(`/einheiten/${einheit.id}`);
   await page.locator(`main a[href="/vertraege/${vertrag.id}"]`).first().click();
-  await expect(leiste(page).getByRole("link")).toHaveText(["Überblick", "Mietkonto", "Betriebskosten", "Kaution", "Unterlagen"]);
+  await expect(leiste(page).getByRole("link")).toHaveText(["Überblick", "Mietkonto", "Betriebskosten", "Kaution", "Übergabe", "Unterlagen"]);
   await expect(aktiv(page)).toHaveText("Überblick");
   await expect(page.locator('[data-block="mietkonto"]')).toHaveCount(0);
 
