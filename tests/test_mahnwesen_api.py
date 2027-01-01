@@ -19,7 +19,8 @@ def _stufe(client, vorgang_id):
 def test_crud_markierung_audit_und_entfernen(client, stamm):
     _, vertrag_id = stamm
     vertrag = f"/miete/vertraege/{vertrag_id}"
-    forderung = _daten(client.get(vertrag + "/mietkonto"))["forderungen"][0]
+    # Die älteste Forderung: Die neueste ist am Monatsanfang noch nicht fällig und fehlt im Kontoauszug
+    forderung = _daten(client.get(vertrag + "/mietkonto"))["forderungen"][-1]
     vorgang = _vorgang(client, vertrag_id)
     pfad = f"/mahnwesen/vorgaenge/{vorgang['id']}"
     stufe = _stufe(client, vorgang["id"])
@@ -27,7 +28,7 @@ def test_crud_markierung_audit_und_entfernen(client, stamm):
                       "forderung_ids": [forderung["id"]]}
     posten = _daten(client.post(f"/mahnwesen/stufen/{stufe['id']}/posten", json=posten_eingabe), 201)
     verweis = [{"id": vorgang["id"], "bezeichnung": "Testvorgang"}]
-    assert _daten(client.get(vertrag + "/mietkonto"))["forderungen"][0]["mahnvorgaenge"] == verweis
+    assert _daten(client.get(vertrag + "/mietkonto"))["forderungen"][-1]["mahnvorgaenge"] == verweis
     assert any(z["mahnvorgaenge"] == verweis for z in _daten(client.get(vertrag + "/kontoauszug"))["zeilen"])
     assert _daten(client.get(pfad))["stufen"][0]["posten"][0]["forderung_ids"] == [forderung["id"]]
     postenpfad = f"/mahnwesen/posten/{posten['id']}"
@@ -43,7 +44,7 @@ def test_crud_markierung_audit_und_entfernen(client, stamm):
     assert client.delete(postenpfad).status_code == 409
     assert client.get(f"/mahnwesen/zahlungen/{zahlung['id']}").status_code == 200
     assert client.delete(pfad).status_code == 204
-    assert _daten(client.get(vertrag + "/mietkonto"))["forderungen"][0]["mahnvorgaenge"] == []
+    assert _daten(client.get(vertrag + "/mietkonto"))["forderungen"][-1]["mahnvorgaenge"] == []
     protokoll = _daten(client.get("/audit/ereignisse"))
     assert any(e["quelle"] == "mahnposten_forderungen" and e["aktion"] == "angelegt" for e in protokoll)
     assert any(e["quelle"] == "mahnposten_forderungen" and e["aktion"] == "geloescht" for e in protokoll)
