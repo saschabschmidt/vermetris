@@ -77,6 +77,11 @@ def mietsache(vertrag: Mietvertrag) -> str:
     return "\n".join(", ".join(filter(None, [anschrift, *namen])) for anschrift, namen in je_anschrift.items())
 
 
+def mietvertragtext(vertrag: Mietvertrag) -> str:
+    return ", ".join(filter(None, (f"vom {fmt_datum(vertrag.abschluss_am)}" if vertrag.abschluss_am else "",
+                                   f"Mietbeginn {fmt_datum(vertrag.startdatum)}")))
+
+
 def _stichtag(vertrag: Mietvertrag, art: str) -> date:
     if art == "einzug":
         return vertrag.startdatum
@@ -239,7 +244,7 @@ def vorschlag(db: Session, vertrag: Mietvertrag, art: str, *, nachgetragen: bool
         raeume = [r.model_copy(update={"status": "nicht_erwaehnt"}) for r in raeume]
     name, anschrift, _ = wohnungsgeber.vermieter_am(db, vertrag.einheit, tag)
     u.inhalt = UebergabeInhalt(
-        mietsache=mietsache(vertrag), vermieter="\n".join(filter(None, (name, anschrift))),
+        mietsache=mietsache(vertrag), mietvertrag=mietvertragtext(vertrag), vermieter="\n".join(filter(None, (name, anschrift))),
         mieter=[p.name for p in parteien_am(vertrag, tag) if p.name],
         raeume=_nummeriert(raeume, "r"), schluessel=_nummeriert(schluessel, "s"), zaehler=_nummeriert(zaehler, "z"),
     ).model_dump(mode="json")
@@ -295,9 +300,9 @@ def offene_angaben(u: Uebergabe, inhalt: UebergabeInhalt) -> list[str]:
     """Was vor dem Abschließen fehlt. Jeder Raum braucht eine Angabe, sonst bleibt später unklar, ob er geprüft wurde."""
     offen = []
     if u.uebergeben_am is None:
-        offen.append("Tag der Schlüsselübergabe eintragen.")
+        offen.append("Rückgabetag eintragen." if u.art == "auszug" else "Tag der Schlüsselübergabe eintragen.")
     elif u.uebergeben_am > zeitbasis.heute():
-        offen.append("Der Tag der Schlüsselübergabe liegt in der Zukunft.")
+        offen.append(f"Der {'Rückgabetag' if u.art == 'auszug' else 'Tag der Schlüsselübergabe'} liegt in der Zukunft.")
     if u.unterschrift == "offen":
         offen.append("Angeben, ob beide Seiten unterschrieben haben.")
     elif u.unterschrift != "beide" and not u.unterschrift_notiz and not inhalt.zeugen:
@@ -353,6 +358,12 @@ def hinweise(u: Uebergabe, inhalt: UebergabeInhalt, einzug: Uebergabe | None) ->
     if not fertig and wohnraum:
         texte.append("Endet der Vertrag innerhalb des Abrechnungszeitraums, beauftrage beim Messdienst eine Zwischenablesung "
                      "(§ 9b HeizkostenV).")
+    if not fertig:
+        texte.append("Findest du schwere Schäden oder Müll vor, nimm die Schlüssel trotzdem zurück, halte alles mit Fotos fest und sage zu Kosten "
+                     "und Kaution nichts zu. Was danach zu tun ist, steht im Handbuch unter „Schwere Schäden oder Müll beim Auszug“.")
+    elif not inhalt.neue_anschrift:
+        texte.append("Die neue Anschrift des Mieters fehlt. Frag schriftlich nach und sonst beim Einwohnermeldeamt, damit Betriebskostenabrechnung "
+                     "und Forderungen rechtzeitig ankommen.")
     frist = frist_bis(u)
     if frist is not None and u.frist_erledigt_am is None:
         texte.append(f"Ersatzansprüche wegen Schäden sind am {fmt_datum(frist)} verjährt (§ 548 BGB). Ob sie danach noch gegen die "

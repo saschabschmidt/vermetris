@@ -1,7 +1,8 @@
 """Übergabeprotokoll als PDF: zum Ausfüllen von Hand oder mit den erfassten Angaben.
 
-Das Protokoll hält nur fest, was zu sehen war. Es enthält keine Anerkenntnisse, Verzichte oder Pflichten,
-und interne Hinweise und Notizen stehen nie darin.
+Das Protokoll hält nur fest, was zu sehen war. Es enthält keine Anerkenntnisse, Verzichte oder neuen Pflichten; beim
+Auszug behält sich der Vermieter seine Ansprüche vor. Ob beide Seiten bei der Begehung waren, wird vor Ort angekreuzt,
+weil eine vorgedruckte Bestätigung wenig wert wäre (§ 309 Nr. 12 BGB). Interne Hinweise und Notizen stehen nie darin.
 """
 from __future__ import annotations
 
@@ -22,8 +23,14 @@ ABSCHNITT = ParagraphStyle("Abschnitt", parent=ZELLE_FETT, fontSize=10, leading=
                            spaceBefore=4 * mm, spaceAfter=1.5 * mm)
 KASTEN = "□" if stil.UNICODE else "[ ]"
 STRICH = "–" if stil.UNICODE else "-"
-BEDEUTUNG = ("Dieses Protokoll hält fest, was bei der gemeinsamen Besichtigung zu sehen war. Keine Seite erkennt damit Ansprüche an oder "
-             "verzichtet auf sie. Nicht besichtigte Räume sind als solche genannt.")
+BEDEUTUNG = {
+    "einzug": "Dieses Protokoll hält fest, was bei der Begehung zu sehen war. Keine Seite erkennt damit Ansprüche an oder verzichtet auf sie. "
+              "Nicht besichtigte Räume sind als solche genannt.",
+    "auszug": "Dieses Protokoll hält den Zustand bei der Rückgabe fest. Die Unterschriften bestätigen die Feststellungen, aber nicht, wer einen "
+              "Schaden verursacht hat oder bezahlt. Mit der Rücknahme der Schlüssel erkennt der Vermieter den Zustand nicht als vertragsgemäß an. "
+              "Er behält sich alle Ansprüche aus dem Mietverhältnis vor, auch wegen Schäden, die bei der Begehung nicht zu erkennen waren. "
+              "Über die Kaution wird gesondert abgerechnet.",
+}
 UNTERSCHRIFT_TEXT = {"beide": "Beide Seiten haben das Protokoll unterschrieben.", "verweigert": "Eine Unterschrift wurde verweigert.",
                      "nicht_erschienen": "Zum Termin ist nur eine Seite erschienen."}
 
@@ -75,21 +82,31 @@ def _abschnitt(titel: str, tabelle: LongTable) -> list[Flowable]:
     return [CondPageBreak(45 * mm), absatz(titel, ABSCHNITT), tabelle]
 
 
+def _begehung(u: UebergabeRead, leer: bool) -> str:
+    """Wann und mit wem begangen wurde. Ohne eigenen Termin gilt der Tag der Übergabe."""
+    tag = u.termin_am or (None if leer or u.nachgetragen else u.uebergeben_am)
+    termin = " ".join(filter(None, (fmt_datum(tag) if tag else "", f"{u.termin_uhrzeit} Uhr" if u.termin_uhrzeit else "")))
+    if leer:
+        return f"{termin or 'am ' + '_' * 24}\n{_kaesten('gemeinsam', 'nur eine Seite anwesend')}"
+    if not termin or u.nachgetragen:
+        return termin
+    return f"{termin}, {'nur eine Seite anwesend' if u.unterschrift == 'nicht_erschienen' else 'gemeinsam'}"
+
+
 def _kopfdaten(u: UebergabeRead, leer: bool) -> Table:
     d, v = u.inhalt, u.vergleich
     auszug = u.art == "auszug"
-    termin = " ".join(filter(None, (fmt_datum(u.termin_am) if u.termin_am else "", f"{u.termin_uhrzeit} Uhr" if u.termin_uhrzeit else "")))
-    paare = [("Mietsache", d.mietsache), ("Mieter", ", ".join(d.mieter))]
+    paare = [("Mietsache", d.mietsache), ("Mieter", ", ".join(d.mieter)), ("Mietvertrag", d.mietvertrag)]
     if v is not None:
         paare.append(("Einzug", f"Übergabe am {fmt_datum(v.uebergeben_am)}"))
     paare += [
-        ("Besichtigung", termin), ("Rückgabe der Schlüssel" if auszug else "Übergabe der Schlüssel",
-                                   fmt_datum(u.uebergeben_am) if u.uebergeben_am and not leer else ""),
+        ("Rückgabetag (mit Schlüsseln)" if auszug else "Übergabe der Schlüssel", fmt_datum(u.uebergeben_am) if u.uebergeben_am and not leer else ""),
+        ("Begehung", _begehung(u, leer)),
         *([("In Vertretung des Vermieters", d.vertretung)] if d.vertretung else []), *([("Zeugen", ", ".join(d.zeugen))] if d.zeugen else []),
         ("Weitere Anwesende", "" if leer else d.anwesende),
     ]
     if auszug:
-        paare.append(("Neue Anschrift des Mieters (freiwillig, für Abrechnung und Kaution)", "" if leer else d.neue_anschrift))
+        paare.append(("Neue Anschrift des Mieters (für Abrechnung und Kaution)", "" if leer else d.neue_anschrift))
     if not leer:
         paare = [(k, w) for k, w in paare if w]
     tabelle = angaben(paare, BREITE, 48)
@@ -132,7 +149,7 @@ def _schluessel(u: UebergabeRead, leer: bool) -> LongTable:
         "" if leer or s.anzahl is None else str(s.anzahl), "" if leer else s.bemerkung])
     if leer:
         zeilen += [[""] * (4 if frueher is not None else 3)] * 2
-    kopf = ["Schlüssel", *(["Beim Einzug"] if frueher is not None else []), "Zurück" if u.art == "auszug" else "Anzahl", "Anmerkung"]
+    kopf = ["Schlüssel", *(["Beim Einzug"] if frueher is not None else []), "Anzahl zurück" if u.art == "auszug" else "Anzahl", "Anmerkung"]
     return _tabelle(kopf, zeilen, [50, *([32] if frueher is not None else []), 20, 0], hoehe=8 if leer else None, zwischen=zwischen)
 
 
@@ -144,6 +161,14 @@ def _zaehler(u: UebergabeRead, leer: bool) -> LongTable:
         zeilen.append([""] * 4)
     kopf = ["Zähler", "Nummer, Ort", *(["Nummer, falls anders"] if leer else []), "Stand"]
     return _tabelle(kopf, zeilen, [34, 46, 42, 0] if leer else [44, 66, 0], hoehe=9 if leer else None, zwischen=zwischen)
+
+
+def _zurueckgelassen(u: UebergabeRead, leer: bool) -> list[Flowable]:
+    if u.art != "auszug" or not (leer or u.inhalt.zurueckgelassen):
+        return []
+    inhalt = [absatz(_kaesten("nichts, vollständig geräumt", "folgende Sachen:"), ABSATZ), Spacer(1, 16 * mm)] if leer else [
+        absatz(u.inhalt.zurueckgelassen, ABSATZ)]
+    return [KeepTogether([absatz("Zurückgelassene Sachen und Müll", ABSCHNITT), *inhalt])]
 
 
 def _unterschriften(u: UebergabeRead, leer: bool) -> Table:
@@ -176,7 +201,7 @@ def _schluss(u: UebergabeRead, leer: bool) -> list[Flowable]:
     teile: list[Flowable] = []
     if punkte:
         teile += [absatz("Offene Punkte", ABSCHNITT), _tabelle(["Was", "Wer", "Bis"], punkte, [0, 34, 26], hoehe=9 if leer else None)]
-    teile += [absatz("Bedeutung dieses Protokolls", ABSCHNITT), absatz(BEDEUTUNG, ABSATZ)]
+    teile += [absatz("Bedeutung dieses Protokolls", ABSCHNITT), absatz(BEDEUTUNG[u.art], ABSATZ)]
     if leer:
         teile += [absatz("Abweichende Ansichten:", ABSATZ), Spacer(1, 16 * mm)]
     elif d.abweichende_ansichten:
@@ -198,6 +223,7 @@ def pdf(u: UebergabeRead, *, leer: bool) -> bytes:
     inhalt.append(_kopfdaten(u, leer))
     if d.raeume or leer:
         inhalt += _abschnitt("Räume", _raeume(u, leer))
+    inhalt += _zurueckgelassen(u, leer)
     if d.schluessel or leer:
         inhalt += _abschnitt("Schlüssel", _schluessel(u, leer))
     if d.zaehler:

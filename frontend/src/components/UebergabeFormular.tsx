@@ -57,7 +57,7 @@ export function UebergabeFormular({ uebergabe: u, schliessen }: { uebergabe: Ueb
   const frueher = u.vergleich;
   const mehrere = u.einheiten.length > 1;
 
-  const text = (feld: "mietsache" | "vermieter" | "vertretung" | "anwesende" | "neue_anschrift" | "abweichende_ansichten") =>
+  const text = (feld: "mietsache" | "mietvertrag" | "zurueckgelassen" | "vermieter" | "vertretung" | "anwesende" | "neue_anschrift" | "abweichende_ansichten") =>
     ({ value: inhalt[feld], onChange: (e: { target: { value: string } }) => setInhalt((i) => ({ ...i, [feld]: e.target.value })) });
   const aendern = <K extends keyof Listen>(liste: K, id: string, werte: Partial<Listen[K][number]>) =>
     setInhalt((i) => ({ ...i, [liste]: i[liste].map((z) => (z.id === id ? { ...z, ...werte } : z)) }));
@@ -143,6 +143,7 @@ export function UebergabeFormular({ uebergabe: u, schliessen }: { uebergabe: Ueb
           <Feld label="Mieter" hinweis="Eine Person je Zeile; jede bekommt eine Unterschriftszeile">
             <textarea className={textfeld} rows={2} value={mieter} onChange={(e) => setMieter(e.target.value)} />
           </Feld>
+          <Feld label="Mietvertrag" hinweis="Datum des Vertrags und Mietbeginn"><Eingabe maxLength={200} {...text("mietvertrag")} /></Feld>
           <Feld label="Vermieter mit Anschrift"><textarea className={textfeld} rows={3} maxLength={2000} {...text("vermieter")} /></Feld>
           <Feld label="Weitere Anwesende" hinweis="auch wer für den Mieter mit Vollmacht kommt"><textarea className={textfeld} rows={3} maxLength={2000} {...text("anwesende")} /></Feld>
           <Feld label="In Vertretung des Vermieters" hinweis="Nur wenn jemand die Übergabe für dich macht. Die Unterschrift gilt dann für dich; gib eine schriftliche Vollmacht mit.">
@@ -153,12 +154,12 @@ export function UebergabeFormular({ uebergabe: u, schliessen }: { uebergabe: Ueb
           </Feld>
         </div>
         <div className="flex flex-wrap gap-3">
-          <Feld label="Besichtigung am"><Eingabe type="date" value={kopf.termin_am ?? ""} onChange={(e) => setKopf({ ...kopf, termin_am: e.target.value || null })} /></Feld>
-          <Feld label="Uhrzeit"><Eingabe type="time" value={kopf.termin_uhrzeit ?? ""} onChange={(e) => setKopf({ ...kopf, termin_uhrzeit: e.target.value || null })} /></Feld>
-          <Feld label={auszug ? "Schlüssel zurück am" : "Schlüssel übergeben am"}
-            hinweis={auszug ? "Ab diesem Tag laufen die sechs Monate nach § 548 BGB, auch vor dem Vertragsende" : undefined}>
+          <Feld label={auszug ? "Rückgabetag" : "Schlüssel übergeben am"}
+            hinweis={auszug ? "Tag, an dem du Wohnung und Schlüssel zurückbekommst; Beginn der sechs Monate nach § 548 BGB" : undefined}>
             <Eingabe type="date" value={kopf.uebergeben_am ?? ""} onChange={(e) => setKopf({ ...kopf, uebergeben_am: e.target.value || null })} />
           </Feld>
+          <Feld label="Begehung am" hinweis={u.nachgetragen ? undefined : "Leer, wenn am selben Tag"}><Eingabe type="date" value={kopf.termin_am ?? ""} onChange={(e) => setKopf({ ...kopf, termin_am: e.target.value || null })} /></Feld>
+          <Feld label="Uhrzeit"><Eingabe type="time" value={kopf.termin_uhrzeit ?? ""} onChange={(e) => setKopf({ ...kopf, termin_uhrzeit: e.target.value || null })} /></Feld>
         </div>
 
         <Abschnitt titel="Räume" hinweis={u.nachgetragen ? "Übertrage den Wortlaut des alten Protokolls und benenne die Räume so wie dort."
@@ -167,6 +168,12 @@ export function UebergabeFormular({ uebergabe: u, schliessen }: { uebergabe: Ueb
             id: kennung("raeume", "r"), einheit_id, name: "", nutzung: null, pruefen: "Wände, Decke, Boden, Tür", status: u.nachgetragen ? "nicht_erwaehnt" : "offen", waende: null, feststellung: "",
           }))}
         </Abschnitt>
+
+        {auszug ? (
+          <Abschnitt titel="Zurückgelassene Sachen und Müll" hinweis="Was in Wohnung, Keller oder Stellplatz geblieben ist, möglichst mit Menge und Raum. Leer, wenn alles geräumt ist.">
+            <textarea aria-label="Zurückgelassene Sachen und Müll" className={textfeld} rows={2} maxLength={2000} {...text("zurueckgelassen")} />
+          </Abschnitt>
+        ) : null}
 
         <Abschnitt titel="Schlüssel">
           {jeEinheit(inhalt.schluessel, (s) => (
@@ -212,7 +219,7 @@ export function UebergabeFormular({ uebergabe: u, schliessen }: { uebergabe: Ueb
         <Abschnitt titel="Abschluss">
           <div className="grid gap-3 sm:grid-cols-2">
             {auszug ? (
-              <Feld label="Neue Anschrift des Mieters" hinweis="freiwillig, für Abrechnung und Kaution"><textarea className={textfeld} rows={2} maxLength={2000} {...text("neue_anschrift")} /></Feld>
+              <Feld label="Neue Anschrift des Mieters" hinweis="Für Abrechnung und Kaution. Nennt der Mieter sie nicht, halte das als offenen Punkt fest."><textarea className={textfeld} rows={2} maxLength={2000} {...text("neue_anschrift")} /></Feld>
             ) : null}
             <Feld label="Abweichende Ansichten" hinweis="wenn sich beide Seiten bei einem Punkt nicht einig sind"><textarea className={textfeld} rows={2} maxLength={2000} {...text("abweichende_ansichten")} /></Feld>
             <Feld label="Unterschriften">

@@ -82,10 +82,12 @@ class UebergabeInhalt(BaseModel):
     mietsache: Lang
     vermieter: Lang = Field(default="", description="Name und Anschrift")
     mieter: list[Name] = Field(default=[], max_length=20)
+    mietvertrag: Kurz = Field(default="", description="Bezug auf den Mietvertrag, z. B. Datum des Vertrags und Mietbeginn")
     vertretung: Kurz = Field(default="", description="Wer die Übergabe in Vertretung des Vermieters macht und unterschreibt")
     zeugen: list[Name] = Field(default=[], max_length=10, description="Zeugen, die mit unterschreiben; freiwillig")
     anwesende: Lang = Field(default="", description="Wer außerdem dabei war, auch in Vollmacht des Mieters")
-    neue_anschrift: Lang = Field(default="", description="Beim Auszug: Anschrift für Abrechnung und Kaution (freiwillig)")
+    neue_anschrift: Lang = Field(default="", description="Beim Auszug: Anschrift für Abrechnung und Kaution")
+    zurueckgelassen: Lang = Field(default="", description="Beim Auszug: Sachen und Müll, die in der Mietsache geblieben sind")
     raeume: list[Raum] = Field(default=[], max_length=100)
     schluessel: list[Schluessel] = Field(default=[], max_length=50)
     zaehler: list[Zaehler] = Field(default=[], max_length=50)
@@ -110,7 +112,7 @@ class UebergabeIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     termin_am: Optional[date] = None
     termin_uhrzeit: Optional[Annotated[str, StringConstraints(pattern=r"^([01]\d|2[0-3]):[0-5]\d$")]] = None
-    uebergeben_am: Optional[date] = Field(default=None, description="Tag der Schlüsselübergabe; beim Auszug Beginn der Frist nach § 548 BGB")
+    uebergeben_am: Optional[date] = Field(default=None, description="Tag der Übergabe mit den Schlüsseln; beim Auszug Rückgabetag und Beginn der Frist nach § 548 BGB")
     unterschrift: Unterschrift = "offen"
     unterschrift_notiz: Optional[Lang] = Field(default=None, description="Zeugen oder Grund, wenn nicht beide Seiten unterschrieben haben")
     notiz: Optional[Lang] = Field(default=None, description="Interne Notiz; steht nie im Protokoll")

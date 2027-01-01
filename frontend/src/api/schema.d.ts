@@ -19551,7 +19551,7 @@ export interface components {
             termin_uhrzeit?: string | null;
             /**
              * Uebergeben Am
-             * @description Tag der Schlüsselübergabe; beim Auszug Beginn der Frist nach § 548 BGB
+             * @description Tag der Übergabe mit den Schlüsseln; beim Auszug Rückgabetag und Beginn der Frist nach § 548 BGB
              */
             uebergeben_am?: string | null;
             /**
@@ -19590,8 +19590,14 @@ export interface components {
             /** Mietsache */
             mietsache: string;
             /**
+             * Mietvertrag
+             * @description Bezug auf den Mietvertrag, z. B. Datum des Vertrags und Mietbeginn
+             * @default
+             */
+            mietvertrag: string;
+            /**
              * Neue Anschrift
-             * @description Beim Auszug: Anschrift für Abrechnung und Kaution (freiwillig)
+             * @description Beim Auszug: Anschrift für Abrechnung und Kaution
              * @default
              */
             neue_anschrift: string;
@@ -19633,6 +19639,12 @@ export interface components {
              * @default []
              */
             zeugen: string[];
+            /**
+             * Zurueckgelassen
+             * @description Beim Auszug: Sachen und Müll, die in der Mietsache geblieben sind
+             * @default
+             */
+            zurueckgelassen: string;
         };
         /** UebergabeNeu */
         UebergabeNeu: {

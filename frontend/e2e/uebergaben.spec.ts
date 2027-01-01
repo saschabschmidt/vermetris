@@ -70,7 +70,7 @@ test("Übergabe: Einzug vorbereiten, nachtragen und abschließen, Auszug verglei
   await expect(auszug.getByText("Beim Einzug am 01.02.2024: TEST-Riss in einer Fliese")).toBeVisible();
   await expect(auszug.getByText("Beim Einzug: 3")).toBeVisible();
   for (const auswahl of await auszug.getByLabel("Besichtigung", { exact: true }).all()) await auswahl.selectOption("nichts_aufgefallen");
-  await auszug.getByLabel("Schlüssel zurück am").fill(vorher(5));
+  await auszug.getByLabel("Rückgabetag").fill(vorher(5));
   await auszug.getByLabel("Unterschriften").selectOption("nicht_erschienen");
   await auszug.getByLabel("Grund", { exact: true }).fill("TEST-Zeugin war dabei");
   await auszug.getByRole("button", { name: "Speichern und abschließen" }).click();

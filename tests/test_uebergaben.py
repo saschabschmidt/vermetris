@@ -244,19 +244,36 @@ def test_pdf_zum_ausfuellen_und_mit_angaben(client, vertrag):
     _raum(u, "Küche").update(status="feststellung", feststellung="TEST-Brandfleck")
     _raum(u, "Bad").update(status="nicht_besichtigt")
     u["inhalt"]["offene_punkte"] = [{"id": "p1", "was": "TEST-Schlüssel suchen", "wer": "Mieterin", "bis": "2027-01-31"}]
-    u["inhalt"]["abweichende_ansichten"] = "TEST-Ansicht"
+    u["inhalt"] |= {"abweichende_ansichten": "TEST-Ansicht", "zurueckgelassen": "TEST-Sofa im Keller"}
     u = _speichern(client, u, notiz="TEST-intern geheim", termin_uhrzeit="14:00")
     leer, voll = _pdf(client, u, zum_ausfuellen=True), _pdf(client, u)
-    for text in ("zum Auszug", "TEST-Becker", "nicht besichtigt", "renovierungsbed", "Keine Seite erkennt"):
+    for text in ("zum Auszug", "TEST-Becker", "nicht besichtigt", "renovierungsbed", "Mietbeginn 01.02.2026", "ckgabetag", "nur eine Seite anwesend",
+                 "nicht als vertragsgem", "folgende Sachen"):
         assert _pdf_hat(leer, text), text
-    assert not _pdf_hat(leer, "TEST-Brandfleck") and not _pdf_hat(leer, "TEST-Ansicht")
-    for text in ("TEST-Brandfleck", "Nicht besichtigt", "TEST-Ansicht", "31.01.2027", "(Vermieter)"):
+    assert not _pdf_hat(leer, "TEST-Brandfleck") and not _pdf_hat(leer, "TEST-Ansicht") and not _pdf_hat(leer, "TEST-Sofa")
+    for text in ("TEST-Brandfleck", "Nicht besichtigt", "TEST-Ansicht", "TEST-Sofa", "31.01.2027 14:00 Uhr, gemeinsam", "(Vermieter)"):
         assert _pdf_hat(voll, text), text
     for text in (leer, voll):  # Interne Notizen und Hinweise stehen nie im Protokoll.
         for intern in ("TEST-intern", "548", "HeizkostenV"):
             assert not _pdf_hat(text, intern), intern
     fertig = _pdf(client, _abschliessen(client, u, "2027-01-15"))
     assert _pdf_hat(fertig, "Abschrift der erfassten Angaben") and not _pdf_hat(fertig, "(Vermieter)")
+
+
+def test_begehung_und_bedeutung_richten_sich_nach_art_und_teilnahme(client, vertrag):
+    u = _neu(client, vertrag, "auszug")
+    u = _speichern(client, u, termin_am=None, uebergeben_am="2027-01-15", unterschrift="nicht_erschienen", unterschrift_notiz="TEST")
+    assert _pdf_hat(_pdf(client, u), "15.01.2027, nur eine Seite anwesend")
+    ein = _pdf(client, _neu(client, vertrag), zum_ausfuellen=True)
+    assert _pdf_hat(ein, "Keine Seite erkennt") and not _pdf_hat(ein, "vertragsgem") and not _pdf_hat(ein, "folgende Sachen")
+
+
+def test_hinweis_auf_fehlende_neue_anschrift(client, vertrag):
+    u = _abschliessen(client, _neu(client, vertrag, "auszug"), "2027-01-15")
+    assert any("neue Anschrift" in h for h in u["hinweise"])
+    u = _neu(client, vertrag, "auszug")
+    u["inhalt"]["neue_anschrift"] = "TEST-Platz 9, 12345 TESTstadt"
+    assert not any("neue Anschrift" in h for h in _abschliessen(client, u, "2027-01-15")["hinweise"])
 
 
 def test_eingaben_werden_geprueft(client, vertrag, objekt):  # noqa: F811
