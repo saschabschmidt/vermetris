@@ -22,7 +22,8 @@ test("Privates Darlehen: Zinsbescheinigung 2026 zeigt die Zinssumme, PDF-Downloa
   await page.getByRole("button", { name: /TEST-Privatgeber/ }).click();
   const block = page.getByRole("region", { name: "Zinsbescheinigung", exact: true });
   await expect(block).toBeVisible();
-  // Jahr 2026 ist vorausgewählt; die Zinssumme 250 + 240 = 490,00 € erscheint in der Vorschau.
+  // Vorausgewählt ist das laufende Jahr; die Zinssumme für 2026 250 + 240 = 490,00 € erscheint in der Vorschau.
+  await block.getByLabel("Jahr der Zinsbescheinigung").selectOption("2026");
   await expect(block.getByText("Zinsen 2026", { exact: true }).locator("..")).toContainText("490,00");
   await expect(block.getByText("Darlehensgeber", { exact: true }).locator("..")).toContainText("TEST-Privatgeber");
   await expect(block.getByText(/Restschuld 01\.01\./)).toBeVisible();

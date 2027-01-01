@@ -41,7 +41,9 @@ for (const thema of ["hell", "dunkel"] as const) {
       expect(url.searchParams.has("immobilie_id")).toBe(false);
     }
     // Anlage V nach Vordruckzeilen: Spalte „Zeile/Kz.“ und PDF „Werte für die Anlage V“
-    await expect(page.getByText(`Zeile/Kz. ${new Date().getFullYear() - 1}`, { exact: true })).toBeVisible();
+    // (2025, weil der Vordruck für das vorgewählte Vorjahr fehlen kann)
+    await page.getByLabel("Jahr", { exact: true }).selectOption("2025");
+    await expect(page.getByText("Zeile/Kz. 2025", { exact: true })).toBeVisible();
     const werte = new URL((await page.getByRole("link", { name: "Werte für die Anlage V" }).getAttribute("href"))!, page.url());
     expect(werte.pathname).toBe("/api/steuer/anlage-v/pdf");
     expect(werte.searchParams.get("aktenzeichen")).toBe(zeichen);
