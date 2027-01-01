@@ -31,3 +31,30 @@ def test_ltv_je_objekt_und_gesamt(client, db_session):
     je = {o["immobilie_name"]: o for o in daten["pro_objekt"]}
     assert je["A"]["ltv"] == 0.5
     assert je["B"]["ltv"] == 0.0
+
+
+def test_kaeufe_werden_fuer_alle_objekte_nur_einmal_geladen(client, db_session):
+    """Die Startseite wartet auf diese Kennzahlen; früher lud jedes Objekt alle Erwerbe erneut."""
+    from sqlalchemy import event
+
+    for i in range(4):
+        objekt = Immobilie(name=f"TEST-Menge {i}", adresse="TEST-Weg 1")
+        erwerb = Erwerb(datum=date(2020, 1, 1), kaufpreis=100000.0)
+        db_session.add_all([objekt, erwerb])
+        db_session.flush()
+        db_session.add(Einheit(immobilie_id=objekt.id, typ="Wohnung", erwerb_id=erwerb.id))
+    db_session.commit()
+    abfragen: list[str] = []
+
+    def vor_cursor(_conn, _cursor, statement, *_args, **_kwargs):
+        if "FROM erwerbe" in statement:
+            abfragen.append(statement)
+
+    bind = db_session.get_bind()
+    event.listen(bind, "before_cursor_execute", vor_cursor)
+    try:
+        daten = client.get("/finanzierung/kpis/portfolio").json()
+    finally:
+        event.remove(bind, "before_cursor_execute", vor_cursor)
+    assert daten["portfolio"]["wert_basis_summe"] == 400000.0
+    assert len(abfragen) == 1
