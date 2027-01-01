@@ -20,6 +20,7 @@ import { RenditePortfolio } from "../components/Rendite";
 import { EigentuemerAuswertungBereich } from "../components/EigentuemerAuswertung";
 import { EigentuemerAbrechnungBereich } from "../components/EigentuemerAbrechnung";
 import { IndexFaelligBereich } from "../components/Indexmiete";
+import { UebergabeFristenBereich } from "../components/Uebergaben";
 import { SicherungHinweis } from "../components/SicherungHinweis";
 import { useKennzahlEinstellungen, useSicherung } from "../api/einstellungen";
 import { LtvWert } from "../components/LtvWert";
@@ -230,6 +231,7 @@ export default function Startseite() {
       <NurImReiter id="aktuell">
         <SicherungHinweis />
         <IndexFaelligBereich />
+        <UebergabeFristenBereich />
       </NurImReiter>
 
       <Block id="ueberschuss" titel="Einnahmen, Ausgaben und Überschuss"><Ueberschuss umfang={{ ebene: "portfolio" }} /></Block>
