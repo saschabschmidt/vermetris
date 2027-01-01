@@ -41,7 +41,7 @@ test("Vertrag anlegen, Beitrag aus der Bank zuordnen, Rest nachtragen und Vertra
   // Bankabgleich: Die Vertragsnummer im Verwendungszweck genügt für den Vorschlag
   const konto = await b.senden("/bankkonten", { name: "TEST-Konto Ersatz" });
   await page.goto(`/bank?konto=${konto.id}`);
-  const csv = ["Buchungstag;Betrag;Name;Verwendungszweck;Transaktions-ID", `02.01.${JAHR};-200,00;TEST-Lebensversicherer;Beitrag TEST-4711;TE-1`].join("\n");
+  const csv = ["Buchungstag;Betrag;Name;Verwendungszweck;Transaktions-ID", `01.01.${JAHR};-200,00;TEST-Lebensversicherer;Beitrag TEST-4711;TE-1`].join("\n");
   await page.getByLabel("Kontoauszüge auswählen").setInputFiles({ name: "ersatz.csv", mimeType: "text/csv", buffer: Buffer.from(csv, "utf-8") });
   await page.getByRole("button", { name: /^1 Ums.tze? importieren$/ }).click();
   await sammelpruefungSchliessen(page);
@@ -56,7 +56,7 @@ test("Vertrag anlegen, Beitrag aus der Bank zuordnen, Rest nachtragen und Vertra
   await page.goto("/finanzierung");
   await page.getByRole("button", { name: /TEST-Ersatz-Bank/ }).click();
   await vertrag.getByRole("button", { name: "Zahlungen und Werte" }).click();
-  await expect(vertrag).toContainText(`02.01.${JAHR} · Beitrag · Bank`);
+  await expect(vertrag).toContainText(`01.01.${JAHR} · Beitrag · Bank`);
   await vertrag.getByLabel("Fehlende Beiträge laut Vertrag ab").fill(`${JAHR - 2}-01-01`);
   await vertrag.getByRole("button", { name: "Nachtragen" }).click();
   await expect(vertrag.getByText(/Beitr(ag|äge) über .* nachgetragen\./)).toBeVisible();
@@ -64,7 +64,7 @@ test("Vertrag anlegen, Beitrag aus der Bank zuordnen, Rest nachtragen und Vertra
   const stand = async () => (await (await request.get(`/api/finanzierung/tilgungsersatz?darlehen_id=${b.darlehen}`)).json())[0];
   const januar = (await stand()).zahlungen.filter((z: { datum: string }) => z.datum.startsWith(`${JAHR}-01`));
   expect(januar).toHaveLength(1);
-  await expect(vertrag.getByRole("button", { name: `Beitrag vom 02.01.${JAHR} löschen` })).toHaveCount(0);
+  await expect(vertrag.getByRole("button", { name: `Beitrag vom 01.01.${JAHR} löschen` })).toHaveCount(0);
   const vorher = (await stand()).eingezahlt;
   await vertrag.getByRole("button", { name: `Beitrag vom 01.12.${JAHR - 1} löschen` }).click();
   await page.getByRole("dialog", { name: "Löschen" }).getByRole("button", { name: "Löschen" }).click();

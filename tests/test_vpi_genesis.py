@@ -107,6 +107,7 @@ def test_token_nur_fuer_diesen_abruf(client, db_session, monkeypatch):
 
 def test_zeitraum_jahresweise_wenn_kein_datenquader(monkeypatch):
     """GENESIS Code 7000 für den Gesamtzeitraum: Jahr für Jahr abrufen und zusammensetzen."""
+    monkeypatch.setattr(g.zeitbasis, "heute", lambda: date(2026, 12, 21))
     aufrufe = []
 
     def laden(tok, startjahr, zeitlimit=90, endjahr=None, zeitscheiben=None, **kw):
