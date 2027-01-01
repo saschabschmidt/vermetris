@@ -182,8 +182,8 @@ def _pruefen(db: Session, konto: Bankkonto, roh: bytes, profil: Optional[bi.Prof
     return gelesen
 
 
-async def _datei(datei: UploadFile) -> bytes:
-    roh = await datei.read(bi.MAX_BYTES + 1)
+def _datei(datei: UploadFile) -> bytes:
+    roh = datei.file.read(bi.MAX_BYTES + 1)
     if len(roh) > bi.MAX_BYTES:
         raise HTTPException(status_code=413, detail=f"Die Datei ist zu groß (höchstens {bi.MAX_BYTES // (1024 * 1024)} MiB).")
     if not roh.strip():
@@ -199,11 +199,11 @@ def _abgleich_hinweis(konto: Bankkonto, neu: list) -> list[str]:
 
 
 @router.post("/bankimporte/vorschau", dependencies=[nur_admin], response_model=BankVorschau)
-async def vorschau(bankkonto_id: int = Form(...), datei: UploadFile = File(...), profil: Optional[str] = Form(None),
-                   db: Session = Depends(get_db)):
+def vorschau(bankkonto_id: int = Form(...), datei: UploadFile = File(...), profil: Optional[str] = Form(None),
+             db: Session = Depends(get_db)):
     """Datei prüfen, ohne etwas zu speichern. Ohne Profil werden Format und Spalten erkannt."""
     konto = _konto(db, bankkonto_id)
-    roh = await _datei(datei)
+    roh = _datei(datei)
     p = _profil(profil)
     g = _pruefen(db, konto, roh, p, auto=p is None)
     sha = hashlib.sha256(roh).hexdigest()
@@ -234,16 +234,16 @@ async def vorschau(bankkonto_id: int = Form(...), datei: UploadFile = File(...),
 
 
 @router.post("/bankimporte", dependencies=[nur_admin], response_model=BankImportLaufRead, status_code=201)
-async def importieren(bankkonto_id: int = Form(...), datei: UploadFile = File(...), profil: str = Form(...),
-                      fehlerhafte_auslassen: bool = Form(False), dubletten_uebernehmen: Optional[str] = Form(None),
-                      db: Session = Depends(get_db)):
+def importieren(bankkonto_id: int = Form(...), datei: UploadFile = File(...), profil: str = Form(...),
+                fehlerhafte_auslassen: bool = Form(False), dubletten_uebernehmen: Optional[str] = Form(None),
+                db: Session = Depends(get_db)):
     """Umsätze in einer Transaktion speichern. Das Profil aus der Vorschau ist Pflicht und wird gespeichert.
 
     Fehlerhafte Zeilen brechen den Import ab, außer sie werden ausdrücklich ausgelassen.
     Mögliche Dubletten werden nur übernommen, wenn ihre Zeilennummern angegeben sind.
     """
     konto = _konto(db, bankkonto_id)
-    roh = await _datei(datei)
+    roh = _datei(datei)
     p = _profil(profil)
     g = _pruefen(db, konto, roh, p, auto=False)
     try:
