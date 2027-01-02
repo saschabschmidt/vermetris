@@ -11,7 +11,6 @@ Dieser Plan zeigt, woran nach der ersten Version gearbeitet wird. Er ist eine Ab
 
 ## Finanzierung und Unterlagen für Banken
 
-- **Immobilienaufstellung für die Selbstauskunft**: je Erwerb oder Einheit Verkehrswert, Restschuld, Kreditgeber, Zinsbindung, Rate und Miete in der Gliederung üblicher Bankformulare.
 - **Checkliste der Unterlagen** zu den gewählten Einheiten: was vorliegt und wie aktuell es ist (etwa Grundbuchauszug, Flurkarte, Wohnflächenberechnung, Energieausweis, Teilungserklärung, Versicherungsnachweis), dazu der Energieausweis als Stammdatum des Hauses. Die ausgewählten Unterlagen lassen sich als ein Paket herunterladen.
 - **Szenarien erweitern:** eigene Szenarien benennen und speichern, abweichende Annahmen je Einheit und Darlehen, Ausgabe als PDF und eine grobe Rechnung nach Steuern. Danach Kauf, Verkauf, Sondertilgung oder eine große Sanierung durchspielen.
 - Alle Unterlagen entstehen als freigegebener Ausschnitt: Der Eigentümer entscheidet, was weitergegeben wird.

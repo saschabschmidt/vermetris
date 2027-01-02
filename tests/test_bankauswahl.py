@@ -3,7 +3,6 @@ from datetime import date
 from decimal import Decimal
 
 import pytest
-from reportlab.platypus import KeepTogether, Paragraph, SimpleDocTemplate, Table
 
 from app.services import bankauswahl
 
@@ -14,38 +13,6 @@ def _neu(client, pfad, **daten):
     r = client.post(pfad, json=daten)
     assert r.status_code == 201, r.text
     return r.json()["id"]
-
-
-def _texte(teil) -> list[str]:
-    if isinstance(teil, str):
-        return [teil]
-    if isinstance(teil, Table):
-        return [t for zeile in teil._cellvalues for zelle in zeile for t in _texte(zelle)]
-    if isinstance(teil, (list, tuple)):
-        return [t for x in teil for t in _texte(x)]
-    if isinstance(teil, KeepTogether):
-        return _texte(teil._content)
-    return [teil.getPlainText()] if isinstance(teil, Paragraph) else []
-
-
-@pytest.fixture
-def text(monkeypatch):
-    """Text eines PDF-Berichts aus seinen Bausteinen (Absätze und Tabellenzellen in Lesereihenfolge)."""
-    gelesen: list[str] = []
-    bauen = SimpleDocTemplate.build
-
-    def mitlesen(self, story, *args, **kw):
-        gelesen[:] = _texte(list(story))
-        return bauen(self, story, *args, **kw)
-
-    monkeypatch.setattr(SimpleDocTemplate, "build", mitlesen)
-
-    def lesen(antwort) -> str:
-        assert antwort.status_code == 200, antwort.text
-        assert antwort.content.startswith(b"%PDF")
-        return " ".join(" ".join(gelesen).split())
-
-    return lesen
 
 
 def _miete(client, einheit, betrag, name, weitere=()):
@@ -78,7 +45,7 @@ def haus(client):
     return dict(h=h, p=p, a=a, b=b, sp=sp, k1=k1, k2=k2)
 
 
-def test_ein_kauf_ueber_zwei_objekte(client, db_session, haus, text):
+def test_ein_kauf_ueber_zwei_objekte(client, db_session, haus, pdf_text):
     a = bankauswahl.laden(db_session, date.today(), [haus["a"], haus["sp"]])
     [p] = a.positionen
     assert p.name == "TEST-Kauf 1" and (p.kaufpreis, p.nebenkosten) == (Decimal(200000), Decimal(20000))
@@ -87,7 +54,7 @@ def test_ein_kauf_ueber_zwei_objekte(client, db_session, haus, text):
     k = a.kennzahlen(db_session, [JAHR])[JAHR]
     assert k["einnahmen"] == 8400 and k["bewirtschaftungskosten"] == 300  # 60 von 100 m²
 
-    inhalt = text(client.get("/banktabellen/bericht.pdf", params={"einheit_ids": [haus["a"], haus["sp"]], "je_erwerb": True}))
+    inhalt = pdf_text(client.get("/banktabellen/bericht.pdf", params={"einheit_ids": [haus["a"], haus["sp"]], "je_erwerb": True}))
     for teil in ("2 Einheiten in 2 Objekten", "TEST-Kauf 1", "TEST-Haus, TEST-Parkplatz", "200.000,00 €", "20.000,00 €", "TEST-Bank Eins", "40,0 % (K)",
                  "Gemeinsame Kosten des Hauses sind anteilig nach Wohnfläche enthalten."):
         assert teil in inhalt, teil
@@ -95,19 +62,19 @@ def test_ein_kauf_ueber_zwei_objekte(client, db_session, haus, text):
         assert fremd not in inhalt, fremd
 
 
-def test_teil_eines_erwerbs_nennt_das_ganze_darlehen_als_fussnote(client, db_session, haus, text):
+def test_teil_eines_erwerbs_nennt_das_ganze_darlehen_als_fussnote(client, db_session, haus, pdf_text):
     a = bankauswahl.laden(db_session, date.today(), [haus["a"]], je_erwerb=False)
     [p] = a.positionen
     assert (p.kaufpreis, p.nebenkosten) == (Decimal(180000), Decimal(18000))
     assert a.restschuld == Decimal(72000) and a.wert == Decimal(180000)
-    inhalt = text(client.get("/banktabellen/bericht.pdf", params={"einheit_ids": [haus["a"]]}))
+    inhalt = pdf_text(client.get("/banktabellen/bericht.pdf", params={"einheit_ids": [haus["a"]]}))
     assert "Anteil 90,0 % am Darlehen über 100.000,00 € ¹" in inhalt
     assert ("¹ TEST-Bank Eins: Das Darlehen über 100.000,00 € (Restschuld 80.000,00 €) finanziert auch 1 Einheit, die nicht zu dieser "
             "Auswahl gehört. Die Beträge stehen anteilig nach Kaufpreisanteil.") in inhalt
     assert "TEST-SP" not in inhalt
 
 
-def test_ganzes_haus_zeigt_dieselben_zahlen_wie_der_objektbericht(client, db_session, haus, text):
+def test_ganzes_haus_zeigt_dieselben_zahlen_wie_der_objektbericht(client, db_session, haus, pdf_text):
     """Auch mit Bewertung des Hauses und verschiedenen Käufen gelten Summen, Ertrag und Darlehen unverändert."""
     from app.models import Immobilie
     from app.reports import diagramme
@@ -132,13 +99,13 @@ def test_ganzes_haus_zeigt_dieselben_zahlen_wie_der_objektbericht(client, db_ses
         assert diagramme.daten_ertrag(db_session, None, JAHR, heute, jahre) == diagramme.daten_ertrag(db_session, immo)
     assert len(bankauswahl.laden(db_session, heute, ids, [immo.id], False).positionen) == 1
 
-    objekt = text(client.get(f"/reports/immobilien/{immo.id}/bank"))
-    auswahl = text(client.get("/banktabellen/bericht.pdf", params={"einheit_ids": ids, "haeuser": [immo.id]}))
+    objekt = pdf_text(client.get(f"/reports/immobilien/{immo.id}/bank"))
+    auswahl = pdf_text(client.get("/banktabellen/bericht.pdf", params={"einheit_ids": ids, "haeuser": [immo.id]}))
     ertrag = objekt[objekt.index("Mieterträge und Cashflow"):objekt.index("Kapitaldienstdeckung (DSCR)") + 40]
     assert ertrag in auswahl and "333.333,33 €" in auswahl
 
 
-def test_fehlende_angaben_bleiben_leer_mit_grund(client, db_session, haus, text):
+def test_fehlende_angaben_bleiben_leer_mit_grund(client, db_session, haus, pdf_text):
     client.patch(f"/einheiten/{haus['sp']}", json={"kaufpreisanteil": None})
     client.patch(f"/einheiten/{haus['b']}", json={"flaeche": None})
     a = bankauswahl.laden(db_session, date.today(), [haus["a"]], je_erwerb=False)
@@ -146,7 +113,7 @@ def test_fehlende_angaben_bleiben_leer_mit_grund(client, db_session, haus, text)
     assert p.kaufpreis is None and p.nebenkosten is None and "Kaufpreisanteile fehlen" in p.hinweise[0]
     k = a.kennzahlen(db_session, [JAHR])[JAHR]
     assert k["cashflow"] is None and k["dscr"] is None
-    inhalt = text(client.get("/banktabellen/bericht.pdf", params={"einheit_ids": [haus["a"]]}))
+    inhalt = pdf_text(client.get("/banktabellen/bericht.pdf", params={"einheit_ids": [haus["a"]]}))
     assert "Kaufpreisanteile fehlen" in inhalt and "weil Wohnflächen fehlen" in inhalt
 
 
@@ -174,15 +141,15 @@ def test_unterschiedliche_eigentuemer_je_einheit(client, db_session, haus):
     assert [n for n, _ in p.eigentuemer] == [None]
 
 
-def test_portfoliobericht_als_auszug(client, haus, text):
-    ganz = text(client.get("/reports/portfolio/bank"))
+def test_portfoliobericht_als_auszug(client, haus, pdf_text):
+    ganz = pdf_text(client.get("/reports/portfolio/bank"))
     assert "Auszug" not in ganz and "TEST-Bank Zwei" in ganz
-    inhalt = text(client.get("/reports/portfolio/bank", params={"einheit_ids": [haus["a"]]}))
+    inhalt = pdf_text(client.get("/reports/portfolio/bank", params={"einheit_ids": [haus["a"]]}))
     assert "Auszug: 1 von 3 Einheiten des Bestands." in inhalt and "Anteil 90,0 % am Darlehen über 100.000,00 € ¹" in inhalt
     assert "TEST-Bank Zwei" not in inhalt and "TEST-Kauf 2" not in inhalt and "72.000,00 €" in inhalt
     assert "198.000,00 €" in inhalt and "220.000,00 €" not in inhalt  # Anschaffungskosten nur der gewählten Einheit
     # Alle Einheiten ausdrücklich gewählt: dieselben Kennzahlen wie der ganze Bestand
-    alle = text(client.get("/reports/portfolio/bank", params={"einheit_ids": [haus["a"], haus["b"], haus["sp"]]}))
+    alle = pdf_text(client.get("/reports/portfolio/bank", params={"einheit_ids": [haus["a"], haus["b"], haus["sp"]]}))
     kopf = lambda t: t[t.index("Anschaffungskosten"):t.index("Erwerbe")]  # noqa: E731
     assert kopf(ganz) in alle
 
@@ -195,7 +162,7 @@ def test_vorschlag_mitvermieteter_stellplatz_und_gruppen(client, haus):
     assert e[haus["a"]]["eigentuemer"] is None
 
 
-def test_stichtag_und_leere_auswahl(client, haus, text):
+def test_stichtag_und_leere_auswahl(client, haus, pdf_text):
     assert client.get("/banktabellen/bericht.pdf", params={"einheit_ids": [999999]}).status_code == 422
     assert client.get("/reports/portfolio/bank", params={"einheit_ids": [999999]}).status_code == 422
     zukunft = {"stichtag": f"{date.today().year + 1}-01-01"}
@@ -203,4 +170,4 @@ def test_stichtag_und_leere_auswahl(client, haus, text):
     assert client.get("/reports/portfolio/bank", params=zukunft).status_code == 422
     r = client.get("/banktabellen/bericht.pdf", params={"stichtag": f"{JAHR}-06-30"})
     assert r.headers["content-disposition"] == f'attachment; filename="bankbericht_{JAHR}-06-30.pdf"'
-    assert f"Stand 30.06.{JAHR}" in text(r)
+    assert f"Stand 30.06.{JAHR}" in pdf_text(r)

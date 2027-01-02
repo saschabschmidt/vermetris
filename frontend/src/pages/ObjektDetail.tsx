@@ -66,7 +66,9 @@ import { BewertungBereich } from "../components/Bewertungen";
 import { MietwertBereich } from "../components/Mietwert";
 import { RenditeObjekt } from "../components/Rendite";
 import { EigentumBereich } from "../components/Eigentum";
+import { HausAngabe } from "../components/HausAngabe";
 import { OBJEKT_REITER } from "../components/seitenReiter";
+import { gleicherWert } from "../lib/erwerb";
 
 export default function ObjektDetail() {
   const id = Number(useParams().id);
@@ -99,6 +101,7 @@ export default function ObjektDetail() {
   const h = heute();
   const aktiverVertrag = (e: Einheit) => aktiverVertragFuer(e.id, vertraege.data, h);
   const kauf = kpis.data?.pro_objekt.find((o) => o.immobilie_id === id);
+  const hausErwerbe = (erwerbe.data ?? []).filter((e) => e.immobilie_ids.includes(id));
   // Erwerbe mit Einheiten in diesem Objekt, dazu noch nicht zugeordnete Erwerbe
   const meineErwerbe = (erwerbe.data ?? []).filter((e) => e.immobilie_ids.includes(id) || e.einheit_ids.length === 0);
 
@@ -216,6 +219,14 @@ export default function ObjektDetail() {
             />
           </div>
         </Panel>
+        <HausAngabe
+          name="Baujahr" wert={objekt.baujahr} erwerb={gleicherWert(hausErwerbe.map((e) => e.baujahr))} ganzzahl
+          speichern={(wert) => objektAendern.mutate({ id: objekt.id, body: { baujahr: wert } })}
+        />
+        <HausAngabe
+          name="Grundstücksfläche" wert={objekt.grundstuecksflaeche} erwerb={gleicherWert(hausErwerbe.map((e) => e.arbeitshilfe?.grundstuecksflaeche))} einheit="m²"
+          speichern={(wert) => objektAendern.mutate({ id: objekt.id, body: { grundstuecksflaeche: wert } })}
+        />
       </div>
       </Block>
 

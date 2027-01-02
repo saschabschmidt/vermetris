@@ -63,6 +63,7 @@ def objektfelder(objekt: Immobilie) -> ImmobilieSchema:
     return ImmobilieSchema(
         id=objekt.id, name=objekt.name, adresse=objekt.adresse,
         bundesland=objekt.bundesland, flurstueck=objekt.flurstueck,
+        baujahr=objekt.baujahr, grundstuecksflaeche=float(objekt.grundstuecksflaeche) if objekt.grundstuecksflaeche is not None else None,
     )
 
 

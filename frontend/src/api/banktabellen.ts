@@ -113,3 +113,33 @@ export function mietaufstellungPdf(auswahl: MietaufstellungAuswahl) {
     params: { query: mietaufstellungAbfrage(auswahl) }, parseAs: "blob", cache: "no-store",
   }), "mietaufstellung.pdf");
 }
+
+export type Immobilienaufstellung = Schemas["Immobilienaufstellung"];
+export type AufstellungZeile = Schemas["AufstellungZeile"];
+
+/** Umfasst den ganzen Bestand; einheit_ids nur für einen Auszug. */
+export type AufstellungAuswahl = Pick<BankAuswahl, "stichtag" | "einheit_ids" | "haeuser" | "je_erwerb"> & { mit_kosten: boolean };
+
+function aufstellungAbfrage(a: AufstellungAuswahl) {
+  return {
+    stichtag: a.stichtag, einheit_ids: einheitenListe(a.einheit_ids), haeuser: a.haeuser.length ? a.haeuser : undefined,
+    je_erwerb: a.je_erwerb, mit_kosten: a.mit_kosten,
+  };
+}
+
+export function useImmobilienaufstellung(auswahl: AufstellungAuswahl) {
+  return useQuery({
+    queryKey: ["immobilienaufstellung", auswahl],
+    staleTime: 0,
+    gcTime: 0,
+    placeholderData: keepPreviousData,
+    enabled: auswahl.einheit_ids?.length !== 0,
+    queryFn: () => auspacken(api.GET("/banktabellen/immobilienaufstellung", { params: { query: aufstellungAbfrage(auswahl) }, cache: "no-store" })),
+  });
+}
+
+export function immobilienaufstellungHerunterladen(auswahl: AufstellungAuswahl, format: "pdf" | "xlsx" | "csv") {
+  return speichern(api.GET("/banktabellen/immobilienaufstellung/export", {
+    params: { query: { ...aufstellungAbfrage(auswahl), format } }, parseAs: "blob", cache: "no-store",
+  }), `immobilienaufstellung.${format}`);
+}

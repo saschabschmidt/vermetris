@@ -313,7 +313,7 @@ function NeuesGruppendarlehenDialog({ schliessen }: { schliessen: () => void }) 
       tilgungsmodalitaet: basis.tilgungsmodalitaet, art: basis.art, rate: basis.rate,
       anfaengliche_tilgung: basis.anfaengliche_tilgung, tilgungsfreie_monate: basis.tilgungsfreie_monate,
       zinsmethode: basis.zinsmethode, zinsbelastung: basis.zinsbelastung, erste_rate_am: basis.erste_rate_am,
-      ratentag: basis.ratentag,
+      ratentag: basis.ratentag, grundschuld: basis.grundschuld,
       verwendungen: verwendungen.map((v) => ({ immobilie_id: Number(v.immobilie_id), mittelverwendung: parseBetrag(v.mittelverwendung) ?? 0 })),
     };
     anlegen.mutate(payload, { onSuccess: schliessen });

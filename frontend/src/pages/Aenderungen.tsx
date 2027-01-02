@@ -21,7 +21,7 @@ const status = { offen: "Unbestätigt", wirksam: "Wirksam", veraltet: "Veraltet"
 const namen: Record<string, string> = {
   name: "Objektname", adresse: "Adresse", bundesland: "Bundesland", flurstueck: "Flurstück",
   kreditgeber: "Kreditgeber", ursprungsbetrag: "Ursprungsbetrag", restschuld: "Restschuld", zinssatz: "Zinssatz p. a.",
-  laufzeit_beginn: "Laufzeitbeginn", laufzeitende: "Laufzeitende", end_zinsbindung: "Zinsbindung bis", tilgungsmodalitaet: "Tilgungsmodalität",
+  laufzeit_beginn: "Laufzeitbeginn", laufzeitende: "Laufzeitende", end_zinsbindung: "Zinsbindung bis", grundschuld: "Grundschuld", tilgungsmodalitaet: "Tilgungsmodalität",
   art: "Darlehensart", rate: "Rate", anfaengliche_tilgung: "Anfängliche Tilgung", tilgungsfreie_monate: "Tilgungsfreie Monate",
   zinsmethode: "Zinsmethode", zinsbelastung: "Zinsen abgerechnet", ratentag: "Ratentag", erste_rate_am: "Erste Rate am", einheit_ids: "Finanzierte Einheiten", erwerb_id: "Erwerbsbezug",
   abgeloest_am: "Ablösedatum", zinsperioden: "Zinsperioden", auszahlungen: "Auszahlungen",
@@ -56,7 +56,7 @@ function feldwert(feld: string, wert: unknown, begrenzteAuszahlungssicht: boolea
     </li>)}</ul>;
   }
   if (Array.isArray(wert)) return wert.join(", ") || "–";
-  if (["ursprungsbetrag", "restschuld", "rate"].includes(feld)) return formatEUR(Number(wert));
+  if (["ursprungsbetrag", "restschuld", "rate", "grundschuld"].includes(feld)) return formatEUR(Number(wert));
   if (["zinssatz", "anfaengliche_tilgung"].includes(feld)) return `${String(wert).replace(".", ",")} %`;
   if (["laufzeit_beginn", "laufzeitende", "end_zinsbindung", "erste_rate_am", "abgeloest_am"].includes(feld)) return formatDatum(String(wert));
   if (feld === "art") return ARTEN.find(([id]) => id === wert)?.[1] ?? String(wert);

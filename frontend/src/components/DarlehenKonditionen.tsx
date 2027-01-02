@@ -120,6 +120,7 @@ export function KonditionenFelder({ w, setW, objektWaehlbar, ohneErwerb = false,
       <Feld label="Zinsbindung bis"><Eingabe type="date" value={w.end_zinsbindung} onChange={s("end_zinsbindung")} /></Feld>
       <Feld label="Laufzeitende" hinweis="optional"><Eingabe type="date" value={w.laufzeitende} onChange={s("laufzeitende")} /></Feld>
       {!w.art ? <Feld label="Restschuld (€)" hinweis="von Hand, ohne Plan"><BetragEingabe value={w.restschuld} onChange={s("restschuld")} /></Feld> : null}
+      <Feld label="Grundschuld (€)" hinweis="laut Grundbuch; 0 = keine"><BetragEingabe value={w.grundschuld ?? ""} onChange={s("grundschuld")} /></Feld>
       <Feld label="Notiz" hinweis="optional"><Eingabe value={w.tilgungsmodalitaet} onChange={s("tilgungsmodalitaet")} /></Feld>
     </div>
   );

@@ -112,3 +112,9 @@ export function zuordnungBereinigen(liste: PositionEntwurf[]): PositionEntwurf[]
   return liste.map((p) => (p.steuer !== "finanzierung" && (p.darlehen_id !== null || p.darlehen_neu_index !== null)
     ? { ...p, darlehen_id: null, darlehen_neu_index: null } : p));
 }
+
+/** Gemeinsame Angabe mehrerer Erwerbe; ohne Angabe oder bei Widerspruch null. */
+export function gleicherWert(werte: (number | null | undefined)[]): number | null {
+  const [erster, ...weitere] = new Set(werte.filter((w) => w));
+  return erster && !weitere.length ? erster : null;
+}
