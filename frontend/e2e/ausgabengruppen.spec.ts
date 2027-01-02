@@ -38,7 +38,10 @@ for (const thema of ["hell", "dunkel"] as const) {
     await page.getByRole("button", { name: "Beleg auf Einheiten aufteilen", exact: true }).press("Enter");
     const dialog = page.getByRole("dialog", { name: "Beleg auf Einheiten aufteilen", exact: true });
     await aufteilung(dialog, name, "100,01", titel);
-    await dialog.getByRole("button", { name: "Speichern", exact: true }).press("Enter");
+    // Gesperrt, bis die Kategorien geladen sind; anders als click() wartet press() darauf nicht.
+    const speichern = dialog.getByRole("button", { name: "Speichern", exact: true });
+    await expect(speichern).toBeEnabled();
+    await speichern.press("Enter");
     await expect(dialog).toBeHidden();
 
     const wohnung = page.getByRole("row").filter({ hasText: `${name}-W1` });

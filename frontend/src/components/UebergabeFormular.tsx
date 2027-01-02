@@ -52,11 +52,12 @@ export function UebergabeFormular({ uebergabe: u, schliessen }: { uebergabe: Ueb
   });
   const [inhalt, setInhalt] = useState<UebergabeInhalt>(u.inhalt);
   const [mieter, setMieter] = useState(u.inhalt.mieter.join("\n"));
+  const [zeugen, setZeugen] = useState(u.inhalt.zeugen.join("\n"));
   const auszug = u.art === "auszug";
   const frueher = u.vergleich;
   const mehrere = u.einheiten.length > 1;
 
-  const text = (feld: "mietsache" | "vermieter" | "anwesende" | "neue_anschrift" | "abweichende_ansichten") =>
+  const text = (feld: "mietsache" | "mietvertrag" | "zurueckgelassen" | "vermieter" | "vertretung" | "anwesende" | "neue_anschrift" | "abweichende_ansichten") =>
     ({ value: inhalt[feld], onChange: (e: { target: { value: string } }) => setInhalt((i) => ({ ...i, [feld]: e.target.value })) });
   const aendern = <K extends keyof Listen>(liste: K, id: string, werte: Partial<Listen[K][number]>) =>
     setInhalt((i) => ({ ...i, [liste]: i[liste].map((z) => (z.id === id ? { ...z, ...werte } : z)) }));
@@ -70,7 +71,8 @@ export function UebergabeFormular({ uebergabe: u, schliessen }: { uebergabe: Ueb
     `${kuerzel}${Math.max(0, ...[...u.inhalt[liste], ...inhalt[liste]].map((z) => Number(z.id.slice(kuerzel.length)) || 0)) + 1}`;
 
   const absenden = async (abschliessen: boolean) => {
-    const body = { ...kopf, inhalt: { ...inhalt, mieter: mieter.split("\n").map((m) => m.trim()).filter(Boolean) } };
+    const namen = (wert: string) => wert.split("\n").map((n) => n.trim()).filter(Boolean);
+    const body = { ...kopf, inhalt: { ...inhalt, mieter: namen(mieter), zeugen: namen(zeugen) } };
     try {
       await speichern.mutateAsync({ body, abschliessen });
       schliessen();
@@ -132,7 +134,7 @@ export function UebergabeFormular({ uebergabe: u, schliessen }: { uebergabe: Ueb
       }}>
         <p className="m-0 text-[13px] text-muted">
           {u.nachgetragen
-            ? "Lade das alte Protokoll hoch und übertrage, was beim Auszug daneben stehen soll: Zustand der Räume, Schlüssel und Zählerstände. Vermetris liest den Scan nicht aus. Räume ohne Eintrag gelten als „nicht erwähnt“."
+            ? "Lade das alte Protokoll hoch und übertrage, was beim Auszug daneben stehen soll: Zustand der Räume und Zahl der Schlüssel. Zählerstände trägst du für die Unterlagen ein. Vermetris liest den Scan nicht aus. Räume ohne Eintrag gelten als „nicht erwähnt“."
             : "Vor dem Termin: Räume, Schlüssel und Zähler anpassen, speichern und ausdrucken. Danach: die Angaben vom Papier hier nachtragen."}
         </p>
         {u.nachgetragen ? <AltesProtokoll uebergabe={u} /> : null}
@@ -141,16 +143,23 @@ export function UebergabeFormular({ uebergabe: u, schliessen }: { uebergabe: Ueb
           <Feld label="Mieter" hinweis="Eine Person je Zeile; jede bekommt eine Unterschriftszeile">
             <textarea className={textfeld} rows={2} value={mieter} onChange={(e) => setMieter(e.target.value)} />
           </Feld>
+          <Feld label="Mietvertrag" hinweis="Datum des Vertrags und Mietbeginn"><Eingabe maxLength={200} {...text("mietvertrag")} /></Feld>
           <Feld label="Vermieter mit Anschrift"><textarea className={textfeld} rows={3} maxLength={2000} {...text("vermieter")} /></Feld>
-          <Feld label="Anwesend" hinweis="auch Bevollmächtigte und Zeugen"><textarea className={textfeld} rows={3} maxLength={2000} {...text("anwesende")} /></Feld>
+          <Feld label="Weitere Anwesende" hinweis="auch wer für den Mieter mit Vollmacht kommt"><textarea className={textfeld} rows={3} maxLength={2000} {...text("anwesende")} /></Feld>
+          <Feld label="In Vertretung des Vermieters" hinweis="Nur wenn jemand die Übergabe für dich macht. Die Unterschrift gilt dann für dich; gib eine schriftliche Vollmacht mit.">
+            <Eingabe maxLength={200} {...text("vertretung")} />
+          </Feld>
+          <Feld label="Zeugen" hinweis="Freiwillig, eine Person je Zeile. Am besten jemand, der weder Mieter noch Vermieter ist; Vertragsparteien können im Prozess nicht Zeuge sein.">
+            <textarea className={textfeld} rows={2} value={zeugen} onChange={(e) => setZeugen(e.target.value)} />
+          </Feld>
         </div>
         <div className="flex flex-wrap gap-3">
-          <Feld label="Besichtigung am"><Eingabe type="date" value={kopf.termin_am ?? ""} onChange={(e) => setKopf({ ...kopf, termin_am: e.target.value || null })} /></Feld>
-          <Feld label="Uhrzeit"><Eingabe type="time" value={kopf.termin_uhrzeit ?? ""} onChange={(e) => setKopf({ ...kopf, termin_uhrzeit: e.target.value || null })} /></Feld>
-          <Feld label={auszug ? "Schlüssel zurück am" : "Schlüssel übergeben am"}
-            hinweis={auszug ? "Ab diesem Tag laufen die sechs Monate nach § 548 BGB, auch vor dem Vertragsende" : undefined}>
+          <Feld label={auszug ? "Rückgabetag" : "Schlüssel übergeben am"}
+            hinweis={auszug ? "Tag, an dem du Wohnung und Schlüssel zurückbekommst; Beginn der sechs Monate nach § 548 BGB" : undefined}>
             <Eingabe type="date" value={kopf.uebergeben_am ?? ""} onChange={(e) => setKopf({ ...kopf, uebergeben_am: e.target.value || null })} />
           </Feld>
+          <Feld label="Begehung am" hinweis={u.nachgetragen ? undefined : "Leer, wenn am selben Tag"}><Eingabe type="date" value={kopf.termin_am ?? ""} onChange={(e) => setKopf({ ...kopf, termin_am: e.target.value || null })} /></Feld>
+          <Feld label="Uhrzeit"><Eingabe type="time" value={kopf.termin_uhrzeit ?? ""} onChange={(e) => setKopf({ ...kopf, termin_uhrzeit: e.target.value || null })} /></Feld>
         </div>
 
         <Abschnitt titel="Räume" hinweis={u.nachgetragen ? "Übertrage den Wortlaut des alten Protokolls und benenne die Räume so wie dort."
@@ -159,6 +168,12 @@ export function UebergabeFormular({ uebergabe: u, schliessen }: { uebergabe: Ueb
             id: kennung("raeume", "r"), einheit_id, name: "", nutzung: null, pruefen: "Wände, Decke, Boden, Tür", status: u.nachgetragen ? "nicht_erwaehnt" : "offen", waende: null, feststellung: "",
           }))}
         </Abschnitt>
+
+        {auszug ? (
+          <Abschnitt titel="Zurückgelassene Sachen und Müll" hinweis="Was in Wohnung, Keller oder Stellplatz geblieben ist, möglichst mit Menge und Raum. Leer, wenn alles geräumt ist.">
+            <textarea aria-label="Zurückgelassene Sachen und Müll" className={textfeld} rows={2} maxLength={2000} {...text("zurueckgelassen")} />
+          </Abschnitt>
+        ) : null}
 
         <Abschnitt titel="Schlüssel">
           {jeEinheit(inhalt.schluessel, (s) => (
@@ -175,7 +190,7 @@ export function UebergabeFormular({ uebergabe: u, schliessen }: { uebergabe: Ueb
           ), "Schlüssel hinzufügen", (einheit_id) => dazu("schluessel", { id: kennung("schluessel", "s"), einheit_id, bezeichnung: "", anzahl: null, bemerkung: "" }))}
         </Abschnitt>
 
-        <Abschnitt titel="Zählerstände" hinweis="Welche Zähler es gibt, hinterlegst du auf der Seite der Einheit unter „Zähler“. Neue Protokolle beginnen mit dieser Liste.">
+        <Abschnitt titel="Zählerstände" hinweis="Welche Zähler es gibt, hinterlegst du auf der Seite der Einheit unter „Zähler“. Stimmt beim Termin eine Nummer nicht mehr, ändere sie hier; beim Abschließen übernimmt Vermetris sie in die Liste.">
           {jeEinheit(inhalt.zaehler, (z) => (
             <div key={z.id} role="group" aria-label={z.bezeichnung || "Neuer Zähler"} className="flex flex-wrap items-end gap-2">
               <Feld label="Zähler"><Eingabe required maxLength={200} value={z.bezeichnung} onChange={(e) => aendern("zaehler", z.id, { bezeichnung: e.target.value })} className="w-36" /></Feld>
@@ -184,7 +199,6 @@ export function UebergabeFormular({ uebergabe: u, schliessen }: { uebergabe: Ueb
               <Feld label="Stand"><Eingabe inputMode="decimal" maxLength={30} value={z.stand} onChange={(e) => aendern("zaehler", z.id, { stand: e.target.value })} className="w-28" /></Feld>
               <Feld label="Einheit"><Eingabe maxLength={20} value={z.masseinheit} onChange={(e) => aendern("zaehler", z.id, { masseinheit: e.target.value })} className="w-20" /></Feld>
               <Feld label="Anmerkung"><Eingabe maxLength={200} value={z.bemerkung} onChange={(e) => aendern("zaehler", z.id, { bemerkung: e.target.value })} className="w-44" /></Feld>
-              <Frueher text={frueher?.zaehler[z.id]} am={undefined} />
               <span className="ml-auto"><Entfernen name={z.bezeichnung} beiKlick={() => entfernen("zaehler", z.id)} /></span>
             </div>
           ), "Zähler hinzufügen", (einheit_id) => dazu("zaehler", { id: kennung("zaehler", "z"), einheit_id, bezeichnung: "", nummer: "", ort: "", masseinheit: "", stand: "", bemerkung: "" }))}
@@ -205,16 +219,16 @@ export function UebergabeFormular({ uebergabe: u, schliessen }: { uebergabe: Ueb
         <Abschnitt titel="Abschluss">
           <div className="grid gap-3 sm:grid-cols-2">
             {auszug ? (
-              <Feld label="Neue Anschrift des Mieters" hinweis="freiwillig, für Abrechnung und Kaution"><textarea className={textfeld} rows={2} maxLength={2000} {...text("neue_anschrift")} /></Feld>
+              <Feld label="Neue Anschrift des Mieters" hinweis="Für Abrechnung und Kaution. Nennt der Mieter sie nicht, halte das als offenen Punkt fest."><textarea className={textfeld} rows={2} maxLength={2000} {...text("neue_anschrift")} /></Feld>
             ) : null}
-            <Feld label="Abweichende Ansichten" hinweis="wenn sich beide Seiten bei einem Punkt nicht einig sind"><textarea className={textfeld} rows={2} maxLength={2000} {...text("abweichende_ansichten")} /></Feld>
+            <Feld label="Abweichende Ansichten" hinweis="nur wenn im Protokoll von Hand etwas dazu steht; im Ausdruck gibt es kein Feld dafür"><textarea className={textfeld} rows={2} maxLength={2000} {...text("abweichende_ansichten")} /></Feld>
             <Feld label="Unterschriften">
               <Auswahl value={kopf.unterschrift} onChange={(e) => setKopf({ ...kopf, unterschrift: e.target.value as Uebergabe["unterschrift"] })}>
                 {Object.entries(UNTERSCHRIFT).map(([wert, titel]) => <option key={wert} value={wert}>{titel}</option>)}
               </Auswahl>
             </Feld>
             {kopf.unterschrift === "verweigert" || kopf.unterschrift === "nicht_erschienen" ? (
-              <Feld label="Zeugen und Grund" hinweis="Wer kann den Zustand bezeugen? Warum fehlt eine Unterschrift?">
+              <Feld label="Grund" hinweis="Warum fehlt eine Unterschrift? Ohne Eintrag bei „Zeugen“ auch, wer den Zustand bezeugen kann.">
                 <textarea className={textfeld} rows={2} maxLength={2000} value={kopf.unterschrift_notiz ?? ""} onChange={(e) => setKopf({ ...kopf, unterschrift_notiz: e.target.value })} />
               </Feld>
             ) : null}

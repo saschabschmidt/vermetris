@@ -162,11 +162,11 @@ def test_auszug_vergleicht_mit_dem_einzug(client, vertrag):
     v = aus["vergleich"]
     assert v["uebergeben_am"] == "2026-02-01"
     assert v["raeume"][neues_bad["id"]] == "Wände renovierungsbedürftig. TEST-Riss in einer Fliese"
-    assert v["zaehler"] == {"z1": "12.408 kWh"} and v["schluessel"] == {"s1": "3"}
+    assert "zaehler" not in v and v["schluessel"] == {"s1": "3"}
     assert aus["inhalt"]["zaehler"][0]["nummer"] == "TEST-4711" and aus["inhalt"]["zaehler"][0]["stand"] == ""
-    # Nach einem Zählerwechsel ist der alte Stand kein Vergleich.
-    aus["inhalt"]["zaehler"][0]["nummer"] = "TEST-4712"
-    assert _speichern(client, aus)["vergleich"]["zaehler"] == {}
+    # Der Zählerstand vom Einzug steht auch nicht im Ausdruck; die Nummer lässt sich dort korrigieren.
+    text = _pdf(client, aus, zum_ausfuellen=True)
+    assert _pdf_hat(text, "TEST-4711") and _pdf_hat(text, "Nummer, falls anders") and not _pdf_hat(text, "12.408")
 
 
 def test_neuer_mieter_uebernimmt_raeume_und_zaehler_ohne_befunde(client, vertrag, wohnung):
@@ -244,19 +244,36 @@ def test_pdf_zum_ausfuellen_und_mit_angaben(client, vertrag):
     _raum(u, "Küche").update(status="feststellung", feststellung="TEST-Brandfleck")
     _raum(u, "Bad").update(status="nicht_besichtigt")
     u["inhalt"]["offene_punkte"] = [{"id": "p1", "was": "TEST-Schlüssel suchen", "wer": "Mieterin", "bis": "2027-01-31"}]
-    u["inhalt"]["abweichende_ansichten"] = "TEST-Ansicht"
+    u["inhalt"] |= {"abweichende_ansichten": "TEST-Ansicht", "zurueckgelassen": "TEST-Sofa im Keller"}
     u = _speichern(client, u, notiz="TEST-intern geheim", termin_uhrzeit="14:00")
     leer, voll = _pdf(client, u, zum_ausfuellen=True), _pdf(client, u)
-    for text in ("zum Auszug", "TEST-Becker", "nicht besichtigt", "renovierungsbed", "Keine Seite erkennt"):
+    for text in ("zum Auszug", "TEST-Becker", "nicht besichtigt", "renovierungsbed", "Mietbeginn 01.02.2026", "ckgabetag", "nur eine Seite anwesend",
+                 "nicht als vertragsgem", "folgende Sachen"):
         assert _pdf_hat(leer, text), text
-    assert not _pdf_hat(leer, "TEST-Brandfleck") and not _pdf_hat(leer, "TEST-Ansicht")
-    for text in ("TEST-Brandfleck", "Nicht besichtigt", "TEST-Ansicht", "31.01.2027", "(Vermieter)"):
+    assert not _pdf_hat(leer, "TEST-Brandfleck") and not _pdf_hat(leer, "TEST-Ansicht") and not _pdf_hat(leer, "TEST-Sofa") and not _pdf_hat(leer, "Abweichende Ansichten")
+    for text in ("TEST-Brandfleck", "Nicht besichtigt", "TEST-Ansicht", "TEST-Sofa", "31.01.2027 14:00 Uhr, gemeinsam", "(Vermieter)"):
         assert _pdf_hat(voll, text), text
     for text in (leer, voll):  # Interne Notizen und Hinweise stehen nie im Protokoll.
-        for intern in ("TEST-intern", "548", "HeizkostenV"):
+        for intern in ("TEST-intern", "548", "HeizkostenV", "Kaution"):
             assert not _pdf_hat(text, intern), intern
     fertig = _pdf(client, _abschliessen(client, u, "2027-01-15"))
     assert _pdf_hat(fertig, "Abschrift der erfassten Angaben") and not _pdf_hat(fertig, "(Vermieter)")
+
+
+def test_begehung_und_bedeutung_richten_sich_nach_art_und_teilnahme(client, vertrag):
+    u = _neu(client, vertrag, "auszug")
+    u = _speichern(client, u, termin_am=None, uebergeben_am="2027-01-15", unterschrift="nicht_erschienen", unterschrift_notiz="TEST")
+    assert _pdf_hat(_pdf(client, u), "15.01.2027, nur eine Seite anwesend")
+    ein = _pdf(client, _neu(client, vertrag), zum_ausfuellen=True)
+    assert _pdf_hat(ein, "Keine Seite erkennt") and not _pdf_hat(ein, "vertragsgem") and not _pdf_hat(ein, "folgende Sachen")
+
+
+def test_hinweis_auf_fehlende_neue_anschrift(client, vertrag):
+    u = _abschliessen(client, _neu(client, vertrag, "auszug"), "2027-01-15")
+    assert any("neue Anschrift" in h for h in u["hinweise"])
+    u = _neu(client, vertrag, "auszug")
+    u["inhalt"]["neue_anschrift"] = "TEST-Platz 9, 12345 TESTstadt"
+    assert not any("neue Anschrift" in h for h in _abschliessen(client, u, "2027-01-15")["hinweise"])
 
 
 def test_eingaben_werden_geprueft(client, vertrag, objekt):  # noqa: F811
@@ -292,7 +309,7 @@ def test_altes_einzugsprotokoll_nachtragen_und_auszug_darauf_aufbauen(client, ve
     assert client.post(f"/miete/uebergaben/{ein['id']}/abschliessen").status_code == 200
 
     hinweis = next(h for h in _speichern(client, auszug)["hinweise"] if "nennt außerdem" in h)
-    assert "TEST-Duschbad, Zähler Strom TEST-1." in hinweis
+    assert "TEST-Duschbad." in hinweis
     neu = _neu(client, vertrag, "auszug")
     assert {r["status"] for r in neu["inhalt"]["raeume"]} == {"offen"} and not any("nennt außerdem" in h for h in neu["hinweise"])
     assert neu["vergleich"]["raeume"][_raum(neu, "TEST-Duschbad")["id"]] == "TEST-Riss im Becken"
@@ -321,16 +338,14 @@ def test_zaehler_der_einheit_bestimmen_das_protokoll(client, vertrag, wohnung, o
     d = client.get(url).json()  # Was das Protokoll zusätzlich kennt, wird nur vorgeschlagen.
     assert d["zaehler"] == liste and [z["nummer"] for z in d["vorschlag"]] == ["TEST-G1"] and d["protokoll_vom"] == "2026-02-01"
 
-    # Fehlt in der Liste die Nummer, kommt sie aus dem Protokoll; sonst ginge der Vergleich verloren.
+    # Fehlt in der Liste die Nummer, kommt sie aus dem Protokoll.
     client.put(url, json={"zaehler": [{**liste[0], "bezeichnung": "Gas", "ort": ""}]})
     aus = _neu(client, vertrag, "auszug")
-    assert aus["inhalt"]["zaehler"][0]["nummer"] == "TEST-G1" and aus["vergleich"]["zaehler"] == {"z1": "5 kWh"}
+    assert aus["inhalt"]["zaehler"][0]["nummer"] == "TEST-G1"
 
     liste[0]["nummer"] = "TEST-S1"  # Nummer erst nach dem Einzug hinterlegt
     client.put(url, json={"zaehler": liste})
     aus = _neu(client, vertrag, "auszug")
-    assert aus["vergleich"]["zaehler"] == {"z1": "100 kWh, ohne Zählernummer", "z2": "7", "z3": "9"}
-    assert any("Zähler Gas TEST-G1" in h for h in aus["hinweise"])
     assert _pdf_hat(_pdf(client, aus, zum_ausfuellen=True), "TEST-S1, TEST-Keller")
 
     client.put(url, json={"zaehler": []})  # ausdrücklich keine eigenen Zähler
@@ -339,3 +354,40 @@ def test_zaehler_der_einheit_bestimmen_das_protokoll(client, vertrag, wohnung, o
     platz = _einheit(client, objekt, typ="Garage")
     client.put(f"/einheiten/{platz}/zaehler", json={"zaehler": liste[:1]})
     assert client.delete(f"/einheiten/{platz}").status_code == 204
+
+
+def test_geaenderte_zaehlernummer_kommt_in_die_liste_der_einheit(client, vertrag, wohnung):
+    url = f"/einheiten/{wohnung}/zaehler"
+    zeile = {"bezeichnung": "Strom", "nummer": "TEST-1", "ort": "", "masseinheit": "kWh"}
+    verteiler = [{"bezeichnung": "Heizkostenverteiler", "nummer": n, "ort": "", "masseinheit": ""} for n in ("TEST-7", "TEST-8")]
+    client.put(url, json={"zaehler": [zeile, *verteiler]})
+    alt = _altes_protokoll(client, vertrag)
+    alt["inhalt"]["zaehler"][0].update(nummer="TEST-0", stand="1")
+    _raum(alt, "Bad")["status"] = "nichts_aufgefallen"
+    _abschliessen(client, alt, "2026-02-01")
+    assert client.get(url).json()["zaehler"][0]["nummer"] == "TEST-1"  # Ein altes Protokoll sagt nichts über den heutigen Zähler.
+
+    aus = _neu(client, vertrag, "auszug")
+    assert aus["inhalt"]["zaehler"][0]["nummer"] == "TEST-1"
+    aus["inhalt"]["zaehler"][0].update(nummer="TEST-2", stand="9")
+    aus["inhalt"]["zaehler"][1].update(nummer="TEST-9")
+    _abschliessen(client, aus, "2027-01-15")
+    # Zwei gleich benannte Verteiler ohne Ort sind nicht eindeutig und bleiben, wie sie sind.
+    assert client.get(url).json()["zaehler"] == [{**zeile, "nummer": "TEST-2"}, *verteiler]
+
+
+def test_vertretung_und_zeugen(client, vertrag):
+    u = _neu(client, vertrag, "auszug")
+    assert u["inhalt"]["vertretung"] == "" and u["inhalt"]["zeugen"] == []
+    leer = _pdf(client, u, zum_ausfuellen=True)
+    assert _pdf_hat(leer, "in Vertretung, Name") and _pdf_hat(leer, "Zeuge oder Zeugin, falls dabei")
+    u["inhalt"].update(vertretung="TEST-Verwalterin", zeugen=["TEST-Nachbar"])
+    u = _speichern(client, u, unterschrift="verweigert", uebergeben_am="2027-01-15")
+    assert not any("bezeugen" in o for o in u["offen"])
+    for text in (_pdf(client, u, zum_ausfuellen=True), _pdf(client, u)):
+        assert _pdf_hat(text, "TEST-Verwalterin") and _pdf_hat(text, "in Vertretung für TEST-Vermieterin (Vermieter)")
+        assert _pdf_hat(text, "TEST-Nachbar (Zeuge oder Zeugin)") and not _pdf_hat(text, "falls dabei")
+    fertig = _pdf(client, _abschliessen(client, u, "2027-01-15"))
+    assert _pdf_hat(fertig, "TEST-Verwalterin") and _pdf_hat(fertig, "TEST-Nachbar")
+    # Ein neues Protokoll übernimmt keine Namen aus dem letzten.
+    assert "TEST-Nachbar" not in str(_neu(client, vertrag, "auszug")["inhalt"])

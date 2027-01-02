@@ -70,9 +70,9 @@ test("Übergabe: Einzug vorbereiten, nachtragen und abschließen, Auszug verglei
   await expect(auszug.getByText("Beim Einzug am 01.02.2024: TEST-Riss in einer Fliese")).toBeVisible();
   await expect(auszug.getByText("Beim Einzug: 3")).toBeVisible();
   for (const auswahl of await auszug.getByLabel("Besichtigung", { exact: true }).all()) await auswahl.selectOption("nichts_aufgefallen");
-  await auszug.getByLabel("Schlüssel zurück am").fill(vorher(5));
+  await auszug.getByLabel("Rückgabetag").fill(vorher(5));
   await auszug.getByLabel("Unterschriften").selectOption("nicht_erschienen");
-  await auszug.getByLabel("Zeugen und Grund").fill("TEST-Zeugin war dabei");
+  await auszug.getByLabel("Grund", { exact: true }).fill("TEST-Zeugin war dabei");
   await auszug.getByRole("button", { name: "Speichern und abschließen" }).click();
   await expect(auszug).toBeHidden();
   const auszugKarte = page.getByRole("article", { name: "Übergabe zum Auszug" });
@@ -132,7 +132,15 @@ test("Übergabe: Zähler der Einheit hinterlegen, altes Einzugsprotokoll nachtra
   await page.getByRole("button", { name: "Auszug vorbereiten" }).click();
   const auszug = page.getByRole("dialog", { name: "Übergabeprotokoll zum Auszug" });
   await expect(auszug.getByText("Beim Einzug am 01.03.2022: TEST-Fuge dunkel")).toBeVisible();
-  await expect(auszug.getByText("Beim Einzug: 321")).toBeVisible();
+  // Der Zähler steht mit Nummer, aber ohne Stand vom Einzug da
+  await expect(auszug.getByRole("group", { name: "Gas" }).getByLabel("Nummer")).toHaveValue("TEST-G7");
+  await expect(auszug.getByText("321")).toHaveCount(0);
+  await auszug.getByLabel("In Vertretung des Vermieters").fill("TEST-Verwalterin");
+  await auszug.getByLabel("Zeugen").fill("TEST-Nachbar");
+  await auszug.getByRole("button", { name: "Speichern", exact: true }).click();
+  await expect(auszug).toBeHidden();
+  await page.getByRole("article", { name: "Übergabe zum Auszug" }).getByRole("button", { name: "Bearbeiten und nachtragen" }).click();
+  await expect(auszug.getByLabel("Zeugen")).toHaveValue("TEST-Nachbar");
 
   // Die Nummer aus dem Protokoll in die Liste der Einheit holen
   await page.goto(`/einheiten/${einheit}`);

@@ -19551,7 +19551,7 @@ export interface components {
             termin_uhrzeit?: string | null;
             /**
              * Uebergeben Am
-             * @description Tag der Schlüsselübergabe; beim Auszug Beginn der Frist nach § 548 BGB
+             * @description Tag der Übergabe mit den Schlüsseln; beim Auszug Rückgabetag und Beginn der Frist nach § 548 BGB
              */
             uebergeben_am?: string | null;
             /**
@@ -19578,7 +19578,7 @@ export interface components {
             abweichende_ansichten: string;
             /**
              * Anwesende
-             * @description Wer dabei war, auch in Vollmacht oder als Zeuge
+             * @description Wer außerdem dabei war, auch in Vollmacht des Mieters
              * @default
              */
             anwesende: string;
@@ -19590,8 +19590,14 @@ export interface components {
             /** Mietsache */
             mietsache: string;
             /**
+             * Mietvertrag
+             * @description Bezug auf den Mietvertrag, z. B. Datum des Vertrags und Mietbeginn
+             * @default
+             */
+            mietvertrag: string;
+            /**
              * Neue Anschrift
-             * @description Beim Auszug: Anschrift für Abrechnung und Kaution (freiwillig)
+             * @description Beim Auszug: Anschrift für Abrechnung und Kaution
              * @default
              */
             neue_anschrift: string;
@@ -19617,10 +19623,28 @@ export interface components {
              */
             vermieter: string;
             /**
+             * Vertretung
+             * @description Wer die Übergabe in Vertretung des Vermieters macht und unterschreibt
+             * @default
+             */
+            vertretung: string;
+            /**
              * Zaehler
              * @default []
              */
             zaehler: components["schemas"]["Zaehler"][];
+            /**
+             * Zeugen
+             * @description Zeugen, die mit unterschreiben; freiwillig
+             * @default []
+             */
+            zeugen: string[];
+            /**
+             * Zurueckgelassen
+             * @description Beim Auszug: Sachen und Müll, die in der Mietsache geblieben sind
+             * @default
+             */
+            zurueckgelassen: string;
         };
         /** UebergabeNeu */
         UebergabeNeu: {
@@ -19719,10 +19743,6 @@ export interface components {
              * Format: date
              */
             uebergeben_am: string;
-            /** Zaehler */
-            zaehler: {
-                [key: string]: string;
-            };
         };
         /** UebernahmeIn */
         UebernahmeIn: {
