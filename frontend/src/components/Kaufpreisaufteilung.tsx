@@ -275,7 +275,7 @@ function Ablauf({ erwerbId, a, start, gespeichert, hinweise, schliessen }: {
           {ausfuellen.isPending ? "Wird ausgefüllt …" : "Abrufen und ausfüllen"}
         </Button>
         <p className="m-0 text-[13px] text-muted">
-          Klappt der Abruf nicht, bitte die Datei selbst <a href={a.arbeitshilfe_url} target="_blank" rel="noreferrer" className={link}>beim Bundesfinanzministerium herunterladen</a> und unverändert hochladen.
+          Das Ministerium lehnt automatische Abrufe zeitweise ab. Dann bitte die Datei selbst <a href={a.arbeitshilfe_url} target="_blank" rel="noreferrer" className={link}>beim Bundesfinanzministerium herunterladen</a> und unverändert hochladen.
         </p>
         <DateiKnopf text="Original auswählen" name="Original der Arbeitshilfe (Excel)" gesperrt={!bereit || ausfuellen.isPending} beiWahl={(datei) => ausfuellen.mutate({ datei, eingaben })} />
         <p className="m-0 text-[12.5px] text-muted">

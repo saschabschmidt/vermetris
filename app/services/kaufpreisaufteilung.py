@@ -18,6 +18,7 @@ import html
 import io
 import json
 import re
+import urllib.error
 import urllib.parse
 import urllib.request
 import zipfile
@@ -416,7 +417,13 @@ def _laden(url: str) -> bytes:
         with urllib.request.urlopen(anfrage, timeout=ZEITLIMIT) as antwort:  # noqa: S310 – feste https-Adresse
             ziel = urllib.parse.urlsplit(antwort.geturl())
             inhalt = antwort.read(MAX_BYTES + 1)
-    except OSError as fehler:  # auch HTTPError, URLError und Zeitüberschreitung
+    except urllib.error.HTTPError as fehler:
+        if fehler.code in (403, 429, 503):  # Die Seite prüft je nach Anschluss, ob ein Mensch zugreift. Das wird nicht umgangen.
+            raise AbrufFehler("Das Bundesfinanzministerium hat den automatischen Abruf abgelehnt. "
+                              "Bitte die Datei über den Link herunterladen und hier hochladen.") from fehler
+        raise AbrufFehler(f"Das Bundesfinanzministerium antwortet mit Fehler {fehler.code}. "
+                          "Bitte die Datei über den Link herunterladen und hier hochladen.") from fehler
+    except OSError as fehler:  # auch URLError und Zeitüberschreitung
         raise AbrufFehler("Die Datei ließ sich beim Bundesfinanzministerium nicht abrufen. Bitte über den Link herunterladen und hier hochladen.") from fehler
     if (ziel.scheme, ziel.hostname) != ("https", urllib.parse.urlsplit(URL).hostname) or len(inhalt) > MAX_BYTES:
         raise AbrufFehler("Das Bundesfinanzministerium hat eine unerwartete Antwort geliefert. Bitte die Datei über den Link herunterladen und hier hochladen.")

@@ -6,8 +6,10 @@ import hashlib
 import io
 import json
 import re
+import urllib.error
 import zipfile
 from datetime import date
+from email.message import Message
 
 import pytest
 from openpyxl import Workbook, load_workbook
@@ -286,6 +288,10 @@ def test_original_beim_ministerium_abrufen(client, original, monkeypatch):
         _abruf(monkeypatch, {ka.URL: antwort})
         r = holen()
         assert r.status_code == 502 and "hier hochladen" in r.json()["detail"]
+    for code, text in ((503, "Abruf abgelehnt"), (404, "Fehler 404")):
+        _abruf(monkeypatch, {ka.URL: urllib.error.HTTPError(ka.URL, code, "TEST", Message(), None)})
+        r = holen()
+        assert r.status_code == 502 and text in r.json()["detail"]
     # Fehlen Angaben, wird gar nicht erst abgerufen.
     gerufen = _abruf(monkeypatch, {})
     ein["baujahr"] = None
