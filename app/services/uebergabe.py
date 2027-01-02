@@ -35,7 +35,9 @@ ABSTELLFLAECHE = ("stellplatz", "garage", "tiefgarage", "carport")
 ERINNERN_VORHER = timedelta(days=60)
 
 WAENDE_TEXT = {"frisch": "Wände frisch gestrichen", "gebraucht": "Wände mit Gebrauchsspuren",
-               "renovierungsbeduerftig": "Wände renovierungsbedürftig"}
+               "stark_abgenutzt": "Wände stark abgenutzt oder beschädigt", "renovierungsbeduerftig": "Wände renovierungsbedürftig"}
+VORSCHADEN_TEXT = {"unveraendert": "Schaden vom Einzug unverändert", "verschlimmert": "Schaden vom Einzug verschlimmert",
+                   "beseitigt": "Schaden vom Einzug beseitigt"}
 STATUS_TEXT = {"offen": "", "nichts_aufgefallen": "Nichts aufgefallen", "feststellung": "", "nicht_besichtigt": "Nicht besichtigt",
                "nicht_erwaehnt": "Im Protokoll nicht erwähnt"}
 
@@ -75,6 +77,12 @@ def mietsache(vertrag: Mietvertrag) -> str:
     for e in einheiten(vertrag):
         je_anschrift.setdefault(e.anschrift, []).append(einheitname(e))
     return "\n".join(", ".join(filter(None, [anschrift, *namen])) for anschrift, namen in je_anschrift.items())
+
+
+def mietvertragtext(vertrag: Mietvertrag, art: str) -> str:
+    return ", ".join(filter(None, (f"vom {fmt_datum(vertrag.abschluss_am)}" if vertrag.abschluss_am else "",
+                                   f"Mietbeginn {fmt_datum(vertrag.startdatum)}",
+                                   f"Mietende {fmt_datum(vertrag.enddatum)}" if art == "auszug" and vertrag.enddatum else "")))
 
 
 def _stichtag(vertrag: Mietvertrag, art: str) -> date:
@@ -120,18 +128,38 @@ def _aus_protokoll(inhalt: UebergabeInhalt, einheit_id: int) -> list[EinheitZaeh
             for z in inhalt.zaehler if z.einheit_id == einheit_id]
 
 
+def _derselbe_platz(a: EinheitZaehlerEintrag, b: EinheitZaehlerEintrag) -> bool:
+    return a.bezeichnung.casefold() == b.bezeichnung.casefold() and (not a.ort or not b.ort or a.ort.casefold() == b.ort.casefold())
+
+
 def _nummern_ergaenzen(liste: list[EinheitZaehlerEintrag], protokoll: list[EinheitZaehlerEintrag]) -> list[EinheitZaehlerEintrag]:
     """Fehlende Nummern aus dem früheren Protokoll, sofern dort eindeutig derselbe Zähler steht."""
     vergeben = {z.nummer for z in liste}
     ergebnis = []
     for z in liste:
-        nummern = {p.nummer for p in protokoll if p.nummer and p.bezeichnung.casefold() == z.bezeichnung.casefold()
-                   and (not p.ort or not z.ort or p.ort.casefold() == z.ort.casefold())} - vergeben
+        nummern = {p.nummer for p in protokoll if p.nummer and _derselbe_platz(p, z)} - vergeben
         if not z.nummer and len(nummern) == 1:
             z = z.model_copy(update={"nummer": nummern.pop()})
             vergeben.add(z.nummer)
         ergebnis.append(z)
     return ergebnis
+
+
+def zaehlernummern_uebernehmen(db: Session, u: Uebergabe) -> None:
+    """Schreibt Nummern, die sich beim Termin als neu herausstellten, in die Liste der Einheit, sofern der Zähler eindeutig ist."""
+    inhalt = UebergabeInhalt.model_validate(u.inhalt)
+    for e in einheiten(u.mietvertrag):
+        liste, letztes = _zaehlerliste(db, e.id), _letztes_protokoll(db, e)
+        if not liste or u.nachgetragen or letztes is None or letztes.id != u.id:
+            continue
+        protokoll = _aus_protokoll(inhalt, e.id)
+        neu = []
+        for z in liste:
+            heute = [p for p in protokoll if _derselbe_platz(p, z)]
+            eindeutig = len(heute) == 1 and heute[0].nummer and sum(_derselbe_platz(heute[0], x) for x in liste) == 1
+            neu.append(z.model_copy(update={"nummer": heute[0].nummer}) if eindeutig else z)
+        if neu != liste:
+            db.merge(EinheitZaehler(einheit_id=e.id, zaehler=[z.model_dump() for z in neu]))
 
 
 def zaehler_lesen(db: Session, e: Einheit) -> EinheitZaehlerRead:
@@ -181,7 +209,7 @@ def _vorschlag_einheit(db: Session, e: Einheit, vorlage: UebergabeInhalt | None,
     liste, aus_protokoll = _zaehlerliste(db, e.id), _aus_protokoll(vorlage, e.id) if vorlage is not None else []
     zaehler = (aus_protokoll or _uebliche_zaehler(e)) if liste is None else _nummern_ergaenzen(liste, aus_protokoll)
     if vorlage is not None:
-        raeume = [r.model_copy(update={"status": "offen", "waende": None, "feststellung": ""})
+        raeume = [Raum(id=r.id, einheit_id=r.einheit_id, name=r.name, nutzung=r.nutzung, pruefen=r.pruefen)
                   for r in vorlage.raeume if r.einheit_id == e.id]
         schluessel = [s.model_copy(update={"anzahl": None, "bemerkung": ""}) for s in vorlage.schluessel if s.einheit_id == e.id]
     if not raeume:
@@ -219,7 +247,7 @@ def vorschlag(db: Session, vertrag: Mietvertrag, art: str, *, nachgetragen: bool
         raeume = [r.model_copy(update={"status": "nicht_erwaehnt"}) for r in raeume]
     name, anschrift, _ = wohnungsgeber.vermieter_am(db, vertrag.einheit, tag)
     u.inhalt = UebergabeInhalt(
-        mietsache=mietsache(vertrag), vermieter="\n".join(filter(None, (name, anschrift))),
+        mietsache=mietsache(vertrag), mietvertrag=mietvertragtext(vertrag, art), vermieter="\n".join(filter(None, (name, anschrift))),
         mieter=[p.name for p in parteien_am(vertrag, tag) if p.name],
         raeume=_nummeriert(raeume, "r"), schluessel=_nummeriert(schluessel, "s"), zaehler=_nummeriert(zaehler, "z"),
     ).model_dump(mode="json")
@@ -229,7 +257,9 @@ def vorschlag(db: Session, vertrag: Mietvertrag, art: str, *, nachgetragen: bool
 # --- Vergleich mit dem Einzug ---
 
 def raumtext(r: Raum) -> str:
-    teile = [STATUS_TEXT[r.status], WAENDE_TEXT[r.waende] if r.waende else "", r.feststellung]
+    status = "Keine neuen Auffälligkeiten" if r.vorschaden and r.status == "nichts_aufgefallen" else STATUS_TEXT[r.status]
+    teile = [status, "Nur teilweise besichtigt" if r.teilweise else "", VORSCHADEN_TEXT[r.vorschaden] if r.vorschaden else "",
+             WAENDE_TEXT[r.waende] if r.waende else "", r.feststellung]
     return ". ".join(t.rstrip(".") for t in teile if t)
 
 
@@ -241,76 +271,60 @@ def zaehlertext(z: Zaehler) -> str:
     return ", ".join(filter(None, (f"{z.stand} {z.masseinheit}".strip() if z.stand else "", z.bemerkung)))
 
 
-def _name(z: Raum | Schluessel | Zaehler) -> tuple[int, str]:
+def _name(z: Raum | Schluessel) -> tuple[int, str]:
     return z.einheit_id, (z.name if isinstance(z, Raum) else z.bezeichnung).casefold()
-
-
-def _zaehlerpaare(inhalt: UebergabeInhalt, frueher: UebergabeInhalt) -> list[tuple[Zaehler, Zaehler]]:
-    """Derselbe Zähler damals und heute. Die Nummer entscheidet: Nach einem Zählerwechsel wäre der alte Stand irreführend.
-
-    Ohne Nummer zählt der Ort. Hatte der einzige Zähler seiner Art damals keine Nummer, gilt er als derselbe; der Text sagt das dazu.
-    """
-    def gleiche(zeilen: list[Zaehler], z: Zaehler) -> list[Zaehler]:
-        return [x for x in zeilen if _name(x) == _name(z)]
-
-    paare = []
-    for z in inhalt.zaehler:
-        damals = gleiche(frueher.zaehler, z)
-        treffer = next((f for f in damals if f.nummer == z.nummer and (z.nummer or f.ort.casefold() == z.ort.casefold())), None)
-        if treffer is None and len(damals) == 1 and not damals[0].nummer and len(gleiche(inhalt.zaehler, z)) == 1:
-            treffer = damals[0]
-            if z.nummer and treffer.stand:
-                treffer = treffer.model_copy(update={"bemerkung": ", ".join(filter(None, ("ohne Zählernummer", treffer.bemerkung)))})
-        if treffer is not None:
-            paare.append((z, treffer))
-    return paare
 
 
 def _fehlt_gegenueber_einzug(inhalt: UebergabeInhalt, einzug: Uebergabe) -> list[str]:
     """Zeilen des Einzugsprotokolls ohne Gegenstück, etwa weil es erst nach dem Entwurf des Auszugs nachgetragen wurde."""
     frueher = UebergabeInhalt.model_validate(einzug.inhalt)
     heute = {_name(r) for r in inhalt.raeume} | {_name(s) for s in inhalt.schluessel}
-    gefunden = {f.id for _, f in _zaehlerpaare(inhalt, frueher)}
     return [*(r.name for r in frueher.raeume if _name(r) not in heute),
-            *(f"Schlüssel {s.bezeichnung}" for s in frueher.schluessel if s.anzahl and _name(s) not in heute),
-            *(" ".join(filter(None, ("Zähler", z.bezeichnung, z.nummer))) for z in frueher.zaehler if z.stand and z.id not in gefunden)]
+            *(f"Schlüssel {s.bezeichnung}" for s in frueher.schluessel if s.anzahl and _name(s) not in heute)]
 
 
 def vergleich(inhalt: UebergabeInhalt, einzug: Uebergabe | None) -> UebergabeVergleich | None:
+    """Räume und Schlüssel. Zählerstände vom Einzug fehlen bewusst: Für die Abrechnung genügt jedes Protokoll für sich,
+    und nach einem Zählerwechsel wären sie irreführend."""
     if einzug is None or einzug.uebergeben_am is None:
         return None
     frueher = UebergabeInhalt.model_validate(einzug.inhalt)
 
     raeume = {_name(r): raumtext(r) for r in frueher.raeume}
+    beschaedigt = {_name(r) for r in frueher.raeume if r.feststellung}
     schluessel = {_name(s): schluesseltext(s) for s in frueher.schluessel}
-    zaehler = {z.id: zaehlertext(f) for z, f in _zaehlerpaare(inhalt, frueher)}
     return UebergabeVergleich(
         einzug_id=einzug.id, uebergeben_am=einzug.uebergeben_am,
         raeume={r.id: t for r in inhalt.raeume if (t := raeume.get(_name(r)))},
+        vorschaeden=[r.id for r in inhalt.raeume if _name(r) in beschaedigt],
         schluessel={s.id: t for s in inhalt.schluessel if (t := schluessel.get(_name(s)))},
-        zaehler={kennung: text for kennung, text in zaehler.items() if text},
     )
 
 
 # --- Abschluss, Frist und Hinweise ---
 
-def offene_angaben(u: Uebergabe, inhalt: UebergabeInhalt) -> list[str]:
+def offene_angaben(u: Uebergabe, inhalt: UebergabeInhalt, einzug: Uebergabe | None) -> list[str]:
     """Was vor dem Abschließen fehlt. Jeder Raum braucht eine Angabe, sonst bleibt später unklar, ob er geprüft wurde."""
     offen = []
     if u.uebergeben_am is None:
-        offen.append("Tag der Schlüsselübergabe eintragen.")
+        offen.append("Rückgabetag eintragen." if u.art == "auszug" else "Tag der Schlüsselübergabe eintragen.")
     elif u.uebergeben_am > zeitbasis.heute():
-        offen.append("Der Tag der Schlüsselübergabe liegt in der Zukunft.")
+        offen.append(f"Der {'Rückgabetag' if u.art == 'auszug' else 'Tag der Schlüsselübergabe'} liegt in der Zukunft.")
     if u.unterschrift == "offen":
         offen.append("Angeben, ob beide Seiten unterschrieben haben.")
-    elif u.unterschrift != "beide" and not u.unterschrift_notiz:
+    elif u.unterschrift != "beide" and not u.unterschrift_notiz and not inhalt.zeugen:
         offen.append("Notieren, wer den Zustand bezeugen kann oder warum eine Unterschrift fehlt.")
     leer = [r.name for r in inhalt.raeume if r.status == "offen"]
     if leer:
         offen.append(f"Räume ohne Angabe: {', '.join(leer)}.")
-    ohne_text = [r.name for r in inhalt.raeume if r.status == "feststellung" and not r.feststellung]
+    ohne_text = [r.name for r in inhalt.raeume if (r.status == "feststellung" or r.vorschaden == "verschlimmert") and not r.feststellung]
     if ohne_text:
         offen.append(f"Feststellung beschreiben: {', '.join(ohne_text)}.")
+    vorher = vergleich(inhalt, einzug)
+    ungeklaert = [r.name for r in inhalt.raeume if vorher is not None and r.id in vorher.vorschaeden and r.vorschaden is None
+                  and r.status in ("nichts_aufgefallen", "feststellung")]
+    if ungeklaert:
+        offen.append(f"Angeben, was aus dem Schaden vom Einzug wurde: {', '.join(ungeklaert)}.")
     if u.protokoll_dokument_id is None:
         if u.nachgetragen and all(r.status == "nicht_erwaehnt" for r in inhalt.raeume):
             offen.append("Das alte Protokoll hochladen oder den Zustand mindestens eines Raums übertragen.")
@@ -326,6 +340,22 @@ def frist_bis(u: Uebergabe) -> date | None:
     return plus_monate(u.uebergeben_am, 6)
 
 
+ZUGANG = (("keller", ("keller", "abstellraum_ausserhalb")), ("dachboden", ("dachboden",)), ("garage", ("garage",)))
+
+
+def _schluessel_ohne_raum(inhalt: UebergabeInhalt) -> list[str]:
+    """Schlüssel zu Keller, Dachboden oder Garage, zu denen das Protokoll keinen Raum nennt."""
+    return [s.bezeichnung for s in inhalt.schluessel if s.anzahl != 0 and any(
+        wort in s.bezeichnung.casefold() and not any(wort in r.name.casefold() or r.nutzung in nutzungen for r in inhalt.raeume)
+        for wort, nutzungen in ZUGANG)]
+
+
+def _fehlende_schluessel(inhalt: UebergabeInhalt, einzug: Uebergabe) -> list[str]:
+    ausgegeben = {_name(s): s.anzahl for s in UebergabeInhalt.model_validate(einzug.inhalt).schluessel}
+    return [f"{s.bezeichnung} ({fehlt})" for s in inhalt.schluessel
+            if s.anzahl is not None and (fehlt := (ausgegeben.get(_name(s)) or 0) - s.anzahl) > 0]
+
+
 def hinweise(u: Uebergabe, inhalt: UebergabeInhalt, einzug: Uebergabe | None) -> list[str]:
     texte = []
     vertrag, heute = u.mietvertrag, zeitbasis.heute()
@@ -333,10 +363,13 @@ def hinweise(u: Uebergabe, inhalt: UebergabeInhalt, einzug: Uebergabe | None) ->
     wohnraum = any(not ist_abstellflaeche(e) for e in einheiten(vertrag))
     if u.unterschrift == "beide" and u.protokoll_dokument_id is None:
         texte.append("Das unterschriebene Protokoll ist noch nicht hinterlegt. Lade den Scan hoch; maßgeblich ist das Original.")
+    if not fertig and not u.nachgetragen and (ohne_raum := _schluessel_ohne_raum(inhalt)):
+        texte.append(f"Zu diesen Schlüsseln fehlt ein Raum im Protokoll: {', '.join(ohne_raum)}. Ergänze den Raum oder entferne den Schlüssel, "
+                     "wenn er nicht zur Wohnung gehört.")
     if u.art == "einzug":
-        if any(r.waende == "renovierungsbeduerftig" for r in inhalt.raeume):
-            texte.append("Räume sind renovierungsbedürftig übergeben: Eine Klausel, nach der der Mieter Schönheitsreparaturen trägt, "
-                         "ist dann ohne angemessenen Ausgleich in der Regel unwirksam (BGH, VIII ZR 185/14).")
+        if any(r.waende in ("stark_abgenutzt", "renovierungsbeduerftig") for r in inhalt.raeume):
+            texte.append("Räume sind mit stark abgenutzten Wänden übergeben. Gilt die Wohnung damit als unrenoviert, ist eine Klausel, nach der "
+                         "der Mieter Schönheitsreparaturen trägt, ohne angemessenen Ausgleich in der Regel unwirksam (BGH, VIII ZR 185/14).")
         return texte
     if einzug is None:
         texte.append("Zum Vertrag gibt es kein abgeschlossenes Einzugsprotokoll. Der Vergleich entfällt, und der Zustand beim Einzug "
@@ -345,6 +378,8 @@ def hinweise(u: Uebergabe, inhalt: UebergabeInhalt, einzug: Uebergabe | None) ->
     elif not fertig and (fehlt := _fehlt_gegenueber_einzug(inhalt, einzug)):
         texte.append(f"Das Einzugsprotokoll nennt außerdem: {', '.join(fehlt)}. Ergänze, was es noch gibt, mit demselben Namen; "
                      "dann steht der Stand vom Einzug daneben.")
+    if einzug is not None and (fehlend := _fehlende_schluessel(inhalt, einzug)):
+        texte.append(f"Gegenüber dem Einzug fehlen Schlüssel: {', '.join(fehlend)}. Halte unter „Anmerkung“ fest, wo sie sind.")
     if vertrag.enddatum is None:
         texte.append("Im Vertrag ist noch kein Vertragsende eingetragen; bis dahin entstehen weiter Forderungen.")
     elif u.uebergeben_am is not None and u.uebergeben_am < vertrag.enddatum:
@@ -356,6 +391,14 @@ def hinweise(u: Uebergabe, inhalt: UebergabeInhalt, einzug: Uebergabe | None) ->
     if not fertig and wohnraum:
         texte.append("Endet der Vertrag innerhalb des Abrechnungszeitraums, beauftrage beim Messdienst eine Zwischenablesung "
                      "(§ 9b HeizkostenV).")
+    if not fertig:
+        texte.append("Schreib jeden sichtbaren Schaden auf. Was erkennbar war und fehlt, kannst du später oft nicht mehr verlangen, trotz Vorbehalt "
+                     "(LG Essen, 10 S 147/23).")
+        texte.append("Findest du schwere Schäden oder Müll vor, nimm die Schlüssel trotzdem zurück, halte alles mit Fotos fest und sage zu Kosten "
+                     "und Kaution nichts zu. Was danach zu tun ist, steht im Handbuch unter „Schwere Schäden oder Müll beim Auszug“.")
+    elif not inhalt.neue_anschrift:
+        texte.append("Die neue Anschrift des Mieters fehlt. Frag schriftlich nach und sonst beim Einwohnermeldeamt, damit Betriebskostenabrechnung "
+                     "und Forderungen rechtzeitig ankommen.")
     frist = frist_bis(u)
     if frist is not None and u.frist_erledigt_am is None:
         texte.append(f"Ersatzansprüche wegen Schäden sind am {fmt_datum(frist)} verjährt (§ 548 BGB). Ob sie danach noch gegen die "
@@ -379,7 +422,7 @@ def lesen(db: Session, u: Uebergabe) -> UebergabeRead:
         inhalt=inhalt, einheiten=[UebergabeEinheit(id=i, name=n) for i, n in namen.items()], vergleich=vergleich(inhalt, einzug),
         fotos=[FotoRead(id=f.id, dokument_id=f.dokument_id, dateiname=f.dokument.dateiname, raum_id=f.raum_id) for f in u.fotos],
         nachtraege=[NachtragRead.model_validate(n) for n in u.nachtraege], frist_bis=frist_bis(u),
-        offen=offene_angaben(u, inhalt) if u.status == "entwurf" else [], hinweise=hinweise(u, inhalt, einzug),
+        offen=offene_angaben(u, inhalt, einzug) if u.status == "entwurf" else [], hinweise=hinweise(u, inhalt, einzug),
     )
 
 

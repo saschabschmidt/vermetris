@@ -93,11 +93,13 @@ def aendern(uebergabe_id: int, payload: UebergabeIn, request: Request, db: Sessi
 def abschliessen(uebergabe_id: int, request: Request, db: Session = Depends(get_db)):
     admin_aenderung(db, request)
     u = _entwurf(db, uebergabe_id)
-    offen = service.offene_angaben(u, UebergabeInhalt.model_validate(u.inhalt))
+    offen = service.offene_angaben(u, UebergabeInhalt.model_validate(u.inhalt), service.einzug_zu(db, u))
     if offen:
         raise HTTPException(422, " ".join(offen))
     u.status = "abgeschlossen"
     u.abgeschlossen_am = zeitbasis.jetzt()
+    db.flush()
+    service.zaehlernummern_uebernehmen(db, u)
     return _speichern(db, u)
 
 
