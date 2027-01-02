@@ -1173,6 +1173,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/bankunterlagen/paket": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Paket Inhalt
+         * @description Alle Dateien, die in das Paket können, mit Vorauswahl.
+         */
+        get: operations["paket_inhalt_bankunterlagen_paket_get"];
+        put?: never;
+        /**
+         * Paket Erstellen
+         * @description Erstellt das ZIP aus den gewählten Dateien und vermerkt es im Journal.
+         */
+        post: operations["paket_erstellen_bankunterlagen_paket_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bankunterlagen/pakete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Bisherige Pakete */
+        get: operations["bisherige_pakete_bankunterlagen_pakete_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/bankzuordnungen/{zuordnung_id}/mietmonat": {
         parameters: {
             query?: never;
@@ -10533,6 +10574,25 @@ export interface components {
             /** Zahlung Id */
             zahlung_id?: number | null;
         };
+        /** BisherigesPaket */
+        BisherigesPaket: {
+            /** Dateien */
+            dateien: string[];
+            /** Einheiten */
+            einheiten: string[];
+            /**
+             * Erstellt Am
+             * Format: date-time
+             */
+            erstellt_am: string;
+            /** Id */
+            id: number;
+            /**
+             * Stichtag
+             * Format: date
+             */
+            stichtag: string;
+        };
         /**
          * BloeckeEinstellung
          * @description Wert eines Schluessels „seite.<name>.bloecke“: Reihenfolge und eingeklappte Blöcke.
@@ -17571,6 +17631,72 @@ export interface components {
             /** Wert */
             wert: number | string;
         };
+        /** PaketDatei */
+        PaketDatei: {
+            /** Datum */
+            datum: string | null;
+            /** Groesse */
+            groesse: number | null;
+            /** Hinweis */
+            hinweis: string | null;
+            /** Original */
+            original: string | null;
+            /** Personenbezogen */
+            personenbezogen: boolean;
+            /** Pfad */
+            pfad: string;
+            /** Schluessel */
+            schluessel: string;
+            /** Titel */
+            titel: string;
+            /** Verfuegbar */
+            verfuegbar: boolean;
+            /** Vorausgewaehlt */
+            vorausgewaehlt: boolean;
+        };
+        /** PaketIn */
+        PaketIn: {
+            /** Dateien */
+            dateien: string[];
+            /** Einheit Ids */
+            einheit_ids?: number[] | null;
+            /** Haeuser */
+            haeuser?: number[] | null;
+            /**
+             * Iban Voll
+             * @default false
+             */
+            iban_voll: boolean;
+            /**
+             * Je Erwerb
+             * @default true
+             */
+            je_erwerb: boolean;
+            /**
+             * Mieter Namen
+             * @default false
+             */
+            mieter_namen: boolean;
+            /**
+             * Mit Kosten
+             * @default false
+             */
+            mit_kosten: boolean;
+            /**
+             * Nur Auszug
+             * @default false
+             */
+            nur_auszug: boolean;
+            /** Stichtag */
+            stichtag?: string | null;
+        };
+        /** PaketInhalt */
+        PaketInhalt: {
+            /** Dateien */
+            dateien: components["schemas"]["PaketDatei"][];
+            /** Hinweise */
+            hinweise: string[];
+        };
         /**
          * ParteiAustrittIn
          * @description Austritt einer Partei setzen; austritt ist Pflicht. Setzt die Austrittsfelder.
@@ -24589,6 +24715,97 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    paket_inhalt_bankunterlagen_paket_get: {
+        parameters: {
+            query?: {
+                stichtag?: string | null;
+                einheit_ids?: number[] | null;
+                haeuser?: number[] | null;
+                je_erwerb?: boolean;
+                mieter_namen?: boolean;
+                iban_voll?: boolean;
+                nur_auszug?: boolean;
+                mit_kosten?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaketInhalt"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    paket_erstellen_bankunterlagen_paket_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaketIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/zip": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    bisherige_pakete_bankunterlagen_pakete_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BisherigesPaket"][];
                 };
             };
         };

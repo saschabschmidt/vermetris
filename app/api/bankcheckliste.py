@@ -1,9 +1,10 @@
-"""Checkliste der Unterlagen für die Bank und Energieausweis am Haus."""
-from datetime import date
+"""Checkliste der Unterlagen für die Bank, ZIP-Paket und Energieausweis am Haus."""
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -13,7 +14,7 @@ from app.api.banktabellen import Einheiten, _stichtag
 from app.db import get_db
 from app.models import Einheit, Erwerb, Immobilie
 from app.models_bankunterlagen import Energieausweis, UnterlageAbwahl, UnterlageFrist
-from app.services import bankcheckliste
+from app.services import bankcheckliste, bankpaket
 from app.zugriff import nur_admin
 
 router = APIRouter(tags=["banktabellen"], dependencies=[nur_admin])
@@ -103,6 +104,78 @@ def frist_setzen(art: str, payload: FristIn, request: Request, db: Session = Dep
         raise HTTPException(404, "Für diese Unterlage gibt es keine Frist.")
     db.merge(UnterlageFrist(art=art, monate=payload.monate))
     db.commit()
+
+
+class PaketUmfang(BaseModel):
+    """Dieselbe Auswahl wie auf der Seite; sie bestimmt den Inhalt der Berichte."""
+    model_config = ConfigDict(extra="forbid")
+    stichtag: date | None = None
+    einheit_ids: list[int] | None = None
+    haeuser: list[int] | None = None
+    je_erwerb: bool = True
+    mieter_namen: bool = False
+    iban_voll: bool = False
+    nur_auszug: bool = False
+    mit_kosten: bool = False
+
+    def umfang(self) -> bankpaket.Umfang:
+        return bankpaket.Umfang(**self.model_dump(include=set(PaketUmfang.model_fields)) | {"stichtag": _stichtag(self.stichtag)})
+
+
+class PaketIn(PaketUmfang):
+    dateien: list[str] = Field(min_length=1)
+
+
+class PaketDatei(BaseModel):
+    schluessel: str
+    titel: str
+    pfad: str
+    datum: date | None
+    hinweis: str | None
+    personenbezogen: bool
+    vorausgewaehlt: bool
+    verfuegbar: bool
+    groesse: int | None
+    original: str | None
+
+
+class PaketInhalt(BaseModel):
+    dateien: list[PaketDatei]
+    hinweise: list[str]
+
+
+class BisherigesPaket(BaseModel):
+    id: int
+    erstellt_am: datetime
+    stichtag: date
+    einheiten: list[str]
+    dateien: list[str]
+
+
+@router.get("/bankunterlagen/paket", response_model=PaketInhalt)
+def paket_inhalt(response: Response, umfang: Annotated[PaketUmfang, Query()], db: Session = Depends(get_db)):
+    """Alle Dateien, die in das Paket können, mit Vorauswahl."""
+    response.headers["Cache-Control"] = "no-store"
+    dateien, hinweise = bankpaket.dateiliste(db, umfang.umfang())
+    return PaketInhalt(dateien=[PaketDatei.model_validate(d, from_attributes=True) for d in dateien], hinweise=hinweise)
+
+
+@router.post("/bankunterlagen/paket", response_class=StreamingResponse,
+             responses={200: {"content": {"application/zip": {"schema": {"type": "string", "format": "binary"}}}}})
+def paket_erstellen(payload: PaketIn, request: Request, db: Session = Depends(get_db)):
+    """Erstellt das ZIP aus den gewählten Dateien und vermerkt es im Journal."""
+    u = payload.umfang()
+    datei, eintrag = bankpaket.erstellen(db, u, payload.dateien)
+    db.rollback()  # die Schreibsperre erst nach dem Erstellen und nur kurz halten
+    bankpaket.vermerken(db, eintrag, admin_aenderung(db, request))
+    db.commit()
+    return StreamingResponse(datei, media_type="application/zip", headers={
+        "Content-Disposition": f'attachment; filename="unterlagen_bank_{u.stichtag.isoformat()}.zip"', "Cache-Control": "no-store"})
+
+
+@router.get("/bankunterlagen/pakete", response_model=list[BisherigesPaket])
+def bisherige_pakete(db: Session = Depends(get_db)):
+    return bankpaket.bisherige(db)
 
 
 Klasse = Literal["A+", "A", "B", "C", "D", "E", "F", "G", "H"]

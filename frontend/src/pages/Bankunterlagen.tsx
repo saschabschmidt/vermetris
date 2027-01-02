@@ -5,6 +5,7 @@ import { bankberichtHerunterladen, csvHerunterladen, excelHerunterladen, immobil
 import type { AdressZeile, AufstellungAuswahl, BankAuswahl, Bankvorschau, EigentumZeile, FinanzierungZeile, Mietaufstellung, MietaufstellungZeile } from "../api/banktabellen";
 import { Betrag, Button, Datum, Eingabe, FehlerAnzeige, Feld, Hinweis, Laden, Panel, Reiterleiste, SeitenKopf, Tabelle } from "../design";
 import { BankauswahlPanel } from "../components/Bankauswahl";
+import { BankpaketDialog } from "../components/Bankpaket";
 import { ImmobilienaufstellungAnzeige } from "../components/Immobilienaufstellung";
 import { UnterlagenchecklistePanel } from "../components/Unterlagencheckliste";
 import { FINANZIERUNG_LEISTE } from "../components/seitenReiter";
@@ -138,6 +139,7 @@ export default function Bankunterlagen() {
   const objekte = useImmobilien();
   const [download, setDownload] = useState<string | null>(null);
   const [downloadFehler, setDownloadFehler] = useState("");
+  const [paketOffen, setPaketOffen] = useState(false);
   const auswahl: BankAuswahl = {
     stichtag, einheit_ids: einheitIds, iban_voll: ibanVoll, je_erwerb: darstellung === "erwerb",
     haeuser: darstellung === "haus" ? (objekte.data ?? []).map((o) => o.id) : [],
@@ -178,13 +180,13 @@ export default function Bankunterlagen() {
     }
   }
 
-  const downloadKnopf = (art: string, titel: string, aufgabe: () => Promise<void>, gesperrt: boolean, primaer = false) => (
-    <Button key={art} variante={primaer ? "primaer" : undefined} disabled={gesperrt} onClick={() => void laden(art, aufgabe)}>
+  const downloadKnopf = (art: string, titel: string, aufgabe: () => Promise<void>, gesperrt: boolean) => (
+    <Button key={art} disabled={gesperrt} onClick={() => void laden(art, aufgabe)}>
       {download === art ? "Wird erstellt …" : titel}
     </Button>
   );
-  const knopf = (art: string, titel: string, aufgabe: () => Promise<void>, gesperrt = false, primaer = false) =>
-    downloadKnopf(art, titel, aufgabe, beschaeftigt || gesperrt, primaer);
+  const knopf = (art: string, titel: string, aufgabe: () => Promise<void>, gesperrt = false) =>
+    downloadKnopf(art, titel, aufgabe, beschaeftigt || gesperrt);
 
   return <>
     <SeitenKopf titel="Unterlagen für die Bank" unter="Berichte, Tabellen und Checkliste für frei gewählte Einheiten oder Erwerbe zum Stichtag" />
@@ -236,8 +238,11 @@ export default function Bankunterlagen() {
           {gewaehlt.size === 0 ? <p className="m-0 pb-3 text-note">Bitte mindestens eine Einheit auswählen.</p> : null}
           {downloadFehler && <div className="pb-3"><Hinweis art="fehler">{downloadFehler}</Hinweis></div>}
           <ul className="m-0 list-none p-0">
+            <Unterlage titel="Alles in einem Paket" text="Berichte und vorhandene Unterlagen der Checkliste in einer ZIP-Datei. Vorher siehst du die Dateiliste und wählst aus.">
+              <Button variante="primaer" disabled={beschaeftigt} onClick={() => setPaketOffen(true)}>Paket zusammenstellen</Button>
+            </Unterlage>
             <Unterlage titel="Bankbericht" text="Kaufpreis, Eigentümer, Wert, Beleihung, Ertrag, Darlehen, Fotos und Grundrisse der Auswahl. Ohne Mieterdaten.">
-              {knopf("bericht", "Bankbericht (PDF)", () => bankberichtHerunterladen(auswahl), false, true)}
+              {knopf("bericht", "Bankbericht (PDF)", () => bankberichtHerunterladen(auswahl))}
             </Unterlage>
             <Unterlage titel="Immobilienaufstellung" text="Alle Immobilien mit Wert, Miete, Darlehen und Grundschuld in einer Tabelle, wie Banken sie in der Selbstauskunft verlangen.">
               {([["pdf", "PDF"], ["xlsx", "Excel"], ["csv", "CSV"]] as const).map(([format, name]) => downloadKnopf(
@@ -258,6 +263,10 @@ export default function Bankunterlagen() {
           </ul>
         </div>
       </Panel>
+      {paketOffen ? <BankpaketDialog schliessen={() => setPaketOffen(false)} umfang={{
+        stichtag, einheit_ids: einheitIds, haeuser: auswahl.haeuser, je_erwerb: auswahl.je_erwerb, mieter_namen: mieterNamen, iban_voll: ibanVoll,
+        nur_auszug: nurAuszug, mit_kosten: mitKosten,
+      }} /> : null}
       <UnterlagenchecklistePanel stichtag={stichtag} einheitIds={einheitIds} />
       <Panel titel="1. Finanzierung und Marktwert">
         <Tabelle spalten={finanzierungsspalten(v)} zeilen={v.finanzierung} schluessel={(z) => z.einheit_ids.join("-")} mindestbreite={1400} leer="Keine Einheit ausgewählt." />

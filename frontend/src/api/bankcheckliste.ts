@@ -1,7 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, auspacken } from "./client";
 import type { Schemas } from "./client";
-import { einheitenListe } from "./banktabellen";
+import { einheitenListe, speichern } from "./banktabellen";
 
 export type ChecklistenZeile = Schemas["ChecklistenZeile"];
 export type Energieausweis = Schemas["EnergieausweisDaten-Output"];
@@ -36,6 +36,35 @@ export function useFristSetzen() {
     mutationFn: ({ art, monate }: { art: string; monate: number }) =>
       auspacken(api.PUT("/bankunterlagen/fristen/{art}", { params: { path: { art } }, body: { monate } })),
     onSuccess: () => qc.invalidateQueries({ queryKey: checkliste }),
+  });
+}
+
+export type PaketDatei = Schemas["PaketDatei"];
+export type PaketUmfang = Required<Omit<Schemas["PaketIn"], "dateien">>;
+
+const pakete = ["bankpakete"] as const;
+
+export function usePaketInhalt(umfang: PaketUmfang) {
+  return useQuery({
+    queryKey: ["bankpaket", umfang],
+    staleTime: 0,
+    gcTime: 0,
+    queryFn: () => auspacken(api.GET("/bankunterlagen/paket", {
+      params: { query: { ...umfang, einheit_ids: einheitenListe(umfang.einheit_ids), haeuser: umfang.haeuser?.length ? umfang.haeuser : undefined } },
+      cache: "no-store",
+    })),
+  });
+}
+
+export function useBisherigePakete() {
+  return useQuery({ queryKey: pakete, staleTime: 0, queryFn: () => auspacken(api.GET("/bankunterlagen/pakete")) });
+}
+
+export function usePaketErstellen() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: Schemas["PaketIn"]) => speichern(api.POST("/bankunterlagen/paket", { body, parseAs: "blob" }), "unterlagen_bank.zip"),
+    onSuccess: () => qc.invalidateQueries({ queryKey: pakete }),
   });
 }
 
