@@ -156,3 +156,25 @@ test("Außerhalb des Anordnen-Modus ist nichts verschiebbar", async ({ page, req
   await expect(page.getByRole("button", { name: "Block verschieben" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Anordnen", exact: true })).toBeVisible();
 });
+
+test("Umgeordnete Blöcke behalten Eingaben, wenn die Reihenfolge erst danach geladen ist", async ({ page, request }) => {
+  const schluessel = "seite.bank.bloecke";
+  const vorher = await (await request.get(`/api/konto/einstellungen/${schluessel}`)).json();
+  const konto = await (await request.post("/api/bankkonten", { data: { name: "TEST-Konto Anordnen" } })).json();
+  const speichern = (wert: unknown) => request.put(`/api/konto/einstellungen/${schluessel}`, { data: wert });
+  expect((await speichern({ reihenfolge: ["umsaetze", "import", "abgleich"], eingeklappt: [] })).ok()).toBeTruthy();
+  let freigeben = () => {};
+  const warten = new Promise<void>((fertig) => { freigeben = fertig; });
+  await page.route(`**/api/konto/einstellungen/${schluessel}`, async (route) => { await warten; await route.continue(); });
+
+  await page.goto(`/bank?konto=${konto.id}`);
+  const csv = "Buchungstag;Betrag;Name;Verwendungszweck\n02.01.2026;-20,00;TEST-Anbieter;TEST-Beitrag\n";
+  await page.getByLabel("Kontoauszüge auswählen").setInputFiles({ name: "TEST.csv", mimeType: "text/csv", buffer: Buffer.from(csv, "utf-8") });
+  const knopf = page.getByRole("button", { name: "1 Umsatz importieren" });
+  await expect(knopf).toBeVisible();
+  expect(await blockReihenfolge(page)).toEqual(["import", "umsaetze", "abgleich"]);
+  freigeben();
+  await expect.poll(() => blockReihenfolge(page)).toEqual(["umsaetze", "import", "abgleich"]);
+  await expect(knopf).toBeVisible();
+  await speichern(vorher?.wert ?? { reihenfolge: [], eingeklappt: [] });
+});

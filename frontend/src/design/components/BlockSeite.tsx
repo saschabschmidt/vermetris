@@ -58,16 +58,29 @@ function sammleBloecke(kinder: ReactNode, out: ReactElement<BlockProps>[]): void
   });
 }
 
-/** Rendert die Kinder; Block-Elemente werden in sortierter Reihenfolge an ihre Position gesetzt. */
-function rendern(kinder: ReactNode, sortiert: ReactElement<BlockProps>[]): ReactNode {
-  let i = 0;
-  return Children.map(kinder, (kind) => {
-    if (istBlock(kind)) return sortiert[i++];
-    if (isValidElement(kind) && kind.type === Fragment) {
-      return <Fragment key={kind.key}>{rendern(fragmentKinder(kind), sortiert)}</Fragment>;
+/**
+ * Kinder als eine flache Liste; Block-Elemente stehen in sortierter Reihenfolge an den Plätzen der Blöcke.
+ * Jeder Block behält seinen Schlüssel auch an einem anderen Platz. `Children.map` würde den Platz in den
+ * Schlüssel aufnehmen: Der Block entstünde beim Umordnen neu und verlöre Eingaben und geladene Dateien.
+ */
+function rendern(kinder: ReactNode, sortiert: ReactElement<BlockProps>[]): ReactNode[] {
+  const out: ReactNode[] = [];
+  let platz = 0;
+  const sammeln = (teil: ReactNode, pfad: string) => Children.forEach(teil, (kind, i) => {
+    if (istBlock(kind)) {
+      if (platz < sortiert.length) out.push(sortiert[platz++]);
+      return;
     }
-    return kind;
+    if (!isValidElement(kind)) {
+      out.push(kind);
+      return;
+    }
+    const schluessel = `${pfad}/${kind.key === null ? i : `k${kind.key}`}`;
+    if (kind.type === Fragment) sammeln(fragmentKinder(kind), schluessel);
+    else out.push(cloneElement(kind, { key: schluessel }));
   });
+  sammeln(kinder, "");
+  return out;
 }
 
 export function Griff({ titelId, block: blockProp }: { titelId: string; block?: BlockKontextWert | null }) {
