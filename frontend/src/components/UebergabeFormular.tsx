@@ -2,7 +2,7 @@
 import { useState } from "react";
 import type { ReactNode } from "react";
 import { useDokumente } from "../api/dokumente";
-import { RAUM_STATUS, UEBERGABE_ART, UNTERSCHRIFT, WAENDE, useScanSetzen, useUebergabeSpeichern } from "../api/uebergaben";
+import { RAUM_STATUS, UEBERGABE_ART, UNTERSCHRIFT, VORSCHADEN, WAENDE, useScanSetzen, useUebergabeSpeichern } from "../api/uebergaben";
 import type { Raum, Uebergabe, UebergabeIn, UebergabeInhalt } from "../api/uebergaben";
 import { Auswahl, Button, Dialog, Eingabe, Feld, Hinweis, formatDatum } from "../design";
 import BelegAuswahl from "./BelegAuswahl";
@@ -37,6 +37,10 @@ function AltesProtokoll({ uebergabe: u }: { uebergabe: Uebergabe }) {
   );
 }
 
+const Haken = ({ label, wert, setzen }: { label: string; wert: boolean; setzen: (wert: boolean) => void }) => (
+  <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" checked={wert} onChange={(e) => setzen(e.target.checked)} /> {label}</label>
+);
+
 function Frueher({ text, am }: { text: string | undefined; am: string | undefined }) {
   return text ? <span className="text-[12.5px] text-muted">Beim Einzug{am ? ` am ${formatDatum(am)}` : ""}: {text}</span> : null;
 }
@@ -57,7 +61,7 @@ export function UebergabeFormular({ uebergabe: u, schliessen }: { uebergabe: Ueb
   const frueher = u.vergleich;
   const mehrere = u.einheiten.length > 1;
 
-  const text = (feld: "mietsache" | "mietvertrag" | "zurueckgelassen" | "vermieter" | "vertretung" | "anwesende" | "neue_anschrift" | "abweichende_ansichten") =>
+  const text = (feld: "mietsache" | "mietvertrag" | "zurueckgelassen" | "einbauten" | "schluesselrueckgabe" | "vermieter" | "vertretung" | "anwesende" | "neue_anschrift" | "abweichende_ansichten") =>
     ({ value: inhalt[feld], onChange: (e: { target: { value: string } }) => setInhalt((i) => ({ ...i, [feld]: e.target.value })) });
   const aendern = <K extends keyof Listen>(liste: K, id: string, werte: Partial<Listen[K][number]>) =>
     setInhalt((i) => ({ ...i, [liste]: i[liste].map((z) => (z.id === id ? { ...z, ...werte } : z)) }));
@@ -104,10 +108,19 @@ export function UebergabeFormular({ uebergabe: u, schliessen }: { uebergabe: Ueb
           <Feld label="Wände">
             <Auswahl value={r.waende ?? ""} onChange={(e) => aendern("raeume", r.id, { waende: (e.target.value || null) as Raum["waende"] })}>
               <option value="">keine Angabe</option>
-              {Object.entries(WAENDE).map(([wert, titel]) => <option key={wert} value={wert}>{titel}</option>)}
+              {Object.entries(WAENDE).filter(([wert]) => wert !== "renovierungsbeduerftig" || r.waende === wert).map(([wert, titel]) => <option key={wert} value={wert}>{titel}</option>)}
             </Auswahl>
           </Feld>
         )}
+        {frueher?.vorschaeden.includes(r.id) ? (
+          <Feld label="Schaden vom Einzug">
+            <Auswahl value={r.vorschaden ?? ""} onChange={(e) => aendern("raeume", r.id, { vorschaden: (e.target.value || null) as Raum["vorschaden"] })}>
+              <option value="">keine Angabe</option>
+              {Object.entries(VORSCHADEN).map(([wert, titel]) => <option key={wert} value={wert}>{titel}</option>)}
+            </Auswahl>
+          </Feld>
+        ) : null}
+        {u.nachgetragen ? null : <span className="pb-2"><Haken label="nur teilweise besichtigt" wert={r.teilweise} setzen={(teilweise) => aendern("raeume", r.id, { teilweise })} /></span>}
         <span className="ml-auto"><Entfernen name={r.name} beiKlick={() => entfernen("raeume", r.id)} /></span>
       </div>
       <Frueher text={frueher?.raeume[r.id]} am={frueher?.uebergeben_am} />
@@ -123,6 +136,16 @@ export function UebergabeFormular({ uebergabe: u, schliessen }: { uebergabe: Ueb
           </Feld>
         )}
       </div>
+    </div>
+  );
+
+  const neuerPunkt = (vereinbarung: boolean) => dazu("offene_punkte", { id: kennung("offene_punkte", "p"), was: "", wer: "", bis: null, vereinbarung });
+  const punktZeile = (p: UebergabeInhalt["offene_punkte"][number]) => (
+    <div key={p.id} role="group" aria-label={p.was || "Neuer Punkt"} className="flex flex-wrap items-end gap-2">
+      <Feld label="Was"><Eingabe required maxLength={500} value={p.was} onChange={(e) => aendern("offene_punkte", p.id, { was: e.target.value })} className="w-80 max-w-full" /></Feld>
+      {p.vereinbarung || p.wer ? <Feld label="Wer"><Eingabe maxLength={200} value={p.wer} onChange={(e) => aendern("offene_punkte", p.id, { wer: e.target.value })} className="w-40" /></Feld> : null}
+      {p.vereinbarung || p.bis ? <Feld label="Bis"><Eingabe type="date" value={p.bis ?? ""} onChange={(e) => aendern("offene_punkte", p.id, { bis: e.target.value || null })} /></Feld> : null}
+      <span className="ml-auto"><Entfernen name={p.was} beiKlick={() => entfernen("offene_punkte", p.id)} /></span>
     </div>
   );
 
@@ -158,6 +181,7 @@ export function UebergabeFormular({ uebergabe: u, schliessen }: { uebergabe: Ueb
             hinweis={auszug ? "Tag, an dem du Wohnung und Schlüssel zurückbekommst; Beginn der sechs Monate nach § 548 BGB" : undefined}>
             <Eingabe type="date" value={kopf.uebergeben_am ?? ""} onChange={(e) => setKopf({ ...kopf, uebergeben_am: e.target.value || null })} />
           </Feld>
+          {auszug ? <Feld label="Schlüsselrückgabe" hinweis="Wie und an wen, z. B. Briefkasten"><Eingabe maxLength={200} className="w-64" {...text("schluesselrueckgabe")} /></Feld> : null}
           <Feld label="Begehung am" hinweis={u.nachgetragen ? undefined : "Leer, wenn am selben Tag"}><Eingabe type="date" value={kopf.termin_am ?? ""} onChange={(e) => setKopf({ ...kopf, termin_am: e.target.value || null })} /></Feld>
           <Feld label="Uhrzeit"><Eingabe type="time" value={kopf.termin_uhrzeit ?? ""} onChange={(e) => setKopf({ ...kopf, termin_uhrzeit: e.target.value || null })} /></Feld>
         </div>
@@ -165,13 +189,28 @@ export function UebergabeFormular({ uebergabe: u, schliessen }: { uebergabe: Ueb
         <Abschnitt titel="Räume" hinweis={u.nachgetragen ? "Übertrage den Wortlaut des alten Protokolls und benenne die Räume so wie dort."
           : "Halte fest, was zu sehen ist, mit Ort und Größe, z. B. „Kratzer im Laminat vor dem Fenster, etwa 40 cm“, aber nicht, wer dafür aufkommt. Jeder Raum braucht eine Angabe, auch „nicht besichtigt“."}>
           {jeEinheit(inhalt.raeume, raumZeile, "Raum hinzufügen", (einheit_id) => dazu("raeume", {
-            id: kennung("raeume", "r"), einheit_id, name: "", nutzung: null, pruefen: "Wände, Decke, Boden, Tür", status: u.nachgetragen ? "nicht_erwaehnt" : "offen", waende: null, feststellung: "",
+            id: kennung("raeume", "r"), einheit_id, name: "", nutzung: null, pruefen: "Wände, Decke, Boden, Tür", status: u.nachgetragen ? "nicht_erwaehnt" : "offen", teilweise: false, vorschaden: null, waende: null, feststellung: "",
           }))}
         </Abschnitt>
 
         {auszug ? (
-          <Abschnitt titel="Zurückgelassene Sachen und Müll" hinweis="Was in Wohnung, Keller oder Stellplatz geblieben ist, möglichst mit Menge und Raum. Leer, wenn alles geräumt ist.">
-            <textarea aria-label="Zurückgelassene Sachen und Müll" className={textfeld} rows={2} maxLength={2000} {...text("zurueckgelassen")} />
+          <Abschnitt titel="Räumung" hinweis="Zurückgelassene Sachen gehören weiter dem Mieter. Halte fest, was geblieben ist, mit Menge und Raum.">
+            <div className="flex flex-wrap gap-3">
+              <Feld label="Geräumt">
+                <Auswahl value={inhalt.raeumung ?? ""} onChange={(e) => setInhalt((i) => ({ ...i, raeumung: (e.target.value || null) as UebergabeInhalt["raeumung"] }))}>
+                  <option value="">keine Angabe</option><option value="vollstaendig">vollständig geräumt</option><option value="nicht_vollstaendig">nicht vollständig geräumt</option>
+                </Auswahl>
+              </Feld>
+              <Feld label="Reinigung">
+                <Auswahl value={inhalt.reinigung ?? ""} onChange={(e) => setInhalt((i) => ({ ...i, reinigung: (e.target.value || null) as UebergabeInhalt["reinigung"] }))}>
+                  <option value="">keine Angabe</option><option value="besenrein">besenrein</option><option value="nicht_besenrein">nicht besenrein</option>
+                </Auswahl>
+              </Feld>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Feld label="Zurückgelassene Sachen und Müll"><textarea className={textfeld} rows={2} maxLength={2000} {...text("zurueckgelassen")} /></Feld>
+              <Feld label="Einbauten und Veränderungen des Mieters"><textarea className={textfeld} rows={2} maxLength={2000} {...text("einbauten")} /></Feld>
+            </div>
           </Abschnitt>
         ) : null}
 
@@ -188,6 +227,8 @@ export function UebergabeFormular({ uebergabe: u, schliessen }: { uebergabe: Ueb
               <span className="ml-auto"><Entfernen name={s.bezeichnung} beiKlick={() => entfernen("schluessel", s.id)} /></span>
             </div>
           ), "Schlüssel hinzufügen", (einheit_id) => dazu("schluessel", { id: kennung("schluessel", "s"), einheit_id, bezeichnung: "", anzahl: null, bemerkung: "" }))}
+          {auszug ? <Haken label="Nach Angabe des Mieters gibt es keine weiteren Schlüssel und keine Nachschlüssel" wert={inhalt.keine_weiteren_schluessel}
+            setzen={(keine_weiteren_schluessel) => setInhalt((i) => ({ ...i, keine_weiteren_schluessel }))} /> : null}
         </Abschnitt>
 
         <Abschnitt titel="Zählerstände" hinweis="Welche Zähler es gibt, hinterlegst du auf der Seite der Einheit unter „Zähler“. Stimmt beim Termin eine Nummer nicht mehr, ändere sie hier; beim Abschließen übernimmt Vermetris sie in die Liste.">
@@ -204,22 +245,20 @@ export function UebergabeFormular({ uebergabe: u, schliessen }: { uebergabe: Ueb
           ), "Zähler hinzufügen", (einheit_id) => dazu("zaehler", { id: kennung("zaehler", "z"), einheit_id, bezeichnung: "", nummer: "", ort: "", masseinheit: "", stand: "", bemerkung: "" }))}
         </Abschnitt>
 
-        <Abschnitt titel="Offene Punkte" hinweis="Was noch zu erledigen ist, z. B. „Kellerschlüssel nachreichen“">
-          {inhalt.offene_punkte.map((p) => (
-            <div key={p.id} role="group" aria-label={p.was || "Neuer Punkt"} className="flex flex-wrap items-end gap-2">
-              <Feld label="Was"><Eingabe required maxLength={500} value={p.was} onChange={(e) => aendern("offene_punkte", p.id, { was: e.target.value })} className="w-80 max-w-full" /></Feld>
-              <Feld label="Wer"><Eingabe maxLength={200} value={p.wer} onChange={(e) => aendern("offene_punkte", p.id, { wer: e.target.value })} className="w-40" /></Feld>
-              <Feld label="Bis"><Eingabe type="date" value={p.bis ?? ""} onChange={(e) => aendern("offene_punkte", p.id, { bis: e.target.value || null })} /></Feld>
-              <span className="ml-auto"><Entfernen name={p.was} beiKlick={() => entfernen("offene_punkte", p.id)} /></span>
-            </div>
-          ))}
-          <span><Button type="button" groesse="klein" onClick={() => dazu("offene_punkte", { id: kennung("offene_punkte", "p"), was: "", wer: "", bis: null })}>Punkt hinzufügen</Button></span>
+        <Abschnitt titel="Noch zu klären" hinweis="Fragen, Prüfungen oder Kostenvoranschläge. Nur festgehalten, daraus folgt keine Verpflichtung.">
+          {inhalt.offene_punkte.filter((p) => !p.vereinbarung).map(punktZeile)}
+          <span><Button type="button" groesse="klein" onClick={() => neuerPunkt(false)}>Punkt hinzufügen</Button></span>
+        </Abschnitt>
+
+        <Abschnitt titel="Vereinbarungen" hinweis="Nur was beide Seiten ausdrücklich vereinbart und im Protokoll eigens unterschrieben haben, z. B. „Kellerschlüssel nachreichen“. Schreib hier nichts hinein, was weitere Ansprüche ausschließt.">
+          {inhalt.offene_punkte.filter((p) => p.vereinbarung).map(punktZeile)}
+          <span><Button type="button" groesse="klein" onClick={() => neuerPunkt(true)}>Vereinbarung hinzufügen</Button></span>
         </Abschnitt>
 
         <Abschnitt titel="Abschluss">
           <div className="grid gap-3 sm:grid-cols-2">
             {auszug ? (
-              <Feld label="Neue Anschrift des Mieters" hinweis="Für Abrechnung und Kaution. Nennt der Mieter sie nicht, halte das als offenen Punkt fest."><textarea className={textfeld} rows={2} maxLength={2000} {...text("neue_anschrift")} /></Feld>
+              <Feld label="Neue Anschrift des Mieters" hinweis={`Für Abrechnung und Kaution.${inhalt.mieter.length > 1 ? " Ziehen die Mieter an verschiedene Orte, je Person eine Zeile mit Namen." : ""}`}><textarea className={textfeld} rows={2} maxLength={2000} {...text("neue_anschrift")} /></Feld>
             ) : null}
             <Feld label="Abweichende Ansichten" hinweis="nur wenn im Protokoll von Hand etwas dazu steht; im Ausdruck gibt es kein Feld dafür"><textarea className={textfeld} rows={2} maxLength={2000} {...text("abweichende_ansichten")} /></Feld>
             <Feld label="Unterschriften">
@@ -236,6 +275,8 @@ export function UebergabeFormular({ uebergabe: u, schliessen }: { uebergabe: Ueb
               <textarea className={textfeld} rows={2} maxLength={2000} value={kopf.notiz ?? ""} onChange={(e) => setKopf({ ...kopf, notiz: e.target.value })} />
             </Feld>
           </div>
+          <Haken label="Der Mieter hat eine Kopie oder Fotos des Protokolls erhalten" wert={inhalt.kopie_erhalten}
+            setzen={(kopie_erhalten) => setInhalt((i) => ({ ...i, kopie_erhalten }))} />
         </Abschnitt>
 
         {speichern.isError ? <Hinweis art="fehler" titel="Noch nicht fertig">{speichern.error.message}</Hinweis> : null}

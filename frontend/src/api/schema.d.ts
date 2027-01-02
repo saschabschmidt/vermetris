@@ -17048,12 +17048,21 @@ export interface components {
              */
             von: string;
         };
-        /** OffenerPunkt */
+        /**
+         * OffenerPunkt
+         * @description Etwas, das noch zu klären ist, oder eine ausdrückliche Vereinbarung beider Seiten.
+         */
         OffenerPunkt: {
             /** Bis */
             bis?: string | null;
             /** Id */
             id: string;
+            /**
+             * Vereinbarung
+             * @description Verbindlich vereinbart; sonst nur festgehalten, ohne Verpflichtung
+             * @default false
+             */
+            vereinbarung: boolean;
             /** Was */
             was: string;
             /**
@@ -17580,10 +17589,21 @@ export interface components {
              */
             status: "offen" | "nichts_aufgefallen" | "feststellung" | "nicht_besichtigt" | "nicht_erwaehnt";
             /**
+             * Teilweise
+             * @description Nur ein Teil des Raums ließ sich besichtigen
+             * @default false
+             */
+            teilweise: boolean;
+            /**
+             * Vorschaden
+             * @description Beim Auszug: was aus dem Schaden laut Einzugsprotokoll wurde
+             */
+            vorschaden?: ("unveraendert" | "verschlimmert" | "beseitigt") | null;
+            /**
              * Waende
              * @description Zustand der Wandflächen; wichtig für Schönheitsreparaturen
              */
-            waende?: ("frisch" | "gebraucht" | "renovierungsbeduerftig") | null;
+            waende?: ("frisch" | "gebraucht" | "stark_abgenutzt" | "renovierungsbeduerftig") | null;
         };
         /** RaumFlaeche */
         RaumFlaeche: {
@@ -19583,6 +19603,24 @@ export interface components {
              */
             anwesende: string;
             /**
+             * Einbauten
+             * @description Beim Auszug: Einbauten und Veränderungen des Mieters, die noch da sind
+             * @default
+             */
+            einbauten: string;
+            /**
+             * Keine Weiteren Schluessel
+             * @description Nach Angabe des Mieters gibt es keine weiteren Schlüssel oder Nachschlüssel
+             * @default false
+             */
+            keine_weiteren_schluessel: boolean;
+            /**
+             * Kopie Erhalten
+             * @description Der Mieter hat eine Kopie des Protokolls bekommen
+             * @default false
+             */
+            kopie_erhalten: boolean;
+            /**
              * Mieter
              * @default []
              */
@@ -19611,11 +19649,21 @@ export interface components {
              * @default []
              */
             raeume: components["schemas"]["Raum"][];
+            /** Raeumung */
+            raeumung?: ("vollstaendig" | "nicht_vollstaendig") | null;
+            /** Reinigung */
+            reinigung?: ("besenrein" | "nicht_besenrein") | null;
             /**
              * Schluessel
              * @default []
              */
             schluessel: components["schemas"]["Schluessel"][];
+            /**
+             * Schluesselrueckgabe
+             * @description Beim Auszug: wie und an wen die Schlüssel kamen, z. B. Briefkasten
+             * @default
+             */
+            schluesselrueckgabe: string;
             /**
              * Vermieter
              * @description Name und Anschrift
@@ -19743,6 +19791,11 @@ export interface components {
              * Format: date
              */
             uebergeben_am: string;
+            /**
+             * Vorschaeden
+             * @description Räume, zu denen das Einzugsprotokoll einen Schaden beschreibt
+             */
+            vorschaeden: string[];
         };
         /** UebernahmeIn */
         UebernahmeIn: {

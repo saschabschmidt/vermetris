@@ -71,8 +71,18 @@ test("Übergabe: Einzug vorbereiten, nachtragen und abschließen, Auszug verglei
   await expect(auszug.getByText("Beim Einzug: 3")).toBeVisible();
   for (const auswahl of await auszug.getByLabel("Besichtigung", { exact: true }).all()) await auswahl.selectOption("nichts_aufgefallen");
   await auszug.getByLabel("Rückgabetag").fill(vorher(5));
+  await auszug.getByLabel("Schlüsselrückgabe").fill("TEST-Briefkasten");
+  await auszug.getByLabel("Geräumt").selectOption("nicht_vollstaendig");
+  await auszug.getByRole("button", { name: "Vereinbarung hinzufügen" }).click();
+  await auszug.getByRole("group", { name: "Neuer Punkt" }).getByLabel("Was").fill("TEST-Schlüssel nachreichen");
+  await auszug.getByRole("button", { name: "Punkt hinzufügen" }).click();
+  await expect(auszug.getByRole("region", { name: "Noch zu klären" }).getByLabel("Bis")).toHaveCount(0);
+  await auszug.getByRole("group", { name: "Neuer Punkt" }).getByRole("button", { name: "entfernen" }).click();
   await auszug.getByLabel("Unterschriften").selectOption("nicht_erschienen");
   await auszug.getByLabel("Grund", { exact: true }).fill("TEST-Zeugin war dabei");
+  await auszug.getByRole("button", { name: "Speichern und abschließen" }).click();
+  await expect(auszug.getByText("Angeben, was aus dem Schaden vom Einzug wurde: Bad.")).toBeVisible();
+  await auszug.getByRole("group", { name: "Bad", exact: true }).getByLabel("Schaden vom Einzug").selectOption("unveraendert");
   await auszug.getByRole("button", { name: "Speichern und abschließen" }).click();
   await expect(auszug).toBeHidden();
   const auszugKarte = page.getByRole("article", { name: "Übergabe zum Auszug" });
