@@ -11,7 +11,7 @@ export type Auszahlung = Schemas["Auszahlung"];
 
 /** Nach jeder Änderung an Darlehen: Liste, Plan, Kennzahlen und Auswertungen neu laden. */
 function neu(qc: ReturnType<typeof useQueryClient>) {
-  for (const k of ["darlehen", "darlehensplan", "zinsperioden", "sondertilgungen", "ratenaenderungen", "zinsen", "portfolio-kpis", "bewirtschaftung", "steuer", "ausgaben"]) {
+  for (const k of ["darlehen", "darlehensplan", "darlehen-ist", "darlehen-ist-plan", "zinsperioden", "sondertilgungen", "ratenaenderungen", "zinsen", "portfolio-kpis", "bewirtschaftung", "steuer", "ausgaben"]) {
     void qc.invalidateQueries({ queryKey: [k] });
   }
 }
@@ -19,7 +19,7 @@ function neu(qc: ReturnType<typeof useQueryClient>) {
 /** Aktualisiert auch die Ansichten, deren Werte aus dem Auszahlungsstand berechnet sind. */
 export function auszahlungenNeu(qc: ReturnType<typeof useQueryClient>) {
   neu(qc);
-  for (const k of ["auszahlungen", "darlehen-ist", "darlehen-ist-plan", "analytics", "kennzahlen", "objektaenderungen"]) {
+  for (const k of ["auszahlungen", "analytics", "kennzahlen", "objektaenderungen"]) {
     void qc.invalidateQueries({ queryKey: [k] });
   }
 }

@@ -11196,6 +11196,11 @@ export interface components {
         DarlehensZahlungRead: {
             /** Aufteilung */
             aufteilung?: string | null;
+            /**
+             * Aufteilung Veraltet
+             * @default false
+             */
+            aufteilung_veraltet: boolean;
             /** Bank Zuordnung Id */
             bank_zuordnung_id?: number | null;
             /** Betrag */

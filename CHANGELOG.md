@@ -33,6 +33,7 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 - **Suche nach Mietern, Erwerben und Darlehen:** Die Befehlspalette (Strg K bzw. ⌘K) findet Mietverträge über den Namen der Mieter, Erwerbe über Bezeichnung oder Datum und Darlehen über den Kreditgeber. Treffer im Bestand stehen vor Seiten, die nur über ein Stichwort passen.
 - **Ausgaben durchsuchen:** Ein Suchfeld findet Ausgaben nach Lieferant, Beschreibung, Rechnungsnummer, Kategorie oder Betrag.
 - **„Erfassen“ im Menü:** Mietzahlung, Ausgabe, Dokument, Mietvertrag, Instandhaltung und Erwerb lassen sich von jeder Seite aus erfassen, auch über die Befehlspalette.
+- **Hinweis bei veralteter Aufteilung einer Darlehensrate:** Ändern sich nach der Übernahme von Zins und Tilgung aus dem Plan die Konditionen, zeigt die Zahlung unter „Gezahlte Raten (Ist)“ die heutigen Planwerte. „Neu aus Plan übernehmen“ ersetzt die gespeicherte Aufteilung. Von Hand eingetragene Aufteilungen bleiben unverändert.
 
 ### Geändert
 

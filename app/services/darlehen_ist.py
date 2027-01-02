@@ -55,6 +55,16 @@ def plan_monat(d: Darlehen, monat: date, plan: Optional[darlehensplan.Plan] = No
             "tilgung": sum((z.tilgung for z in zeilen), NULL)}
 
 
+def aufteilung_veraltet(dz: DarlehensZahlung, plan: Optional[dict]) -> bool:
+    """Aus dem Plan übernommene Aufteilung, die der heutige Plan so nicht mehr ergibt.
+
+    Die Übernahme speichert die Werte; geänderte Konditionen (Zinsmethode, Zinssatz, Sondertilgung …) ändern
+    danach nur den Plan. Von Hand eingetragene Aufteilungen dürfen abweichen und gelten nie als veraltet."""
+    if dz.aufteilung != "plan":
+        return False
+    return plan is None or (auf_cent(dz.zinsen), auf_cent(dz.tilgung)) != (auf_cent(plan["zinsen"]), auf_cent(plan["tilgung"]))
+
+
 def zahlung_lesen(dz: DarlehensZahlung, plan: Optional[dict]) -> dict:
     return {
         "id": dz.id, "darlehen_id": dz.darlehen_id, "datum": dz.datum, "ratenmonat": dz.ratenmonat, "betrag": float(dz.betrag),
@@ -65,6 +75,7 @@ def zahlung_lesen(dz: DarlehensZahlung, plan: Optional[dict]) -> dict:
         "plan_rate": float(plan["rate"]) if plan else None,
         "plan_zinsen": float(plan["zinsen"]) if plan else None,
         "plan_tilgung": float(plan["tilgung"]) if plan else None,
+        "aufteilung_veraltet": aufteilung_veraltet(dz, plan),
     }
 
 
