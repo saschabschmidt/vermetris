@@ -15,7 +15,11 @@ export const RAUM_STATUS: Record<Raum["status"], string> = {
   nicht_erwaehnt: "im alten Protokoll nicht erwähnt",
 };
 export const WAENDE: Record<NonNullable<Raum["waende"]>, string> = {
-  frisch: "frisch gestrichen", gebraucht: "Gebrauchsspuren", renovierungsbeduerftig: "renovierungsbedürftig",
+  frisch: "frisch gestrichen", gebraucht: "Gebrauchsspuren", stark_abgenutzt: "stark abgenutzt oder beschädigt",
+  renovierungsbeduerftig: "renovierungsbedürftig",  // nur noch in älteren Protokollen
+};
+export const VORSCHADEN: Record<NonNullable<Raum["vorschaden"]>, string> = {
+  unveraendert: "unverändert", verschlimmert: "verschlimmert", beseitigt: "beseitigt",
 };
 export const UNTERSCHRIFT: Record<Uebergabe["unterschrift"], string> = {
   offen: "noch keine Angabe", beide: "Beide Seiten haben unterschrieben", verweigert: "Eine Seite hat nicht unterschrieben",

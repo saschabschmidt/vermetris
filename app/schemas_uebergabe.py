@@ -12,7 +12,11 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_vali
 
 Art = Literal["einzug", "auszug"]
 Raumstatus = Literal["offen", "nichts_aufgefallen", "feststellung", "nicht_besichtigt", "nicht_erwaehnt"]
-Waende = Literal["frisch", "gebraucht", "renovierungsbeduerftig"]
+# „renovierungsbeduerftig“ wertet statt zu beschreiben und wird nicht mehr angeboten, bleibt aber in älteren Protokollen lesbar.
+Waende = Literal["frisch", "gebraucht", "stark_abgenutzt", "renovierungsbeduerftig"]
+Vorschaden = Literal["unveraendert", "verschlimmert", "beseitigt"]
+Raeumung = Literal["vollstaendig", "nicht_vollstaendig"]
+Reinigung = Literal["besenrein", "nicht_besenrein"]
 Unterschrift = Literal["offen", "beide", "verweigert", "nicht_erschienen"]
 
 Kennung = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_-]{1,40}$")]
@@ -32,6 +36,8 @@ class Raum(_Zeile):
     nutzung: Optional[Kurz] = Field(default=None, description="Nutzung wie im Grundriss, z. B. bad")
     pruefen: Lang = Field(default="", description="Stichworte für die Besichtigung")
     status: Raumstatus = "offen"
+    teilweise: bool = Field(default=False, description="Nur ein Teil des Raums ließ sich besichtigen")
+    vorschaden: Optional[Vorschaden] = Field(default=None, description="Beim Auszug: was aus dem Schaden laut Einzugsprotokoll wurde")
     waende: Optional[Waende] = Field(default=None, description="Zustand der Wandflächen; wichtig für Schönheitsreparaturen")
     feststellung: Lang = ""
 
@@ -69,11 +75,13 @@ class Zaehler(_Zeile, EinheitZaehlerEintrag):
 
 
 class OffenerPunkt(BaseModel):
+    """Etwas, das noch zu klären ist, oder eine ausdrückliche Vereinbarung beider Seiten."""
     model_config = ConfigDict(extra="forbid")
     id: Kennung
     was: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
     wer: Kurz = ""
     bis: Optional[date] = None
+    vereinbarung: bool = Field(default=False, description="Verbindlich vereinbart; sonst nur festgehalten, ohne Verpflichtung")
 
 
 class UebergabeInhalt(BaseModel):
@@ -82,8 +90,18 @@ class UebergabeInhalt(BaseModel):
     mietsache: Lang
     vermieter: Lang = Field(default="", description="Name und Anschrift")
     mieter: list[Name] = Field(default=[], max_length=20)
-    anwesende: Lang = Field(default="", description="Wer dabei war, auch in Vollmacht oder als Zeuge")
-    neue_anschrift: Lang = Field(default="", description="Beim Auszug: Anschrift für Abrechnung und Kaution (freiwillig)")
+    mietvertrag: Kurz = Field(default="", description="Bezug auf den Mietvertrag, z. B. Datum des Vertrags und Mietbeginn")
+    vertretung: Kurz = Field(default="", description="Wer die Übergabe in Vertretung des Vermieters macht und unterschreibt")
+    zeugen: list[Name] = Field(default=[], max_length=10, description="Zeugen, die mit unterschreiben; freiwillig")
+    anwesende: Lang = Field(default="", description="Wer außerdem dabei war, auch in Vollmacht des Mieters")
+    neue_anschrift: Lang = Field(default="", description="Beim Auszug: Anschrift für Abrechnung und Kaution")
+    schluesselrueckgabe: Kurz = Field(default="", description="Beim Auszug: wie und an wen die Schlüssel kamen, z. B. Briefkasten")
+    keine_weiteren_schluessel: bool = Field(default=False, description="Nach Angabe des Mieters gibt es keine weiteren Schlüssel oder Nachschlüssel")
+    raeumung: Optional[Raeumung] = None
+    reinigung: Optional[Reinigung] = None
+    einbauten: Lang = Field(default="", description="Beim Auszug: Einbauten und Veränderungen des Mieters, die noch da sind")
+    kopie_erhalten: bool = Field(default=False, description="Der Mieter hat eine Kopie des Protokolls bekommen")
+    zurueckgelassen: Lang = Field(default="", description="Beim Auszug: Sachen und Müll, die in der Mietsache geblieben sind")
     raeume: list[Raum] = Field(default=[], max_length=100)
     schluessel: list[Schluessel] = Field(default=[], max_length=50)
     zaehler: list[Zaehler] = Field(default=[], max_length=50)
@@ -108,7 +126,7 @@ class UebergabeIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     termin_am: Optional[date] = None
     termin_uhrzeit: Optional[Annotated[str, StringConstraints(pattern=r"^([01]\d|2[0-3]):[0-5]\d$")]] = None
-    uebergeben_am: Optional[date] = Field(default=None, description="Tag der Schlüsselübergabe; beim Auszug Beginn der Frist nach § 548 BGB")
+    uebergeben_am: Optional[date] = Field(default=None, description="Tag der Übergabe mit den Schlüsseln; beim Auszug Rückgabetag und Beginn der Frist nach § 548 BGB")
     unterschrift: Unterschrift = "offen"
     unterschrift_notiz: Optional[Lang] = Field(default=None, description="Zeugen oder Grund, wenn nicht beide Seiten unterschrieben haben")
     notiz: Optional[Lang] = Field(default=None, description="Interne Notiz; steht nie im Protokoll")
@@ -160,8 +178,8 @@ class UebergabeVergleich(BaseModel):
     einzug_id: int
     uebergeben_am: date
     raeume: dict[str, str]
+    vorschaeden: list[str] = Field(description="Räume, zu denen das Einzugsprotokoll einen Schaden beschreibt")
     schluessel: dict[str, str]
-    zaehler: dict[str, str]
 
 
 class UebergabeRead(BaseModel):
