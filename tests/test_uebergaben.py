@@ -219,7 +219,7 @@ def test_scan_und_fotos(client, vertrag, wohnung):
     u = _speichern(client, u)
     assert u["fotos"][0]["raum_id"] is None
     u = client.delete(f"{basis}/fotos/{u['fotos'][0]['id']}").json()
-    assert u["fotos"] == [] and client.delete(f"/dokumente/{foto}").status_code == 204
+    assert u["fotos"] == [] and client.get(f"/dokumente/{foto}").json()["geloescht_am"]
 
     u = _abschliessen(client, u, "2026-02-01")
     assert any("noch nicht hinterlegt" in h for h in u["hinweise"])
@@ -227,6 +227,39 @@ def test_scan_und_fotos(client, vertrag, wohnung):
     assert u["protokoll_dokument_id"] == scan and u["hinweise"] == []
     assert client.put(f"{basis}/scan", json={"dokument_id": None}).status_code == 409
     assert client.delete(f"/dokumente/{scan}").status_code == 409
+
+
+@pytest.mark.parametrize("fertig", [False, True])
+def test_foto_umordnen_und_loeschen(client, vertrag, db_session, fertig):
+    u = _neu(client, vertrag)
+    bad, flur = _raum(u, "Bad")["id"], _raum(u, "Flur")["id"]
+    if fertig:
+        u = _abschliessen(client, u, "2026-02-01")
+    foto, eigenes = _hochladen(client, vertrag), _hochladen(client, vertrag, inhalt=PNG + b"2")
+    client.patch(f"/dokumente/{foto}", json={"beschreibung": "Übergabe zum Einzug, Bad"})
+    client.patch(f"/dokumente/{eigenes}", json={"beschreibung": "TEST-Riss am Fenster"})
+    fotos = f"/miete/uebergaben/{u['id']}/fotos"
+    for dokument in (foto, eigenes):
+        u = client.post(fotos, json={"dokument_id": dokument, "raum_id": bad}).json()
+    erstes, zweites = (f"{fotos}/{f['id']}" for f in u["fotos"])
+
+    assert client.put(erstes, json={"raum_id": "gibtsnicht"}).status_code == 422
+    assert client.put(f"{fotos}/999", json={"raum_id": flur}).status_code == 404
+    assert client.put(erstes, json={"raum_id": flur}).json()["fotos"][0]["raum_id"] == flur
+    u = client.put(zweites, json={"raum_id": None}).json()
+    assert [f["raum_id"] for f in u["fotos"]] == [flur, None]
+    assert client.get(f"/dokumente/{foto}").json()["beschreibung"] == "Übergabe zum Einzug, Flur"
+    assert client.get(f"/dokumente/{eigenes}").json()["beschreibung"] == "TEST-Riss am Fenster"
+
+    if fertig:
+        assert client.delete(erstes).status_code == 422
+    u = client.delete(erstes, params={"grund": "TEST-falsches Bild"}).json()
+    assert [f["dokument_id"] for f in u["fotos"]] == [eigenes]
+    assert client.get(f"/dokumente/{foto}").json()["geloescht_am"]
+    # Dieselbe Datei lässt sich danach wieder hochladen und zuordnen.
+    assert client.post(fotos, json={"dokument_id": _hochladen(client, vertrag), "raum_id": bad}).status_code == 201
+    aktionen = [e.aktion for e in db_session.query(AuditEreignis).filter_by(quelle="uebergabe_fotos").order_by(AuditEreignis.id)]
+    assert aktionen == (["geaendert", "geaendert", "geloescht"] if fertig else [])
 
 
 def test_altes_protokoll_nur_als_scan(client, vertrag):
