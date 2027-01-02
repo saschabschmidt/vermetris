@@ -196,7 +196,7 @@ export default function Steuer() {
           </Panel>
           <div className="flex flex-col gap-3">
             {a.hinweise.map((h) => <Hinweis key={h} art="warnung">{h}</Hinweis>)}
-            {a.afa.flatMap((z) => z.hinweise.map((h) => <Hinweis key={`${z.erwerb_id}-${h}`} art={h.includes("IX R 26/19") ? "info" : "warnung"} titel={z.bezeichnung}>{h}</Hinweis>))}
+            {a.afa.flatMap((z) => z.hinweise.map((h) => <Hinweis key={`${z.erwerb_id}-${h}`} art={h.includes("IX R 26/19") || h.includes("§ 6f EStG, für") || h.startsWith("AfA nach Kaufpreisanteil") ? "info" : "warnung"} titel={z.bezeichnung}>{h}</Hinweis>))}
             <Hinweis titel="Grundlage">
               Einnahmen nach Zahlungseingang, Werbungskosten nach Zahlungsausgang, AfA linear aus den Angaben am Erwerb.
               {bezugsseite ? <> <Link to={bezugsseite.pfad} className="text-accent-text underline">{bezugsseite.text}</Link>.</> : null}

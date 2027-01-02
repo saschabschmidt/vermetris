@@ -7,11 +7,13 @@ import { Betrag, Block, BlockAnordnenKnopf, BlockListe, BlockSeite, Button, Datu
 import type { Spalte } from "../design";
 import { useDarlehen } from "../api/finanzierung";
 import type { Darlehen } from "../api/finanzierung";
+import { useAufteilung } from "../api/kaufpreisaufteilung";
 import { einheitName, erwerbName, useEinheiten, useErwerbe, useImmobilien } from "../api/stammdaten";
 import type { Einheit, Erwerb } from "../api/stammdaten";
 import { DokumenteBereich } from "../components/Dokumente";
 import { HaltefristText, OffenePunkte } from "../components/ErwerbAngaben";
 import { ErwerbDialog } from "../components/ErwerbDialog";
+import { Kaufpreisaufteilung } from "../components/Kaufpreisaufteilung";
 import { RenditeErwerb } from "../components/Rendite";
 import FinanzierungImVerlauf from "../components/charts/FinanzierungImVerlauf";
 import { ERWERB_REITER } from "../components/seitenReiter";
@@ -50,6 +52,7 @@ export default function ErwerbDetail() {
         <Block id="eckdaten" titel="Eckdaten"><Eckdaten e={e} /></Block>
         <Block id="einheiten" titel="Einheiten"><EinheitenDesErwerbs e={e} einheiten={meine} objektName={objektName} /></Block>
         <Block id="nebenkosten" titel="Nebenkosten"><Nebenkosten e={e} /></Block>
+        <Block id="kaufpreisaufteilung" titel="Kaufpreisaufteilung"><Kaufpreisaufteilung key={e.id} erwerbId={e.id} /></Block>
         <Block id="darlehen" titel="Darlehen"><DarlehenDesErwerbs e={e} /></Block>
         <Block id="finanzierungsverlauf" titel="Finanzierung im Verlauf"><FinanzierungImVerlauf key={e.id} umfang={{ ebene: "erwerb", id: e.id }} /></Block>
         <Block id="rendite" titel="Rendite"><RenditeErwerb key={e.id} erwerbId={e.id} /></Block>
@@ -68,6 +71,7 @@ function Wert({ name, children }: { name: string; children: ReactNode }) {
 }
 
 function Eckdaten({ e }: { e: Erwerb }) {
+  const aufteilung = useAufteilung(e.id);  // gewichtet, wenn Einheiten eigene Gebäudeanteile haben
   return (
     <Panel titel="Eckdaten" aktionen={<Link to={`/erwerbe/${e.id}/anschaffungspruefung`} className={`text-[13px] ${link}`}>15-%-Prüfung</Link>}>
       <div className="flex flex-col gap-3 px-4 pb-4 text-sm">
@@ -79,7 +83,7 @@ function Eckdaten({ e }: { e: Erwerb }) {
           <Wert name={e.art === "neubau" ? "Herstellungskosten" : "Kaufpreis"}><Betrag wert={e.kaufpreis} waehrung /></Wert>
           <Wert name="Nebenkosten"><Betrag wert={e.nebenkosten} waehrung /></Wert>
           {UNENTGELTLICH.includes(e.art ?? "kauf") ? null : <Wert name="Über Bankkonten gezahlt"><Betrag wert={e.kaufpreis_bank_gezahlt} waehrung /></Wert>}
-          <Wert name="Gebäudeanteil">{prozent(e.gebaeudeanteil)}</Wert>
+          <Wert name="Gebäudeanteil">{prozent(aufteilung.data ? aufteilung.data.gebaeudeanteil : e.gebaeudeanteil)}</Wert>
           <Wert name="AfA-Satz">{prozent(e.afa_satz)}</Wert>
           <Wert name="Baujahr">{e.baujahr ?? "–"}</Wert>
           <Wert name="Haltefrist § 23 EStG"><HaltefristText erwerb={e} /></Wert>

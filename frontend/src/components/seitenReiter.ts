@@ -16,7 +16,7 @@ export const OBJEKT_REITER: BlockReiter[] = [
 ];
 
 export const ERWERB_REITER: BlockReiter[] = [
-  { id: "ueberblick", titel: "Überblick", bloecke: ["eckdaten", "einheiten", "nebenkosten"] },
+  { id: "ueberblick", titel: "Überblick", bloecke: ["eckdaten", "einheiten", "nebenkosten", "kaufpreisaufteilung"] },
   { id: "wert", titel: "Finanzierung und Wert", bloecke: ["darlehen", "finanzierungsverlauf", "rendite"] },
   { id: "unterlagen", titel: "Unterlagen", bloecke: ["dokumente"] },
 ];

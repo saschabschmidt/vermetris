@@ -178,7 +178,7 @@ export function ErwerbDialog({
             </label>
           )}
         </fieldset>
-        <SteuerFelder st={st} setSt={setSt} />
+        <SteuerFelder erwerb={erwerb} st={st} setSt={setSt} />
         {fehler ? <Hinweis art="fehler" titel="Nicht möglich">{fehler.message}</Hinweis> : null}
         <div className="flex justify-between gap-2">
           {erwerb ? (
@@ -211,7 +211,6 @@ export function ErwerbDialog({
 // --- Steuer am Erwerb ---
 type SteuerWerte = {
   methode: string; gebaeudeanteil: string; afa_satz: string; afa_beginn: string; baujahr: string;
-  flaeche: string; bodenrichtwert: string; mea_z: string; mea_n: string; wohnflaeche: string; gebaeudeart: string; ergebnis_vom: string;
 };
 
 function zahlText(n: number | null | undefined): string {
@@ -219,12 +218,9 @@ function zahlText(n: number | null | undefined): string {
 }
 
 function steuerStart(e?: Erwerb): SteuerWerte {
-  const ah = e?.arbeitshilfe;
   return {
     methode: e?.gebaeudeanteil_methode ?? "", gebaeudeanteil: zahlText(e?.gebaeudeanteil), afa_satz: zahlText(e?.afa_satz), afa_beginn: e?.afa_beginn ?? "",
-    baujahr: e?.baujahr ? String(e.baujahr) : "", flaeche: zahlText(ah?.grundstuecksflaeche), bodenrichtwert: zahlText(ah?.bodenrichtwert),
-    mea_z: ah?.miteigentumsanteil_zaehler ? String(ah.miteigentumsanteil_zaehler) : "", mea_n: ah?.miteigentumsanteil_nenner ? String(ah.miteigentumsanteil_nenner) : "",
-    wohnflaeche: zahlText(ah?.wohnflaeche), gebaeudeart: ah?.gebaeudeart ?? "", ergebnis_vom: ah?.ergebnis_vom ?? "",
+    baujahr: e?.baujahr ? String(e.baujahr) : "",
   };
 }
 
@@ -234,26 +230,19 @@ function ganz(t: string): number | null {
 }
 
 function steuerBody(st: SteuerWerte) {
-  const ah = {
-    grundstuecksflaeche: parseBetrag(st.flaeche), bodenrichtwert: parseBetrag(st.bodenrichtwert), miteigentumsanteil_zaehler: ganz(st.mea_z),
-    miteigentumsanteil_nenner: ganz(st.mea_n), wohnflaeche: parseBetrag(st.wohnflaeche), gebaeudeart: st.gebaeudeart.trim() || null, ergebnis_vom: st.ergebnis_vom || null,
-  };
   return {
     gebaeudeanteil_methode: (st.methode || null) as "frei" | "kaufvertrag" | "arbeitshilfe" | null,
     gebaeudeanteil: parseBetrag(st.gebaeudeanteil),
     afa_satz: parseBetrag(st.afa_satz),
     afa_beginn: st.afa_beginn || null,
     baujahr: ganz(st.baujahr),
-    arbeitshilfe: Object.values(ah).some((v) => v !== null) ? ah : null,
   };
 }
 
-function SteuerFelder({ st, setSt }: { st: SteuerWerte; setSt: (s: SteuerWerte) => void }) {
+function SteuerFelder({ erwerb, st, setSt }: { erwerb?: Erwerb; st: SteuerWerte; setSt: (s: SteuerWerte) => void }) {
   const [offen, setOffen] = useState(Boolean(st.methode || st.gebaeudeanteil || st.afa_satz));
   const setze = (k: keyof SteuerWerte) => (e: { target: { value: string } }) => setSt({ ...st, [k]: e.target.value });
   const ueblich = afaSatzUeblich(ganz(st.baujahr));
-  const flaeche = parseBetrag(st.flaeche), brw = parseBetrag(st.bodenrichtwert), z = ganz(st.mea_z), n = ganz(st.mea_n);
-  const bodenwert = flaeche && brw ? flaeche * brw * (z && n ? z / n : 1) : null;
   return (
     <fieldset className="m-0 flex flex-col gap-3 rounded-lg border border-line-soft p-3">
       <legend className="px-1 text-[12.5px] text-muted">
@@ -277,30 +266,10 @@ function SteuerFelder({ st, setSt }: { st: SteuerWerte; setSt: (s: SteuerWerte) 
             <Feld label="AfA-Satz (%)" hinweis={ueblich ? `üblich linear: ${ueblich} % (§ 7 Abs. 4 EStG)` : "linear, z. B. 2 %"}><BetragEingabe value={st.afa_satz} onChange={setze("afa_satz")} placeholder={ueblich ?? ""} /></Feld>
             <Feld label="AfA ab" hinweis="leer = Kaufdatum"><Eingabe type="date" value={st.afa_beginn} onChange={setze("afa_beginn")} /></Feld>
           </div>
-          {st.methode === "arbeitshilfe" ? (
-            <div className="flex flex-col gap-3">
-              <p className="m-0 text-[13px] text-muted">
-                Eingaben für die Excel-Arbeitshilfe des BMF zur Aufteilung eines Gesamtkaufpreises. Das Ergebnis der Arbeitshilfe oben als Gebäudeanteil eintragen.
-              </p>
-              <div className="grid grid-cols-2 gap-3">
-                <Feld label="Grundstücksfläche (m²)"><BetragEingabe value={st.flaeche} onChange={setze("flaeche")} /></Feld>
-                <Feld label="Bodenrichtwert (€/m²)"><BetragEingabe value={st.bodenrichtwert} onChange={setze("bodenrichtwert")} /></Feld>
-                <Feld label="Miteigentumsanteil" hinweis="Zähler / Nenner, bei Wohnungseigentum">
-                  <span className="flex items-center gap-1.5">
-                    <Eingabe aria-label="Miteigentumsanteil Zähler" inputMode="numeric" value={st.mea_z} onChange={setze("mea_z")} className="w-20" /> /
-                    <Eingabe aria-label="Miteigentumsanteil Nenner" inputMode="numeric" value={st.mea_n} onChange={setze("mea_n")} className="w-24" />
-                  </span>
-                </Feld>
-                <Feld label="Wohn- oder Nutzfläche (m²)"><BetragEingabe value={st.wohnflaeche} onChange={setze("wohnflaeche")} /></Feld>
-                <Feld label="Gebäudeart" hinweis="wie in der Arbeitshilfe"><Eingabe value={st.gebaeudeart} onChange={setze("gebaeudeart")} /></Feld>
-                <Feld label="Ergebnis ermittelt am"><Eingabe type="date" value={st.ergebnis_vom} onChange={setze("ergebnis_vom")} /></Feld>
-              </div>
-              {bodenwert ? <p className="m-0 text-[13px] text-muted">Bodenwert laut Eingaben: {bodenwert.toLocaleString("de-DE", { maximumFractionDigits: 0 })} € (nur zur Kontrolle)</p> : null}
-            </div>
-          ) : null}
-          <Hinweis titel="Kaufvertrag geht vor">
-            Maßgeblich ist grundsätzlich die Aufteilung im Kaufvertrag, sofern sie die realen Wertverhältnisse nicht grundlegend verfehlt. Die Arbeitshilfe des BMF ist für Finanzgerichte nicht bindend (BFH IX R 26/19).
-          </Hinweis>
+          <p className="m-0 text-[13px] text-muted">
+            {erwerb ? "Die Arbeitshilfe des BMF ausfüllen und den Gebäudeanteil je Einheit festlegen: auf der Seite des Erwerbs unter „Kaufpreisaufteilung“."
+              : "Nach dem Anlegen lässt sich auf der Seite des Erwerbs unter „Kaufpreisaufteilung“ die Arbeitshilfe des BMF ausfüllen."}
+          </p>
         </>
       ) : null}
     </fieldset>

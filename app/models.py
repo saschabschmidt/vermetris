@@ -10,7 +10,7 @@ from app.geld import Geld
 
 if TYPE_CHECKING:
     from app.models_betriebskosten import BetriebskostenAbloesung, BetriebskostenAusgleich
-    from app.models_extensions import Auszahlung, Bewertung, Buchung, DarlehenRatenaenderung, DarlehensBelastung, EinheitBankangaben, Mietkondition, Sondertilgung, Zinsperiode
+    from app.models_extensions import Auszahlung, Bewertung, Buchung, DarlehenRatenaenderung, DarlehensBelastung, EinheitBankangaben, EinheitGebaeudeanteil, Mietkondition, Sondertilgung, Zinsperiode
     from app.models_mahnwesen import Mahnzahlung
     from app.models_tilgungsersatz import Tilgungsersatz
 
@@ -140,11 +140,19 @@ class Einheit(Base):
     # Bank- und Bewertungsangaben in eigener Tabelle, damit ältere Migrationsstände
     # die Einheitentabelle unverändert behalten.
     bankangaben: Mapped["EinheitBankangaben | None"] = relationship("EinheitBankangaben", uselist=False, cascade="all, delete-orphan", passive_deletes=True)
+    # Abweichender Gebäudeanteil innerhalb eines Erwerbs; gilt nur, solange die Einheit zu diesem Erwerb gehört.
+    gebaeudeanteil_eintrag: Mapped["EinheitGebaeudeanteil | None"] = relationship("EinheitGebaeudeanteil", uselist=False, cascade="all, delete-orphan", passive_deletes=True)
 
     immobilie: Mapped["Immobilie"] = relationship('Immobilie', back_populates='einheiten')
     erwerb: Mapped["Erwerb | None"] = relationship("Erwerb", back_populates="einheiten")
     mietvertraege: Mapped[list["Mietvertrag"]] = relationship('Mietvertrag', back_populates='einheit')
     buchungen: Mapped[list["Buchung"]] = relationship("Buchung", back_populates="einheit")  # Gegenseite in models_extensions
+
+    @property
+    def eigener_gebaeudeanteil(self) -> "EinheitGebaeudeanteil | None":
+        """Gebäudeanteil nur dieser Einheit; None = es gilt der des Erwerbs."""
+        eintrag = self.gebaeudeanteil_eintrag
+        return eintrag if eintrag is not None and eintrag.erwerb_id == self.erwerb_id else None
 
     @property
     def anschrift(self) -> str:

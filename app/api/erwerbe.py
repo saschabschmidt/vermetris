@@ -74,7 +74,7 @@ def _arbeitshilfe(eingaben: dict | None) -> str | None:
     if not eingaben:
         return None
     gesetzt = {k: (v.isoformat() if hasattr(v, "isoformat") else v) for k, v in eingaben.items() if v is not None}
-    return json.dumps(gesetzt, ensure_ascii=False) if gesetzt else None
+    return json.dumps(gesetzt, ensure_ascii=False, default=str) if gesetzt else None
 
 
 def _oder_404(db: Session, erwerb_id: int) -> Erwerb:
@@ -93,6 +93,7 @@ def _einheiten_zuordnen(db: Session, erwerb: Erwerb, einheit_ids: list[int]) -> 
         if e.id not in einheit_ids:
             e.erwerb_id = None
             e.kaufpreisanteil = None
+            e.gebaeudeanteil_eintrag = None
     for e in einheiten:
         e.erwerb_id = erwerb.id
 

@@ -3,6 +3,8 @@ from typing import Annotated, Optional, Literal
 from decimal import Decimal
 from pydantic import AfterValidator, BaseModel, Field, StringConstraints, model_validator
 
+from app.schemas_kaufpreisaufteilung import AufteilungEingaben
+
 # Pydantic v2-kompatible Config (Fallback für v1 unten)
 try:
     from pydantic import ConfigDict  # v2
@@ -1016,6 +1018,7 @@ class ArbeitshilfeEingaben(BaseModel):
     wohnflaeche: Optional[float] = Field(None, ge=0)  # m²
     gebaeudeart: Optional[str] = None
     ergebnis_vom: Optional[date] = None  # wann das Ergebnis der Arbeitshilfe ermittelt wurde
+    berechnungen: Optional[list[AufteilungEingaben]] = None  # Angaben je Auswahl von Einheiten, siehe kaufpreisaufteilung
     if V2:
         model_config = ConfigDict(extra="forbid")
 

@@ -131,6 +131,19 @@ class EinheitBankangaben(Base):
         return self.art is None and self.wert is None and self.marktmiete_qm is None and not self.besonderheit
 
 
+class EinheitGebaeudeanteil(Base):
+    """Gebäudeanteil einer einzelnen Einheit, abweichend vom Erwerb (z. B. Stellplatz mit eigenem Preis)."""
+    __tablename__ = "einheit_gebaeudeanteile"
+
+    einheit_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("einheiten.id", name="fk_einheit_gebaeudeanteil_einheit", ondelete="CASCADE"), primary_key=True)
+    # Der Wert gilt nur für diesen Erwerb; wechselt die Einheit den Erwerb, zählt er nicht mehr.
+    erwerb_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("erwerbe.id", name="fk_einheit_gebaeudeanteil_erwerb", ondelete="CASCADE"), nullable=False, index=True)
+    gebaeudeanteil: Mapped[Decimal] = mapped_column(Geld(), nullable=False)  # Prozent
+    methode: Mapped[str] = mapped_column(String, nullable=False)  # frei | kaufvertrag | arbeitshilfe
+
+
 class MietvertragEmpfangskonto(Base):
     """Vertraglich vorgesehenes Empfangskonto der Miete mit Gültigkeit (Banktabelle 2)."""
     __tablename__ = "mietvertrag_empfangskonten"
