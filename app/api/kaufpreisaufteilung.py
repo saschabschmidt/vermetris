@@ -119,21 +119,27 @@ def arbeitshilfe_berechnung(erwerb_id: int, payload: AufteilungEingaben, db: Ses
 
 @router.post("/arbeitshilfe/ausgefuellt", dependencies=[nur_admin], response_class=Response,
              responses={200: {"content": {XLSX: {"schema": {"type": "string", "format": "binary"}}}}})
-def arbeitshilfe_ausfuellen(erwerb_id: int, request: Request, datei: UploadFile = File(...), eingaben: str = Form(...),
+def arbeitshilfe_ausfuellen(erwerb_id: int, request: Request, datei: UploadFile | None = File(None), eingaben: str = Form(...),
                             db: Session = Depends(get_db)):
-    """Originaldatei ausgefüllt zurückgeben und die Angaben am Erwerb merken. Die Datei selbst wird nicht gespeichert."""
-    roh = _datei(datei)
-    admin_aenderung(db, request)
+    """Originaldatei ausgefüllt zurückgeben und die Angaben am Erwerb merken. Ohne Datei ruft Vermetris sie beim BMF ab.
+    Die Datei selbst wird nicht gespeichert."""
     erwerb = _erwerb(db, erwerb_id)
     angaben = _eingaben(erwerb, eingaben)
+    b = ka.berechnen(erwerb, angaben)
+    if b.fehlend:
+        raise HTTPException(422, "Es fehlen noch Angaben: " + ", ".join(b.fehlend) + ".")
+    db.rollback()  # während des Abrufs keine Transaktion offen halten
     try:
-        fassung = ka.fassung_pruefen(roh, zeitbasis.heute())
-        b = ka.berechnen(erwerb, angaben, fassung)
-        if b.fehlend:
-            raise HTTPException(422, "Es fehlen noch Angaben: " + ", ".join(b.fehlend) + ".")
+        roh = ka.herunterladen() if datei is None else _datei(datei)
+        ka.fassung_pruefen(roh, zeitbasis.heute(), abgerufen=datei is None)
         ausgefuellt = ka.ausfuellen(roh, b.werte)
+    except ka.AbrufFehler as fehler:
+        raise HTTPException(502, str(fehler))
     except ka.DateiFehler as fehler:
         raise HTTPException(422, str(fehler))
+    admin_aenderung(db, request)
+    erwerb = _erwerb(db, erwerb_id)
+    _einheiten(erwerb, angaben.einheit_ids)
     ka.merken(erwerb, angaben)
     db.commit()
     return Response(ausgefuellt, media_type=XLSX, headers={
@@ -142,7 +148,7 @@ def arbeitshilfe_ausfuellen(erwerb_id: int, request: Request, datei: UploadFile 
 
 @router.post("/arbeitshilfe/ergebnis", dependencies=[nur_admin], response_model=AufteilungErgebnis)
 def arbeitshilfe_ergebnis(erwerb_id: int, datei: UploadFile = File(...), eingaben: str = Form(...), db: Session = Depends(get_db)):
-    """Gebäudeanteil aus der in Excel gespeicherten Datei lesen; übernommen wird er erst danach ausdrücklich."""
+    """Gebäudeanteil aus der gespeicherten Datei lesen; übernommen wird er erst danach ausdrücklich."""
     erwerb = _erwerb(db, erwerb_id)
     angaben = _eingaben(erwerb, eingaben)
     try:

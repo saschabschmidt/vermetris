@@ -2659,7 +2659,8 @@ export interface paths {
         put?: never;
         /**
          * Arbeitshilfe Ausfuellen
-         * @description Originaldatei ausgefüllt zurückgeben und die Angaben am Erwerb merken. Die Datei selbst wird nicht gespeichert.
+         * @description Originaldatei ausgefüllt zurückgeben und die Angaben am Erwerb merken. Ohne Datei ruft Vermetris sie beim BMF ab.
+         *     Die Datei selbst wird nicht gespeichert.
          */
         post: operations["arbeitshilfe_ausfuellen_erwerbe__erwerb_id__kaufpreisaufteilung_arbeitshilfe_ausgefuellt_post"];
         delete?: never;
@@ -2699,7 +2700,7 @@ export interface paths {
         put?: never;
         /**
          * Arbeitshilfe Ergebnis
-         * @description Gebäudeanteil aus der in Excel gespeicherten Datei lesen; übernommen wird er erst danach ausdrücklich.
+         * @description Gebäudeanteil aus der gespeicherten Datei lesen; übernommen wird er erst danach ausdrücklich.
          */
         post: operations["arbeitshilfe_ergebnis_erwerbe__erwerb_id__kaufpreisaufteilung_arbeitshilfe_ergebnis_post"];
         delete?: never;
@@ -10535,7 +10536,7 @@ export interface components {
         /** Body_arbeitshilfe_ausfuellen_erwerbe__erwerb_id__kaufpreisaufteilung_arbeitshilfe_ausgefuellt_post */
         Body_arbeitshilfe_ausfuellen_erwerbe__erwerb_id__kaufpreisaufteilung_arbeitshilfe_ausgefuellt_post: {
             /** Datei */
-            datei: string;
+            datei?: string | null;
             /** Eingaben */
             eingaben: string;
         };

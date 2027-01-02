@@ -5,6 +5,7 @@ Die Originaldatei des BMF liegt nicht im Repo. Die Tests bauen eine erfundene Ma
 import hashlib
 import io
 import json
+import re
 import zipfile
 from datetime import date
 
@@ -235,3 +236,72 @@ def test_hinweise_zu_jahr_und_mehreren_wohnungen(client):
     hinweise = " ".join(_berechnung(client, e, ein)["hinweise"])
     assert "jede für sich berechnen" in hinweise and "für 2027 nur fortgeschriebene Werte" in hinweise
     assert steuer.AUFTEILUNG_GESETZ_NACH == date(2026, 12, 22)
+
+
+class _Antwort(io.BytesIO):
+    def __init__(self, ziel, inhalt):
+        super().__init__(inhalt)
+        self.geturl = lambda: ziel
+
+
+def _abruf(monkeypatch, antworten):
+    """Ersetzt den Netzzugriff; je Adresse Inhalt, Fehler oder (Endadresse, Inhalt)."""
+    gerufen = []
+
+    def urlopen(anfrage, timeout=None):
+        gerufen.append(anfrage.full_url)
+        antwort = antworten[anfrage.full_url]
+        if isinstance(antwort, Exception):
+            raise antwort
+        ziel, inhalt = antwort if isinstance(antwort, tuple) else (anfrage.full_url, antwort)
+        return _Antwort(ziel, inhalt)
+
+    monkeypatch.setattr(ka.urllib.request, "urlopen", urlopen)
+    return gerufen
+
+
+def test_original_beim_ministerium_abrufen(client, original, monkeypatch):
+    _, _, we, sp, e = _kauf(client)
+    ein = _mit_flaechen(_vorschlag(client, e, we, sp)["eingaben"])
+    pfad = f"/erwerbe/{e}/kaufpreisaufteilung/arbeitshilfe/ausgefuellt"
+
+    def holen():
+        return client.post(pfad, data={"eingaben": json.dumps(ein)})
+
+    neu = "https://www.bundesfinanzministerium.de/TEST/Kaufpreisaufteilung-TEST.xlsx?__blob=publicationFile&v=10"
+    seite = ('<a href="https://example.org/Kaufpreisaufteilung.xlsx">fremd</a><a href="/TEST/Kaufpreisaufteilung-Anleitung.pdf">PDF</a>'
+             '<a href="/TEST/Kaufpreisaufteilung-TEST.xlsx?__blob=publicationFile&amp;v=10">Excel</a>').encode()
+    gerufen = _abruf(monkeypatch, {ka.URL: seite, neu: original})
+    r = holen()
+    assert r.status_code == 200 and gerufen == [ka.URL, neu], r.text
+    assert load_workbook(io.BytesIO(r.content))["KPA"]["G17"].value == 11519
+    assert _vorschlag(client, e, we, sp)["gespeichert"]
+    # Ohne Link auf der Seite gilt die bekannte Adresse; eine neue Fassung wird nicht ausgefüllt.
+    gerufen = _abruf(monkeypatch, {ka.URL: b"TEST", ka.DATEI_URL: _mappe("KPA 1 - Kaufpreisaufteilung – Januar 2028")})
+    r = holen()
+    assert r.status_code == 422 and "andere Datei (Fassung Januar 2028)" in r.json()["detail"] and gerufen == [ka.URL, ka.DATEI_URL]
+    _abruf(monkeypatch, {ka.URL: b"TEST", ka.DATEI_URL: b"<html>Wartung</html>"})
+    assert "noch nicht freigegeben" in holen().json()["detail"]
+    for antwort in (OSError("TEST"), ("https://example.org/", b"TEST"), ("http://www.bundesfinanzministerium.de/", b"TEST")):
+        _abruf(monkeypatch, {ka.URL: antwort})
+        r = holen()
+        assert r.status_code == 502 and "hier hochladen" in r.json()["detail"]
+    # Fehlen Angaben, wird gar nicht erst abgerufen.
+    gerufen = _abruf(monkeypatch, {})
+    ein["baujahr"] = None
+    assert holen().status_code == 422 and gerufen == []
+
+
+def test_alte_ergebnisse_entfallen_damit_auch_libreoffice_neu_rechnet():
+    quelle = zipfile.ZipFile(io.BytesIO(_mappe()))
+    ziel = io.BytesIO()
+    with zipfile.ZipFile(ziel, "w") as z:
+        for name in quelle.namelist():
+            text = quelle.read(name)
+            if name == ka.BLATT:
+                text = re.sub(rb'<c r="K59"([^>]*)>.*?</c>', rb'<c r="K59"\1 t="str"><f>G17*K17</f><v>alt</v></c>'
+                              rb'<c r="L59" t="e"><f t="shared" si="0"/><v>#N/A</v></c><c r="M59"><v>7</v></c>', text, flags=re.S)
+            z.writestr(name, text)
+    neu = zipfile.ZipFile(io.BytesIO(ka.ausfuellen(ziel.getvalue(), {"K11": 61.5}))).read(ka.BLATT)
+    assert re.search(rb'<c r="K59"[^>]*><f>G17\*K17</f></c><c r="L59"><f t="shared" si="0"/></c><c r="M59"><v>7</v></c>', neu)
+    assert b"alt</v>" not in neu and b't="str"' not in neu

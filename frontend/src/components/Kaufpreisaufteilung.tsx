@@ -268,17 +268,27 @@ function Ablauf({ erwerbId, a, start, gespeichert, hinweise, schliessen }: {
 
       <Schritt nummer={2} titel="Datei ausfüllen lassen">
         <p className="m-0">
-          Die Datei „Berechnung zur Aufteilung eines Grundstückskaufpreises“ bitte <a href={a.arbeitshilfe_url} target="_blank" rel="noreferrer" className={link}>beim Bundesfinanzministerium herunterladen</a> und
-          unverändert hier hochladen. Freigegeben {a.fassungen.length === 1 ? "ist die Fassung" : "sind die Fassungen"} {a.fassungen.map((x, i) => <span key={x.name}>{i ? ", " : ""}{x.name} (gültig bis <Datum iso={x.gueltig_bis} />)</span>)}.
+          Vermetris ruft die Datei beim Bundesfinanzministerium ab und trägt die Angaben ein. Übermittelt wird dabei nichts davon. Freigegeben {a.fassungen.length === 1 ? "ist die Fassung" : "sind die Fassungen"}{" "}
+          {a.fassungen.map((x, i) => <span key={x.name}>{i ? ", " : ""}{x.name} (gültig bis <Datum iso={x.gueltig_bis} />)</span>)}.
         </p>
-        <DateiKnopf text={ausfuellen.isPending ? "Wird ausgefüllt …" : "Original auswählen"} name="Original der Arbeitshilfe (Excel)" gesperrt={!bereit || ausfuellen.isPending} beiWahl={(datei) => ausfuellen.mutate({ datei, eingaben })} />
+        <Button variante="primaer" className="w-fit" disabled={!bereit || ausfuellen.isPending} onClick={() => ausfuellen.mutate({ datei: null, eingaben })}>
+          {ausfuellen.isPending ? "Wird ausgefüllt …" : "Abrufen und ausfüllen"}
+        </Button>
+        <p className="m-0 text-[13px] text-muted">
+          Klappt der Abruf nicht, bitte die Datei selbst <a href={a.arbeitshilfe_url} target="_blank" rel="noreferrer" className={link}>beim Bundesfinanzministerium herunterladen</a> und unverändert hochladen.
+        </p>
+        <DateiKnopf text="Original auswählen" name="Original der Arbeitshilfe (Excel)" gesperrt={!bereit || ausfuellen.isPending} beiWahl={(datei) => ausfuellen.mutate({ datei, eingaben })} />
+        <p className="m-0 text-[12.5px] text-muted">
+          Arbeitshilfe: Bundesministerium der Finanzen, <a href="https://creativecommons.org/licenses/by-nd/4.0/deed.de" target="_blank" rel="noreferrer" className={link}>CC BY-ND 4.0</a>.
+          Die ausgefüllte Datei ist für den eigenen Gebrauch bestimmt und darf nicht veröffentlicht werden.
+        </p>
         {ausfuellen.isError ? <Hinweis art="fehler">{ausfuellen.error.message}</Hinweis> : null}
         {ausfuellen.isSuccess ? <Hinweis art="erfolg">Die ausgefüllte Datei {ausfuellen.data} ist heruntergeladen.</Hinweis> : null}
       </Schritt>
 
       <Schritt nummer={3} titel="Ergebnis übernehmen">
-        <p className="m-0">Die ausgefüllte Datei in Excel öffnen, die Bearbeitung aktivieren und die Angaben prüfen. Modernisierungen und Werte des Gutachterausschusses lassen sich dort ergänzen. Danach speichern und hier hochladen.</p>
-        <DateiKnopf text={ergebnis.isPending ? "Wird gelesen …" : "Gespeicherte Datei auswählen"} name="In Excel gespeicherte Arbeitshilfe" gesperrt={ergebnis.isPending} beiWahl={(datei) => ergebnis.mutate({ datei, eingaben })} />
+        <p className="m-0">Die ausgefüllte Datei in LibreOffice, Excel oder einer anderen Tabellenkalkulation öffnen und die Angaben prüfen. In der geschützten Ansicht von Excel zuerst die Bearbeitung aktivieren. Modernisierungen und Werte des Gutachterausschusses lassen sich dort ergänzen. Danach im Format .xlsx speichern und hier hochladen.</p>
+        <DateiKnopf text={ergebnis.isPending ? "Wird gelesen …" : "Gespeicherte Datei auswählen"} name="Gespeicherte Arbeitshilfe" gesperrt={ergebnis.isPending} beiWahl={(datei) => ergebnis.mutate({ datei, eingaben })} />
         {ergebnis.isError ? <Hinweis art="fehler">{ergebnis.error.message}</Hinweis> : null}
         {ergebnis.data ? (
           <>

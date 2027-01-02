@@ -7,13 +7,19 @@ Fassungen: Ihre Zellen sind geprüft, eine andere Datei könnte Werte an falsche
 Die Arbeitshilfe kennt nur einen Miteigentumsanteil. Liegen Wohnung und Stellplatz auf verschiedenen
 Flurstücken mit eigenen Anteilen, wird die Fläche der weiteren Flurstücke auf den Anteil des ersten umgerechnet
 (Fläche × Anteil ÷ Anteil am ersten Flurstück). Der Bodenwert bleibt dabei gleich.
+
+Arbeitshilfe: Bundesministerium der Finanzen, CC BY-ND 4.0. Die Lizenz erlaubt, die Datei für sich auszufüllen, aber nicht,
+eine bearbeitete Fassung zu veröffentlichen. Vermetris liefert die Datei deshalb nicht mit und speichert sie nicht.
 """
 from __future__ import annotations
 
 import hashlib
+import html
 import io
 import json
 import re
+import urllib.parse
+import urllib.request
 import zipfile
 from dataclasses import dataclass
 from datetime import date, datetime
@@ -32,6 +38,10 @@ from app.services.mietkonto import NULL
 
 URL = ("https://www.bundesfinanzministerium.de/Datenportal/Daten/frei-nutzbare-produkte/Anwendungen/"
        "Kaufpreisaufteilung-Grundstuecke/Kaufpreisaufteilung-Grundstuecke.html")
+# Ersatz, falls die Seite keinen Link zur Excel-Datei mehr nennt. Die Adresse kann sich laut BMF mit Aktualisierungen ändern.
+DATEI_URL = ("https://www.bundesfinanzministerium.de/Datenportal/Daten/frei-nutzbare-produkte/Anwendungen/"
+             "Kaufpreisaufteilung-Grundstuecke/Kaufpreisaufteilung-Grundstuecke-Arbeitshilfe-Berechnung.xlsx?__blob=publicationFile")
+ZEITLIMIT = 20
 MAX_BYTES = 10 * 1024 * 1024
 MAX_ENTPACKT = 60 * 1024 * 1024
 BLATT = "xl/worksheets/sheet1.xml"
@@ -124,6 +134,10 @@ ZELLEN = {
 
 class DateiFehler(ValueError):
     """Die hochgeladene Datei lässt sich nicht verwenden; der Text ist für den Nutzer bestimmt."""
+
+
+class AbrufFehler(RuntimeError):
+    """Die Datei ließ sich beim BMF nicht abrufen."""
 
 
 @dataclass
@@ -395,12 +409,45 @@ def _fassung_laut_fusszeile(z: zipfile.ZipFile) -> str | None:
     return max(gefunden)[2] if gefunden else None
 
 
-def fassung_pruefen(roh: bytes, heute: date) -> Fassung:
+def _laden(url: str) -> bytes:
+    """Adresse beim BMF abrufen; Weiterleitungen auf andere Server werden nicht angenommen."""
+    anfrage = urllib.request.Request(url, headers={"User-Agent": "Vermetris"})
+    try:
+        with urllib.request.urlopen(anfrage, timeout=ZEITLIMIT) as antwort:  # noqa: S310 – feste https-Adresse
+            ziel = urllib.parse.urlsplit(antwort.geturl())
+            inhalt = antwort.read(MAX_BYTES + 1)
+    except OSError as fehler:  # auch HTTPError, URLError und Zeitüberschreitung
+        raise AbrufFehler("Die Datei ließ sich beim Bundesfinanzministerium nicht abrufen. Bitte über den Link herunterladen und hier hochladen.") from fehler
+    if (ziel.scheme, ziel.hostname) != ("https", urllib.parse.urlsplit(URL).hostname) or len(inhalt) > MAX_BYTES:
+        raise AbrufFehler("Das Bundesfinanzministerium hat eine unerwartete Antwort geliefert. Bitte die Datei über den Link herunterladen und hier hochladen.")
+    return inhalt
+
+
+def herunterladen() -> bytes:
+    """Aktuelle Arbeitshilfe beim BMF abrufen, nur auf ausdrücklichen Wunsch. Der Link steht auf der Seite des Datenportals."""
+    seite = _laden(URL).decode("utf-8", "replace")
+    for verweis in re.findall(r'href="([^"]+)"', seite):
+        ziel = urllib.parse.urljoin(URL, html.unescape(verweis))
+        teile = urllib.parse.urlsplit(ziel)
+        if teile.scheme == "https" and teile.hostname == urllib.parse.urlsplit(URL).hostname and re.search(r"Kaufpreisaufteilung[^/]*\.xlsx$", teile.path):
+            return _laden(ziel)
+    return _laden(DATEI_URL)
+
+
+def fassung_pruefen(roh: bytes, heute: date, abgerufen: bool = False) -> Fassung:
     """Nur die unveränderte Originaldatei einer freigegebenen Fassung wird ausgefüllt."""
     fassung = FASSUNGEN.get(hashlib.sha256(roh).hexdigest())
     namen = ", ".join(f.name for f in FASSUNGEN.values())
     if fassung is None:
-        laut_datei = _fassung_laut_fusszeile(_archiv(roh))
+        try:
+            laut_datei = _fassung_laut_fusszeile(_archiv(roh))
+        except DateiFehler:
+            if not abgerufen:
+                raise
+            laut_datei = None
+        if abgerufen:
+            raise DateiFehler(f"Beim Bundesfinanzministerium liegt inzwischen eine andere Datei{f' (Fassung {laut_datei})' if laut_datei else ''}. "
+                              f"Sie ist in Vermetris noch nicht freigegeben (freigegeben: {namen}). Die Werte unten lassen sich von Hand übertragen.")
         if laut_datei is None:
             raise DateiFehler("Das ist nicht die Arbeitshilfe des BMF zur Kaufpreisaufteilung. Bitte die Datei über den Link herunterladen.")
         if laut_datei in {f.name for f in FASSUNGEN.values()}:
@@ -414,16 +461,17 @@ def fassung_pruefen(roh: bytes, heute: date) -> Fassung:
 
 
 def ausfuellen(roh: bytes, werte: dict[str, Any]) -> bytes:
-    """Ersetzt nur die Eingabezellen im XML. Alles andere bleibt unverändert, auch Blattschutz, Grafiken und Formatregeln,
-    die beim Laden und Speichern mit einer Tabellenbibliothek verloren gingen. Gerechnet wird beim Öffnen in Excel."""
+    """Ersetzt nur die Eingabezellen im XML. Formeln, Blattschutz, Grafiken und Formatregeln bleiben, die beim Laden und
+    Speichern mit einer Tabellenbibliothek verloren gingen. Gerechnet wird beim Öffnen: Excel richtet sich nach der
+    Vormerkung in der Mappe, LibreOffice rechnet nur Formeln ohne gespeichertes Ergebnis neu. Deshalb entfallen die alten Ergebnisse."""
     z = _archiv(roh)
     ziel = io.BytesIO()
     with zipfile.ZipFile(ziel, "w", zipfile.ZIP_DEFLATED) as neu:
         for eintrag in z.infolist():
             inhalt = z.read(eintrag)
-            if eintrag.filename == BLATT:
+            if re.fullmatch(r"xl/worksheets/sheet\d+\.xml", eintrag.filename):
                 text = inhalt.decode("utf-8")
-                for zelle, wert in werte.items():
+                for zelle, wert in werte.items() if eintrag.filename == BLATT else ():
                     treffer = re.search(rf'<c r="{zelle}"( s="\d+")?(?: t="\w+")?\s*(?:/>|>(?:(?!</c>).)*</c>)', text, re.S)
                     if treffer is None or "<f" in treffer[0]:
                         raise DateiFehler(f"Die Zelle {zelle} ({ZELLEN[zelle]}) fehlt in der Datei.")
@@ -434,6 +482,7 @@ def ausfuellen(roh: bytes, werte: dict[str, Any]) -> bytes:
                         zahl = (wert - date(1899, 12, 30)).days if isinstance(wert, date) else wert
                         ersatz = f'<c r="{zelle}"{stil}><v>{zahl}</v></c>'
                     text = text[:treffer.start()] + ersatz + text[treffer.end():]
+                text = re.sub(r'<c\b([^>]*[^>/])>(<f\b(?:[^>]*/>|[^>]*>[^<]*</f>))<v>[^<]*</v></c>', _ohne_ergebnis, text)
                 inhalt = text.encode("utf-8")
             elif eintrag.filename == "xl/workbook.xml":
                 text = inhalt.decode("utf-8")
@@ -446,12 +495,16 @@ def ausfuellen(roh: bytes, werte: dict[str, Any]) -> bytes:
     return ziel.getvalue()
 
 
+def _ohne_ergebnis(zelle: re.Match[str]) -> str:
+    return f"<c{re.sub(r' t="[a-z]+"', '', zelle[1], flags=re.I)}>{zelle[2]}</c>"
+
+
 def _xml_text(text: str) -> str:
     return re.sub(r"[^\t\x20-\ud7ff\ue000-\ufffd\U00010000-\U0010ffff]", " ", text)
 
 
 def ergebnis_lesen(roh: bytes, erwartet: dict[str, Any]) -> dict[str, Any]:
-    """Ergebnis der in Excel gespeicherten Arbeitshilfe, dazu Eingaben, die von den Angaben in Vermetris abweichen."""
+    """Ergebnis der nach dem Rechnen gespeicherten Arbeitshilfe, dazu Eingaben, die von den Angaben in Vermetris abweichen."""
     from openpyxl import load_workbook
 
     fassung = _fassung_laut_fusszeile(_archiv(roh))
@@ -460,12 +513,12 @@ def ergebnis_lesen(roh: bytes, erwartet: dict[str, Any]) -> dict[str, Any]:
         blatt = mappe["KPA"] if "KPA" in mappe.sheetnames else None
         zellen = {c.coordinate: c.value for zeile in blatt.iter_rows(max_row=125, max_col=15) for c in zeile if c.value is not None} if blatt else {}
     except Exception as fehler:  # beschädigte Datei: openpyxl meldet sie mit sehr verschiedenen Ausnahmen
-        raise DateiFehler("Die Datei lässt sich nicht lesen. Bitte in Excel öffnen und als .xlsx speichern.") from fehler
+        raise DateiFehler("Die Datei lässt sich nicht lesen. Bitte im Format .xlsx speichern.") from fehler
     if not zellen or fassung is None:
         raise DateiFehler("Das ist nicht die Arbeitshilfe des BMF zur Kaufpreisaufteilung.")
     prozent = zellen.get("K116")
     if isinstance(prozent, bool) or not isinstance(prozent, (int, float)):
-        raise DateiFehler("Die Datei enthält noch kein Ergebnis. Bitte in Excel öffnen, die Bearbeitung aktivieren, speichern und erneut hochladen.")
+        raise DateiFehler("Die Datei enthält noch kein Ergebnis. Bitte in einer Tabellenkalkulation wie LibreOffice oder Excel öffnen, speichern und erneut hochladen.")
     if not 0 <= prozent <= 100:
         raise DateiFehler(f"Der Gebäudeanteil in der Datei ({_zahl(round(prozent, 2))} %) ist nicht plausibel. Bitte die Eingaben prüfen.")
     abweichungen = []

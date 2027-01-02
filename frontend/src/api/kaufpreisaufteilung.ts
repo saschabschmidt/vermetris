@@ -50,9 +50,9 @@ export function useArbeitshilfeBerechnung(erwerbId: number, eingaben: Aufteilung
 }
 
 /** Multipart-Aufruf (Datei), daher ohne openapi-fetch. */
-async function senden(erwerbId: number, was: "ausgefuellt" | "ergebnis", datei: File, eingaben: AufteilungEingaben): Promise<Response> {
+async function senden(erwerbId: number, was: "ausgefuellt" | "ergebnis", datei: File | null, eingaben: AufteilungEingaben): Promise<Response> {
   const form = new FormData();
-  form.append("datei", datei);
+  if (datei) form.append("datei", datei);
   form.append("eingaben", JSON.stringify(eingaben));
   let antwort: Response;
   try {
@@ -66,10 +66,10 @@ async function senden(erwerbId: number, was: "ausgefuellt" | "ergebnis", datei: 
   return antwort;
 }
 
-/** Original hochladen und ausgefüllt herunterladen. */
+/** Ausgefüllte Datei herunterladen; ohne hochgeladenes Original ruft der Server es beim Ministerium ab. */
 export function useArbeitshilfeAusfuellen(erwerbId: number) {
   return useMutation({
-    mutationFn: async ({ datei, eingaben }: { datei: File; eingaben: AufteilungEingaben }) => {
+    mutationFn: async ({ datei, eingaben }: { datei: File | null; eingaben: AufteilungEingaben }) => {
       const antwort = await senden(erwerbId, "ausgefuellt", datei, eingaben);
       const url = URL.createObjectURL(await antwort.blob());
       const link = document.createElement("a");
@@ -84,7 +84,7 @@ export function useArbeitshilfeAusfuellen(erwerbId: number) {
   });
 }
 
-/** Gebäudeanteil aus der in Excel gespeicherten Datei lesen; speichert nichts. */
+/** Gebäudeanteil aus der gespeicherten Datei lesen; speichert nichts. */
 export function useArbeitshilfeErgebnis(erwerbId: number) {
   return useMutation({
     mutationFn: async ({ datei, eingaben }: { datei: File; eingaben: AufteilungEingaben }) =>

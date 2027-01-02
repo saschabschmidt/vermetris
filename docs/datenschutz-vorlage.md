@@ -39,6 +39,7 @@ Nichtbereitstellung mit (Art. 13 Abs. 2 lit. e): `<…>`.
 
 - `<WebDAV-/Backup-Anbieter, falls genutzt — mit AVV nach Art. 28 DSGVO>`
 - Statistisches Bundesamt (Destatis, GENESIS) — nur Indexdaten; übermittelt werden außerdem das kontobezogene API-Token des Betreibers und Verbindungsmetadaten (Zwecktabelle oben, VVT V8)
+- Bundesministerium der Finanzen — nur beim Abruf der Arbeitshilfe zur Kaufpreisaufteilung auf Knopfdruck; übermittelt werden Verbindungsmetadaten, keine Angaben zu Objekten oder Personen
 - Kreditinstitut `<Name>` — Banktabellen + Portfolio-Bankbericht (`app/services/banktabellen.py`)
 - Steuerberatung `<Name>` — DATEV-Buchungsstapel (`/datev`, nur Admin)
 - `<weitere Empfänger, z. B. Hausverwaltung>`

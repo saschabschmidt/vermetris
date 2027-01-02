@@ -47,7 +47,7 @@ test("Gebäudeanteil je Einheit und Arbeitshilfe mit zwei Flurstücken", async (
   }
   await expect(dialog.getByRole("list", { name: "Umrechnung der Flurstücke" })).toContainText("3.068,74 m²");
   await expect(dialog).toContainText("eigene Herleitung");
-  await expect(dialog.getByRole("link", { name: /Bundesfinanzministerium/ })).toHaveAttribute("href", /^https:\/\/www\.bundesfinanzministerium\.de\//);
+  await expect(dialog.getByRole("link", { name: "beim Bundesfinanzministerium herunterladen" })).toHaveAttribute("href", /^https:\/\/www\.bundesfinanzministerium\.de\//);
 
   // Eine fremde Datei lehnt der Server ab
   await expect(original).toBeEnabled();
@@ -61,9 +61,9 @@ test("Gebäudeanteil je Einheit und Arbeitshilfe mit zwei Flurstücken", async (
   await page.route("**/arbeitshilfe/ergebnis", (route) => route.fulfill({
     json: { gebaeudeanteil: 86.76, verfahren: "Vorläufiger Ertragswert", fassung: "März 2026", abweichungen: ["Baujahr: in der Datei 1995, in Vermetris 1994"] } }));
   const download = page.waitForEvent("download");
-  await original.setInputFiles(datei("TEST"));
+  await dialog.getByRole("button", { name: "Abrufen und ausfüllen" }).click();
   expect((await download).suggestedFilename()).toBe("kaufpreisaufteilung_TEST.xlsx");
-  await dialog.getByLabel("In Excel gespeicherte Arbeitshilfe").setInputFiles(datei("TEST"));
+  await dialog.getByLabel("Gespeicherte Arbeitshilfe").setInputFiles(datei("TEST"));
   await expect(dialog).toContainText("Gebäudeanteil laut Arbeitshilfe: 86,76 %");
   await expect(dialog).toContainText("Baujahr: in der Datei 1995");
   await dialog.getByRole("button", { name: "Gebäudeanteil übernehmen" }).click();
