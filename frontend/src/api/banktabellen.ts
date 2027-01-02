@@ -23,7 +23,7 @@ export type BankAuswahl = {
 };
 
 /** Eine leere Liste fiele aus der Adresse heraus und hieße dort „alle“; 0 trifft keine Einheit. */
-const einheitenListe = (ids: number[] | null) => (ids === null ? undefined : ids.length ? ids : [0]);
+export const einheitenListe = (ids: number[] | null) => (ids === null ? undefined : ids.length ? ids : [0]);
 
 function abfrage(a: BankAuswahl) {
   return {

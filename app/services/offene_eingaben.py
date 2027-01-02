@@ -30,6 +30,11 @@ def _ist_stellplatz(e: Einheit) -> bool:
     return (e.typ or "").lower() in STELLPLATZ_TYPEN
 
 
+def hat_teileigentum(e: Einheit) -> bool:
+    """Miteigentumsanteil erfasst, der nicht das ganze Haus umfasst."""
+    return e.mea_zaehler is not None and e.mea_nenner is not None and e.mea_zaehler != e.mea_nenner
+
+
 def _schritt(schluessel, titel: str, eingaben: list[OffeneEingabe], hinweis: str | None = None) -> Arbeitsschritt:
     return Arbeitsschritt(schluessel=schluessel, titel=titel, status="offen" if eingaben else "vollstaendig", hinweis=hinweis, eingaben=eingaben)
 
@@ -114,7 +119,7 @@ def _weg(e: Einheit, abrechnungen: Sequence[WegAbrechnung], hat_plan: bool, seri
     if _ist_stellplatz(e):
         teil_einer_weg = bool(serien) and nur_stellplaetze
     else:
-        teil_einer_weg = bool(serien) or (hat_mea and e.mea_zaehler != e.mea_nenner)
+        teil_einer_weg = bool(serien) or hat_teileigentum(e)
     if not (abrechnungen or hat_plan or eigene_serie or teil_einer_weg):
         return _entfaellt("weg", titel, "Das Hausgeld ist am Objekt erfasst; offene Angaben stehen bei der Wohnung." if serien
                           else "Keine Angaben zu einer WEG erfasst. Bei einer Eigentumswohnung trage den Miteigentumsanteil ein.")

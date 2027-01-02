@@ -66,6 +66,7 @@ import { BewertungBereich } from "../components/Bewertungen";
 import { MietwertBereich } from "../components/Mietwert";
 import { RenditeObjekt } from "../components/Rendite";
 import { EigentumBereich } from "../components/Eigentum";
+import { EnergieausweisBereich } from "../components/Energieausweis";
 import { HausAngabe } from "../components/HausAngabe";
 import { OBJEKT_REITER } from "../components/seitenReiter";
 import { gleicherWert } from "../lib/erwerb";
@@ -331,6 +332,7 @@ export default function ObjektDetail() {
       <Block id="eigentum" titel="Eigentum je Einheit"><EigentumBereich immobilieId={objekt.id} /></Block>
       <Block id="ruecklagen" titel="Rücklagen"><RuecklagenBereich immobilieId={objekt.id} /></Block>
       <Block id="dokumente" titel="Dokumente zum Objekt"><DokumenteBereich typ="immobilie" id={objekt.id} titel="Dokumente zum Objekt" /></Block>
+      <Block id="energieausweis" titel="Energieausweis"><EnergieausweisBereich immobilieId={objekt.id} /></Block>
 
       <Dialog
         offen={zuLoeschen !== null}

@@ -69,6 +69,15 @@ KATEGORIEN = {
     "kaufvertrag": "Kaufvertrag",
     "foto": "Foto",
     "grundriss": "Grundriss",
+    "wohnflaeche": "Wohnflächenberechnung",
+    "grundbuch": "Grundbuchauszug",
+    "teilungserklaerung": "Teilungserklärung, Aufteilungsplan",
+    "weg_protokoll": "Protokoll der Eigentümerversammlung",
+    "weg_abrechnung": "Jahresabrechnung der WEG",
+    "wirtschaftsplan": "Wirtschaftsplan der WEG",
+    "energieausweis": "Energieausweis",
+    "flurkarte": "Flurkarte, Lageplan",
+    "gebaeudeversicherung": "Gebäudeversicherung",
     "sonstiges": "Sonstiges",
 }
 

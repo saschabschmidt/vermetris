@@ -13,7 +13,7 @@ const k = {
 };
 
 function nachDokumentAenderung(qc: ReturnType<typeof useQueryClient>) {
-  for (const queryKey of [k.alle, ["erwerbe"], ["erwerb-assistent"]]) {
+  for (const queryKey of [k.alle, ["erwerbe"], ["erwerb-assistent"], ["bankcheckliste"]]) {
     void qc.invalidateQueries({ queryKey });
   }
 }
@@ -73,6 +73,15 @@ export function useHochladen() {
       if (!antwort.ok) throw new ApiFehler(antwort.status, fehlertext(antwort.status, daten));
       return daten as Dokument;
     },
+    onSuccess: () => nachDokumentAenderung(qc),
+  });
+}
+
+export function useDokumentAendern() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, body }: { id: number; body: Schemas["DokumentUpdate"] }) =>
+      auspacken(api.PATCH("/dokumente/{dokument_id}", { params: { path: { dokument_id: id } }, body })),
     onSuccess: () => nachDokumentAenderung(qc),
   });
 }

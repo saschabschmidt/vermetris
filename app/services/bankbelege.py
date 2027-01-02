@@ -19,7 +19,7 @@ from app.models_weg import WegAbrechnung, Wirtschaftsplan
 from app.services import ausgabe_abgleich
 from app.services import bankzuordnung as bz
 
-KATEGORIEN = ("rechnung", "abrechnung", "sonstiges")
+KATEGORIEN = ("rechnung", "abrechnung", "weg_abrechnung", "sonstiges")
 MAX_TREFFER = 5
 
 

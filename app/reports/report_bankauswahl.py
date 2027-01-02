@@ -15,15 +15,18 @@ from reportlab.platypus import KeepTogether, Paragraph, Spacer, Table, TableStyl
 from sqlalchemy.orm import Session
 
 from app.geld import auf_cent
-from app.models import Darlehen, Einheit
+from app.models import Darlehen, Einheit, Immobilie
+from app.models_bankunterlagen import Energieausweis
 from app.reports import diagramme
 from app.reports import stil as berichtsstil
 from app.reports.report_bank import _pdf, einheiten_abschnitt, ertrag_tabelle, objekt_mit_hinweisen, titelbild
 from app.reports.report_portfolio import BREITE_HOCH_MM, STIL, _e, _geld_mm, _p_ltv, _zelle, darlehen_tabelle
 from app.services import bankauswahl
+from app.services.bankcheckliste import energieausweis_text
 from app.services.banktabellen import OHNE_ANSATZ
 from app.services.einheitsnamen import adressen, intern
 from app.services.finanzierung import darlehen_einheiten, ltv_fussnote, restschuld_zum
+from app.services.mietkonto import STELLPLATZ_TYPEN
 
 
 def umfang_text(a: bankauswahl.Auswahl) -> str:
@@ -87,7 +90,12 @@ def _ueberblick(a: bankauswahl.Auswahl) -> Table:
     return t
 
 
-def _position(p: bankauswahl.Position, styles) -> list:
+def _energieausweise(db: Session, objekte: list[Immobilie]) -> dict[int, str]:
+    return {a.immobilie_id: text for a in db.query(Energieausweis).filter(Energieausweis.immobilie_id.in_([o.id for o in objekte]))
+            if (text := energieausweis_text(a))}
+
+
+def _position(p: bankauswahl.Position, energie: dict[int, str], styles) -> list:
     def wert(text: str) -> Paragraph:
         return Paragraph(escape(text), styles["Normal"])
 
@@ -101,6 +109,10 @@ def _position(p: bankauswahl.Position, styles) -> list:
         ("Erwerb", ", ".join(f"{x.datum:%d.%m.%Y}" for x in p.erwerbe) or "—"),
         ("Kaufpreis", _e(p.kaufpreis)),
     ]
+    # Der Energieausweis betrifft Gebäude; ein Stellplatz braucht keinen.
+    haeuser = [o for o in objekte if o.id in energie and any((e.typ or "").lower() not in STELLPLATZ_TYPEN for e in p.einheiten if e.immobilie_id == o.id)]
+    if haeuser:
+        zeilen.insert(3, ("Energieausweis", "\n".join((f"{o.name}: " if len(objekte) > 1 else "") + energie[o.id] for o in haeuser)))
     if p.kaufpreis is not None:
         zeilen.append(("Nebenkosten", _e(p.nebenkosten) if p.nebenkosten is not None else "nicht erfasst"))
     if p.vorgaengerbasis is not None:
@@ -145,8 +157,9 @@ def bankbericht_auswahl(db: Session, stichtag: date, einheit_ids: list[int] | No
     if len(a.positionen) > 1 and a.wert is not None and abs(a.wert - summe) >= 1:
         story.append(Paragraph("Die Summe der Wertbasis folgt der Bewertung der ganzen Häuser und weicht deshalb von der Summe der Zeilen ab.", styles["Italic"]))
     story += [Spacer(1, 6 * mm), Paragraph("Positionen", styles["Heading2"])]
+    energie = _energieausweise(db, a.objekte)
     for p in a.positionen:
-        story += _position(p, styles)
+        story += _position(p, energie, styles)
 
     # Ertrag: letztes volles Jahr vor dem Stichtag
     k = a.kennzahlen(db, list(range(jahr - diagramme.JAHRE_ZURUECK + 1, jahr + 1)))

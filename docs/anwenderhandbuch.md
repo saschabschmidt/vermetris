@@ -479,7 +479,7 @@ Kosten des Stellplatz-Flurstücks (z. B. Rechnungen der Gemeinschaft der Miteige
 - **Einheit oder ganzes Objekt:** Bei Ausgaben, wiederkehrenden Kosten, Maßnahmen, Bewertungen und neuen Ausgaben aus dem Bankabgleich legen Sie fest, ob der Eintrag für eine Einheit oder für das ganze Objekt gilt. Hat das Objekt nur eine Einheit, ist sie vorbelegt; bei Bewertungen gilt dann das ganze Objekt. Bei Häusern mit Eigentumswohnungen (Miteigentumsanteile erfasst oder Einheiten aus verschiedenen Erwerben) gibt es keine Vorgabe, damit die Rechnung einer Wohnung nicht versehentlich für das ganze Haus zählt. Bei anderen Häusern mit mehreren Einheiten ist das ganze Objekt vorbelegt.
 - **Vorhandene Ausgaben einer Einheit zuordnen:** Wählen Sie unter **Ausgaben** das Objekt und den Filter **nur ohne Einheit**. Markieren Sie die Ausgaben, die nur eine Einheit betreffen, wählen Sie die Einheit und bestätigen Sie mit **Ausgaben zuordnen**. Betrag, Kategorie, Zahlung, Bankzuordnung und Beleg bleiben unverändert. Gemeinsame Kosten des Hauses bleiben ohne Einheit. Teilausgaben einer Ausgabengruppe, Ausgaben eines Grundsteuerbescheids und Belastungen am Darlehenskonto ändern Sie an ihrem jeweiligen Beleg.
 - **Ausgaben → Instandhaltung** (Reiter neben Ausgaben), **Rücklagen** und die Objektübersichten für Maßnahmen, geplante bzw. tatsächlich erfasste Kosten nutzen.
-- **Dokumente** am jeweiligen Objekt, Vertrag oder der Einheit hochladen. Wo ein Dialog einen Beleg verlangt, lässt sich die Datei auch dort gleich hochladen; sie landet am passenden Vertrag, Objekt, Erwerb oder an der Einheit. Die Ablage enthält auch einen Papierkorb, der im Backup gesichert wird.
+- **Dokumente** am jeweiligen Objekt, Vertrag oder der Einheit hochladen. Wo ein Dialog einen Beleg verlangt, lässt sich die Datei auch dort gleich hochladen; sie landet am passenden Vertrag, Objekt, Erwerb oder an der Einheit. Kategorie, Datum und Beschreibung lassen sich über **Bearbeiten** ändern; eine Freigabe für Eigentümer endet dabei. Die Ablage enthält auch einen Papierkorb, der im Backup gesichert wird.
 - Unter **Finanzierung** Darlehen und verfügbare Konditionen pflegen. Planwerte und echte Ist-Raten nicht verwechseln. Das Panel **Beleihung** zeigt zuerst die Einheiten; mit **Objekt** wechseln Sie zur Sicht je Objekt. Ein Klick auf eine Spaltenüberschrift sortiert die Tabelle, auch die der Darlehen. Die Einheitenansicht kennzeichnet anteilig aufgeteilte Darlehen oder Objektbewertungen mit **anteilig (Vorschlag)**. Der Objektbericht für Admins zeigt die Beleihung unter **Bewertung & Verschuldung** ebenfalls je Einheit. Objekt- und Portfoliobericht enthalten zwei Diagramme: **Ertrag und Kapitaldienst** der letzten bis zu fünf vollen Jahre (Einnahmen abzüglich nicht umlagefähiger Kosten neben Zins und Tilgung, darüber die DSCR je Jahr) und den **Verlauf der Restschuld** aller Darlehen zum Jahresende laut Plan bis zur vollständigen Tilgung, mit den Enden der Zinsbindung als Punkte und der heutigen Wertbasis (LTV) als gestrichelte Linie. Die Wertbasis wird nicht fortgeschrieben. Darlehen ohne Tilgungsplan gehen mit ihrer heutigen Restschuld ein; reicht ein importierter Tilgungsplan der Bank nicht bis zur Tilgung, bleibt danach der letzte Bankstand stehen; Darlehen ohne bekannte Restschuld fehlen im Verlauf. Jeder dieser Fälle steht als Hinweis unter dem Diagramm. Jahre ohne Einnahmen und Kapitaldienst zwischen zwei Jahren mit Werten bleiben als Lücke sichtbar.
 - Bei **Eigentümer- und Steueransichten** die Methodik-Hinweise beachten: zeitgewichtete Jahresmodelle sind keine abschließende individuelle Steuerzuordnung. Unter **Je Eigentümer** auf der Übersicht zählen die Beträge einer Einheit nur bei deren Eigentümern, gemeinsame Beträge des Hauses nach dem Anteil am Objekt. Haben die Einheiten verschiedene Eigentümer und fehlen Miteigentumsanteile, bleiben gemeinsame Beträge und der steuerliche Modellwert außen vor; ein Hinweis nennt das Haus.
 
@@ -553,7 +553,7 @@ Haben Sie eine Rechnung schon als Ausgabe erfasst, ordnen Sie ihr den Bankausgan
 
 Rechnungen, die älter als zwei Jahre sind, werden nicht vorgeschlagen. Gebucht wird erst mit **Zuordnung bestätigen**. Raten eines Grundsteuerbescheids ordnen Sie weiterhin beim Bescheid zu.
 
-**Passende Belege** nennt abgelegte Dokumente (Rechnung, Abrechnung, Sonstiges), die noch an keiner Ausgabe hängen und deren Dateiname, Beschreibung oder Dokumentdatum zum Umsatz passt. Vermetris liest den Inhalt der Datei nicht; ein Dateiname mit Lieferant, Rechnungsnummer oder Betrag hilft also beim Wiederfinden. **Neue Ausgabe mit Beleg** füllt Objekt, Einheit und Beleg aus, die Kategorie wählen Sie selbst.
+**Passende Belege** nennt abgelegte Dokumente (Rechnung, Abrechnung, Jahresabrechnung der WEG, Sonstiges), die noch an keiner Ausgabe hängen und deren Dateiname, Beschreibung oder Dokumentdatum zum Umsatz passt. Vermetris liest den Inhalt der Datei nicht; ein Dateiname mit Lieferant, Rechnungsnummer oder Betrag hilft also beim Wiederfinden. **Neue Ausgabe mit Beleg** füllt Objekt, Einheit und Beleg aus, die Kategorie wählen Sie selbst.
 
 Legen Sie eine neue Ausgabe an, obwohl eine passende schon erfasst ist, warnt der Dialog vor der doppelten Erfassung.
 
@@ -806,7 +806,7 @@ TEST-GbR: 10.000 € Einnahmen und 2.000 € gemeinsame Werbungskosten. Eine vor
 
 ## Unterlagen für die Bank
 
-Als Admin unter **Finanzierung → Unterlagen für die Bank** stellst du zusammen, was die Bank bekommt: einen Bericht über die finanzierten Einheiten, den Portfoliobericht, die Immobilienaufstellung, die Banktabellen und die Mietaufstellung. Eine gemeinsame Auswahl und ein Stichtag gelten für alles auf der Seite; nur die Immobilienaufstellung umfasst von sich aus den ganzen Bestand.
+Als Admin unter **Finanzierung → Unterlagen für die Bank** stellst du zusammen, was die Bank bekommt: einen Bericht über die finanzierten Einheiten, den Portfoliobericht, die Immobilienaufstellung, die Banktabellen und die Mietaufstellung. Eine Checkliste zeigt, welche weiteren Unterlagen vorliegen. Eine gemeinsame Auswahl und ein Stichtag gelten für alles auf der Seite; nur die Immobilienaufstellung umfasst von sich aus den ganzen Bestand.
 
 **Auswahl.** Anfangs ist der ganze Bestand gewählt. Mit **Auswahl leeren** beginnst du neu; ein Haken an der Gruppe wählt alle Einheiten eines Erwerbs, eines Objekts oder eines Eigentümers, je nach **Gruppieren nach**. Auf den Seiten von Einheit, Erwerb und Objekt öffnet **Unterlagen für die Bank** dieselbe Seite mit den passenden Einheiten. Ist nur ein Teil eines Mietvertrags gewählt, etwa die Wohnung ohne ihren Stellplatz, schlägt ein Hinweis die fehlende Einheit vor. Die Auswahl steht in der Adresse und bleibt beim Neuladen erhalten.
 
@@ -833,6 +833,34 @@ Mit der Selbstauskunft verlangen Banken meist eine Aufstellung aller Immobilien.
 - **Verkehrswert:** Er folgt der eingestellten Wertbasis für den LTV; das Kürzel in Klammern nennt die Grundlage.
 - **Darlehen für mehrere Einheiten:** Restschuld, Rate und Grundschuld stehen mit dem Anteil der Position. Finanziert das Darlehen Einheiten außerhalb der Aufstellung, nennt eine Fußnote den Gesamtbetrag. Getilgte Darlehen fehlen.
 - **Nicht umlegbare Kosten:** Die Spalte mit den Kosten des Vorjahres lässt sich zuschalten. Übliche Formulare fragen nicht danach.
+
+### Checkliste der Unterlagen
+
+Die Checkliste zeigt zur Auswahl, welche Unterlagen Banken üblicherweise verlangen und ob sie **vorhanden** oder **veraltet** sind oder **fehlen**. Sie gilt zum gewählten Stichtag. Bei mehreren Objekten öffnest du jedes für sich.
+
+| Unterlage | Üblicher Ort | Gilt als aktuell |
+|---|---|---|
+| Grundbuchauszug | Einheit oder Erwerb, bei einem ungeteilten Haus das Objekt | 3 Monate, änderbar |
+| Kaufvertrag | Erwerb | unbegrenzt |
+| Wohnflächenberechnung | Einheit | unbegrenzt |
+| Grundriss | Einheit | unbegrenzt; eine geprüfte digitale Fassung zählt |
+| Mietvertrag | Mietvertrag | laufender Vertrag |
+| Wirtschaftsplan der WEG | Einheit | geltender Plan laut Erfassung |
+| Jahresabrechnung der WEG | Einheit | letzte erfasste Abrechnung, höchstens zwei Kalenderjahre zurück |
+| Teilungserklärung, Aufteilungsplan, Nachträge | Objekt | unbegrenzt |
+| Protokolle der Eigentümerversammlung | Objekt | die letzten drei, das neueste höchstens 24 Monate alt |
+| Energieausweis | Objekt | bis „Gültig bis“ |
+| Flurkarte oder Lageplan | Objekt | unbegrenzt |
+| Nachweis der Gebäudeversicherung | Objekt | 12 Monate, änderbar |
+| Modernisierungen | Objekt | aus den erledigten Maßnahmen |
+
+- **Suche:** Vermetris sucht an der Einheit, am Erwerb und am Objekt. Ein Grundbuchauszug am Erwerb gilt so für Wohnung und Stellplatz zugleich, ein Dokument am Objekt für alle seine Einheiten.
+- **WEG:** Unterlagen der WEG erscheinen, wenn im Haus ein Miteigentumsanteil, ein Hausgeld, ein Wirtschaftsplan oder eine Jahresabrechnung erfasst ist.
+- **Hochladen:** Der Knopf legt die Datei am üblichen Ort mit der richtigen Kategorie ab. Bei Unterlagen mit Frist ist das Datum des Dokuments nötig; ohne Datum gilt das Alter als unbekannt und die Unterlage als veraltet.
+- **Vorhandene Dokumente:** Dateien unter „Sonstiges“ erkennt die Checkliste nicht. Ordne sie einmal über **Bearbeiten** in der Dokumentenliste der passenden Kategorie zu.
+- **Nicht benötigt:** Damit nimmst du eine Unterlage für dieses Objekt, diesen Erwerb oder diese Einheit aus der Liste. **Nicht benötigte zeigen** holt sie zurück.
+
+**Energieausweis:** Art, Endenergie, Effizienzklasse, Energieträger, Ausstellungsdatum und „Gültig bis“ trägst du auf der Objektseite im Reiter **Unterlagen** ein. Nach dem Ausstellungsdatum schlägt Vermetris den Ablauf nach zehn Jahren vor. Die Angaben stehen auch im Bankbericht.
 
 ### Banktabellen
 

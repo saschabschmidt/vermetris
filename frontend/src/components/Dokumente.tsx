@@ -2,7 +2,7 @@
 import { useRef, useState } from "react";
 import type { DragEvent } from "react";
 import { Auswahl, Button, Datum, Dialog, Eingabe, FehlerAnzeige, Feld, Hinweis, Laden, Panel } from "../design";
-import { dateiUrl, groesseText, useAblage, useDokumentLoeschen, useDokumente, useHochladen, useKategorien, usePruefen, useWiederherstellen } from "../api/dokumente";
+import { dateiUrl, groesseText, useAblage, useDokumentAendern, useDokumentLoeschen, useDokumente, useHochladen, useKategorien, usePruefen, useWiederherstellen } from "../api/dokumente";
 import type { Dokument, ZielTyp } from "../api/dokumente";
 import { ApiFehler } from "../api/client";
 
@@ -18,6 +18,7 @@ export function DokumenteBereich({ typ, id, titel = "Dokumente", vorschlagKatego
   const wiederherstellen = useWiederherstellen();
   const pruefen = usePruefen();
   const [zuLoeschen, setZuLoeschen] = useState<Dokument | null>(null);
+  const [bearbeiten, setBearbeiten] = useState<Dokument | null>(null);
   const [pruefErgebnis, setPruefErgebnis] = useState<Record<number, boolean>>({});
 
   const kat = (schluessel: string) => kategorien.data?.[schluessel] ?? schluessel;
@@ -77,6 +78,7 @@ export function DokumenteBereich({ typ, id, titel = "Dokumente", vorschlagKatego
                     >
                       Prüfen
                     </Button>
+                    <Button groesse="klein" variante="leise" aria-label={`${d.dateiname} bearbeiten`} onClick={() => setBearbeiten(d)}>Bearbeiten</Button>
                     <Button groesse="klein" variante="leise" aria-label={`${d.dateiname} löschen`} onClick={() => setZuLoeschen(d)}>Löschen</Button>
                   </>
                 )}
@@ -90,6 +92,7 @@ export function DokumenteBereich({ typ, id, titel = "Dokumente", vorschlagKatego
 
       {!papierkorb ? <Hochladen typ={typ} id={id} vorschlagKategorie={vorschlagKategorie} kategorien={kategorien.data ?? {}} /> : null}
 
+      {bearbeiten ? <DokumentBearbeiten key={bearbeiten.id} dokument={bearbeiten} kategorien={kategorien.data ?? {}} schliessen={() => setBearbeiten(null)} /> : null}
       <Dialog
         offen={zuLoeschen !== null}
         titel="Dokument löschen?"
@@ -122,6 +125,34 @@ export function DokumenteBereich({ typ, id, titel = "Dokumente", vorschlagKatego
         {loeschen.isError ? <div className="mt-3"><Hinweis art="fehler">{loeschen.error.message}</Hinweis></div> : null}
       </Dialog>
     </Panel>
+  );
+}
+
+function DokumentBearbeiten({ dokument, kategorien, schliessen }: { dokument: Dokument; kategorien: Record<string, string>; schliessen: () => void }) {
+  const aendern = useDokumentAendern();
+  const [kategorie, setKategorie] = useState(dokument.kategorie);
+  const [datum, setDatum] = useState(dokument.dokument_datum ?? "");
+  const [beschreibung, setBeschreibung] = useState(dokument.beschreibung ?? "");
+  return (
+    <Dialog offen titel="Dokument bearbeiten" beiSchliessen={schliessen} aktionen={<>
+      <Button variante="leise" onClick={schliessen}>Abbrechen</Button>
+      <Button variante="primaer" disabled={aendern.isPending} onClick={() => aendern.mutate(
+        { id: dokument.id, body: { kategorie, dokument_datum: datum || null, beschreibung: beschreibung.trim() || null } }, { onSuccess: schliessen },
+      )}>Speichern</Button>
+    </>}>
+      <div className="flex flex-col gap-3">
+        <p className="m-0 break-all">{dokument.dateiname}</p>
+        <Feld label="Kategorie">
+          <Auswahl value={kategorie} onChange={(e) => setKategorie(e.target.value)}>
+            {Object.entries(kategorien).map(([wert, text]) => <option key={wert} value={wert}>{text}</option>)}
+          </Auswahl>
+        </Feld>
+        <Feld label="Datum des Dokuments" hinweis="optional"><Eingabe type="date" value={datum} onChange={(e) => setDatum(e.target.value)} /></Feld>
+        <Feld label="Beschreibung" hinweis="optional"><Eingabe value={beschreibung} onChange={(e) => setBeschreibung(e.target.value)} /></Feld>
+        <p className="m-0 text-[12.5px] text-muted">Eine Änderung beendet die Freigabe des Dokuments für Eigentümer. Bei Bedarf danach neu freigeben.</p>
+        {aendern.isError ? <Hinweis art="fehler">{aendern.error.message}</Hinweis> : null}
+      </div>
+    </Dialog>
   );
 }
 
