@@ -58,6 +58,19 @@ test("Übergabe: Einzug vorbereiten, nachtragen und abschließen, Auszug verglei
   await karte.getByLabel("Fotos zu", { exact: true }).selectOption({ label: "Bad" });
   await karte.getByLabel("Fotos hochladen").setInputFiles({ name: "TEST-bad.png", mimeType: "image/png", buffer: PNG });
   await expect(karte.getByRole("img", { name: "Foto 1, Bad" })).toBeVisible();
+
+  // Auch nach dem Abschließen: falschen Raum korrigieren, Foto löschen und dieselbe Datei neu hochladen
+  await karte.getByLabel("Raum zu Foto 1").selectOption({ label: "Küche" });
+  await expect(karte.getByRole("img", { name: "Foto 1, Küche" })).toBeVisible();
+  await karte.getByRole("button", { name: "Foto 1 löschen" }).click();
+  const fotoLoeschen = page.getByRole("dialog", { name: "Foto 1 löschen?" });
+  await expect(fotoLoeschen.getByRole("button", { name: "Löschen", exact: true })).toBeDisabled();
+  await fotoLoeschen.getByLabel("Begründung").fill("TEST-falsches Bild");
+  await fotoLoeschen.getByRole("button", { name: "Löschen", exact: true }).click();
+  await expect(fotoLoeschen).toBeHidden();
+  await expect(karte.getByRole("img")).toHaveCount(0);
+  await karte.getByLabel("Fotos hochladen").setInputFiles({ name: "TEST-bad.png", mimeType: "image/png", buffer: PNG });
+  await expect(karte.getByRole("img", { name: "Foto 1, Bad" })).toBeVisible();
   await karte.getByLabel("Unterschriebenes Protokoll hochladen").setInputFiles({ name: "TEST-scan.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4 TEST-Übergabe") });
   await expect(karte.getByRole("link", { name: "Unterschriebenes Protokoll ansehen" })).toBeVisible();
   await karte.getByLabel("Nachtrag mit heutigem Datum").fill("TEST-Kellerschlüssel nachgereicht");

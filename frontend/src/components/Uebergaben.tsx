@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 import { dateiUrl, useDokumente, useHochladen, vorschauUrl } from "../api/dokumente";
 import type { Mietvertrag } from "../api/stammdaten";
 import {
-  UEBERGABE_ART, UNTERSCHRIFT, protokollUrl, useFotoEntfernen, useFotoZuordnen, useFristAbhaken, useNachtragAnlegen, useScanSetzen,
+  UEBERGABE_ART, UNTERSCHRIFT, protokollUrl, useFotoLoeschen, useFotoUmordnen, useFotoZuordnen, useFristAbhaken, useNachtragAnlegen, useScanSetzen,
   useUebergabeAnlegen, useUebergabeFristen, useUebergabeLoeschen, useUebergaben,
 } from "../api/uebergaben";
 import type { Uebergabe } from "../api/uebergaben";
@@ -15,13 +15,41 @@ import { WohnungsgeberDialog } from "./Wohnungsgeberbestaetigung";
 
 const knopfLink = "inline-flex h-8 items-center rounded-lg border border-line px-3 text-[13px] text-ink no-underline hover:bg-raised";
 
+function FotoLoeschen({ uebergabe: u, fotoId, schliessen }: { uebergabe: Uebergabe; fotoId: number; schliessen: () => void }) {
+  const loeschen = useFotoLoeschen(u.id);
+  const [grund, setGrund] = useState("");
+  const fertig = u.status === "abgeschlossen";
+  const stelle = u.fotos.findIndex((f) => f.id === fotoId);
+  return (
+    <Dialog offen titel={`Foto ${stelle + 1} löschen?`} beiSchliessen={schliessen} schliessenGesperrt={loeschen.isPending} ohneVerlustschutz aktionen={<>
+      <Button variante="leise" disabled={loeschen.isPending} onClick={schliessen}>Abbrechen</Button>
+      <Button variante="gefahr" disabled={loeschen.isPending || (fertig && grund.trim().length < 5)}
+        onClick={() => loeschen.mutate({ fotoId, grund }, { onSuccess: schliessen })}>Löschen</Button>
+    </>}>
+      <div className="flex flex-col gap-3">
+        <p className="m-0">
+          Das Foto kommt in den Papierkorb unter „Unterlagen“.{stelle >= 0 && stelle < u.fotos.length - 1 ? " Die Fotos danach bekommen eine neue Nummer." : ""}
+          {fertig ? " Die Löschung steht im Änderungsprotokoll." : ""}
+        </p>
+        {fertig ? <Feld label="Begründung" hinweis="mindestens 5 Zeichen"><Eingabe value={grund} maxLength={500} onChange={(e) => setGrund(e.target.value)} /></Feld> : null}
+        {loeschen.isError ? <Hinweis art="fehler">{loeschen.error.message}</Hinweis> : null}
+      </div>
+    </Dialog>
+  );
+}
+
 function Fotos({ uebergabe: u }: { uebergabe: Uebergabe }) {
   const hochladen = useHochladen();
   const zuordnen = useFotoZuordnen(u.id);
-  const entfernen = useFotoEntfernen(u.id);
+  const umordnen = useFotoUmordnen(u.id);
+  const [zuLoeschen, setZuLoeschen] = useState<number | null>(null);
   const [raum, setRaum] = useState("");
   const [laeuft, setLaeuft] = useState("");
   const [fehler, setFehler] = useState<string[]>([]);
+  const raeume = <>
+    <option value="">Allgemein</option>
+    {u.inhalt.raeume.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+  </>;
   const raumname = (id: string | null | undefined) => u.inhalt.raeume.find((r) => r.id === id)?.name ?? "Allgemein";
 
   // Nacheinander, damit die Reihenfolge der Auswahl erhalten bleibt; ein Fehler hält die übrigen Bilder nicht auf.
@@ -45,10 +73,7 @@ function Fotos({ uebergabe: u }: { uebergabe: Uebergabe }) {
     <section aria-label="Fotos zur Übergabe" className="flex flex-col gap-2">
       <div className="flex flex-wrap items-end gap-2">
         <Feld label="Fotos zu">
-          <Auswahl value={raum} onChange={(e) => setRaum(e.target.value)} disabled={!!laeuft}>
-            <option value="">Allgemein</option>
-            {u.inhalt.raeume.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
-          </Auswahl>
+          <Auswahl value={raum} onChange={(e) => setRaum(e.target.value)} disabled={!!laeuft}>{raeume}</Auswahl>
         </Feld>
         <label className={`${knopfLink} h-9 cursor-pointer focus-within:ring-2 focus-within:ring-accent ${laeuft ? "pointer-events-none opacity-50" : ""}`}>
           Fotos hochladen
@@ -63,21 +88,24 @@ function Fotos({ uebergabe: u }: { uebergabe: Uebergabe }) {
       </div>
       {fehler.length ? <Hinweis art="fehler" titel="Nicht alle Fotos wurden übernommen">{fehler.join(" ")}</Hinweis> : null}
       {u.fotos.length ? (
-        <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(130px,1fr))] gap-3 p-0">
+        <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-3 p-0">
           {u.fotos.map((f, i) => (
             <li key={f.id} className="flex flex-col gap-1 text-[12.5px] text-muted">
               <a href={dateiUrl(f.dokument_id)} target="_blank" rel="noreferrer">
                 <img src={vorschauUrl(f.dokument_id)} alt={`Foto ${i + 1}, ${raumname(f.raum_id)}`} loading="lazy" className="h-24 w-full rounded-lg border border-line object-cover" />
               </a>
-              <span>{i + 1}. {raumname(f.raum_id)}</span>
-              {u.status === "entwurf" ? (
-                <span><Button groesse="klein" variante="leise" aria-label={`Foto ${i + 1} lösen`} disabled={entfernen.isPending} onClick={() => entfernen.mutate(f.id)}>Lösen</Button></span>
-              ) : null}
+              <span className="flex items-center gap-1.5">
+                {i + 1}.
+                <Auswahl aria-label={`Raum zu Foto ${i + 1}`} className="min-w-0 flex-1" disabled={umordnen.isPending} value={f.raum_id ?? ""}
+                  onChange={(e) => umordnen.mutate({ fotoId: f.id, raum_id: e.target.value || null })}>{raeume}</Auswahl>
+              </span>
+              <span><Button groesse="klein" variante="leise" aria-label={`Foto ${i + 1} löschen`} disabled={umordnen.isPending} onClick={() => setZuLoeschen(f.id)}>Löschen</Button></span>
             </li>
           ))}
         </ul>
       ) : null}
-      {entfernen.isError ? <Hinweis art="fehler">{entfernen.error.message}</Hinweis> : null}
+      {umordnen.isError ? <Hinweis art="fehler">{umordnen.error.message}</Hinweis> : null}
+      {zuLoeschen !== null ? <FotoLoeschen uebergabe={u} fotoId={zuLoeschen} schliessen={() => setZuLoeschen(null)} /> : null}
     </section>
   );
 }

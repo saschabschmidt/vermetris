@@ -151,6 +151,11 @@ class FotoIn(BaseModel):
     raum_id: Optional[Kennung] = None
 
 
+class FotoRaumIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    raum_id: Optional[Kennung] = Field(description="Raum des Protokolls; null ordnet das Foto allgemein zu")
+
+
 class FotoRead(BaseModel):
     id: int
     dokument_id: int

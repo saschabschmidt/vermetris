@@ -225,7 +225,11 @@ def aendern(dokument_id: int, payload: DokumentUpdate, request: Request, db: Ses
 @router.delete("/{dokument_id}", dependencies=[nur_admin], status_code=204)
 def loeschen(dokument_id: int, request: Request, db: Session = Depends(get_db)):
     """Verschiebt das Dokument in den Papierkorb (Datei und Eintrag bleiben erhalten)."""
-    akteur = admin_aenderung(db, request)
+    in_papierkorb_legen(db, dokument_id, admin_aenderung(db, request))
+
+
+def in_papierkorb_legen(db: Session, dokument_id: int, akteur: int | None) -> None:
+    """Löscht ein Dokument; 409, solange es anderswo als Beleg dient."""
     dok = service.dokument_oder_404(db, dokument_id)
     from app.services import anschaffungspruefung, betriebskosten, uebergabe
 

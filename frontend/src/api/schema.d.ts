@@ -5226,13 +5226,17 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put?: never;
+        /**
+         * Foto Umordnen
+         * @description Ordnet ein Foto einem anderen Raum zu, auch noch nach dem Abschließen; das steht dann im Änderungsprotokoll.
+         */
+        put: operations["foto_umordnen_miete_uebergaben__uebergabe_id__fotos__foto_id__put"];
         post?: never;
         /**
-         * Foto Entfernen
-         * @description Löst die Zuordnung im Entwurf; das Foto bleibt in den Dokumenten des Vertrags.
+         * Foto Loeschen
+         * @description Nimmt das Foto aus dem Protokoll und legt es in den Papierkorb. Nach dem Abschließen nur mit Begründung.
          */
-        delete: operations["foto_entfernen_miete_uebergaben__uebergabe_id__fotos__foto_id__delete"];
+        delete: operations["foto_loeschen_miete_uebergaben__uebergabe_id__fotos__foto_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -13123,6 +13127,14 @@ export interface components {
             dokument_id: number;
             /** Raum Id */
             raum_id?: string | null;
+        };
+        /** FotoRaumIn */
+        FotoRaumIn: {
+            /**
+             * Raum Id
+             * @description Raum des Protokolls; null ordnet das Foto allgemein zu
+             */
+            raum_id: string | null;
         };
         /** FotoRead */
         FotoRead: {
@@ -33945,9 +33957,47 @@ export interface operations {
             };
         };
     };
-    foto_entfernen_miete_uebergaben__uebergabe_id__fotos__foto_id__delete: {
+    foto_umordnen_miete_uebergaben__uebergabe_id__fotos__foto_id__put: {
         parameters: {
             query?: never;
+            header?: never;
+            path: {
+                uebergabe_id: number;
+                foto_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FotoRaumIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UebergabeRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    foto_loeschen_miete_uebergaben__uebergabe_id__fotos__foto_id__delete: {
+        parameters: {
+            query?: {
+                grund?: string;
+            };
             header?: never;
             path: {
                 uebergabe_id: number;

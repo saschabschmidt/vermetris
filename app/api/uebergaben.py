@@ -5,13 +5,14 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app import zeitbasis
+from app import zeitbasis, zugriff_dokumente
 from app.api.auth import admin_aenderung
+from app.api.dokumente import in_papierkorb_legen
 from app.db import get_db
 from app.models_extensions import Dokument
 from app.models_uebergabe import Uebergabe, UebergabeFoto, UebergabeNachtrag
 from app.schemas_uebergabe import (
-    FotoIn, UebergabeFristIn, NachtragIn, ScanIn, UebergabeFrist, UebergabeIn, UebergabeInhalt, UebergabeNeu, UebergabeRead,
+    FotoIn, FotoRaumIn, UebergabeFristIn, NachtragIn, ScanIn, UebergabeFrist, UebergabeIn, UebergabeInhalt, UebergabeNeu, UebergabeRead,
 )
 from app.services import uebergabe as service
 from app.services.audit import protokollieren
@@ -50,6 +51,24 @@ def _dokument_des_vertrags(db: Session, u: Uebergabe, dokument_id: int) -> Dokum
     if (dok.objekt_typ, dok.objekt_id) != ("mietvertrag", u.mietvertrag_id):
         raise HTTPException(422, "Das Dokument gehört nicht zu diesem Mietvertrag.")
     return dok
+
+
+def _raum_pruefen(u: Uebergabe, raum_id: str | None) -> None:
+    if raum_id is not None and raum_id not in {r.id for r in UebergabeInhalt.model_validate(u.inhalt).raeume}:
+        raise HTTPException(422, "Diesen Raum gibt es im Protokoll nicht.")
+
+
+def _foto(u: Uebergabe, foto_id: int) -> UebergabeFoto:
+    foto = next((f for f in u.fotos if f.id == foto_id), None)
+    if foto is None:
+        raise HTTPException(404, "Foto nicht gefunden.")
+    return foto
+
+
+def _foto_beschreibung(u: Uebergabe, raum_id: str | None) -> str:
+    """Beschreibung, die das Foto beim Hochladen in den Dokumenten bekommt."""
+    raum = next((r.name for r in UebergabeInhalt.model_validate(u.inhalt).raeume if r.id == raum_id), "Allgemein")
+    return f"Übergabe zum {'Auszug' if u.art == 'auszug' else 'Einzug'}, {raum}"
 
 
 @router.get("/uebergabe-fristen", response_model=list[UebergabeFrist])
@@ -146,23 +165,51 @@ def foto_anlegen(uebergabe_id: int, payload: FotoIn, request: Request, db: Sessi
     dok = _dokument_des_vertrags(db, u, payload.dokument_id)
     if not (dok.mime_typ or "").startswith("image/"):
         raise HTTPException(422, "Als Foto gehen nur Bilder (JPG oder PNG).")
-    if payload.raum_id is not None and payload.raum_id not in {r.id for r in UebergabeInhalt.model_validate(u.inhalt).raeume}:
-        raise HTTPException(422, "Diesen Raum gibt es im Protokoll nicht.")
+    _raum_pruefen(u, payload.raum_id)
     if any(f.dokument_id == dok.id for f in u.fotos):
         raise HTTPException(409, "Das Foto ist diesem Protokoll schon zugeordnet.")
     u.fotos.append(UebergabeFoto(dokument_id=dok.id, raum_id=payload.raum_id))
     return _speichern(db, u)
 
 
+@router.put("/uebergaben/{uebergabe_id}/fotos/{foto_id}", response_model=UebergabeRead)
+def foto_umordnen(uebergabe_id: int, foto_id: int, payload: FotoRaumIn, request: Request, db: Session = Depends(get_db)):
+    """Ordnet ein Foto einem anderen Raum zu, auch noch nach dem Abschließen; das steht dann im Änderungsprotokoll."""
+    akteur = admin_aenderung(db, request)
+    u = _uebergabe(db, uebergabe_id)
+    foto = _foto(u, foto_id)
+    _raum_pruefen(u, payload.raum_id)
+    if foto.raum_id == payload.raum_id:
+        return service.lesen(db, u)
+    if u.status == "abgeschlossen":
+        protokollieren(db, foto, "geaendert", "Foto einem anderen Raum zugeordnet", {"raum_id": payload.raum_id})
+    # Eine selbst geänderte Beschreibung bleibt stehen.
+    if foto.dokument.beschreibung == _foto_beschreibung(u, foto.raum_id):
+        foto.dokument.beschreibung = _foto_beschreibung(u, payload.raum_id)
+        zugriff_dokumente.widerrufen(db, foto.dokument_id, akteur)
+    foto.raum_id = payload.raum_id
+    return _speichern(db, u)
+
+
 @router.delete("/uebergaben/{uebergabe_id}/fotos/{foto_id}", response_model=UebergabeRead)
-def foto_entfernen(uebergabe_id: int, foto_id: int, request: Request, db: Session = Depends(get_db)):
-    """Löst die Zuordnung im Entwurf; das Foto bleibt in den Dokumenten des Vertrags."""
-    admin_aenderung(db, request)
-    u = _entwurf(db, uebergabe_id)
-    foto = next((f for f in u.fotos if f.id == foto_id), None)
-    if foto is None:
-        raise HTTPException(404, "Foto nicht gefunden.")
+def foto_loeschen(uebergabe_id: int, foto_id: int, request: Request, grund: str = "", db: Session = Depends(get_db)):
+    """Nimmt das Foto aus dem Protokoll und legt es in den Papierkorb. Nach dem Abschließen nur mit Begründung."""
+    akteur = admin_aenderung(db, request)
+    u = _uebergabe(db, uebergabe_id)
+    foto = _foto(u, foto_id)
+    if u.status == "abgeschlossen":
+        if len(grund.strip()) < 5:
+            raise HTTPException(422, "Aus einem abgeschlossenen Protokoll lässt sich ein Foto nur mit Begründung löschen (mindestens 5 Zeichen).")
+        protokollieren(db, foto, "geloescht", grund)
+    dokument_id = foto.dokument_id
     u.fotos.remove(foto)
+    db.flush()
+    try:
+        in_papierkorb_legen(db, dokument_id, akteur)
+    except HTTPException as fehler:
+        # Dient das Bild noch anderswo als Beleg oder liegt es schon im Papierkorb, endet nur die Zuordnung.
+        if fehler.status_code not in (404, 409):
+            raise
     return _speichern(db, u)
 
 

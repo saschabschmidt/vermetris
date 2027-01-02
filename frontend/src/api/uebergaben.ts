@@ -43,11 +43,11 @@ export function useUebergabeFristen() {
 }
 
 /** Alle Änderungen an einer Übergabe; danach werden Liste und Fristen neu geladen. */
-function useAenderung<E, A>(mutationFn: (eingabe: E) => Promise<A>) {
+function useAenderung<E, A>(mutationFn: (eingabe: E) => Promise<A>, weitere: string[] = []) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn,
-    onSettled: () => Promise.all([LISTE, FRISTEN].map((k) => qc.invalidateQueries({ queryKey: [k] }))),
+    onSettled: () => Promise.all([LISTE, FRISTEN, ...weitere].map((k) => qc.invalidateQueries({ queryKey: [k] }))),
   });
 }
 
@@ -73,8 +73,13 @@ export const useScanSetzen = (id: number) => useAenderung((dokument_id: number |
 export const useFotoZuordnen = (id: number) => useAenderung((body: Schemas["FotoIn"]) =>
   auspacken(api.POST("/miete/uebergaben/{uebergabe_id}/fotos", { params: pfad(id), body })));
 
-export const useFotoEntfernen = (id: number) => useAenderung((fotoId: number) =>
-  auspacken(api.DELETE("/miete/uebergaben/{uebergabe_id}/fotos/{foto_id}", { params: { path: { uebergabe_id: id, foto_id: fotoId } } })));
+export const useFotoUmordnen = (id: number) => useAenderung(({ fotoId, raum_id }: { fotoId: number; raum_id: string | null }) =>
+  auspacken(api.PUT("/miete/uebergaben/{uebergabe_id}/fotos/{foto_id}", { params: { path: { uebergabe_id: id, foto_id: fotoId } }, body: { raum_id } })), ["dokumente"]);
+
+export const useFotoLoeschen = (id: number) => useAenderung(({ fotoId, grund }: { fotoId: number; grund: string }) =>
+  auspacken(api.DELETE("/miete/uebergaben/{uebergabe_id}/fotos/{foto_id}", {
+    params: { path: { uebergabe_id: id, foto_id: fotoId }, query: { grund } },
+  })), ["dokumente"]);
 
 export const useFristAbhaken = (id: number) => useAenderung((erledigt: boolean) =>
   auspacken(api.PUT("/miete/uebergaben/{uebergabe_id}/frist", { params: pfad(id), body: { erledigt } })));
