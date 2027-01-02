@@ -57,11 +57,11 @@ test("Ein Anker öffnet den Reiter mit seinem Block", async ({ page, request }) 
   await expect(page.locator('[data-block="stammdaten"]')).toBeVisible();
 });
 
-test("Finanzierung: Banktabellen und Zinsszenarien liegen in derselben Leiste", async ({ page }) => {
+test("Finanzierung: Bankunterlagen und Zinsszenarien liegen in derselben Leiste", async ({ page }) => {
   await page.goto("/finanzierung");
-  await reiterOeffnen(page, "Banktabellen");
-  await expect(page).toHaveURL("/finanzierung/banktabellen");
-  await expect(aktiv(page)).toHaveText("Banktabellen");
+  await reiterOeffnen(page, "Unterlagen für die Bank");
+  await expect(page).toHaveURL("/finanzierung/bankunterlagen");
+  await expect(aktiv(page)).toHaveText("Unterlagen für die Bank");
   await reiterOeffnen(page, "Zinsszenarien");
   await expect(page).toHaveURL("/finanzierung/zinsszenario");
   await reiterOeffnen(page, "Darlehen");

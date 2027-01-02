@@ -46,7 +46,7 @@ Dieselben Eingaben findet die Befehlspalette, etwa mit „Ausgabe erfassen“. E
 | Erwerb | Überblick, Finanzierung und Wert, Unterlagen |
 | Vertrag | Überblick, Mietkonto (mit Mahnvorgängen), Betriebskosten, Kaution, Übergabe, Unterlagen |
 | Mieten | Mieteingang, Auswertung |
-| Finanzierung | Darlehen, Beleihung, Verlauf, Banktabellen, Zinsszenarien |
+| Finanzierung | Darlehen, Beleihung, Verlauf, Unterlagen für die Bank, Zinsszenarien |
 
 Reiter ohne Inhalt entfallen, etwa „Eigentümer“, solange keine Eigentümer erfasst sind. Der gewählte Reiter steht in der Adresse: Nach dem Neuladen und über ein Lesezeichen öffnet sich dieselbe Stelle. Links zu einem bestimmten Block wählen den passenden Reiter selbst. Die Suche und das Drucken des Browsers erfassen nur den geöffneten Reiter.
 
@@ -804,17 +804,38 @@ Konservativ unverändert gesperrt bleiben insbesondere Sonderzuordnung und § 82
 
 TEST-GbR: 10.000 € Einnahmen und 2.000 € gemeinsame Werbungskosten. Eine vor Jahresbeginn bestätigte Verteilung 60/40 ergibt 4.800 € bzw. 3.200 € vor Sonderposten. 500 € belegte Sonderwerbungskosten bei TEST-PERSON-A vermindern ausschließlich deren Ergebnis auf 4.300 €. Nach Vollständigkeitsbestätigung beträgt die gemeinsame Summe 7.500 €. Das Beispiel dient der Bedienung, nicht der steuerlichen Beratung.
 
-## Banktabellen
+## Unterlagen für die Bank
 
-Als Admin unter **Finanzierung → Banktabellen** einen Berichtsstichtag wählen. Die Seite zeigt drei Tabellen je Einheit: Finanzierung und Marktwert, Eigentum und Mietkonditionen sowie Adressen und Mieter. Das Kürzel ist die Bezeichnung der Einheit. Fehlt sie oder kommt sie doppelt vor, sperrt die Seite den Download, bis die Bezeichnung korrigiert ist.
+Als Admin unter **Finanzierung → Unterlagen für die Bank** stellst du zusammen, was die Bank bekommt: einen Bericht über die finanzierten Einheiten, den Portfoliobericht, die Banktabellen und die Mietaufstellung. Eine gemeinsame Auswahl und ein Stichtag gelten für alles auf der Seite.
 
-Einheiten lassen sich abwählen. Ein ganz erworbenes Haus kann für Tabelle 1 als eine Position zusammengefasst werden. Mit **Tabelle 1 je Erwerb** fasst Tabelle 1 stattdessen die Einheiten jedes Erwerbs zu einer Position zusammen, so wie Banken Finanzierung und Beleihung meist betrachten; Einheiten ohne Erwerb bleiben einzeln. Tabellen 2 und 3 bleiben je Einheit, sind dann nach Erwerb geordnet und haben eine Spalte **Erwerb**. Ein mitvermieteter Stellplatz erscheint bei seiner Wohnung. Der Marktwert folgt dem Bewertungsansatz der Einheit, sonst des Objekts, sonst des Bewertungsorts. Leerstand fließt mit der geschätzten Marktmiete ein und ist gekennzeichnet. Gemeinsame Darlehen werden nach dem Aufteilungsvorschlag verteilt und als anteilig markiert. Die IBAN des Empfangskontos aus dem Mietvertrag erscheint gekürzt, vollständig nur auf ausdrückliche Wahl.
+**Auswahl.** Anfangs ist der ganze Bestand gewählt. Mit **Auswahl leeren** beginnst du neu; ein Haken an der Gruppe wählt alle Einheiten eines Erwerbs, eines Objekts oder eines Eigentümers, je nach **Gruppieren nach**. Auf den Seiten von Einheit, Erwerb und Objekt öffnet **Unterlagen für die Bank** dieselbe Seite mit den passenden Einheiten. Ist nur ein Teil eines Mietvertrags gewählt, etwa die Wohnung ohne ihren Stellplatz, schlägt ein Hinweis die fehlende Einheit vor. Die Auswahl steht in der Adresse und bleibt beim Neuladen erhalten.
+
+**Darstellung.** Im Bankbericht und in Tabelle 1 stehen die Einheiten **je Erwerb** (Vorgabe), **je Einheit** oder **als ein Haus** zusammen. Einheiten ohne Erwerb bleiben bei „je Erwerb“ einzeln.
+
+### Bankbericht
+
+Der Bankbericht (PDF) umfasst genau die gewählten Einheiten, auch aus mehreren Objekten: einen Überblick mit Summen, je Position Adresse, Eigentümer, Kaufpreis, Nebenkosten, Wertbasis, Restschuld und LTV, danach Mieterträge und Cashflow des letzten vollen Jahres, Darlehen, Diagramme sowie Fotos und Grundrisse. Mieterdaten enthält er nicht. So rechnet er:
+
+- **Kaufpreis:** Ist der ganze Erwerb gewählt, gelten Kaufpreis und Nebenkosten des Erwerbs, sonst die Kaufpreisanteile der Einheiten. Fehlen die Anteile, bleibt das Feld leer, und ein Hinweis nennt den Grund.
+- **Darlehen:** Es erscheinen nur Darlehen, die mindestens eine gewählte Einheit finanzieren. Finanziert ein Darlehen auch andere Einheiten, zählt der Anteil der Auswahl; eine Fußnote nennt das ganze Darlehen. Vor dem Stichtag abgelöste Darlehen fehlen in der Liste.
+- **Ertrag:** Beträge mit Bezug zur Einheit zählen voll, gemeinsame Kosten des Hauses nach Wohnfläche. Fehlt eine Wohnfläche, bleiben Kosten, Cashflow und DSCR leer.
+- **Eigentümer:** Gehören die Einheiten einer Position verschiedenen Personen, stehen sie je Einheit.
+
+Sind alle Einheiten eines Hauses gewählt, stimmen die Summen mit dem Objektbericht überein, den **Bankbericht (PDF)** auf der Objektseite direkt erstellt.
+
+### Banktabellen
+
+Die Seite zeigt drei Tabellen: Finanzierung und Marktwert, Eigentum und Mietkonditionen sowie Adressen und Mieter. Das Kürzel ist die Bezeichnung der Einheit. Fehlt sie oder kommt sie doppelt vor, sperrt die Seite Excel und CSV, bis die Bezeichnung korrigiert ist; der Bankbericht bleibt möglich.
+
+Tabelle 1 folgt der gewählten Darstellung. Tabellen 2 und 3 bleiben je Einheit; bei „je Erwerb“ sind sie nach Erwerb geordnet und haben eine Spalte **Erwerb**. Ein mitvermieteter Stellplatz erscheint bei seiner Wohnung. Der Marktwert folgt dem Bewertungsansatz der Einheit, sonst des Objekts, sonst des Bewertungsorts. Leerstand fließt mit der geschätzten Marktmiete ein und ist gekennzeichnet. Gemeinsame Darlehen werden nach dem Aufteilungsvorschlag verteilt und als anteilig markiert. Die IBAN des Empfangskontos aus dem Mietvertrag erscheint gekürzt, vollständig nur auf ausdrückliche Wahl.
 
 Fehlt ein Wert, bleibt das Feld leer statt 0, und ein Hinweis nennt den Grund. Eine Restschuld, die nur ohne Standdatum gepflegt ist, gilt für einen früheren Stichtag als unbekannt; Restschuld und Verschuldungsgrad bleiben dann leer.
 
-Der Download liefert alle drei Tabellen als Excel-Datei oder jede einzeln als CSV. Der Portfoliobericht (PDF) enthält die Tabellen für alle Einheiten mit gekürzter IBAN, Tabelle 1 je Erwerb.
+Der Download liefert alle drei Tabellen als Excel-Datei oder jede einzeln als CSV. Der Portfoliobericht (PDF) enthält die Tabellen mit gekürzter IBAN, Tabelle 1 je Erwerb.
 
-Der **Portfoliobericht** ist so aufgebaut:
+### Portfoliobericht
+
+Von der Übersicht aus umfasst der Portfoliobericht den ganzen Bestand. Unter **Unterlagen für die Bank** folgt er der Auswahl und trägt dann den Vermerk „Auszug: … von … Einheiten des Bestands“. Er ist so aufgebaut:
 - **Kennzahlen** des Portfolios: Anschaffungskosten, Wertbasis (LTV), Restschuld, LTV, Soll-Kaltmiete und Cashflow des Jahres, DSCR und Nettorendite.
 - **Erwerbe:** je Erwerb die Einheiten, Anschaffungskosten (Kaufpreis und Nebenkosten; bei Erbschaft oder Schenkung die AfA-Basis des Vorgängers), Wertbasis, Restschuld, LTV, Kapitaldienst und Jahresnettokaltmiete. Einheiten ohne Erwerb stehen einzeln mit „ohne Erwerb“.
 - **Einheiten:** je Einheit Objekt, Erwerb, Fläche, Status (vermietet seit, gekündigt zum, Leerstand), Kaltmiete, Miete je m² und Rückstand zum Stichtag.

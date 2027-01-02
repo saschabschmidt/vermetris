@@ -7,18 +7,28 @@ export type FinanzierungZeile = Schemas["FinanzierungZeile"];
 export type EigentumZeile = Schemas["EigentumZeile"];
 export type AdressZeile = Schemas["AdressZeile"];
 
+export type Bankeinheit = Schemas["Auswahleinheit"];
+
+/** Seite „Unterlagen für die Bank“; mit Einheiten vorausgewählt. */
+export function bankunterlagenPfad(einheiten?: number[]): string {
+  return `/finanzierung/bankunterlagen${einheiten ? `?einheiten=${einheiten.join(",")}` : ""}`;
+}
+
 export type BankAuswahl = {
   stichtag: string;
-  einheit_ids: number[] | null;
+  einheit_ids: number[] | null;  // null = ganzer Bestand
   haeuser: number[];
   iban_voll: boolean;
   je_erwerb: boolean;  // Tabelle 1 je Erwerb
 };
 
+/** Eine leere Liste fiele aus der Adresse heraus und hieße dort „alle“; 0 trifft keine Einheit. */
+const einheitenListe = (ids: number[] | null) => (ids === null ? undefined : ids.length ? ids : [0]);
+
 function abfrage(a: BankAuswahl) {
   return {
     stichtag: a.stichtag,
-    einheit_ids: a.einheit_ids ?? undefined,
+    einheit_ids: einheitenListe(a.einheit_ids),
     haeuser: a.haeuser.length ? a.haeuser : undefined,
     iban_voll: a.iban_voll,
     je_erwerb: a.je_erwerb || undefined,
@@ -61,13 +71,25 @@ export function excelHerunterladen(auswahl: BankAuswahl) {
   }), "banktabellen.xlsx");
 }
 
+export function bankberichtHerunterladen({ stichtag, einheit_ids, haeuser, je_erwerb }: BankAuswahl) {
+  return speichern(api.GET("/banktabellen/bericht.pdf", {
+    params: { query: { stichtag, einheit_ids: einheitenListe(einheit_ids), haeuser: haeuser.length ? haeuser : undefined, je_erwerb } }, parseAs: "blob", cache: "no-store",
+  }), "bankbericht.pdf");
+}
+
+export function portfolioberichtHerunterladen({ stichtag, einheit_ids }: BankAuswahl) {
+  return speichern(api.GET("/reports/portfolio/bank", {
+    params: { query: { stichtag, einheit_ids: einheitenListe(einheit_ids) } }, parseAs: "blob", cache: "no-store",
+  }), "portfoliobericht.pdf");
+}
+
 export type Mietaufstellung = Schemas["Mietaufstellung"];
 export type MietaufstellungZeile = Schemas["MietaufstellungZeile"];
 
 export type MietaufstellungAuswahl = { stichtag: string; einheit_ids: number[] | null; mieter_namen: boolean };
 
 function mietaufstellungAbfrage(a: MietaufstellungAuswahl) {
-  return { stichtag: a.stichtag, einheit_ids: a.einheit_ids ?? undefined, mieter_namen: a.mieter_namen };
+  return { stichtag: a.stichtag, einheit_ids: einheitenListe(a.einheit_ids), mieter_namen: a.mieter_namen };
 }
 
 export function useMietaufstellung(auswahl: MietaufstellungAuswahl) {

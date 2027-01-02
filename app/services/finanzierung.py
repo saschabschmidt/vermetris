@@ -452,7 +452,7 @@ def _bewertung_ltv(b: Bewertung, betrag: Decimal, quelle: str, stichtag: date, a
     return LtvWert(betrag, quelle, details)
 
 
-def _kaufpreis_ltv(preis: Decimal, kaufdatum: Optional[date], stichtag: date) -> LtvWert:
+def kaufpreis_ltv(preis: Decimal, kaufdatum: Optional[date], stichtag: date) -> LtvWert:
     preis = auf_cent(preis)
     details = {
         "art": "kaufpreis",
@@ -576,7 +576,7 @@ def _ltv_bewertung_kette(db: Session, stichtag: date, *, immobilie_id: Optional[
         preis = kaufpreis_einheit(einheit)
         if preis:
             kaufdatum = einheit.erwerb.datum if einheit.erwerb is not None else None
-            return _kaufpreis_ltv(preis, kaufdatum, stichtag)
+            return kaufpreis_ltv(preis, kaufdatum, stichtag)
         return LtvWert(None, None, {"art": None, "stichtag": stichtag.isoformat()})
     b = neueste_bewertung(db, immobilie_id, stichtag)
     if b is not None:
@@ -603,7 +603,7 @@ def _ltv_bewertung_kette(db: Session, stichtag: date, *, immobilie_id: Optional[
     kaeufe = kauf_je_objekt(db) if kaeufe is None else kaeufe
     kauf = kaeufe.get(immobilie_id)
     if kauf and kauf.kaufpreis:
-        return _kaufpreis_ltv(kauf.kaufpreis, kauf.erstes_kaufdatum, stichtag)
+        return kaufpreis_ltv(kauf.kaufpreis, kauf.erstes_kaufdatum, stichtag)
     return LtvWert(None, None, {"art": None, "stichtag": stichtag.isoformat()})
 
 

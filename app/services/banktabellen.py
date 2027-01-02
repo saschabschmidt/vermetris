@@ -24,12 +24,13 @@ from app.models import Darlehen, Einheit, Erwerb, Immobilie, Mietvertrag, mietve
 from app.models_extensions import EigentumsAnteil, MietvertragEmpfangskonto
 from app.services import darlehensplan
 from app.services.eigentum import bruch, bruch_text
-from app.services.finanzierung import NULL, darlehen_einheiten, gewicht, ltv_wert, restschuld_zum
+from app.services.finanzierung import NULL, darlehen_einheiten, gewicht, kaufpreis_ltv, ltv_wert, restschuld_zum
 from app.services import vertragsparteien
 from app.services.indexmiete import kondition_am
 from app.services.mietwert import _bewerten, ansatz_einheit, jahresmiete_einheit
 
 NICHT_WOHNEN = {"stellplatz", "garage"}
+OHNE_ANSATZ = "Kein Bewertungsansatz hinterlegt."  # betrifft nur den geschätzten Marktwert
 
 
 @dataclass
@@ -86,13 +87,6 @@ def iban_anzeige(iban: str | None, voll: bool) -> str | None:
     return f"{iban[:2]}…{iban[-4:]}" if len(iban) > 6 else "…"
 
 
-def _haupteinheit(db: Session, e: Einheit, tag: date) -> int | None:
-    """Haupteinheit des laufenden Vertrags, in dem e mitvermietet ist; sonst None."""
-    return db.scalar(select(Mietvertrag.einheit_id)
-                     .join(mietvertrag_einheiten, mietvertrag_einheiten.c.mietvertrag_id == Mietvertrag.id)
-                     .where(mietvertrag_einheiten.c.einheit_id == e.id, *_laufend(tag)).limit(1))
-
-
 def _hauptvertrag(db: Session, e: Einheit, tag: date) -> Mietvertrag | None:
     return db.scalar(select(Mietvertrag).where(Mietvertrag.einheit_id == e.id, *_laufend(tag)).order_by(Mietvertrag.id).limit(1))
 
@@ -103,6 +97,16 @@ def _eigentuemer(db: Session, e: Einheit, tag: date) -> str:
         or_(EigentumsAnteil.gueltig_bis.is_(None), EigentumsAnteil.gueltig_bis >= tag),
     ).order_by(EigentumsAnteil.id)).all()
     return ", ".join(f"{a.eigentuemer.name} ({bruch_text(bruch(a))})" for a in anteile)
+
+
+def _eigentuemer_je_einheit(db: Session, tag: date) -> dict[int, str]:
+    """Namen der Eigentümer am Stichtag je Einheit, ohne Anteile (zum Gruppieren)."""
+    namen: dict[int, list[str]] = {}
+    for a in db.scalars(select(EigentumsAnteil).options(selectinload(EigentumsAnteil.eigentuemer)).where(
+        EigentumsAnteil.gueltig_ab <= tag, or_(EigentumsAnteil.gueltig_bis.is_(None), EigentumsAnteil.gueltig_bis >= tag),
+    )):
+        namen.setdefault(a.einheit_id, []).append(a.eigentuemer.name)
+    return {i: ", ".join(sorted(set(n), key=str.casefold)) for i, n in namen.items()}
 
 
 def _darlehenswerte(db: Session, tag: date, heute: date) -> list[Darlehenswerte]:
@@ -165,11 +169,12 @@ def positionen(db: Session, tag: date, auswahl: list[int] | None, haeuser: list[
     auswahl_ids = None if auswahl is None else set(auswahl)
     gewaehlt = [e for e in alle if auswahl_ids is None or e.id in auswahl_ids]
     ids = {e.id for e in gewaehlt}
-    haupt: dict[int, int] = {}
-    for e in gewaehlt:
-        h = _haupteinheit(db, e, tag)
-        if h is not None and h in ids and h != e.id:
-            haupt[e.id] = h
+    # Haupteinheit des laufenden Vertrags je mitvermieteter Einheit, unabhängig von der Auswahl
+    gemeinsam = {e: h for e, h in db.execute(
+        select(mietvertrag_einheiten.c.einheit_id, Mietvertrag.einheit_id)
+        .join(Mietvertrag, mietvertrag_einheiten.c.mietvertrag_id == Mietvertrag.id)
+        .where(*_laufend(tag)).order_by(Mietvertrag.id.desc())).all() if e != h}
+    haupt = {e: h for e, h in gemeinsam.items() if e in ids and h in ids}
     je_einheit: dict[int, Position] = {}
     for e in gewaehlt:
         if e.id not in haupt:
@@ -178,12 +183,16 @@ def positionen(db: Session, tag: date, auswahl: list[int] | None, haeuser: list[
         if e.id in haupt:
             je_einheit[haupt[e.id]].einheiten.append(e)
     einzeln = list(je_einheit.values())
+    alle_namen = erwerb_namen(list({e.erwerb.id: e.erwerb for e in alle if e.erwerb is not None}.values()))
+    personen = _eigentuemer_je_einheit(db, tag)
+    liste = [dict(id=e.id, kuerzel=e.bezeichnung, typ=e.typ, objekt_id=e.immobilie_id, objekt=e.immobilie.name,
+                  erwerb_id=e.erwerb_id, erwerb=alle_namen.get(e.erwerb_id) if e.erwerb_id is not None else None,
+                  eigentuemer=personen.get(e.id), gemeinsam_vermietet_mit=gemeinsam.get(e.id),
+                  mitvermietet_bei=haupt.get(e.id), ausgewaehlt=e.id in ids) for e in alle]
     if je_erwerb:
         namen = erwerb_namen(list({e.erwerb.id: e.erwerb for e in gewaehlt if e.erwerb is not None}.values()))
         einzeln.sort(key=lambda p: (p.einheiten[0].erwerb is None, p.einheiten[0].erwerb.datum if p.einheiten[0].erwerb else date.min,
                                     p.einheiten[0].erwerb_id or 0))
-        liste = [dict(id=e.id, kuerzel=e.bezeichnung, typ=e.typ, objekt_id=e.immobilie_id, objekt=e.immobilie.name,
-                      mitvermietet_bei=haupt.get(e.id), ausgewaehlt=e.id in ids) for e in alle]
         return _nach_erwerb(einzeln, namen), einzeln, liste
     gruppen: dict[int, Position] = {}
     tabelle1: list[Position] = []
@@ -196,8 +205,6 @@ def positionen(db: Session, tag: date, auswahl: list[int] | None, haeuser: list[
             gruppen[objekt.id].einheiten.extend(p.einheiten)
         else:
             tabelle1.append(p)
-    liste = [dict(id=e.id, kuerzel=e.bezeichnung, typ=e.typ, objekt_id=e.immobilie_id, objekt=e.immobilie.name,
-                  mitvermietet_bei=haupt.get(e.id), ausgewaehlt=e.id in ids) for e in alle]
     return tabelle1, einzeln, liste
 
 
@@ -248,7 +255,7 @@ def berechnen(db: Session, tag: date, auswahl: list[int] | None = None, haeuser:
                 wert, faktor, _ = _bewerten(m.betrag, ansatz_einheit(db, e))
                 if wert is None:
                     wert_offen = True
-                    hinweise.append(f"{_name(e)}: Kein Bewertungsansatz hinterlegt.")
+                    hinweise.append(f"{_name(e)}: {OHNE_ANSATZ}")
                 else:
                     marktwert += wert
                     p_faktoren.add(faktor.quantize(Decimal("0.01")))
@@ -302,6 +309,16 @@ def berechnen(db: Session, tag: date, auswahl: list[int] | None = None, haeuser:
             werte = [ltv_wert(db, tag, einheit=e) for e in p.einheiten]
             lw = werte[0]
             ltv_basis = sum((w.betrag for w in werte if w.betrag is not None), NULL) or None
+            if ltv_basis is None and p.erwerb is not None and p.erwerb.kaufpreis and {e.id for e in p.erwerb.einheiten} <= ids:
+                # Ganzer Erwerb ohne Bewertung und ohne Kaufpreisanteile: Der Kaufpreis des Erwerbs ist trotzdem bekannt.
+                werte = [lw := kaufpreis_ltv(p.erwerb.kaufpreis, p.erwerb.datum, tag)]
+                ltv_basis = lw.betrag
+        details = lw.details if objektweise else {"art": lw.quelle, "betrag": float(ltv_basis) if ltv_basis else None,
+                                                  "einheiten": [w.details for w in werte], **lw.details}
+        if not objektweise:
+            details["betrag"] = float(ltv_basis) if ltv_basis else None
+            if len(werte) > 1:  # Grundlage jeder Einheit nennen, nicht nur die der ersten
+                details["text"] = "; ".join(f"{_name(e)}: {w.details['text']}" for e, w in zip(p.einheiten, werte) if w.details.get("text"))
         ltv = (restschuld / ltv_basis) if restschuld is not None and ltv_basis else None
         besonderheiten = [e.besonderheit for e in p.einheiten if e.besonderheit]
         if p.erwerb is not None:
@@ -323,8 +340,7 @@ def berechnen(db: Session, tag: date, auswahl: list[int] | None = None, haeuser:
             restschuld=restschuld,
             ltv=ltv,
             ltv_quelle=lw.quelle if objektweise else (lw.quelle if all(w.quelle == lw.quelle for w in werte) else None),
-            ltv_details=lw.details if objektweise else {"art": lw.quelle, "betrag": float(ltv_basis) if ltv_basis else None,
-                                                                "einheiten": [w.details for w in werte], **lw.details},
+            ltv_details=details,
             zinsbindung=sorted(set(bindungen)),
             monatsrate=rate if rate_bekannt else None,
             jahresnettokaltmiete=None if offen else jahresmiete,

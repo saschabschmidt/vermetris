@@ -772,6 +772,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/banktabellen/bericht.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Bankbericht
+         * @description Bankbericht über die gewählten Einheiten, auch aus mehreren Objekten.
+         */
+        get: operations["bankbericht_banktabellen_bericht_pdf_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/banktabellen/export.csv": {
         parameters: {
             query?: never;
@@ -8913,6 +8933,14 @@ export interface components {
         Auswahleinheit: {
             /** Ausgewaehlt */
             ausgewaehlt: boolean;
+            /** Eigentuemer */
+            eigentuemer: string | null;
+            /** Erwerb */
+            erwerb: string | null;
+            /** Erwerb Id */
+            erwerb_id: number | null;
+            /** Gemeinsam Vermietet Mit */
+            gemeinsam_vermietet_mit: number | null;
             /** Id */
             id: number;
             /** Kuerzel */
@@ -23383,6 +23411,43 @@ export interface operations {
             };
         };
     };
+    bankbericht_banktabellen_bericht_pdf_get: {
+        parameters: {
+            query?: {
+                stichtag?: string | null;
+                /** @description Ausgewählte Einheiten; leer = alle */
+                einheit_ids?: number[] | null;
+                /** @description Objekte, die in Tabelle 1 als ein Haus erscheinen */
+                haeuser?: number[] | null;
+                /** @description Tabelle 1 je Erwerb statt je Einheit/Haus; Tabellen 2 und 3 mit Spalte Erwerb */
+                je_erwerb?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     export_csv_banktabellen_export_csv_get: {
         parameters: {
             query: {
@@ -36489,6 +36554,9 @@ export interface operations {
         parameters: {
             query?: {
                 jahr?: number | null;
+                stichtag?: string | null;
+                /** @description Ausgewählte Einheiten; leer = ganzer Bestand */
+                einheit_ids?: number[] | null;
             };
             header?: never;
             path?: never;

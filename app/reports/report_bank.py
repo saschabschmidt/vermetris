@@ -16,7 +16,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app import zeitbasis
-from app.models import Darlehen, Immobilie
+from app.models import Darlehen, Einheit, Immobilie
 from app.services.objektaenderungen import abloesedatum_im_vorschlag, auszahlungen_im_vorschlag, erwerbswechsel_ziel, offene_aenderungen
 from app.reports import stil as berichtsstil
 
@@ -41,7 +41,6 @@ def _current_beteiligungen(db: Session, immobilie_id: int) -> List[Tuple[str, st
 
 def beleihung_zeilen(db: Session, immobilie_id: int, stichtag: Optional[date] = None) -> list[dict]:
     """Bereitet die bestehende Beleihung je Einheit für den Objektbericht auf."""
-    from app.models import Einheit
     from app.services.finanzierung import beleihung_je_einheit
 
     einheiten = db.query(Einheit).filter(Einheit.immobilie_id == immobilie_id).order_by(Einheit.bezeichnung, Einheit.id).all()
@@ -129,7 +128,8 @@ def _digitaler_grundriss(db: Session, einheit_id: int, max_b: float, max_h: floa
 
 # --------- Public API ---------
 
-def generate_bank_report(db: Session, immobilie_id: int) -> bytes:
+def objekt_mit_hinweisen(db: Session, immobilie_id: int) -> Optional[tuple[Immobilie, list[str]]]:
+    """Objekt und Hinweise auf noch nicht bestätigte Änderungen; None, wenn es das Objekt nicht gibt."""
     darlehen_offen = offene_aenderungen(Immobilie.id, "darlehen")
     zielerwerb = erwerbswechsel_ziel(db)
     abloesedatum = abloesedatum_im_vorschlag(db)
@@ -146,9 +146,79 @@ def generate_bank_report(db: Session, immobilie_id: int) -> bytes:
         ).where(Immobilie.id == immobilie_id)
     ).one_or_none()
     if zeile is None:
+        return None
+    texte = ("Änderung der Objektstammdaten unbestätigt.", "Änderung der Darlehenskonditionen unbestätigt.",
+             "Änderung der Darlehenszuordnung unbestätigt.", "Darlehensablösung unbestätigt.",
+             "Änderung der Darlehensauszahlungen unbestätigt.", "Neuanlage eines Darlehens unbestätigt.")
+    return zeile[0], [text for text, offen in zip(texte, zeile[1:]) if offen]
+
+
+def titelbild(db: Session, immo: Immobilie) -> Optional[Image]:
+    """Titelbild des Objekts, sonst sein erstes Foto."""
+    from app.models_extensions import Dokument as _Dok
+
+    titel_id = immo.titelbild_dokument_id or next(
+        (d.id for d in db.query(_Dok).filter(_Dok.objekt_typ == "immobilie", _Dok.objekt_id == immo.id, _Dok.geloescht_am.is_(None),
+                                             _Dok.kategorie == "foto").order_by(_Dok.id) if (d.mime_typ or "").startswith("image/")), None)
+    return _bild(db, titel_id, 170 * mm, 80 * mm)
+
+
+def ertrag_tabelle(k: dict) -> Table:
+    """Miete, Kosten, Kapitaldienst, Cashflow und DSCR eines Jahres."""
+    zeilen = [
+        ["Soll-Kaltmiete", _fmt_eur(k["soll_kaltmiete"])],
+        ["Einnahmen (Ist)", _fmt_eur(k["einnahmen"])],
+        ["Nicht umlagefähige Kosten", _fmt_eur(k["bewirtschaftungskosten"])],
+        ["Kapitaldienst (Zins und Tilgung)", _fmt_eur(k["kapitaldienst"])],
+        ["Cashflow nach Kapitaldienst", _fmt_eur(k["cashflow"])],
+        ["Kapitaldienstdeckung (DSCR)", f"{k['dscr']:.2f}".replace(".", ",") if k["dscr"] is not None else "—"],
+    ]
+    tabelle = Table(zeilen, colWidths=[60 * mm, 105 * mm])
+    tabelle.setStyle(TableStyle([('GRID', (0,0), (-1,-1), berichtsstil.LINIE_DUENN, berichtsstil.GITTER), ('VALIGN', (0,0), (-1,-1), 'MIDDLE')]))
+    return tabelle
+
+
+def einheiten_abschnitt(db: Session, einheiten: list[Einheit], styles) -> list:
+    """Je Einheit Art, Fläche, Zimmer, Foto und Grundriss; keine Mieterdaten."""
+    story: list = []
+    for e in einheiten:
+        teile = [e.typ or "Einheit"]
+        if e.flaeche:
+            teile.append(f"{str(e.flaeche).replace('.', ',')} m²")
+        if e.zimmeranzahl:
+            teile.append(f"{e.zimmeranzahl:g}".replace(".", ",") + " Zimmer")
+        name = escape(e.bezeichnung or e.typ or "Einheit")
+        details = escape(" · ".join(teile))
+        kopf = Paragraph(f"<b>{name}</b> · {details}", styles["Normal"])
+        foto_id, grundriss_id, grundriss_pdf = _bilder_der_einheit(db, e)
+        block = [kopf]
+        zelle = TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 0)])
+        # Digitaler Grundriss vor dem hochgeladenen Plan, breiter als ein Foto, damit Raumnamen lesbar bleiben
+        digital = _digitaler_grundriss(db, e.id, (100 if foto_id else 170) * mm, 85 * mm)
+        if digital is not None:
+            zeichnung, unterschrift = digital
+            foto = _bild(db, foto_id, 65 * mm, 55 * mm)
+            inhalt = [zeichnung, Paragraph(escape(unterschrift), styles["Italic"])]
+            block.append(Spacer(1, 2 * mm))
+            block.append(Table([[foto, inhalt]], colWidths=[70 * mm, 100 * mm], style=zelle) if foto else KeepTogether(inhalt))
+            grundriss_pdf = False
+        else:
+            foto, grundriss = _bild(db, foto_id, 80 * mm, 60 * mm), _bild(db, grundriss_id, 80 * mm, 60 * mm)
+            if foto is not None or grundriss is not None:
+                block.append(Spacer(1, 2 * mm))
+                block.append(Table([[foto or "", grundriss or ""]], colWidths=[85 * mm, 85 * mm], style=zelle))
+        if grundriss_pdf:
+            block.append(Paragraph("Grundriss liegt als PDF in den Unterlagen.", styles["Italic"]))
+        block.append(Spacer(1, 4 * mm))
+        story.append(KeepTogether(block))
+    return story
+
+
+def generate_bank_report(db: Session, immobilie_id: int) -> bytes:
+    gefunden = objekt_mit_hinweisen(db, immobilie_id)
+    if gefunden is None:
         raise ValueError("Immobilie nicht gefunden.")
-    (immo, aenderung_offen, darlehensaenderung_offen, erwerbswechsel_offen, abloesung_offen,
-     auszahlungen_offen, darlehensneuanlage_offen) = zeile
+    immo, unbestaetigt = gefunden
 
     from app.services.finanzierung import am_objekt, beleihung, ltv_fussnote, ltv_kuerzel
 
@@ -169,27 +239,11 @@ def generate_bank_report(db: Session, immobilie_id: int) -> bytes:
     subtitle = f"Erstellt am {zeitbasis.heute().strftime('%d.%m.%Y')}"
     story.append(Paragraph(escape(title), styles["Title"]))
     story.append(Paragraph(subtitle, styles["Normal"]))
-    if aenderung_offen:
-        story.append(Paragraph("Änderung der Objektstammdaten unbestätigt.", styles["Normal"]))
-    if darlehensaenderung_offen:
-        story.append(Paragraph("Änderung der Darlehenskonditionen unbestätigt.", styles["Normal"]))
-    if erwerbswechsel_offen:
-        story.append(Paragraph("Änderung der Darlehenszuordnung unbestätigt.", styles["Normal"]))
-    if abloesung_offen:
-        story.append(Paragraph("Darlehensablösung unbestätigt.", styles["Normal"]))
-    if auszahlungen_offen:
-        story.append(Paragraph("Änderung der Darlehensauszahlungen unbestätigt.", styles["Normal"]))
-    if darlehensneuanlage_offen:
-        story.append(Paragraph("Neuanlage eines Darlehens unbestätigt.", styles["Normal"]))
+    story += [Paragraph(text, styles["Normal"]) for text in unbestaetigt]
     story.append(Spacer(1, 6 * mm))
-    from app.models_extensions import Dokument as _Dok
-
-    titel_id = immo.titelbild_dokument_id or next(
-        (d.id for d in db.query(_Dok).filter(_Dok.objekt_typ == "immobilie", _Dok.objekt_id == immo.id, _Dok.geloescht_am.is_(None),
-                                             _Dok.kategorie == "foto").order_by(_Dok.id) if (d.mime_typ or "").startswith("image/")), None)
-    titelbild = _bild(db, titel_id, 170 * mm, 80 * mm)
-    if titelbild is not None:
-        story.append(titelbild)
+    foto = titelbild(db, immo)
+    if foto is not None:
+        story.append(foto)
         story.append(Spacer(1, 6 * mm))
 
     # Objekt-Basisdaten; variable Werte als umbrechende, maskierte Zellen
@@ -277,17 +331,7 @@ def generate_bank_report(db: Session, immobilie_id: int) -> bytes:
     jahr = zeitbasis.heute().year - 1
     k = objekt_kennzahlen(db, immo, jahr, zeitbasis.heute())
     story.append(Paragraph(f"Mieterträge und Cashflow {jahr}", styles["Heading2"]))
-    data_ertrag = [
-        ["Soll-Kaltmiete", _fmt_eur(k["soll_kaltmiete"])],
-        ["Einnahmen (Ist)", _fmt_eur(k["einnahmen"])],
-        ["Nicht umlagefähige Kosten", _fmt_eur(k["bewirtschaftungskosten"])],
-        ["Kapitaldienst (Zins und Tilgung)", _fmt_eur(k["kapitaldienst"])],
-        ["Cashflow nach Kapitaldienst", _fmt_eur(k["cashflow"])],
-        ["Kapitaldienstdeckung (DSCR)", f"{k['dscr']:.2f}".replace(".", ",") if k["dscr"] is not None else "—"],
-    ]
-    table_ertrag = Table(data_ertrag, colWidths=[60 * mm, 105 * mm])
-    table_ertrag.setStyle(TableStyle([('GRID', (0,0), (-1,-1), berichtsstil.LINIE_DUENN, berichtsstil.GITTER), ('VALIGN', (0,0), (-1,-1), 'MIDDLE')]))
-    story.append(table_ertrag)
+    story.append(ertrag_tabelle(k))
     from app.reports import diagramme
 
     bild = diagramme.ertrag_kapitaldienst(diagramme.daten_ertrag(db, immo), BREITE_HOCH_MM)
@@ -309,42 +353,11 @@ def generate_bank_report(db: Session, immobilie_id: int) -> bytes:
             story.append(Paragraph(escape(h), styles["Italic"]))
 
     # Einheiten mit Foto und Grundriss; keine Mieterdaten
-    from app.models import Einheit
-
     einheiten = db.query(Einheit).filter(Einheit.immobilie_id == immo.id).order_by(Einheit.bezeichnung, Einheit.id).all()
     if einheiten:
         story.append(Spacer(1, 6 * mm))
         story.append(Paragraph("Einheiten", styles["Heading2"]))
-        for e in einheiten:
-            teile = [e.typ or "Einheit"]
-            if e.flaeche:
-                teile.append(f"{str(e.flaeche).replace('.', ',')} m²")
-            if e.zimmeranzahl:
-                teile.append(f"{e.zimmeranzahl:g}".replace(".", ",") + " Zimmer")
-            name = escape(e.bezeichnung or e.typ or "Einheit")
-            details = escape(" · ".join(teile))
-            kopf = Paragraph(f"<b>{name}</b> · {details}", styles["Normal"])
-            foto_id, grundriss_id, grundriss_pdf = _bilder_der_einheit(db, e)
-            block = [kopf]
-            zelle = TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 0)])
-            # Digitaler Grundriss vor dem hochgeladenen Plan, breiter als ein Foto, damit Raumnamen lesbar bleiben
-            digital = _digitaler_grundriss(db, e.id, (100 if foto_id else 170) * mm, 85 * mm)
-            if digital is not None:
-                zeichnung, unterschrift = digital
-                foto = _bild(db, foto_id, 65 * mm, 55 * mm)
-                inhalt = [zeichnung, Paragraph(escape(unterschrift), styles["Italic"])]
-                block.append(Spacer(1, 2 * mm))
-                block.append(Table([[foto, inhalt]], colWidths=[70 * mm, 100 * mm], style=zelle) if foto else KeepTogether(inhalt))
-                grundriss_pdf = False
-            else:
-                foto, grundriss = _bild(db, foto_id, 80 * mm, 60 * mm), _bild(db, grundriss_id, 80 * mm, 60 * mm)
-                if foto is not None or grundriss is not None:
-                    block.append(Spacer(1, 2 * mm))
-                    block.append(Table([[foto or "", grundriss or ""]], colWidths=[85 * mm, 85 * mm], style=zelle))
-            if grundriss_pdf:
-                block.append(Paragraph("Grundriss liegt als PDF in den Unterlagen.", styles["Italic"]))
-            block.append(Spacer(1, 4 * mm))
-            story.append(KeepTogether(block))
+        story += einheiten_abschnitt(db, einheiten, styles)
 
     story.append(Spacer(1, 6 * mm))
     story.append(Paragraph(escape(ltv_fussnote(db)), styles["Italic"]))

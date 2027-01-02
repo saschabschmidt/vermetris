@@ -1,3 +1,4 @@
+import { BankunterlagenLink } from "../components/BankunterlagenLink";
 import Ueberschuss from "../components/charts/Ueberschuss";
 import FinanzierungImVerlauf from "../components/charts/FinanzierungImVerlauf";
 import MieteInflation from "../components/charts/MieteInflation";
@@ -69,6 +70,7 @@ export default function EinheitDetail() {
         zurueck={<ZurueckLink zu="/einheiten" titel="Einheiten" />}
         aktionen={<>
           <Link to={`/objekte/${e.immobilie_id}`} className={link}>{objekt.data?.name ?? "Zum Objekt"}</Link>
+          {istAdmin ? <BankunterlagenLink einheiten={[e]} /> : null}
           <BlockAnordnenKnopf />
         </>} />
       <BlockListe reiter={EINHEIT_REITER}>

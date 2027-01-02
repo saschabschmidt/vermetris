@@ -3,9 +3,9 @@ import csv
 import io
 from datetime import date
 from decimal import Decimal
-from typing import Literal, Optional
+from typing import Annotated, Literal, Optional
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import Response
 from pydantic import BaseModel
 from sqlalchemy import distinct, func, select
@@ -140,9 +140,19 @@ def lesen(jahr: Optional[int] = None, basis: Literal["anschaffung", "wert"] = "a
 
 
 @router.get("/reports/portfolio/bank", dependencies=[nur_admin], response_class=Response, tags=["reports"])
-def portfolio_bericht(jahr: Optional[int] = None, db: Session = Depends(get_db)):
+def portfolio_bericht(jahr: Optional[int] = None, stichtag: Optional[date] = None,
+                      einheit_ids: Annotated[Optional[list[int]], Query(description="Ausgewählte Einheiten; leer = ganzer Bestand")] = None,
+                      db: Session = Depends(get_db)):
     from app.reports.report_portfolio import portfolio_pdf
+    from app.services.bankauswahl import KeineEinheit
 
-    heute = zeitbasis.heute()
-    return Response(portfolio_pdf(db, jahr or heute.year - 1, heute), media_type="application/pdf",
-                    headers={"Content-Disposition": f'inline; filename="vermetris_portfolio_{jahr or heute.year - 1}.pdf"'})
+    tag = stichtag or zeitbasis.heute()
+    if tag > zeitbasis.heute():
+        raise HTTPException(422, "Der Berichtsstichtag darf höchstens bis heute reichen.")
+    jahr = jahr or tag.year - 1
+    try:
+        inhalt = portfolio_pdf(db, jahr, tag, einheit_ids)
+    except KeineEinheit as fehler:
+        raise HTTPException(422, str(fehler)) from fehler
+    return Response(inhalt, media_type="application/pdf",
+                    headers={"Content-Disposition": f'inline; filename="vermetris_portfolio_{jahr}.pdf"'})

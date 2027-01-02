@@ -1,13 +1,16 @@
-import { useMemo, useState } from "react";
-import { csvHerunterladen, excelHerunterladen, mietaufstellungExcel, mietaufstellungPdf, useBankvorschau, useMietaufstellung } from "../api/banktabellen";
+import { startTransition, useOptimistic, useState } from "react";
+import type { ReactNode } from "react";
+import { useSearchParams } from "react-router-dom";
+import { bankberichtHerunterladen, csvHerunterladen, excelHerunterladen, mietaufstellungExcel, mietaufstellungPdf, portfolioberichtHerunterladen, useBankvorschau, useMietaufstellung } from "../api/banktabellen";
 import type { AdressZeile, BankAuswahl, Bankvorschau, EigentumZeile, FinanzierungZeile, Mietaufstellung, MietaufstellungZeile } from "../api/banktabellen";
 import { Betrag, Button, Datum, Eingabe, FehlerAnzeige, Feld, Hinweis, Laden, Panel, Reiterleiste, SeitenKopf, Tabelle } from "../design";
+import { BankauswahlPanel } from "../components/Bankauswahl";
 import { FINANZIERUNG_LEISTE } from "../components/seitenReiter";
 import { LtvLegende } from "../components/LtvWert";
 import { ltvKuerzel } from "../lib/ltv";
 import type { Spalte } from "../design";
 import { heute } from "../lib/zahlen";
-import { aktiverVertragFuer, parteienTextVertrag, useMieter, useVertraege } from "../api/stammdaten";
+import { aktiverVertragFuer, parteienTextVertrag, useImmobilien, useMieter, useVertraege } from "../api/stammdaten";
 import type { Mieter, Mietvertrag } from "../api/stammdaten";
 
 const prozent = new Intl.NumberFormat("de-DE", { style: "percent", minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -59,7 +62,7 @@ const mietaufstellungsspalten: Spalte<MietaufstellungZeile>[] = [
   { kopf: "Art", breite: "100px", zelle: (z) => z.typ },
   { kopf: "Wohnfläche [m²]", breite: "100px", rechts: true, zelle: (z) => (z.wohnflaeche == null ? "–" : flaeche.format(Number(z.wohnflaeche))) },
   { kopf: "Mietpartei", breite: "minmax(150px, 1.5fr)", zelle: (z) => text(z.mietpartei) },
-  { kopf: "Mietbeginn", breite: "100px", zelle: (z) => (z.mietbeginn ? <Datum iso={z.mietbeginn} /> : "–") },
+  { kopf: "Mietbeginn", breite: "110px", zelle: (z) => (z.mietbeginn ? <Datum iso={z.mietbeginn} /> : "–") },
   { kopf: "Vertragsende", breite: "minmax(120px, 1fr)", zelle: (z) => text(z.vertragsende) },
   { kopf: "Mietart", breite: "100px", zelle: (z) => text(z.mietart) },
   { kopf: "Kaltmiete", breite: "110px", rechts: true, zelle: (z) => <Betrag wert={zahl(z.kaltmiete)} /> },
@@ -98,38 +101,61 @@ function adressspalten(stichtag: string, vertraege: Mietvertrag[] | undefined, m
   ];
 }
 
-export default function Banktabellen() {
-  const [auswahl, setAuswahl] = useState<BankAuswahl>({ stichtag: heute(), einheit_ids: null, haeuser: [], iban_voll: false, je_erwerb: false });
+type Darstellung = "erwerb" | "einheit" | "haus";
+const DARSTELLUNGEN: [Darstellung, string, string][] = [
+  ["erwerb", "Je Erwerb", "Einheiten eines Kaufs stehen zusammen, so wie sie meist finanziert sind. Einheiten ohne Erwerb bleiben einzeln."],
+  ["einheit", "Je Einheit", "Jede Einheit steht für sich; ein mitvermieteter Stellplatz steht bei seiner Wohnung."],
+  ["haus", "Als ein Haus", "Alle gewählten Einheiten eines Objekts stehen zusammen."],
+];
+
+/** Auswahl aus der Adresse: ohne Angabe der ganze Bestand (null), leer = keine Einheit. */
+function einheitenAusAdresse(wert: string | null): number[] | null {
+  return wert === null ? null : [...new Set(wert.split(",").map(Number).filter((n) => Number.isInteger(n) && n > 0))];
+}
+
+function Unterlage({ titel, text, children }: { titel: string; text: string; children: ReactNode }) {
+  return <li className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-line py-3">
+    <div className="min-w-0 flex-1 basis-72"><div className="font-medium">{titel}</div><div className="text-[13px] text-muted">{text}</div></div>
+    <div className="flex flex-wrap items-center gap-2">{children}</div>
+  </li>;
+}
+
+export default function Bankunterlagen() {
+  const [params, setParams] = useSearchParams();
+  // Die Auswahl steht in der Adresse; die Haken ändern sich sofort, auch wenn die Navigation noch läuft.
+  const [einheiten, setEinheitenVorab] = useOptimistic(params.get("einheiten"));
+  const einheitIds = einheitenAusAdresse(einheiten);
+  const [stichtag, setStichtag] = useState(heute());
+  const [darstellung, setDarstellung] = useState<Darstellung>("erwerb");
+  const [ibanVoll, setIbanVoll] = useState(false);
+  const [mieterNamen, setMieterNamen] = useState(false);
   const vertraege = useVertraege();
   const mieter = useMieter();
+  const objekte = useImmobilien();
   const [download, setDownload] = useState<string | null>(null);
   const [downloadFehler, setDownloadFehler] = useState("");
+  const auswahl: BankAuswahl = {
+    stichtag, einheit_ids: einheitIds, iban_voll: ibanVoll, je_erwerb: darstellung === "erwerb",
+    haeuser: darstellung === "haus" ? (objekte.data ?? []).map((o) => o.id) : [],
+  };
   const vorschau = useBankvorschau(auswahl);
-  const [mieterNamen, setMieterNamen] = useState(false);
-  const mietAuswahl = { stichtag: auswahl.stichtag, einheit_ids: auswahl.einheit_ids, mieter_namen: mieterNamen };
+  const mietAuswahl = { stichtag, einheit_ids: einheitIds, mieter_namen: mieterNamen };
   const mietaufstellung = useMietaufstellung(mietAuswahl);
   const v = vorschau.data;
-  const objekte = useMemo(() => {
-    const gruppen = new Map<number, { name: string; einheiten: Bankvorschau["einheiten"] }>();
-    for (const e of v?.einheiten ?? []) {
-      const g = gruppen.get(e.objekt_id) ?? { name: e.objekt, einheiten: [] };
-      g.einheiten.push(e);
-      gruppen.set(e.objekt_id, g);
-    }
-    return [...gruppen.entries()];
-  }, [v?.einheiten]);
-  const gewaehlt = new Set(v?.einheiten.filter((e) => e.ausgewaehlt).map((e) => e.id) ?? []);
-  const gesperrt = !v || v.fehler.length > 0 || v.finanzierung.length === 0 || vorschau.isPlaceholderData;
+  // Die Haken folgen der Auswahl sofort, nicht erst der neu geladenen Vorschau.
+  const gewaehlt = new Set((v?.einheiten ?? []).map((e) => e.id).filter((id) => einheitIds === null || einheitIds.includes(id)));
+  const beschaeftigt = download !== null || !v || vorschau.isPlaceholderData || gewaehlt.size === 0;
+  const kuerzelFehlen = Boolean(v?.fehler.length);
 
-  function einheitUmschalten(id: number) {
-    const neu = new Set(gewaehlt);
-    if (neu.has(id)) neu.delete(id); else neu.add(id);
-    setAuswahl({ ...auswahl, einheit_ids: [...neu].sort((a, b) => a - b) });
-  }
-
-  function hausUmschalten(objektId: number) {
-    const haeuser = auswahl.haeuser.includes(objektId) ? auswahl.haeuser.filter((o) => o !== objektId) : [...auswahl.haeuser, objektId];
-    setAuswahl({ ...auswahl, haeuser });
+  function auswaehlen(ids: number[] | null) {
+    startTransition(() => {
+      setEinheitenVorab(ids === null ? null : ids.join(","));
+      setParams((alt) => {
+        const neu = new URLSearchParams(alt);
+        if (ids === null) neu.delete("einheiten"); else neu.set("einheiten", ids.join(","));
+        return neu;
+      }, { replace: true });
+    });
   }
 
   async function laden(art: string, aufgabe: () => Promise<void>) {
@@ -144,57 +170,67 @@ export default function Banktabellen() {
     }
   }
 
-  return <>
-    <SeitenKopf titel="Banktabellen" unter="Finanzierung, Eigentum, Mieter und Mietaufstellung je Einheit zum Stichtag – Vorschau, CSV, Excel und PDF" />
-    <Reiterleiste label="Bereiche der Seite" reiter={FINANZIERUNG_LEISTE} aktiv="banktabellen" />
-    <Panel titel="Auswahl">
-      <div className="flex flex-col gap-4 px-4 pb-4 text-sm">
-        <div className="flex flex-wrap items-end gap-4">
-          <Feld label="Berichtsstichtag">
-            <Eingabe type="date" max={heute()} value={auswahl.stichtag} onChange={(e) => setAuswahl({ ...auswahl, stichtag: e.target.value || heute() })} />
-          </Feld>
-          <label className="flex items-center gap-2 pb-2">
-            <input type="checkbox" checked={auswahl.iban_voll} onChange={(e) => setAuswahl({ ...auswahl, iban_voll: e.target.checked })} />
-            IBAN vollständig ausgeben
-          </label>
-          <label className="flex items-center gap-2 pb-2">
-            <input type="checkbox" checked={auswahl.je_erwerb} onChange={(e) => setAuswahl({ ...auswahl, je_erwerb: e.target.checked })} />
-            Tabelle 1 je Erwerb
-          </label>
-        </div>
-        {auswahl.je_erwerb ? <span className="text-[12.5px] text-muted">Tabelle 1 fasst die Einheiten eines Erwerbs zusammen; Einheiten ohne Erwerb bleiben einzeln. Tabellen 2 und 3 bleiben je Einheit und nennen den Erwerb.</span> : null}
-        {objekte.map(([objektId, g]) => <fieldset key={objektId} className="m-0 flex flex-col gap-1.5 rounded-lg border border-line p-3">
-          <legend className="px-1 font-medium">{g.name}</legend>
-          <label className="flex items-center gap-2 text-muted">
-            <input type="checkbox" checked={auswahl.haeuser.includes(objektId)} disabled={auswahl.je_erwerb} onChange={() => hausUmschalten(objektId)} />
-            In Tabelle 1 als ein Haus zusammenfassen
-          </label>
-          <div className="flex flex-wrap gap-x-4 gap-y-1">
-            {g.einheiten.map((e) => <label key={e.id} className="flex items-center gap-2">
-              <input type="checkbox" checked={gewaehlt.has(e.id)} onChange={() => einheitUmschalten(e.id)} />
-              {e.kuerzel ?? <span className="text-danger">ohne Kürzel</span>} <span className="text-muted">({e.typ}{e.mitvermietet_bei ? ", mitvermietet" : ""})</span>
-            </label>)}
-          </div>
-        </fieldset>)}
-      </div>
-    </Panel>
+  const knopf = (art: string, titel: string, aufgabe: () => Promise<void>, gesperrt = false, primaer = false) => (
+    <Button key={art} variante={primaer ? "primaer" : undefined} disabled={beschaeftigt || gesperrt} onClick={() => void laden(art, aufgabe)}>
+      {download === art ? "Wird erstellt …" : titel}
+    </Button>
+  );
 
+  return <>
+    <SeitenKopf titel="Unterlagen für die Bank" unter="Bericht, Tabellen und Mietaufstellung für frei gewählte Einheiten oder Erwerbe zum Stichtag" />
+    <Reiterleiste label="Bereiche der Seite" reiter={FINANZIERUNG_LEISTE} aktiv="bankunterlagen" />
     {vorschau.isPending ? <Panel><Laden /></Panel> : vorschau.isError ? <Panel><FehlerAnzeige fehler={vorschau.error} erneut={() => vorschau.refetch()} /></Panel> : v ? <>
-      {v.fehler.length > 0 && <Hinweis art="fehler" titel="Download gesperrt: Kürzel prüfen">
+      <BankauswahlPanel einheiten={v.einheiten} gewaehlt={gewaehlt} aendern={auswaehlen} />
+      <Panel titel="Inhalt">
+        <div className="flex flex-col gap-4 px-4 pb-4 text-sm">
+          <div className="max-w-52"><Feld label="Berichtsstichtag">
+            <Eingabe type="date" max={heute()} value={stichtag} onChange={(e) => setStichtag(e.target.value || heute())} />
+          </Feld></div>
+          <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
+            <legend className="mb-1.5 p-0 text-[12.5px] text-muted">Darstellung in Bankbericht und Tabelle 1</legend>
+            {DARSTELLUNGEN.map(([wert, titel, text]) => <label key={wert} className="flex items-baseline gap-2">
+              <input type="radio" name="darstellung" className="translate-y-0.5" checked={darstellung === wert} onChange={() => setDarstellung(wert)} />
+              <span>{titel} <span className="text-muted">– {text}</span></span>
+            </label>)}
+          </fieldset>
+          <fieldset className="m-0 flex flex-wrap gap-x-6 gap-y-2 border-0 p-0">
+            <legend className="mb-1.5 p-0 text-[12.5px] text-muted">Personenbezogene Angaben</legend>
+            <label className="flex items-center gap-2">
+              <input type="checkbox" checked={mieterNamen} onChange={(e) => setMieterNamen(e.target.checked)} />
+              Mieternamen in der Mietaufstellung (sonst Mietpartei 1, 2, …)
+            </label>
+            <label className="flex items-center gap-2">
+              <input type="checkbox" checked={ibanVoll} onChange={(e) => setIbanVoll(e.target.checked)} />
+              IBAN vollständig in Tabelle 2
+            </label>
+          </fieldset>
+        </div>
+      </Panel>
+      {kuerzelFehlen && <Hinweis art="fehler" titel="Excel und CSV gesperrt: Kürzel prüfen">
         <ul className="m-0 pl-4">{v.fehler.map((f) => <li key={f}>{f}</li>)}</ul>
         Das Kürzel ist die Bezeichnung der Einheit. Sie lässt sich auf der Einheitsseite unter „Einheit bearbeiten“ ändern.
       </Hinweis>}
-      <Panel titel="Download">
-        <div className="flex flex-wrap items-center gap-2 px-4 pb-4">
-          <Button variante="primaer" disabled={gesperrt || download !== null} onClick={() => void laden("xlsx", () => excelHerunterladen(auswahl))}>
-            {download === "xlsx" ? "Wird erstellt …" : "Excel (alle drei Tabellen)"}
-          </Button>
-          {([1, 2, 3] as const).map((nr) => <Button key={nr} disabled={gesperrt || download !== null} onClick={() => void laden(`csv${nr}`, () => csvHerunterladen(auswahl, nr))}>
-            {download === `csv${nr}` ? "Wird erstellt …" : `CSV Tabelle ${nr}`}
-          </Button>)}
-          <span className="text-[13px] text-muted">Die Tabellen stehen auch im Portfoliobericht (PDF).</span>
+      <Panel titel="Herunterladen">
+        <div className="px-4 pb-3 text-sm">
+          {gewaehlt.size === 0 ? <p className="m-0 pb-3 text-note">Bitte mindestens eine Einheit auswählen.</p> : null}
+          {downloadFehler && <div className="pb-3"><Hinweis art="fehler">{downloadFehler}</Hinweis></div>}
+          <ul className="m-0 list-none p-0">
+            <Unterlage titel="Bankbericht" text="Kaufpreis, Eigentümer, Wert, Beleihung, Ertrag, Darlehen, Fotos und Grundrisse der Auswahl. Ohne Mieterdaten.">
+              {knopf("bericht", "Bankbericht (PDF)", () => bankberichtHerunterladen(auswahl), false, true)}
+            </Unterlage>
+            <Unterlage titel="Portfoliobericht" text="Kompakte Tabellen nach Erwerb mit Kennzahlen. Tabelle 3 nennt die Mieter.">
+              {knopf("portfolio", "Portfoliobericht (PDF)", () => portfolioberichtHerunterladen(auswahl))}
+            </Unterlage>
+            <Unterlage titel="Banktabellen" text="Finanzierung und Marktwert, Eigentum und Mietkonditionen, Adressen und Mieter.">
+              {knopf("xlsx", "Excel (alle drei Tabellen)", () => excelHerunterladen(auswahl), kuerzelFehlen)}
+              {([1, 2, 3] as const).map((nr) => knopf(`csv${nr}`, `CSV Tabelle ${nr}`, () => csvHerunterladen(auswahl, nr), kuerzelFehlen))}
+            </Unterlage>
+            <Unterlage titel="Mietaufstellung" text="Mieten, Vertragsdaten, Leerstand und Rückstände je Einheit.">
+              {knopf("miet-xlsx", "Mietaufstellung Excel", () => mietaufstellungExcel(mietAuswahl), mietaufstellung.isPlaceholderData)}
+              {knopf("miet-pdf", "Mietaufstellung PDF", () => mietaufstellungPdf(mietAuswahl), mietaufstellung.isPlaceholderData)}
+            </Unterlage>
+          </ul>
         </div>
-        {downloadFehler && <div className="px-4 pb-4"><Hinweis art="fehler">{downloadFehler}</Hinweis></div>}
       </Panel>
       <Panel titel="1. Finanzierung und Marktwert">
         <Tabelle spalten={finanzierungsspalten(v)} zeilen={v.finanzierung} schluessel={(z) => z.einheit_ids.join("-")} mindestbreite={1400} leer="Keine Einheit ausgewählt." />
@@ -204,19 +240,9 @@ export default function Banktabellen() {
         <Tabelle spalten={mitErwerb(eigentumsspalten, Boolean(v.je_erwerb))} zeilen={v.eigentum} schluessel={(z) => z.einheit_id} mindestbreite={1100} leer="Keine Einheit ausgewählt." />
       </Panel>
       <Panel titel="3. Adressen und Mieter">
-        <Tabelle spalten={mitErwerb(adressspalten(auswahl.stichtag, vertraege.data, mieter.data), Boolean(v.je_erwerb))} zeilen={v.adressen} schluessel={(z) => z.einheit_id} mindestbreite={600} leer="Keine Einheit ausgewählt." />
+        <Tabelle spalten={mitErwerb(adressspalten(stichtag, vertraege.data, mieter.data), Boolean(v.je_erwerb))} zeilen={v.adressen} schluessel={(z) => z.einheit_id} mindestbreite={600} leer="Keine Einheit ausgewählt." />
       </Panel>
       <Panel titel="Mietaufstellung">
-        <div className="flex flex-wrap items-center gap-2 px-4 pb-4 text-sm">
-          <label className="mr-2 flex items-center gap-2">
-            <input type="checkbox" checked={mieterNamen} onChange={(e) => setMieterNamen(e.target.checked)} />
-            Mieternamen ausgeben (sonst Mietpartei 1, 2, …)
-          </label>
-          {(["xlsx", "pdf"] as const).map((art) => <Button key={art} disabled={!mietaufstellung.data?.zeilen.length || mietaufstellung.isPlaceholderData || download !== null}
-            onClick={() => void laden(`miet-${art}`, () => (art === "xlsx" ? mietaufstellungExcel(mietAuswahl) : mietaufstellungPdf(mietAuswahl)))}>
-            {download === `miet-${art}` ? "Wird erstellt …" : art === "xlsx" ? "Mietaufstellung Excel" : "Mietaufstellung PDF"}
-          </Button>)}
-        </div>
         {mietaufstellung.isPending ? <Laden /> : mietaufstellung.isError ? <FehlerAnzeige fehler={mietaufstellung.error} erneut={() => mietaufstellung.refetch()} /> : mietaufstellung.data ? <>
           <Tabelle spalten={mietaufstellungsspalten} zeilen={mietaufstellung.data.zeilen} schluessel={(z) => z.einheit_id} mindestbreite={1500} leer="Keine Einheit ausgewählt." />
           <MietaufstellungSumme m={mietaufstellung.data} />

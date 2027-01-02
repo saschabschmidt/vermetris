@@ -28,7 +28,7 @@ import Einheiten from "./pages/Einheiten";
 import EinheitDetail from "./pages/EinheitDetail";
 import Bank from "./pages/Bank";
 import Datev from "./pages/Datev";
-import Banktabellen from "./pages/Banktabellen";
+import Bankunterlagen from "./pages/Bankunterlagen";
 import Zinsszenario from "./pages/Zinsszenario";
 import EigeneBank from "./pages/EigeneBank";
 import Einstellungen from "./pages/Einstellungen";
@@ -80,7 +80,8 @@ function AppRouten() {
           <Route path="/ausgaben/grundsteuer" element={<GrundsteuerSeite />} />
           <Route path="/instandhaltung" element={<Instandhaltung />} />
           <Route path="/bank/datev" element={<Datev />} />
-          <Route path="/finanzierung/banktabellen" element={<Banktabellen />} />
+          <Route path="/finanzierung/bankunterlagen" element={<Bankunterlagen />} />
+          <Route path="/finanzierung/banktabellen" element={<Navigate to="/finanzierung/bankunterlagen" replace />} />
           <Route path="/finanzierung/zinsszenario" element={<Zinsszenario />} />
           <Route path="/steuer" element={<Steuer />} />
           <Route path="/steuer/beteiligte" element={<SteuerBeteiligte />} />

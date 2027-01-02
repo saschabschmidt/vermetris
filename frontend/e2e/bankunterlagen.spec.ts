@@ -1,0 +1,90 @@
+import type { APIRequestContext } from "@playwright/test";
+import { expect, reiterOeffnen, test } from "./fixtures";
+
+async function neu(request: APIRequestContext, pfad: string, data: object) {
+  const antwort = await request.post(`/api${pfad}`, { data });
+  expect(antwort.ok(), await antwort.text()).toBeTruthy();
+  return (await antwort.json()).id as number;
+}
+
+/** Zwei Käufe im selben Haus; der erste umfasst einen Stellplatz auf einem eigenen Grundstück, vermietet mit der Wohnung. */
+async function bestand(request: APIRequestContext, name: string) {
+  const haus = await neu(request, "/immobilien/", { name: `${name} Haus`, adresse: "TEST-Bankweg 1" });
+  const platz = await neu(request, "/immobilien/", { name: `${name} Platz`, adresse: "TEST-Bankweg 9" });
+  const einheit = (immobilie_id: number, typ: string, kuerzel: string, flaeche?: number) => neu(request, "/einheiten/", { immobilie_id, typ, bezeichnung: `${name}-${kuerzel}`, flaeche });
+  const a = await einheit(haus, "Wohnung", "A", 50);
+  const b = await einheit(haus, "Wohnung", "B", 70);
+  const sp = await einheit(platz, "Stellplatz", "SP");
+  const kauf = await neu(request, "/erwerbe", { bezeichnung: `${name} Kauf 1`, datum: "2021-01-01", kaufpreis: 150000, nebenkosten: 15000, einheit_ids: [a, sp] });
+  await neu(request, "/erwerbe", { bezeichnung: `${name} Kauf 2`, datum: "2022-01-01", kaufpreis: 200000, nebenkosten: 20000, einheit_ids: [b] });
+  const mieter = await neu(request, "/miete/mieter", { vorname: name, nachname: "Mieter" });
+  await neu(request, "/miete/vertraege", { einheit_id: a, weitere_einheit_ids: [sp], mieter_id: mieter, startdatum: "2024-01-01", erste_kondition: { kaltmiete: 500, nk_vorauszahlung: 100 } });
+  return { haus, a, b, sp, kauf };
+}
+
+test("Unterlagen für die Bank: Auswahl nach Erwerb gilt für Tabellen und Berichte", async ({ page, request }) => {
+  const { a, sp } = await bestand(request, "TEST-BU");
+  await page.goto("/finanzierung");
+  await reiterOeffnen(page, "Unterlagen für die Bank");
+  await expect(page.getByRole("heading", { name: "Unterlagen für die Bank", level: 1 })).toBeVisible();
+
+  await page.getByRole("button", { name: "Auswahl leeren" }).click();
+  await expect(page.getByText("Bitte mindestens eine Einheit auswählen.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Bankbericht (PDF)" })).toBeDisabled();
+
+  await page.getByRole("checkbox", { name: "TEST-BU Kauf 1", exact: true }).check();
+  await expect(page).toHaveURL(`/finanzierung/bankunterlagen?einheiten=${a},${sp}`.replaceAll(",", "%2C"));
+  await expect(page.getByText(/^2 von \d+ Einheiten ausgewählt/)).toBeVisible();
+  const tabelle1 = page.locator("section").filter({ has: page.getByRole("heading", { name: "1. Finanzierung und Marktwert" }) });
+  await expect(tabelle1).toContainText("TEST-BU Kauf 1");
+  await expect(tabelle1).not.toContainText("TEST-BU Kauf 2");
+
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Bankbericht (PDF)" }).click();
+  expect((await download).suggestedFilename()).toMatch(/^bankbericht_\d{4}-\d\d-\d\d\.pdf$/);
+  const portfolio = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Portfoliobericht (PDF)" }).click();
+  expect((await portfolio).suggestedFilename()).toMatch(/^vermetris_portfolio_\d{4}\.pdf$/);
+
+  // Die Auswahl steht in der Adresse und übersteht das Neuladen.
+  await page.reload();
+  await expect(page.getByRole("checkbox", { name: "TEST-BU Kauf 1", exact: true })).toBeChecked();
+  await expect(page.getByRole("checkbox", { name: "TEST-BU Kauf 2", exact: true })).not.toBeChecked();
+
+  // Nach Objekt gruppiert ist das Haus nur zum Teil gewählt; „Als ein Haus“ fasst die Auswahl zusammen.
+  await page.getByLabel("Gruppieren nach").selectOption("objekt");
+  await expect(page.getByRole("checkbox", { name: "TEST-BU Haus", exact: true })).toBeChecked({ indeterminate: true });
+  await page.getByRole("radio", { name: /Als ein Haus/ }).check();
+  await expect(tabelle1).toContainText("TEST-BU Haus");
+});
+
+test("Von der Einheit aus: vorausgewählt, der mitvermietete Stellplatz wird vorgeschlagen", async ({ page, request }) => {
+  const { haus, a, kauf } = await bestand(request, "TEST-BV");
+  await page.goto(`/einheiten/${a}`);
+  await page.getByRole("link", { name: "Unterlagen für die Bank" }).click();
+  await expect(page.getByText(/^1 von \d+ Einheiten ausgewählt/)).toBeVisible();
+  await expect(page.getByRole("checkbox", { name: /^TEST-BV-A / })).toBeChecked();
+  await page.getByRole("button", { name: "TEST-BV-SP dazunehmen" }).click();
+  await expect(page.getByText(/^2 von \d+ Einheiten ausgewählt/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "TEST-BV-SP dazunehmen" })).toBeHidden();
+
+  for (const [pfad, anzahl] of [[`/erwerbe/${kauf}`, 2], [`/objekte/${haus}`, 2]] as const) {
+    await page.goto(pfad);
+    await page.getByRole("link", { name: "Unterlagen für die Bank" }).click();
+    await expect(page.getByText(new RegExp(`^${anzahl} von \\d+ Einheiten ausgewählt`))).toBeVisible();
+  }
+});
+
+test("Banktabellen zeigen die Einheit und sperren bei doppeltem Kürzel", async ({ page, request }) => {
+  const { haus, a } = await bestand(request, "TEST-BANK");
+  await page.goto("/finanzierung/banktabellen"); // bisherige Adresse
+  await expect(page).toHaveURL("/finanzierung/bankunterlagen");
+  const zeile = page.getByRole("row").filter({ hasText: "TEST-Bankweg 1" }).filter({ hasText: "TEST-BANK-A" });
+  await expect(zeile).toContainText("TEST-BANK Mieter");
+
+  const doppelt = await neu(request, "/einheiten/", { immobilie_id: haus, typ: "Wohnung", bezeichnung: "test-bank-a" });
+  await page.goto(`/finanzierung/bankunterlagen?einheiten=${a},${doppelt}`);
+  await expect(page.getByText("Excel und CSV gesperrt: Kürzel prüfen")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Excel (alle drei Tabellen)" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Bankbericht (PDF)" })).toBeEnabled();
+});

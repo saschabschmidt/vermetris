@@ -7,6 +7,7 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Unterlagen für die Bank nach Einheiten und Erwerben:** Die Seite unter „Finanzierung“ löst die Banktabellen ab. Eine Auswahl nach Erwerb, Objekt oder Eigentümer gilt für Bankbericht, Portfoliobericht, Tabellen und Mietaufstellung. Der neue Bankbericht umfasst genau die gewählten Einheiten, auch aus mehreren Objekten, und nur deren Darlehen. Finanziert ein Darlehen weitere Einheiten, zählt der Anteil, und eine Fußnote nennt den Gesamtbetrag. Von Einheit, Erwerb und Objekt führt ein Knopf mit passender Vorauswahl dorthin; mitvermietete Stellplätze werden vorgeschlagen.
 - **Übergabeprotokoll zum Ein- und Auszug:** Am Mietvertrag bereitet Vermetris im neuen Reiter „Übergabe“ das Protokoll passend zu Wohnung, Stellplatz und Mietern vor, als PDF zum Ausfüllen und Unterschreiben. Beim Auszug steht neben jedem Raum und Schlüssel der Stand vom Einzug. Es nennt Mietvertrag, Rückgabetag und Begehung, hält fest, was aus Schäden vom Einzug wurde und was in der Wohnung geblieben ist, und trennt Feststellungen, offene Fragen und Vereinbarungen. Weitere Ansprüche des Vermieters bleiben vorbehalten. Unterschreiben kann auch, wer den Vermieter vertritt; für Zeugen gibt es ein eigenes Feld. Danach werden die Angaben nachgetragen, Fotos je Raum und der Scan hinterlegt und das Protokoll abgeschlossen; später sind nur noch Nachträge mit Datum möglich. Nach einem Auszug erinnert die Übersicht, bevor Ansprüche wegen Schäden nach sechs Monaten verjähren. Alte Einzugsprotokolle lassen sich mit Scan nachtragen, damit der Auszug darauf aufbaut.
 - **Zähler je Einheit:** Auf der Seite der Einheit lässt sich hinterlegen, welche Zähler es gibt, mit Nummer, Ort und Maßeinheit. Jedes neue Übergabeprotokoll beginnt mit dieser Liste; stimmt beim Termin eine Nummer nicht mehr, übernimmt Vermetris die neue.
 - **Abweichende Adresse je Einheit:** Hat eine WEG mehrere Hausnummern, bekommt eine Einheit unter „Einheit bearbeiten“ ihre eigene Adresse. Schreiben an Mieter, Wohnungsgeberbestätigung, Kontoauszug, Banktabellen, Bestandsliste, Zinsbescheinigung und die Steuer je Einheit oder Erwerb nennen sie. Ohne Eintrag gilt wie bisher die Adresse des Objekts.
@@ -34,9 +35,10 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Geändert
 
+- **Banktabelle 1 je Erwerb als Vorgabe:** Statt zweier Häkchen gibt es die Wahl je Erwerb, je Einheit oder als ein Haus; sie gilt für alle gewählten Einheiten.
 - **Suche oben im Menü:** „Suchen“ steht über dem Menü statt in der Fußzeile.
 - **Mehr Platz auf Tablets:** Die Seitenleiste ist dort anfangs schmal. Wer sie umschaltet, behält seine Wahl.
-- **Lange Seiten in Reitern:** Übersicht, Einheit, Objekt, Erwerb, Vertrag, Mieten und Finanzierung zeigen ihre Blöcke in Reitern, etwa „Überblick“, „Mietkonto“, „Betriebskosten“, „Kaution“ und „Unterlagen“ beim Vertrag. Die Leiste bleibt beim Scrollen sichtbar, der gewählte Reiter steht in der Adresse. Banktabellen und Zinsszenarien sind Reiter der Finanzierung. Eigene Anordnungen und eingeklappte Blöcke bleiben erhalten.
+- **Lange Seiten in Reitern:** Übersicht, Einheit, Objekt, Erwerb, Vertrag, Mieten und Finanzierung zeigen ihre Blöcke in Reitern, etwa „Überblick“, „Mietkonto“, „Betriebskosten“, „Kaution“ und „Unterlagen“ beim Vertrag. Die Leiste bleibt beim Scrollen sichtbar, der gewählte Reiter steht in der Adresse. Die Unterlagen für die Bank und Zinsszenarien sind Reiter der Finanzierung. Eigene Anordnungen und eingeklappte Blöcke bleiben erhalten.
 - **Übersicht ohne Einheitentabelle:** Die Liste steht vollständig unter „Einheiten“, mit Status, Rückstand, Restschuld und LTV.
 - **Ausgaben auf mehrere Seiten verteilt:** Die Liste zeigt 50 Ausgaben je Seite. Wiederkehrende Kosten und Grundsteuerbescheide haben eigene Reiter neben „Ausgaben“ und stehen nicht mehr unter der Liste.
 - **Mieten mit mehr Platz:** Die Tabelle nutzt die ganze Breite. Zahlungen und Buchung eines Mieters öffnen sich am rechten Rand, auf dem Tablet und dem Handy also gleich im sichtbaren Bereich.
@@ -59,6 +61,7 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Behoben
 
+- **Wertbasis bei Erwerben mit mehreren Einheiten:** Der Portfoliobericht zeigte in der Tabelle „Erwerbe“ nur den Wert der ersten Einheit; der LTV war richtig. Banktabelle 1 nennt jetzt die Grundlage jeder Einheit. Fehlen bei einem ganz gewählten Erwerb Bewertung und Kaufpreisanteile, gilt sein Kaufpreis.
 - **Neue Seiten beginnen oben:** Nach einem Klick auf einen Link blieb die Scrollposition der vorigen Seite stehen. „Zurück“ führt jetzt an die Stelle, die man verlassen hat.
 - **Zurück-Link nennt die richtige Seite:** Auf den Seiten von Einheit, Vertrag, Objekt und Erwerb führte er immer zur Liste, auch wenn man von einer anderen Seite kam.
 - **Alter Stand nach dem Speichern:** Lud eine Grafik oder Liste noch, während man die Seite oder den Reiter wechselte und etwas speicherte, zeigte sie danach bis zu 30 Sekunden den alten Stand.

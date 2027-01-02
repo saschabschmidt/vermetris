@@ -37,12 +37,12 @@ export const START_REITER: BlockReiter[] = [
   { id: "eigentuemer", titel: "Eigentümer", bloecke: ["eigentuemer-abrechnung", "eigentuemer-auswertung"] },
 ];
 
-/** Banktabellen und Zinsszenarien sind eigene Seiten mit derselben Leiste. */
+/** Die Unterlagen für die Bank und Zinsszenarien sind eigene Seiten mit derselben Leiste. */
 export const FINANZIERUNG_REITER: BlockReiter[] = [
   { id: "darlehen", titel: "Darlehen", bloecke: ["kacheln", "darlehen", "darlehensgruppen"] },
   { id: "beleihung", titel: "Beleihung", bloecke: ["beleihung"] },
   { id: "verlauf", titel: "Verlauf", bloecke: ["restschuld", "zinsbindung", "dscr"] },
-  { id: "banktabellen", titel: "Banktabellen", bloecke: [], pfad: "/finanzierung/banktabellen" },
+  { id: "bankunterlagen", titel: "Unterlagen für die Bank", bloecke: [], pfad: "/finanzierung/bankunterlagen" },
   { id: "zinsszenarien", titel: "Zinsszenarien", bloecke: [], pfad: "/finanzierung/zinsszenario" },
 ];
 

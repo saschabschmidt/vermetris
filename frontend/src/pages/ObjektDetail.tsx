@@ -1,4 +1,5 @@
 // Objekt mit Einheiten und Verträgen; Einheit anlegen (Plan-Schritt 2.4).
+import { BankunterlagenLink } from "../components/BankunterlagenLink";
 import Ueberschuss from "../components/charts/Ueberschuss";
 import FinanzierungImVerlauf from "../components/charts/FinanzierungImVerlauf";
 import MieteInflation from "../components/charts/MieteInflation";
@@ -172,6 +173,7 @@ export default function ObjektDetail() {
           <a href={bankberichtUrl(objekt.id)} target="_blank" rel="noreferrer" className="inline-flex h-10 items-center rounded-lg border border-line px-4 text-sm text-ink no-underline hover:bg-raised">
             Bankbericht (PDF)
           </a>
+          <BankunterlagenLink einheiten={meineEinheiten} />
           <BlockAnordnenKnopf />
         </>}
       />
