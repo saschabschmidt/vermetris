@@ -182,7 +182,7 @@ app/services/q5/kreis.py union-attr 1
 app/services/q5/regeln.py arg-type 1
 app/services/steuer.py arg-type 1
 app/services/steuer.py assignment 2
-app/services/steuer.py attr-defined 8
+app/services/steuer.py attr-defined 7
 app/services/steuer.py operator 14
 app/services/steuer.py type-var 6
 app/services/steuer.py union-attr 1

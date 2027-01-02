@@ -2610,6 +2610,105 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/erwerbe/{erwerb_id}/kaufpreisaufteilung": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lesen */
+        get: operations["lesen_erwerbe__erwerb_id__kaufpreisaufteilung_get"];
+        /**
+         * Uebernehmen
+         * @description Gebäudeanteil setzen: für alle Einheiten am Erwerb, sonst als eigener Wert der gewählten Einheiten.
+         */
+        put: operations["uebernehmen_erwerbe__erwerb_id__kaufpreisaufteilung_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/erwerbe/{erwerb_id}/kaufpreisaufteilung/arbeitshilfe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Arbeitshilfe Vorschlag */
+        get: operations["arbeitshilfe_vorschlag_erwerbe__erwerb_id__kaufpreisaufteilung_arbeitshilfe_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/erwerbe/{erwerb_id}/kaufpreisaufteilung/arbeitshilfe/ausgefuellt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Arbeitshilfe Ausfuellen
+         * @description Originaldatei ausgefüllt zurückgeben und die Angaben am Erwerb merken. Ohne Datei ruft Vermetris sie beim BMF ab.
+         *     Die Datei selbst wird nicht gespeichert.
+         */
+        post: operations["arbeitshilfe_ausfuellen_erwerbe__erwerb_id__kaufpreisaufteilung_arbeitshilfe_ausgefuellt_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/erwerbe/{erwerb_id}/kaufpreisaufteilung/arbeitshilfe/berechnung": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Arbeitshilfe Berechnung
+         * @description Werte je Zelle der Arbeitshilfe und Rechenweg der Flächen; speichert nichts.
+         */
+        post: operations["arbeitshilfe_berechnung_erwerbe__erwerb_id__kaufpreisaufteilung_arbeitshilfe_berechnung_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/erwerbe/{erwerb_id}/kaufpreisaufteilung/arbeitshilfe/ergebnis": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Arbeitshilfe Ergebnis
+         * @description Gebäudeanteil aus der gespeicherten Datei lesen; übernommen wird er erst danach ausdrücklich.
+         */
+        post: operations["arbeitshilfe_ergebnis_erwerbe__erwerb_id__kaufpreisaufteilung_arbeitshilfe_ergebnis_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/finanzierung/auszahlungen/{auszahlung_id}": {
         parameters: {
             query?: never;
@@ -8272,6 +8371,8 @@ export interface components {
          * @description Eingaben für die Arbeitshilfe des BMF zur Kaufpreisaufteilung.
          */
         ArbeitshilfeEingaben: {
+            /** Berechnungen */
+            berechnungen?: components["schemas"]["AufteilungEingaben"][] | null;
             /** Bodenrichtwert */
             bodenrichtwert?: number | null;
             /** Ergebnis Vom */
@@ -8286,6 +8387,16 @@ export interface components {
             miteigentumsanteil_zaehler?: number | null;
             /** Wohnflaeche */
             wohnflaeche?: number | null;
+        };
+        /** ArbeitshilfeFassung */
+        ArbeitshilfeFassung: {
+            /**
+             * Gueltig Bis
+             * Format: date
+             */
+            gueltig_bis: string;
+            /** Name */
+            name: string;
         };
         /** Arbeitsschritt */
         Arbeitsschritt: {
@@ -8493,6 +8604,96 @@ export interface components {
              */
             zinsmethode: "30/360" | "30/360 US" | "act/365" | "act/act";
         };
+        /** AufteilungBerechnung */
+        AufteilungBerechnung: {
+            /** Fehlend */
+            fehlend: string[];
+            /** Hinweise */
+            hinweise: string[];
+            /** Rechenweg */
+            rechenweg: string[];
+            /** Zellen */
+            zellen: components["schemas"]["AufteilungZelle"][];
+        };
+        /**
+         * AufteilungEingaben
+         * @description Angaben zum Erwerb; das erste Flurstück ist das des Gebäudes mit der Wohnung.
+         */
+        AufteilungEingaben: {
+            /** Anzahl Einheiten */
+            anzahl_einheiten?: number | null;
+            /** Baujahr */
+            baujahr?: number | null;
+            /** Einheit Ids */
+            einheit_ids: number[];
+            /** Flurstuecke */
+            flurstuecke?: components["schemas"]["Flurstueck"][];
+            /**
+             * Garagen
+             * @default 0
+             */
+            garagen: number;
+            /** Grundstuecksart */
+            grundstuecksart?: string | null;
+            /**
+             * Kaufpreis
+             * @description einschließlich Anschaffungsnebenkosten
+             */
+            kaufpreis?: number | null;
+            /**
+             * Lage
+             * @default
+             */
+            lage: string;
+            /**
+             * Miete Monat
+             * @description Nettokaltmiete einschließlich Stellplätzen
+             */
+            miete_monat?: number | null;
+            /**
+             * Tiefgaragen
+             * @default 0
+             */
+            tiefgaragen: number;
+            /** Vertragsdatum */
+            vertragsdatum?: string | null;
+            /** Wohnflaeche */
+            wohnflaeche?: number | null;
+        };
+        /** AufteilungEinheit */
+        AufteilungEinheit: {
+            /**
+             * Eigener
+             * @description abweichend vom Gebäudeanteil des Erwerbs
+             */
+            eigener: boolean;
+            /** Einheit Id */
+            einheit_id: number;
+            /**
+             * Gebaeudeanteil
+             * @description wirksamer Gebäudeanteil in Prozent
+             */
+            gebaeudeanteil: number | null;
+            /** Methode */
+            methode: ("frei" | "kaufvertrag" | "arbeitshilfe") | null;
+            /** Name */
+            name: string;
+            /** Objekt */
+            objekt: string;
+            /** Typ */
+            typ: string;
+        };
+        /** AufteilungErgebnis */
+        AufteilungErgebnis: {
+            /** Abweichungen */
+            abweichungen: string[];
+            /** Fassung */
+            fassung: string | null;
+            /** Gebaeudeanteil */
+            gebaeudeanteil: number;
+            /** Verfahren */
+            verfahren: string;
+        };
         /** AufteilungRead */
         AufteilungRead: {
             /** Grundlage */
@@ -8504,6 +8705,45 @@ export interface components {
             hinweise: string[];
             /** Teile */
             teile: components["schemas"]["AufteilungsteilRead"][];
+        };
+        /**
+         * AufteilungUebernahme
+         * @description Gebäudeanteil für Einheiten setzen; alle Einheiten zusammen = Gebäudeanteil des Erwerbs.
+         */
+        AufteilungUebernahme: {
+            /** Einheit Ids */
+            einheit_ids: number[];
+            /**
+             * Gebaeudeanteil
+             * @description null = eigenen Gebäudeanteil der Einheiten entfernen
+             */
+            gebaeudeanteil: number | null;
+            /**
+             * Methode
+             * @default frei
+             * @enum {string}
+             */
+            methode: "frei" | "kaufvertrag" | "arbeitshilfe";
+        };
+        /** AufteilungVorschlag */
+        AufteilungVorschlag: {
+            eingaben: components["schemas"]["AufteilungEingaben"];
+            /**
+             * Gespeichert
+             * @description true = zuletzt verwendete Angaben, false = aus den Stammdaten abgeleitet
+             */
+            gespeichert: boolean;
+            /** Hinweise */
+            hinweise: string[];
+        };
+        /** AufteilungZelle */
+        AufteilungZelle: {
+            /** Bezeichnung */
+            bezeichnung: string;
+            /** Wert */
+            wert: string;
+            /** Zelle */
+            zelle: string;
         };
         /** AufteilungsteilRead */
         AufteilungsteilRead: {
@@ -10292,6 +10532,20 @@ export interface components {
             eingeklappt: string[];
             /** Reihenfolge */
             reihenfolge: string[];
+        };
+        /** Body_arbeitshilfe_ausfuellen_erwerbe__erwerb_id__kaufpreisaufteilung_arbeitshilfe_ausgefuellt_post */
+        Body_arbeitshilfe_ausfuellen_erwerbe__erwerb_id__kaufpreisaufteilung_arbeitshilfe_ausgefuellt_post: {
+            /** Datei */
+            datei?: string | null;
+            /** Eingaben */
+            eingaben: string;
+        };
+        /** Body_arbeitshilfe_ergebnis_erwerbe__erwerb_id__kaufpreisaufteilung_arbeitshilfe_ergebnis_post */
+        Body_arbeitshilfe_ergebnis_erwerbe__erwerb_id__kaufpreisaufteilung_arbeitshilfe_ergebnis_post: {
+            /** Datei */
+            datei: string;
+            /** Eingaben */
+            eingaben: string;
         };
         /** Body_bank_csv_finanzierung_darlehen__darlehen_id__bankplan_csv_post */
         Body_bank_csv_finanzierung_darlehen__darlehen_id__bankplan_csv_post: {
@@ -13036,6 +13290,28 @@ export interface components {
              */
             zimmer: string;
         };
+        /** Flurstueck */
+        Flurstueck: {
+            /**
+             * Bezeichnung
+             * @default
+             */
+            bezeichnung: string;
+            /**
+             * Bodenrichtwert
+             * @description €/m²
+             */
+            bodenrichtwert?: number | null;
+            /**
+             * Flaeche
+             * @description Fläche des ganzen Flurstücks in m²
+             */
+            flaeche?: number | null;
+            /** Mea Nenner */
+            mea_nenner?: number | null;
+            /** Mea Zaehler */
+            mea_zaehler?: number | null;
+        };
         /** FolgestufeEingabe */
         FolgestufeEingabe: {
             /** Art */
@@ -14557,6 +14833,26 @@ export interface components {
             eigene: components["schemas"]["EigeneKategorieRead"][];
             /** Grund */
             grund: components["schemas"]["KategorieRead"][];
+        };
+        /** KaufpreisaufteilungRead */
+        KaufpreisaufteilungRead: {
+            /** Arbeitshilfe Url */
+            arbeitshilfe_url: string;
+            /** Einheiten */
+            einheiten: components["schemas"]["AufteilungEinheit"][];
+            /** Fassungen */
+            fassungen: components["schemas"]["ArbeitshilfeFassung"][];
+            /** Fehlt */
+            fehlt: string | null;
+            /**
+             * Gebaeudeanteil
+             * @description Gebäudeanteil des ganzen Erwerbs in Prozent
+             */
+            gebaeudeanteil: number | null;
+            /** Grundstuecksarten */
+            grundstuecksarten: string[];
+            /** Rechtshinweis */
+            rechtshinweis: string;
         };
         /** KautionsEinzahlung */
         KautionsEinzahlung: {
@@ -27443,6 +27739,210 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErwerbAssistentStand"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lesen_erwerbe__erwerb_id__kaufpreisaufteilung_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                erwerb_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KaufpreisaufteilungRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    uebernehmen_erwerbe__erwerb_id__kaufpreisaufteilung_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                erwerb_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AufteilungUebernahme"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KaufpreisaufteilungRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    arbeitshilfe_vorschlag_erwerbe__erwerb_id__kaufpreisaufteilung_arbeitshilfe_get: {
+        parameters: {
+            query: {
+                einheit_ids: number[];
+            };
+            header?: never;
+            path: {
+                erwerb_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AufteilungVorschlag"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    arbeitshilfe_ausfuellen_erwerbe__erwerb_id__kaufpreisaufteilung_arbeitshilfe_ausgefuellt_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                erwerb_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_arbeitshilfe_ausfuellen_erwerbe__erwerb_id__kaufpreisaufteilung_arbeitshilfe_ausgefuellt_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    arbeitshilfe_berechnung_erwerbe__erwerb_id__kaufpreisaufteilung_arbeitshilfe_berechnung_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                erwerb_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AufteilungEingaben"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AufteilungBerechnung"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    arbeitshilfe_ergebnis_erwerbe__erwerb_id__kaufpreisaufteilung_arbeitshilfe_ergebnis_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                erwerb_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_arbeitshilfe_ergebnis_erwerbe__erwerb_id__kaufpreisaufteilung_arbeitshilfe_ergebnis_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AufteilungErgebnis"];
                 };
             };
             /** @description Validation Error */

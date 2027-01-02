@@ -180,8 +180,9 @@ app.include_router(tilgungsersatz.router)
 from app.api import dokumente
 app.include_router(dokumente.router)
 
-from app.api import anschaffungspruefung, erwerbe
+from app.api import anschaffungspruefung, erwerbe, kaufpreisaufteilung
 app.include_router(erwerbe.router)
+app.include_router(kaufpreisaufteilung.router)
 app.include_router(anschaffungspruefung.router)
 
 from app.api import ausgaben, ausgabengruppen

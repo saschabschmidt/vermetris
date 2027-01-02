@@ -36,9 +36,16 @@ from app.services.mietkonto import NULL, TITELFORDERUNGEN, TITELKOSTEN, TITELZIN
 CENT = Decimal("0.01")
 AFA_FEHLT = "Gebäudeanteil oder AfA-Satz fehlt; die AfA ist nicht berechnet."
 UEBERGANG_VORLAEUFIG = "Der Übergang von Nutzen und Lasten ist vorläufig."
+ANTEILE_FEHLEN = ("Die Einheiten haben verschiedene Gebäudeanteile, es fehlen aber Kaufpreisanteile oder ein Gebäudeanteil; "
+                  "die AfA ist nicht berechnet.")
 BFH_HINWEIS = ("Maßgeblich ist grundsätzlich die Aufteilung im Kaufvertrag, sofern sie die realen Wertverhältnisse nicht "
                "grundlegend verfehlt. Die Arbeitshilfe des BMF ist für Finanzgerichte nicht bindend (BFH, Urteil vom "
                "21.07.2020, IX R 26/19).")
+# § 6f EStG gilt für Kaufverträge nach der Verkündung des Jahressteuergesetzes 2026 (BGBl. 2026 I Nr. 408).
+AUFTEILUNG_GESETZ_NACH = date(2026, 12, 22)
+GESETZ_HINWEIS = ("Maßgeblich ist die Aufteilung im Kaufvertrag, sofern sie die realen Wertverhältnisse nicht grundsätzlich verfehlt "
+                  "und wirtschaftlich vertretbar ist. Sonst darf das Ergebnis der Arbeitshilfe des BMF zugrunde gelegt werden; "
+                  "abweichen lässt sich nur mit einem Gutachten nach Ortsbesichtigung (§ 6f EStG, für Kaufverträge ab dem 23.12.2026).")
 GRUPPEN_REIHENFOLGE = [K.GRUPPE_GRUNDSTEUER, K.GRUPPE_BETRIEB, K.GRUPPE_VERSICHERUNG, K.GRUPPE_ERHALTUNG,
                        K.GRUPPE_VERWALTUNG, K.GRUPPE_FINANZIERUNG, K.GRUPPE_SONSTIGES]
 
@@ -58,12 +65,87 @@ def fortfuehrung(e: Erwerb) -> bool:
     return (e.art or "kauf") in ("erbschaft", "schenkung") and e.vorgaenger_afa_basis is not None
 
 
+def aufteilung_hinweis(e: Erwerb) -> str:
+    """Rechtslage zur Kaufpreisaufteilung nach dem Datum des Kaufvertrags."""
+    if e.vertragsdatum is None and e.datum > AUFTEILUNG_GESETZ_NACH:
+        return ("Das Vertragsdatum fehlt. Für Kaufverträge ab dem 23.12.2026 gilt § 6f EStG, für ältere die Rechtsprechung "
+                "(BFH IX R 26/19). Bitte das Vertragsdatum am Erwerb ergänzen.")
+    return GESETZ_HINWEIS if (e.vertragsdatum or e.datum) > AUFTEILUNG_GESETZ_NACH else BFH_HINWEIS
+
+
+def gebaeudeanteil_einheit(e: Erwerb, einheit: Einheit) -> Decimal | None:
+    """Eigener Gebäudeanteil der Einheit, sonst der des Erwerbs (in Prozent)."""
+    eigener = einheit.eigener_gebaeudeanteil
+    return auf_cent(eigener.gebaeudeanteil) if eigener is not None else auf_cent(e.gebaeudeanteil)
+
+
+def _verschiedene_anteile(e: Erwerb) -> bool:
+    return not fortfuehrung(e) and len({gebaeudeanteil_einheit(e, x) for x in e.einheiten}) > 1
+
+
+def gebaeudegewichte(e: Erwerb) -> dict[int, Decimal] | None:
+    """Gebäudewert je Einheit als Anteil am ganzen Erwerb (Kaufpreisanteil × Gebäudeanteil).
+
+    Nur nötig, wenn die Einheiten verschiedene Gebäudeanteile haben; None, wenn dafür Angaben fehlen.
+    """
+    if not kaufpreisanteile_vollstaendig(e.einheiten):
+        return None
+    summe = sum((auf_cent(x.kaufpreisanteil or 0) for x in e.einheiten), NULL)
+    gewichte = {}
+    for x in e.einheiten:
+        prozent = gebaeudeanteil_einheit(e, x)
+        if prozent is None:
+            return None
+        gewichte[x.id] = auf_cent(x.kaufpreisanteil or 0) / summe * prozent / 100
+    return gewichte
+
+
+def gebaeudeanteil_gesamt(e: Erwerb) -> Decimal | None:
+    """Gebäudeanteil des ganzen Erwerbs in Prozent, bei verschiedenen Anteilen nach Kaufpreisanteilen gewichtet."""
+    if _verschiedene_anteile(e):
+        gewichte = gebaeudegewichte(e)
+        return None if gewichte is None else sum(gewichte.values(), NULL) * 100
+    return gebaeudeanteil_einheit(e, e.einheiten[0]) if e.einheiten else auf_cent(e.gebaeudeanteil)
+
+
+def gebaeudeanteil_methoden(e: Erwerb) -> set[str]:
+    eigene = [x.eigener_gebaeudeanteil for x in e.einheiten]
+    methoden = {x.methode for x in eigene if x is not None}
+    if e.gebaeudeanteil_methode and (not eigene or None in eigene):
+        methoden.add(e.gebaeudeanteil_methode)
+    return methoden
+
+
+def afa_fehlt(e: Erwerb) -> str | None:
+    """Warum sich die AfA nicht berechnen lässt; None = alle Angaben sind da."""
+    if bemessungsgrundlage(e) is not None and e.afa_satz is not None:
+        return None
+    return ANTEILE_FEHLEN if _verschiedene_anteile(e) and e.afa_satz is not None else AFA_FEHLT
+
+
 def bemessungsgrundlage(e: Erwerb) -> Decimal | None:
     if fortfuehrung(e):
         return auf_cent(e.vorgaenger_afa_basis)
-    if e.gebaeudeanteil is None:
+    prozent = gebaeudeanteil_gesamt(e)
+    if prozent is None:
         return None
-    return _r((auf_cent(e.kaufpreis) + auf_cent(e.nebenkosten or 0)) * auf_cent(e.gebaeudeanteil) / 100)
+    return _r((auf_cent(e.kaufpreis) + auf_cent(e.nebenkosten or 0)) * prozent / 100)
+
+
+def afa_anteil(e: Erwerb, immobilie_id: int, einheiten: set[int], je_aktenzeichen: bool = True) -> tuple[Decimal | None, str | None]:
+    """Anteil der Einheiten eines Objekts an der AfA des Erwerbs, dazu der Hinweis zur Aufteilung."""
+    if _verschiedene_anteile(e):
+        gewichte = gebaeudegewichte(e)
+        if gewichte is None:
+            return None, ANTEILE_FEHLEN
+        drin = sum((gewichte[x.id] for x in e.einheiten if x.immobilie_id == immobilie_id and x.id in einheiten), NULL)
+        werte = ", ".join(f"{x.bezeichnung or x.typ} {gebaeudeanteil_einheit(e, x):f} %".replace(".", ",") for x in e.einheiten)
+        return drin / sum(gewichte.values(), NULL), f"AfA nach Kaufpreisanteil und Gebäudeanteil je Einheit ({werte})."
+    anteil = objekt_anteil(e, immobilie_id)
+    g_anteil, hinweis = _erwerb_gruppenanteil(e, immobilie_id, einheiten, je_aktenzeichen)
+    if anteil is None:
+        hinweis = " ".join(filter(None, (hinweis, "Der Erwerb umfasst mehrere Objekte, die Kaufpreisanteile fehlen; die AfA ist nicht aufgeteilt.")))
+    return (None if anteil is None or g_anteil is None else anteil * g_anteil), hinweis
 
 
 def afa_je_jahr(e: Erwerb, bis_jahr: int) -> dict[int, Decimal]:
@@ -566,8 +648,9 @@ def aufstellung(db: Session, immobilie: Immobilie, jahr: int, aktenzeichen: Opti
     # --- AfA je Erwerb ---
     afa_zeilen, afa_summe = [], NULL
     for e in sorted(erwerbe, key=lambda x: (x.datum, x.id)):
-        zeile = {"erwerb_id": e.id, "bezeichnung": e.bezeichnung or f"Erwerb vom {e.datum:%d.%m.%Y}", "methode": e.gebaeudeanteil_methode,
-                 "gebaeudeanteil": e.gebaeudeanteil, "bemessungsgrundlage": bemessungsgrundlage(e), "afa_satz": e.afa_satz,
+        methoden = gebaeudeanteil_methoden(e)
+        zeile = {"erwerb_id": e.id, "bezeichnung": e.bezeichnung or f"Erwerb vom {e.datum:%d.%m.%Y}",
+                 "methode": " / ".join(sorted(methoden)) or None, "gebaeudeanteil": auf_cent(gebaeudeanteil_gesamt(e)), "bemessungsgrundlage": bemessungsgrundlage(e), "afa_satz": e.afa_satz,
                  "afa_beginn": e.afa_beginn or e.datum, "anteil_objekt": None, "betrag": NULL, "restwert": None, "hinweise": []}
         if e.datum_vorlaeufig and e.datum.year <= jahr:
             zeile["hinweise"].append(UEBERGANG_VORLAEUFIG)
@@ -576,27 +659,22 @@ def aufstellung(db: Session, immobilie: Immobilie, jahr: int, aktenzeichen: Opti
             zeile["hinweise"].append(f"Der AfA-Beginn ({e.afa_beginn:%d.%m.%Y}) liegt vor dem Übergang ({e.datum:%d.%m.%Y}). "
                                      "Vor der Anschaffung gibt es keine AfA, etwa während einer Anmietung zur Untervermietung. "
                                      "Bitte prüfen.")
-        if zeile["bemessungsgrundlage"] is None or e.afa_satz is None:
-            zeile["hinweise"].append(AFA_FEHLT)
+        fehlt = afa_fehlt(e)
+        if fehlt:
+            zeile["hinweise"].append(fehlt)
         else:
-            anteil = objekt_anteil(e, immobilie.id)
-            g_anteil, g_hinweis = _erwerb_gruppenanteil(e, immobilie.id, einheiten, einheit_ids is None)
-            if g_hinweis:
-                zeile["hinweise"].append(g_hinweis)
-            if anteil is None:
-                zeile["hinweise"].append("Der Erwerb umfasst mehrere Objekte, die Kaufpreisanteile fehlen; die AfA ist nicht aufgeteilt.")
-            elif g_anteil is None:
-                pass
-            else:
-                anteil = anteil * g_anteil
+            anteil, anteil_hinweis = afa_anteil(e, immobilie.id, einheiten, einheit_ids is None)
+            if anteil_hinweis:
+                zeile["hinweise"].append(anteil_hinweis)
+            if anteil is not None:
                 plan = afa_je_jahr(e, jahr)
                 betrag = _r(plan.get(jahr, NULL) * anteil)
                 bisher = auf_cent(e.vorgaenger_afa_bisher or 0) if fortfuehrung(e) else NULL
                 zeile.update(anteil_objekt=anteil, betrag=betrag,
                              restwert=_r((zeile["bemessungsgrundlage"] - bisher - sum(plan.values(), NULL)) * anteil))
                 afa_summe += betrag
-            if e.gebaeudeanteil_methode == "arbeitshilfe" and not fortfuehrung(e):
-                zeile["hinweise"].append(BFH_HINWEIS)
+            if "arbeitshilfe" in methoden and not fortfuehrung(e):
+                zeile["hinweise"].append(aufteilung_hinweis(e))
             if fortfuehrung(e):
                 zeile["hinweise"].append("Unentgeltlicher Erwerb: AfA mit Bemessungsgrundlage und bisheriger AfA des Rechtsvorgängers "
                                          "fortgeführt (vgl. § 11d EStDV). Vorschlag – bitte mit Steuerberatung prüfen.")

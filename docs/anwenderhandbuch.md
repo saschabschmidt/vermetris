@@ -97,6 +97,23 @@ Unter **Erwerbe** stehen alle Käufe, Erbschaften und Schenkungen in zeitlicher 
 
 Die Seite eines Erwerbs fasst alles zu einem Kauf zusammen, auch wenn er Einheiten aus mehreren Objekten umfasst: Eckdaten mit Haltefrist und offenen Punkten, Einheiten mit Kaufpreisanteil, Nebenkosten, Darlehen, Rendite sowie Kaufvertrag und Unterlagen. **Bearbeiten** öffnet alle Angaben in einem Dialog, **Im Assistenten fortsetzen** den geführten Ablauf. Der Block **Erwerbe** auf der Objektseite bleibt und führt zur jeweiligen Seite; ebenso der Erwerb in den Stammdaten einer Einheit.
 
+### Kaufpreis auf Gebäude und Boden aufteilen
+
+Abschreiben lässt sich nur der Gebäudeanteil. Der Block **Kaufpreisaufteilung** auf der Seite des Erwerbs zeigt ihn je Einheit mit seiner Grundlage und nennt die Rechtslage nach dem Datum des Kaufvertrags: Für Kaufverträge ab dem 23.12.2026 gilt § 6f EStG, für ältere die Rechtsprechung des Bundesfinanzhofs. In beiden Fällen geht eine vertretbare Aufteilung im Kaufvertrag vor.
+
+**Gebäudeanteil eintragen:** Der Wert gilt für den ganzen Erwerb oder nur für die gewählten Einheiten, etwa für einen Stellplatz, der im Kaufvertrag einen eigenen Preis hat. Bei verschiedenen Gebäudeanteilen gewichtet Vermetris sie nach den Kaufpreisanteilen; fehlt ein Kaufpreisanteil, bleibt die AfA offen.
+
+**Arbeitshilfe ausfüllen:** Enthält der Kaufvertrag keine Aufteilung, hilft die Excel-Datei des Bundesfinanzministeriums (BMF). Vermetris rechnet sie nicht nach, sondern trägt die Angaben ein und liest das Ergebnis zurück:
+
+1. Einheiten wählen und die Angaben prüfen. Kaufpreis mit Nebenkosten, Baujahr, Wohnfläche, Miteigentumsanteile und die Miete am Vertragstag sind vorbelegt. Fläche und Bodenrichtwert jedes Flurstücks tragen Sie ein. Mehrere Eigentumswohnungen bitte einzeln berechnen.
+2. **Abrufen und ausfüllen** holt die aktuelle Datei beim BMF und gibt sie ausgefüllt zurück. Ihre Angaben übermittelt Vermetris dabei nicht. Das BMF schützt seine Seite vor automatischen Zugriffen und lehnt den Abruf je nach Anschluss ab. Dann laden Sie die Datei über den Link herunter und **unverändert** hoch. Vermetris erkennt die Fassung am Inhalt der Datei (Prüfsumme) und füllt nur freigegebene Fassungen aus. Ist eine neue Fassung noch nicht freigegeben, übertragen Sie die Werte von Hand; Zelle und Wert stehen unter **Werte zum Übertragen von Hand**.
+3. Die ausgefüllte Datei in einer Tabellenkalkulation wie LibreOffice oder Excel öffnen, prüfen und im Format .xlsx speichern. Sie rechnet beim Öffnen; in der geschützten Ansicht von Excel müssen Sie zuerst die Bearbeitung aktivieren. Modernisierungen, Vergleichsfaktoren und andere Werte des Gutachterausschusses ergänzen Sie dort.
+4. Die gespeicherte Datei hochladen. Vermetris zeigt den Gebäudeanteil und nennt Angaben, die in der Datei anders lauten. Erst **Gebäudeanteil übernehmen** ändert den Erwerb.
+
+Vermetris merkt sich die Angaben, speichert die Dateien aber nicht. Legen Sie die Excel-Datei bei Bedarf unter **Kaufvertrag und Unterlagen** ab. Die Arbeitshilfe stammt vom Bundesministerium der Finanzen und steht unter der Lizenz [CC BY-ND 4.0](https://creativecommons.org/licenses/by-nd/4.0/deed.de): Ausfüllen für den eigenen Gebrauch ist erlaubt, das Veröffentlichen einer bearbeiteten Fassung nicht.
+
+**Mehrere Flurstücke:** Die Arbeitshilfe kennt nur einen Miteigentumsanteil. Liegt die Wohnung auf einem Flurstück und der Stellplatz auf einem anderen, rechnet Vermetris die Fläche des zweiten auf den Miteigentumsanteil der Wohnung um. Beispiel mit erfundenen Werten: 600 m² mit Anteil 1/40 entsprechen bei einer Wohnung mit 4,888/1000 rund 3.069 m². Der Bodenwert bleibt gleich. Bei anderem Bodenrichtwert steht das Flurstück in „Fläche 2“. Die Anleitung des BMF äußert sich zu verschiedenen Anteilen nicht; stimmen Sie den angezeigten Rechenweg deshalb mit der Steuerberatung ab.
+
 ### Haltefrist nach § 23 EStG am Erwerb
 
 Auf der Seite des Erwerbs und im Block **Erwerbe** der Objektseite zeigt Vermetris zu jedem Erwerb einen Hinweis zur zehnjährigen Haltefrist für private Veräußerungsgeschäfte (§ 23 Abs. 1 Satz 1 Nr. 1 EStG), etwa „Haltefrist § 23 EStG: bis 15.03.2026 – läuft noch 14 Monate“. Der vollständige Hinweistext steht als Tooltip auf der Zeile. Maßgeblich ist das Datum des notariellen Vertrags (Beurkundung), nicht der Übergang von Nutzen und Lasten; fehlt das Beurkundungsdatum, rechnet Vermetris vorläufig ab Erwerbsdatum und kennzeichnet das. Bei Erbschaft oder Schenkung wird die Anschaffung des Rechtsvorgängers zugerechnet (§ 23 Abs. 1 Satz 3 EStG); fehlt deren Anschaffungsdatum, gibt es keine Frist, sondern einen entsprechenden Hinweis. Bei Neubau zählt die Anschaffung des Grundstücks. Die Frist endet nach §§ 187, 188 BGB mit Ablauf des Tages, der dem Anschaffungstag zehn Jahre später entspricht (bei Anschaffung am 29.02. am letzten Februartag). Diese Angaben sind Hinweise; ob ein privates Veräußerungsgeschäft steuerpflichtig ist, entscheidet nicht Vermetris, sondern die Steuerberatung.
@@ -470,7 +487,7 @@ Mehrere WEG-Gebäude auf eigenen Flurstücken können sich Stellplätze auf eine
 - Der Miteigentumsanteil am Flurstück (z. B. 1/40) steht in den Feldern **Anteil am Objekt (MEA bzw. Miteigentumsanteil)** der Einheit.
 - Die Stellplatznummer laut Sondernutzungsrecht steht in der **Bezeichnung** der Einheit.
 
-**Erwerb** und **Mietvertrag** dürfen Einheiten aus mehreren Objekten umfassen, also z. B. die Wohnung und den zugehörigen Stellplatz aus dem Stellplatz-Objekt. Beziehen sich **Grundsteuer oder Hausgeld** auf eine einzelne Einheit, wählen Sie diese Einheit bei der Erfassung aus. Objektkosten verteilt die Steueraufstellung nach dem gewählten Schlüssel auf die Einheiten des Objekts.
+**Erwerb** und **Mietvertrag** dürfen Einheiten aus mehreren Objekten umfassen, also z. B. die Wohnung und den zugehörigen Stellplatz aus dem Stellplatz-Objekt. Beziehen sich **Grundsteuer oder Hausgeld** auf eine einzelne Einheit, wählen Sie diese Einheit bei der Erfassung aus. Objektkosten verteilt die Steueraufstellung nach dem gewählten Schlüssel auf die Einheiten des Objekts. Wie der Kaufpreis dabei auf Gebäude und Boden verteilt wird, steht unter **Kaufpreis auf Gebäude und Boden aufteilen**.
 
 Kosten des Stellplatz-Flurstücks (z. B. Rechnungen der Gemeinschaft der Miteigentümer) erfassen Sie nur mit Ihrem eigenen Anteil. Vermetris kennt nur Ihre Einheiten in diesem Objekt und ordnet Kosten ohne Einheitsbezug vollständig ihnen zu.
 

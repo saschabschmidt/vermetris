@@ -73,7 +73,7 @@ def offene_punkte(db: Session, erwerbe: list[Erwerb]) -> dict[int, list[ErwerbOf
             for art in ("grunderwerbsteuer", "notar_kaufvertrag", "grundbuch_eigentum"):
                 if art not in erfasste_arten:
                     punkt(art, f"{NEBENKOSTEN_TEXT[art]} noch nicht erfasst?", 4)
-        if steuer.bemessungsgrundlage(erwerb) is None or erwerb.afa_satz is None:
-            punkt("afa", steuer.AFA_FEHLT, 5)
+        if fehlt := steuer.afa_fehlt(erwerb):
+            punkt("afa", fehlt, 5)
         ergebnis[erwerb.id] = sorted(punkte, key=lambda p: p.schritt)
     return ergebnis

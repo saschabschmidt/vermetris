@@ -133,7 +133,8 @@ export function useErwerbAssistentStand(id: number) {
   });
 }
 
-function erwerbGeaendert(qc: QueryClient) {
+export function erwerbGeaendert(qc: QueryClient) {
+  void qc.invalidateQueries({ queryKey: ["kaufpreisaufteilung"] });
   auffrischen(qc, k.erwerbe, k.einheiten);
   void qc.invalidateQueries({ queryKey: ["portfolio-kpis"] });
 }
