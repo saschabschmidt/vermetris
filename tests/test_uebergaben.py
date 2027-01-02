@@ -243,14 +243,15 @@ def test_pdf_zum_ausfuellen_und_mit_angaben(client, vertrag):
     u = _neu(client, vertrag, "auszug")
     _raum(u, "Küche").update(status="feststellung", feststellung="TEST-Brandfleck")
     _raum(u, "Bad").update(status="nicht_besichtigt")
-    u["inhalt"]["offene_punkte"] = [{"id": "p1", "was": "TEST-Schlüssel suchen", "wer": "Mieterin", "bis": "2027-01-31"}]
+    u["inhalt"]["offene_punkte"] = [{"id": "p1", "was": "TEST-Schlüssel suchen", "wer": "Mieterin", "bis": "2027-01-31", "vereinbarung": True},
+                                    {"id": "p2", "was": "TEST-Kostenvoranschlag"}]
     u["inhalt"] |= {"abweichende_ansichten": "TEST-Ansicht", "zurueckgelassen": "TEST-Sofa im Keller"}
     u = _speichern(client, u, notiz="TEST-intern geheim", termin_uhrzeit="14:00")
     leer, voll = _pdf(client, u, zum_ausfuellen=True), _pdf(client, u)
-    for text in ("zum Auszug", "TEST-Becker", "nicht besichtigt", "renovierungsbed", "Mietbeginn 01.02.2026", "ckgabetag", "nur eine Seite anwesend",
-                 "nicht als vertragsgem", "folgende Sachen"):
+    for text in ("zum Auszug", "TEST-Becker", "nicht besichtigt", "stark abgenutzt", "Mietbeginn 01.02.2026", "ckgabetag", "nur Vermieterseite",
+                 "Mietende 31.01.2027", "Weitere Anspr", "Noch zu kl", "Vereinbarungen", "noch nicht zur"):
         assert _pdf_hat(leer, text), text
-    assert not _pdf_hat(leer, "TEST-Brandfleck") and not _pdf_hat(leer, "TEST-Ansicht") and not _pdf_hat(leer, "TEST-Sofa") and not _pdf_hat(leer, "Abweichende Ansichten")
+    assert not _pdf_hat(leer, "TEST-Brandfleck") and not _pdf_hat(leer, "TEST-Ansicht") and not _pdf_hat(leer, "TEST-Sofa") and not _pdf_hat(leer, "Schaden vom Einzug") and not _pdf_hat(leer, "Abweichende Ansichten")
     for text in ("TEST-Brandfleck", "Nicht besichtigt", "TEST-Ansicht", "TEST-Sofa", "31.01.2027 14:00 Uhr, gemeinsam", "(Vermieter)"):
         assert _pdf_hat(voll, text), text
     for text in (leer, voll):  # Interne Notizen und Hinweise stehen nie im Protokoll.
@@ -265,7 +266,7 @@ def test_begehung_und_bedeutung_richten_sich_nach_art_und_teilnahme(client, vert
     u = _speichern(client, u, termin_am=None, uebergeben_am="2027-01-15", unterschrift="nicht_erschienen", unterschrift_notiz="TEST")
     assert _pdf_hat(_pdf(client, u), "15.01.2027, nur eine Seite anwesend")
     ein = _pdf(client, _neu(client, vertrag), zum_ausfuellen=True)
-    assert _pdf_hat(ein, "Keine Seite erkennt") and not _pdf_hat(ein, "vertragsgem") and not _pdf_hat(ein, "folgende Sachen")
+    assert _pdf_hat(ein, "Keine Seite erkennt") and not _pdf_hat(ein, "vertragsgem") and not _pdf_hat(ein, "besenrein")
 
 
 def test_hinweis_auf_fehlende_neue_anschrift(client, vertrag):
@@ -274,6 +275,49 @@ def test_hinweis_auf_fehlende_neue_anschrift(client, vertrag):
     u = _neu(client, vertrag, "auszug")
     u["inhalt"]["neue_anschrift"] = "TEST-Platz 9, 12345 TESTstadt"
     assert not any("neue Anschrift" in h for h in _abschliessen(client, u, "2027-01-15")["hinweise"])
+
+
+def test_schaden_vom_einzug_braucht_beim_auszug_eine_angabe(client, vertrag):
+    ein = _neu(client, vertrag)
+    _raum(ein, "Bad").update(status="feststellung", feststellung="TEST-Riss")
+    _raum(ein, "Flur").update(status="nichts_aufgefallen", waende="gebraucht")
+    ein["inhalt"]["schluessel"][0].update(anzahl=3)
+    _abschliessen(client, ein, "2026-02-01")
+    u = _neu(client, vertrag, "auszug")
+    bad = _raum(u, "Bad")
+    assert u["vergleich"]["vorschaeden"] == [bad["id"]]
+    assert _pdf_hat(_pdf(client, u, zum_ausfuellen=True), "Schaden vom Einzug:")
+    for r in u["inhalt"]["raeume"]:
+        r["status"] = "nichts_aufgefallen"
+    u["inhalt"]["schluessel"][0].update(anzahl=1)
+    u = _speichern(client, u, uebergeben_am="2027-01-15", unterschrift="beide")
+    assert u["offen"] == ["Angeben, was aus dem Schaden vom Einzug wurde: Bad."]
+    assert any("fehlen Schlüssel: Haustür (2)" in h for h in u["hinweise"])
+    assert client.post(f"/miete/uebergaben/{u['id']}/abschliessen").status_code == 422
+    _raum(u, "Bad")["vorschaden"] = "verschlimmert"
+    assert _speichern(client, u)["offen"] == ["Feststellung beschreiben: Bad."]
+    _raum(u, "Bad")["vorschaden"] = "unveraendert"
+    u = _speichern(client, u)
+    assert u["offen"] == [] and _pdf_hat(_pdf(client, u), "Keine neuen Auff")
+    fertig = _pdf(client, client.post(f"/miete/uebergaben/{u['id']}/abschliessen").json())
+    assert not _pdf_hat(fertig, "Bedeutung dieses Protokolls")  # maßgeblich ist der Wortlaut des Originals
+
+
+def test_hinweis_auf_schluessel_ohne_raum(client, vertrag):
+    u = _neu(client, vertrag)
+    assert any("fehlt ein Raum im Protokoll: Keller." in h for h in u["hinweise"])
+    u["inhalt"]["raeume"].append({"id": "r9", "einheit_id": u["inhalt"]["raeume"][0]["einheit_id"], "name": "Kellerabteil 4"})
+    assert not any("fehlt ein Raum" in h for h in _speichern(client, u)["hinweise"])
+
+
+def test_ausdruck_haelt_lange_angaben_und_mehrere_einheiten_aus(client, objekt, wohnung):  # noqa: F811
+    platz = _einheit(client, objekt, typ="Garage", nummer_im_haus="4")
+    mieter = [_mieter(client, f"TEST-{'Lang' * 20}-{n}") for n in range(4)]
+    u = _neu(client, _vertrag(client, wohnung, *mieter, weitere_einheit_ids=[platz]))
+    u["inhalt"]["raeume"][0].update(name="TEST-Raum " * 19, pruefen="TEST-Stichwort, " * 100, status="feststellung", feststellung="TEST-Schaden " * 150)
+    u = _abschliessen(client, u, "2026-02-01")
+    aus = _neu(client, u["mietvertrag_id"], "auszug")
+    assert _pdf_hat(_pdf(client, aus, zum_ausfuellen=True), "TEST-Schaden") and _pdf_hat(_pdf(client, aus), "TEST-Raum")
 
 
 def test_eingaben_werden_geprueft(client, vertrag, objekt):  # noqa: F811
@@ -380,7 +424,7 @@ def test_vertretung_und_zeugen(client, vertrag):
     u = _neu(client, vertrag, "auszug")
     assert u["inhalt"]["vertretung"] == "" and u["inhalt"]["zeugen"] == []
     leer = _pdf(client, u, zum_ausfuellen=True)
-    assert _pdf_hat(leer, "in Vertretung, Name") and _pdf_hat(leer, "Zeuge oder Zeugin, falls dabei")
+    assert _pdf_hat(leer, "in Vertretung:") and _pdf_hat(leer, "Zeuge oder Zeugin, falls dabei")
     u["inhalt"].update(vertretung="TEST-Verwalterin", zeugen=["TEST-Nachbar"])
     u = _speichern(client, u, unterschrift="verweigert", uebergeben_am="2027-01-15")
     assert not any("bezeugen" in o for o in u["offen"])
