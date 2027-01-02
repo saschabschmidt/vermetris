@@ -125,8 +125,11 @@ def liste(darlehen_id: int, jahr: Optional[int] = None, db: Session = Depends(ge
         q = q.filter(DarlehensZahlung.datum >= date(jahr, 1, 1), DarlehensZahlung.datum <= date(jahr, 12, 31))
     from app.services import darlehensplan
 
-    plan = darlehensplan.berechnen(d, bis=date(jahr or zeitbasis.heute().year, 12, 31))
-    return [di.zahlung_lesen(z, di.plan_monat(d, di.monat_der(z), plan, tag=di.stichtag(z))) for z in q.order_by(DarlehensZahlung.datum.desc(), DarlehensZahlung.id.desc())]
+    zahlungen = q.order_by(DarlehensZahlung.datum.desc(), DarlehensZahlung.id.desc()).all()
+    # Der Ratenmonat kann nach dem Jahr der Zahlung liegen (Januarrate, Ende Dezember gezahlt)
+    bis_jahr = max([jahr or zeitbasis.heute().year, *(di.monat_der(z).year for z in zahlungen)])
+    plan = darlehensplan.berechnen(d, bis=date(bis_jahr, 12, 31))
+    return [di.zahlung_lesen(z, di.plan_monat(d, di.monat_der(z), plan, tag=di.stichtag(z))) for z in zahlungen]
 
 
 @router.post("/darlehen/{darlehen_id}/ist-zahlungen", dependencies=[nur_admin], response_model=DarlehensZahlungRead, status_code=201)

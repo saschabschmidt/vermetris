@@ -723,6 +723,8 @@ Wird eine Rate über den Bankabgleich als **Darlehensrate** zugeordnet (oder von
 
 Der **Ratenmonat** steuert nur den Soll/Ist-Vergleich (Abschnitt **Gezahlte Raten**), die Übernahme der Zins-/Tilgungsaufteilung aus dem Plan und die Ratenabdeckung in der Kapitaldienstdeckung (DSCR) auf der Seite Finanzierung: Dort deckt die Rate den gewählten Monat, auch wenn sie später abgebucht wurde. Eine aus dem Plan übernommene Aufteilung wird beim Wechsel des Ratenmonats neu aus dem Plan des neuen Monats übernommen; eine manuell eingetragene Aufteilung bleibt unverändert (mit Hinweis). Bankabgleich, Zahlungsfluss/Cashflow, Steuer, Zinsbescheinigung und datumsbezogene Zugriffsrechte bleiben am tatsächlichen **Zahlungsdatum**.
 
+**Übernommene Aufteilung nach geänderten Konditionen.** Eine aus dem Plan übernommene Aufteilung wird an der Zahlung gespeichert und ändert sich nicht von selbst. Ändern Sie später etwas am Darlehen, das den Plan verändert (etwa Zinsmethode, Zinssatz oder eine Sondertilgung), steht bei jeder betroffenen Zahlung unter **Gezahlte Raten (Ist)** ein Hinweis mit den heutigen Planwerten. **Neu aus Plan übernehmen** ersetzt die gespeicherte Aufteilung; die Änderung steht im Änderungsprotokoll. Eine von Hand eingetragene Aufteilung bleibt ohne Hinweis, denn sie darf vom Plan abweichen.
+
 ### Finanzierung im Verlauf je Objekt, Einheit und Erwerb
 
 Der Block **Finanzierung im Verlauf** zeigt beim Objekt, bei der Einheit und beim Erwerb dieselben drei Ansichten wie die Seite Finanzierung: Restschuldverlauf, Zinsbindungen und Kapitaldienstdeckung. Der Block lässt sich verschieben und einklappen.

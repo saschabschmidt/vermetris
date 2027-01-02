@@ -63,3 +63,43 @@ def test_manuelle_ist_zahlung_loeschen(client, darlehen):
     assert client.post(f"/finanzierung/darlehen/{darlehen}/ist-zahlungen", json={"datum": "2026-02-01", "betrag": 500, "zinsen": 300, "tilgung": 100}).status_code == 422
     assert client.delete(f"/finanzierung/ist-zahlungen/{z['id']}").status_code == 204
     assert client.get(f"/finanzierung/darlehen/{darlehen}/ist-zahlungen").json() == []
+
+
+def _ist(client, darlehen, **params):
+    return client.get(f"/finanzierung/darlehen/{darlehen}/ist-zahlungen", params=params).json()
+
+
+def test_uebernommene_aufteilung_nach_geaenderter_zinsmethode(client, darlehen):
+    """Die übernommene Aufteilung ist gespeichert; ändert sich der Plan, weist die Zahlung darauf hin."""
+    uebernommen = client.post(f"/finanzierung/darlehen/{darlehen}/ist-zahlungen", json={"datum": "2026-02-01", "betrag": 500}).json()
+    von_hand = client.post(f"/finanzierung/darlehen/{darlehen}/ist-zahlungen", json={
+        "datum": "2026-03-01", "betrag": 500, "zinsen": 240, "tilgung": 260}).json()
+    assert client.patch(f"/finanzierung/ist-zahlungen/{uebernommen['id']}", json={"aus_plan": True}).json()["aufteilung_veraltet"] is False
+
+    assert client.patch(f"/finanzierung/darlehen/{darlehen}", json={"zinsmethode": "act/365"}).status_code == 200
+    z = {x["id"]: x for x in _ist(client, darlehen)}
+    # 100.000 € × 3 % × 31 / 365 = 254,79 €
+    alt = z[uebernommen["id"]]
+    assert (alt["zinsen"], alt["plan_zinsen"], alt["plan_tilgung"], alt["aufteilung_veraltet"]) == (250.0, 254.79, 245.21, True)
+    assert z[von_hand["id"]]["aufteilung_veraltet"] is False  # von Hand darf abweichen
+
+    neu = client.patch(f"/finanzierung/ist-zahlungen/{uebernommen['id']}", json={"aus_plan": True}).json()
+    assert (neu["zinsen"], neu["tilgung"], neu["aufteilung"], neu["aufteilung_veraltet"]) == (254.79, 245.21, "plan", False)
+    assert client.get("/audit/ereignisse", params={"quelle": "darlehenszahlungen", "quelle_id": uebernommen["id"]}).json()
+
+
+def test_uebernommene_aufteilung_ohne_planrate_ist_veraltet(client, darlehen):
+    z = client.post(f"/finanzierung/darlehen/{darlehen}/ist-zahlungen", json={"datum": "2026-02-01", "betrag": 500}).json()
+    client.patch(f"/finanzierung/ist-zahlungen/{z['id']}", json={"aus_plan": True})
+    assert client.patch(f"/finanzierung/darlehen/{darlehen}", json={"erste_rate_am": "2026-04-01"}).status_code == 200
+    (gelesen,) = _ist(client, darlehen)
+    assert (gelesen["plan_zinsen"], gelesen["aufteilung_veraltet"]) == (None, True)
+
+
+def test_januarrate_ende_dezember_gezahlt_ist_nicht_veraltet(client, darlehen):
+    """Der Ratenmonat liegt nach dem abgefragten Jahr; der Plan muss trotzdem bis dahin reichen."""
+    z = client.post(f"/finanzierung/darlehen/{darlehen}/ist-zahlungen", json={
+        "datum": "2026-12-30", "betrag": 500, "ratenmonat": "2027-01-01"}).json()
+    client.patch(f"/finanzierung/ist-zahlungen/{z['id']}", json={"aus_plan": True})
+    (gelesen,) = _ist(client, darlehen, jahr=2026)
+    assert gelesen["plan_zinsen"] == gelesen["zinsen"] and gelesen["aufteilung_veraltet"] is False

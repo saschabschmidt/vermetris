@@ -87,3 +87,32 @@ test("Nachträgliche Änderung des Ratenmonats bei den Ist-Zahlungen", async ({ 
   await zahlung.getByRole("button", { name: "Ratenmonat speichern" }).click();
   await expect(zahlung).toContainText(label);
 });
+
+test("Übernommene Aufteilung passt nach geänderter Zinsmethode nicht mehr zum Plan und wird neu übernommen", async ({ page, request }) => {
+  // Februarrate des Vorjahrs: 30 Zinstage nach 30/360 (250,00 €), 31 nach act/365 (254,79 €).
+  const jahr = new Date().getFullYear() - 1;
+  const o = await (await request.post("/api/immobilien/", { data: { name: "Veraltet", adresse: "Testweg" } })).json();
+  const d = await (await request.post("/api/finanzierung/darlehen", { data: {
+    immobilie_id: o.id, kreditgeber: "TEST-RM Veraltet", ursprungsbetrag: 100000, zinssatz: 3.0, art: "annuitaet",
+    rate: 500, laufzeit_beginn: `${jahr}-01-01`, zinsmethode: "30/360",
+  } })).json();
+  const z = await (await request.post(`/api/finanzierung/darlehen/${d.id}/ist-zahlungen`, { data: { datum: `${jahr}-02-01`, betrag: 500 } })).json();
+  expect((await request.patch(`/api/finanzierung/ist-zahlungen/${z.id}`, { data: { aus_plan: true } })).ok()).toBeTruthy();
+
+  await page.goto("/finanzierung");
+  await page.getByRole("button", { name: /TEST-RM Veraltet/ }).click();
+  const bereich = page.getByRole("region", { name: "Gezahlte Raten" });
+  await bereich.getByLabel("Jahr der gezahlten Raten").selectOption(String(jahr));
+  const zahlung = bereich.getByRole("list", { name: "Ist-Zahlungen" }).locator("li").first();
+  await expect(zahlung).toContainText("Zins 250,00 € · Tilgung 250,00 € (aus dem Plan übernommen)");
+  await expect(zahlung).not.toContainText("seit der Übernahme geändert");
+
+  // Ohne Neuladen: Nach dem Speichern der Konditionen erscheint der Hinweis von selbst.
+  const konditionen = page.getByRole("region", { name: "Konditionen", exact: true });
+  await konditionen.getByLabel("Zinsmethode").selectOption("act/365");
+  await konditionen.getByRole("button", { name: "Konditionen speichern", exact: true }).click();
+  await expect(zahlung).toContainText("Er ergibt jetzt Zins 254,79 € · Tilgung 245,21 €.");
+  await zahlung.getByRole("button", { name: "Neu aus Plan übernehmen" }).click();
+  await expect(zahlung).toContainText("Zins 254,79 € · Tilgung 245,21 € (aus dem Plan übernommen)");
+  await expect(zahlung).not.toContainText("seit der Übernahme geändert");
+});

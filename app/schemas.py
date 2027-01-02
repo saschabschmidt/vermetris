@@ -2805,6 +2805,7 @@ class DarlehensZahlungRead(BaseModel):
     plan_rate: Optional[float] = None
     plan_zinsen: Optional[float] = None
     plan_tilgung: Optional[float] = None
+    aufteilung_veraltet: bool = False  # aus dem Plan übernommen, der Plan ergibt inzwischen andere Werte
     hinweis: Optional[str] = None  # z. B. bei Ratenmonat-Änderung mit manueller Aufteilung
 
 

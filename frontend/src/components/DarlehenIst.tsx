@@ -97,6 +97,20 @@ function Zahlung({ z }: { z: DarlehensZahlung }) {
         <Button groesse="klein" variante="leise" onClick={() => { setHinweis(null); setRatenmonat(z.ratenmonat ? z.ratenmonat.slice(0, 7) : ""); setMonatOffen(!monatOffen); }}>Ratenmonat ändern</Button>
         {z.quelle === "manuell" ? <Button groesse="klein" variante="leise" disabled={loeschen.isPending} onClick={() => loeschen.mutate(z.id)}>Löschen</Button> : null}
       </span>
+      {z.aufteilung_veraltet ? (
+        <Hinweis art="warnung">
+          <span className="flex flex-wrap items-center gap-2">
+            <span>
+              {z.plan_zinsen === null || z.plan_zinsen === undefined
+                ? "Im Plan gibt es für diesen Monat keine Rate mehr. Bitte die übernommene Aufteilung prüfen."
+                : <>Der Plan hat sich seit der Übernahme geändert. Er ergibt jetzt Zins {betragAlsText(z.plan_zinsen)} € · Tilgung {betragAlsText(z.plan_tilgung)} €.{planPasst ? "" : " Die gezahlte Rate weicht vom Plan ab; die Aufteilung bitte selbst eintragen."}</>}
+            </span>
+            {planPasst ? (
+              <Button groesse="klein" disabled={aufteilen.isPending} onClick={() => aufteilen.mutate({ id: z.id, body: { aus_plan: true } })}>Neu aus Plan übernehmen</Button>
+            ) : null}
+          </span>
+        </Hinweis>
+      ) : null}
       {offen ? (
         <span className="flex flex-wrap items-end gap-2">
           <Feld label="Zinsen (€)"><BetragEingabe value={zinsen} onChange={(e) => setZinsen(e.target.value)} className="w-28" /></Feld>
