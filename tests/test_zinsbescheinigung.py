@@ -205,6 +205,14 @@ def test_pdf_gepflegte_restschuld_ohne_stichtag(client, objekt):
     assert not _pdf_hat(text, "Restschuld 31.12.2026")
 
 
+def test_pdf_anschriften_mit_plz_und_ort_in_eigener_zeile(client, privat_darlehen):
+    r = client.patch(f"/finanzierung/darlehen/{privat_darlehen['id']}", json={"glaeubiger_anschrift": "TEST-Gläubigerweg 3, 12345 TESTstadt"})
+    assert r.status_code == 200, r.text
+    text = _pdf_text(client.get(f"/finanzierung/darlehen/{privat_darlehen['id']}/zinsbescheinigung.pdf", params={"jahr": 2026}).content)
+    assert _pdf_hat(text, "TEST-Gläubigerweg 3 12345 TESTstadt") and not _pdf_hat(text, "TEST-Gläubigerweg 3,")
+    assert _pdf_hat(text, "TEST-Weg 2 · 12345 TESTstadt")  # Absender im Briefkopf
+
+
 def test_pdf_darlehensnehmer_ueberschreibbar(client, privat_darlehen):
     r = client.get(f"/finanzierung/darlehen/{privat_darlehen['id']}/zinsbescheinigung.pdf",
                    params={"jahr": 2026, "darlehensnehmer": "TEST-Anderer Nehmer"})

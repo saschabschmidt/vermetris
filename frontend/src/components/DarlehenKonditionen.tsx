@@ -5,6 +5,8 @@ import { einheitName, erwerbName, useEinheiten, useErwerbe, useImmobilien } from
 import { einheitIds, kaufEinheitenVorgabe } from "../lib/darlehen";
 import type { Werte } from "../lib/darlehen";
 
+const textfeld = "w-full rounded border border-line bg-surface px-2 py-1 font-sans text-sm text-ink";
+
 type Optionen = { id: number; name: string }[];
 export type EinheitenGruppe = { objekt: string; einheiten: [number, string][] };
 type FelderProps = { w: Werte; setW: (w: Werte) => void; objektWaehlbar: boolean; ohneErwerb?: boolean; ohneEinheitswahl?: boolean };
@@ -64,8 +66,8 @@ export function KonditionenFelder({ w, setW, objektWaehlbar, ohneErwerb = false,
       </Feld>
       {w.kreditgeber_art === "privat" ? (
         <>
-          <Feld label="Anschrift des Gläubigers" hinweis="optional, für die Bescheinigung">
-            <Eingabe value={w.glaeubiger_anschrift} onChange={s("glaeubiger_anschrift")} />
+          <Feld label="Anschrift des Gläubigers" hinweis="optional, für die Bescheinigung; PLZ und Ort in eine eigene Zeile">
+            <textarea className={textfeld} rows={2} value={w.glaeubiger_anschrift} onChange={s("glaeubiger_anschrift")} />
           </Feld>
           <Feld label="Vertragsdatum" hinweis="optional"><Eingabe type="date" value={w.vertragsdatum} onChange={s("vertragsdatum")} /></Feld>
         </>

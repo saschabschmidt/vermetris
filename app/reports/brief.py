@@ -17,6 +17,7 @@ from reportlab.pdfgen.canvas import Canvas
 from reportlab.platypus import BaseDocTemplate, Flowable, Frame, NextPageTemplate, PageTemplate, Paragraph, Table, TableStyle
 
 from app.reports import stil
+from app.services.anschrift import brieflich
 from app.services.mietkonto import fmt_datum, fmt_euro
 
 # Ränder und Anschriftfeld eines Geschäftsbriefs (Fensterumschlag DIN lang)
@@ -84,7 +85,7 @@ class _MitSeitenzahl(Canvas):
 
 def erzeugen(titel: str, fusszeile: str, absender: str, inhalt: list[Flowable], *, brief: bool) -> bytes:
     """Seite 1 mit Briefkopf; beim Brief beginnt der Inhalt auf Höhe des Anschriftfelds."""
-    name, *anschrift = absender.replace("\r", "").split("\n")
+    name, *anschrift = brieflich(absender).replace("\r", "").split("\n")
     kopf = [absatz(name, ABSENDER)]
     if zeile := " · ".join(z.strip() for z in anschrift if z.strip()):
         kopf.append(absatz(zeile, KLEIN))
@@ -128,11 +129,14 @@ def angaben(paare: list[tuple[str, str]], breite: float, beschriftung: float) ->
 
 
 def anschriftfeld(absender: str, empfaenger: str, datum: date, weitere: Sequence[tuple[str, str]] = ()) -> Table:
-    """Rücksendezeile und Anschrift links, Datum und weitere Angaben rechts; füllt mindestens das Anschriftfeld."""
-    ruecksendezeile = " · ".join(z.strip() for z in absender.splitlines() if z.strip())
+    """Rücksendezeile und Anschrift links, Datum und weitere Angaben rechts; füllt mindestens das Anschriftfeld.
+
+    Steht die Anschrift in einer Zeile, kommen Postleitzahl und Ort in die nächste.
+    """
+    ruecksendezeile = " · ".join(z.strip() for z in brieflich(absender).splitlines() if z.strip())
     links = [
         absatz(ruecksendezeile, ParagraphStyle("Ruecksendung", parent=KLEIN, fontSize=7, leading=9, spaceAfter=2 * mm)),
-        absatz(empfaenger),
+        absatz(brieflich(empfaenger)),
     ]
     feld = Table([[links, angaben([("Datum", fmt_datum(datum)), *weitere], 55 * mm, 22)]],
                  colWidths=[85 * mm, BREITE - 85 * mm], hAlign="LEFT")

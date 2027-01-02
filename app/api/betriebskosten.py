@@ -1,6 +1,5 @@
 """Erfassung vorhandener Betriebskostenabrechnungen am Mietvertrag."""
 
-import re
 from datetime import date, datetime
 from decimal import Decimal
 from typing import Annotated, Literal
@@ -16,6 +15,7 @@ from app.models import Mietvertrag
 from app.models_betriebskosten import BetriebskostenAbrechnung, BetriebskostenAusgleich
 from app.models_extensions import EigentumsAnteil
 from app.schemas_betriebskosten import BerechnungIn, BerechnungSpeichern, BerechnungVorschau, Berechnungsstand, BerechnungsEntwurf
+from app.services.anschrift import brieflich
 from app.services import betriebskosten as service, betriebskosten_berechnung, betriebskosten_vermieter
 from app.zugriff import eigentuemer_lesen, nur_admin
 from app.zugriff_zeit import eigentuemer_benutzer_id
@@ -310,9 +310,7 @@ def entwurf(vertrag_id: int, db: Session = Depends(get_db)):
     e = v.einheit
     ort = e.anschrift if e else ""
     # Die Einheitsbezeichnung ist intern und gehört nicht in die Anschrift.
-    # "Straße 1, 12345 Ort" wird zweizeilig wie im Briefkopf.
-    ort = re.sub(r",\s*(?=\d{5}\b)", "\n", ort)
-    anschrift = "\n".join(x for x in [namen_vertrag(v, nutzung_bis or bis), ort] if x)
+    anschrift = "\n".join(x for x in [namen_vertrag(v, nutzung_bis or bis), brieflich(ort)] if x)
     eingabe = (mit_eingabe[1].berechnung or {})["eingabe"] if mit_eingabe else {}
     absender = next((f.berechnung["eingabe"].get("absender", "") for a in fruehere for f in reversed(a.fassungen)
                      if (f.berechnung or {}).get("eingabe", {}).get("absender")), "")
