@@ -1,7 +1,6 @@
 """Abrechnung eines Mahnvorgangs für den Mieter: Forderung, Kosten, Zahlungen und Ergebnis."""
 from __future__ import annotations
 
-import re
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
@@ -10,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.models_mahnwesen import Mahnvorgang
 from app.services import mahnakte, mahnwesen
+from app.services.anschrift import brieflich
 from app.services.mietkonto import fmt_euro
 from app.services.vertragsparteien import namen_vertrag
 
@@ -164,5 +164,4 @@ def anschrift(vorgang: Mahnvorgang, stichtag: date) -> str:
     v = vorgang.mietvertrag
     e = v.einheit
     ort = e.anschrift if e else ""
-    ort = re.sub(r",\s*(?=\d{5}\b)", "\n", ort)
-    return "\n".join(x for x in [namen_vertrag(v, stichtag), ort] if x)
+    return "\n".join(x for x in [namen_vertrag(v, stichtag), brieflich(ort)] if x)
