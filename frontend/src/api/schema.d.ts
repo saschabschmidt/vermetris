@@ -17482,12 +17482,21 @@ export interface components {
              */
             von: string;
         };
-        /** OffenerPunkt */
+        /**
+         * OffenerPunkt
+         * @description Etwas, das noch zu klären ist, oder eine ausdrückliche Vereinbarung beider Seiten.
+         */
         OffenerPunkt: {
             /** Bis */
             bis?: string | null;
             /** Id */
             id: string;
+            /**
+             * Vereinbarung
+             * @description Verbindlich vereinbart; sonst nur festgehalten, ohne Verpflichtung
+             * @default false
+             */
+            vereinbarung: boolean;
             /** Was */
             was: string;
             /**
@@ -18014,10 +18023,21 @@ export interface components {
              */
             status: "offen" | "nichts_aufgefallen" | "feststellung" | "nicht_besichtigt" | "nicht_erwaehnt";
             /**
+             * Teilweise
+             * @description Nur ein Teil des Raums ließ sich besichtigen
+             * @default false
+             */
+            teilweise: boolean;
+            /**
+             * Vorschaden
+             * @description Beim Auszug: was aus dem Schaden laut Einzugsprotokoll wurde
+             */
+            vorschaden?: ("unveraendert" | "verschlimmert" | "beseitigt") | null;
+            /**
              * Waende
              * @description Zustand der Wandflächen; wichtig für Schönheitsreparaturen
              */
-            waende?: ("frisch" | "gebraucht" | "renovierungsbeduerftig") | null;
+            waende?: ("frisch" | "gebraucht" | "stark_abgenutzt" | "renovierungsbeduerftig") | null;
         };
         /** RaumFlaeche */
         RaumFlaeche: {
@@ -19985,7 +20005,7 @@ export interface components {
             termin_uhrzeit?: string | null;
             /**
              * Uebergeben Am
-             * @description Tag der Schlüsselübergabe; beim Auszug Beginn der Frist nach § 548 BGB
+             * @description Tag der Übergabe mit den Schlüsseln; beim Auszug Rückgabetag und Beginn der Frist nach § 548 BGB
              */
             uebergeben_am?: string | null;
             /**
@@ -20012,10 +20032,28 @@ export interface components {
             abweichende_ansichten: string;
             /**
              * Anwesende
-             * @description Wer dabei war, auch in Vollmacht oder als Zeuge
+             * @description Wer außerdem dabei war, auch in Vollmacht des Mieters
              * @default
              */
             anwesende: string;
+            /**
+             * Einbauten
+             * @description Beim Auszug: Einbauten und Veränderungen des Mieters, die noch da sind
+             * @default
+             */
+            einbauten: string;
+            /**
+             * Keine Weiteren Schluessel
+             * @description Nach Angabe des Mieters gibt es keine weiteren Schlüssel oder Nachschlüssel
+             * @default false
+             */
+            keine_weiteren_schluessel: boolean;
+            /**
+             * Kopie Erhalten
+             * @description Der Mieter hat eine Kopie des Protokolls bekommen
+             * @default false
+             */
+            kopie_erhalten: boolean;
             /**
              * Mieter
              * @default []
@@ -20024,8 +20062,14 @@ export interface components {
             /** Mietsache */
             mietsache: string;
             /**
+             * Mietvertrag
+             * @description Bezug auf den Mietvertrag, z. B. Datum des Vertrags und Mietbeginn
+             * @default
+             */
+            mietvertrag: string;
+            /**
              * Neue Anschrift
-             * @description Beim Auszug: Anschrift für Abrechnung und Kaution (freiwillig)
+             * @description Beim Auszug: Anschrift für Abrechnung und Kaution
              * @default
              */
             neue_anschrift: string;
@@ -20039,11 +20083,21 @@ export interface components {
              * @default []
              */
             raeume: components["schemas"]["Raum"][];
+            /** Raeumung */
+            raeumung?: ("vollstaendig" | "nicht_vollstaendig") | null;
+            /** Reinigung */
+            reinigung?: ("besenrein" | "nicht_besenrein") | null;
             /**
              * Schluessel
              * @default []
              */
             schluessel: components["schemas"]["Schluessel"][];
+            /**
+             * Schluesselrueckgabe
+             * @description Beim Auszug: wie und an wen die Schlüssel kamen, z. B. Briefkasten
+             * @default
+             */
+            schluesselrueckgabe: string;
             /**
              * Vermieter
              * @description Name und Anschrift
@@ -20051,10 +20105,28 @@ export interface components {
              */
             vermieter: string;
             /**
+             * Vertretung
+             * @description Wer die Übergabe in Vertretung des Vermieters macht und unterschreibt
+             * @default
+             */
+            vertretung: string;
+            /**
              * Zaehler
              * @default []
              */
             zaehler: components["schemas"]["Zaehler"][];
+            /**
+             * Zeugen
+             * @description Zeugen, die mit unterschreiben; freiwillig
+             * @default []
+             */
+            zeugen: string[];
+            /**
+             * Zurueckgelassen
+             * @description Beim Auszug: Sachen und Müll, die in der Mietsache geblieben sind
+             * @default
+             */
+            zurueckgelassen: string;
         };
         /** UebergabeNeu */
         UebergabeNeu: {
@@ -20153,10 +20225,11 @@ export interface components {
              * Format: date
              */
             uebergeben_am: string;
-            /** Zaehler */
-            zaehler: {
-                [key: string]: string;
-            };
+            /**
+             * Vorschaeden
+             * @description Räume, zu denen das Einzugsprotokoll einen Schaden beschreibt
+             */
+            vorschaeden: string[];
         };
         /** UebernahmeIn */
         UebernahmeIn: {
